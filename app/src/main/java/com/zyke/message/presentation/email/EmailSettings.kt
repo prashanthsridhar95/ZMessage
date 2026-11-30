@@ -73,7 +73,7 @@ internal fun EmailSettingsContent() {
     val state by repo.state.collectAsStateWithLifecycle()
     val busy by sync.busy.collectAsStateWithLifecycle()
     val s = state.settings
-    val demo = com.zyke.message.data.demo.DemoMode.active
+    val demo = com.zyke.message.domain.demo.AppDemo.active
     var explaining by rememberSaveable { mutableStateOf(false) }
     var confirmDisconnect by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }

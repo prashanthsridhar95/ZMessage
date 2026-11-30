@@ -49,7 +49,7 @@ class BalanceCheckPolicyTest {
         assertEquals(3, Regex("""setSkipConfirm\(""").findAll(page).count())
         for (f in kotlinFiles().filter { it.name != "BalanceCheckUi.kt" && it.name != "BalanceCheckRepositoryImpl.kt" }) assertFalse(f.name, f.readText().contains("setSkipConfirm("))
         // Demo sends nothing from either door.
-        assertTrue(tap.contains("if (DemoMode.active)"))
+        assertTrue(tap.contains("if (AppDemo.active)"))
         // The confirm: equal-width Cancel and Send in a ResponsiveRow, the rates note and the published-list note.
         val footer = page.substringAfter("plan is EnquiryPlan.Ready -> ResponsiveRow").substringBefore("else -> AppButton")
         assertTrue(footer.contains("""AppButton("Cancel", onDismiss, Modifier.cell()""") && footer.contains("""AppButton("Send", { onSend(plan) }, Modifier.cell()"""))

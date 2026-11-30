@@ -63,7 +63,7 @@ internal fun PlacesSettingsContent() {
     val repo = container.spendPlaces
     val state by repo.state.collectAsState()
     val s = state.settings
-    val demo = com.zyke.message.data.demo.DemoMode.active
+    val demo = com.zyke.message.domain.demo.AppDemo.active
     val readingPaused = container.settings.settings.collectAsState().value.readingPaused
     var recheck by remember { mutableIntStateOf(0) }
     var explaining by rememberSaveable { mutableStateOf(false) }

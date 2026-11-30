@@ -30,7 +30,7 @@ private const val EMAIL_PAGE = "EMAIL"
  */
 @Composable
 internal fun EmailNoticeCard(message: SmsMessage) {
-    if (message.isEmail || com.zyke.message.data.demo.DemoMode.active) return
+    if (message.isEmail || com.zyke.message.domain.demo.AppDemo.active) return
     if (!HdfcSmsNotice.matches(message.body)) return
     val container = (LocalContext.current.applicationContext as ZykeMessagesApplication).container
     val state by container.emailAlerts.state.collectAsStateWithLifecycle()

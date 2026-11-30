@@ -20,6 +20,7 @@ class ZykeMessagesApplication : Application() {
         val log = com.zyke.message.data.diag.DevLogAdapter(this)
         com.zyke.message.domain.diag.AppLog.install(log)
         com.zyke.message.domain.diag.AppDeveloper.install(log)
+        com.zyke.message.domain.demo.AppDemo.install(com.zyke.message.data.demo.DemoModeAdapter(this))
     }
 
     override fun onTrimMemory(level: Int) {

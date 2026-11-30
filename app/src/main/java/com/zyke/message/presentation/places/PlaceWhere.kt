@@ -73,7 +73,7 @@ internal fun rememberPlaceName(lat: Double, lon: Double, geocode: Boolean): Stri
     val context = LocalContext.current
     val name by produceState<String?>(null, lat, lon, geocode) {
         value = when {
-            com.zyke.message.data.demo.DemoMode.active -> "A made-up place (demo)"
+            com.zyke.message.domain.demo.AppDemo.active -> "A made-up place (demo)"
             geocode -> PlaceNamer.name(context, lat, lon)
             else -> null
         }
@@ -93,7 +93,7 @@ internal fun SpendPlaceSection(item: ClassifiedMessage) {
     val tx = item.content as? MessageContent.Transaction
     val payeeKey = tx?.payee?.let { PayeeKey.of(it) }
     if (place != null) Where(place, state.names[SpendPlace.spotKey(place.lat, place.lon)], state.settings.geocodeNames, state.settings.mapPictures, item.message.date, payeeKey, tx?.payee.orEmpty())
-    else if (state.settings.enabled && payeeKey != null && !com.zyke.message.data.demo.DemoMode.active &&
+    else if (state.settings.enabled && payeeKey != null && !com.zyke.message.domain.demo.AppDemo.active &&
         PlaceCapture.decide(item, state.settings) == CaptureDecision.Skip("online payee")
     ) {
         // The rule skipped it as an online payee; the person can say this one is a shop (it applies to payments that arrive from now on).
@@ -160,7 +160,7 @@ private fun Where(place: SpendPlace, nickname: String?, geocode: Boolean, pictur
 @Composable
 internal fun MapThumbnail(place: SpendPlace, pictures: Boolean, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val demo = com.zyke.message.data.demo.DemoMode.active
+    val demo = com.zyke.message.domain.demo.AppDemo.active
     val tiles = remember(pictures, demo) { if (pictures && !demo) TileSource(context.cacheDir, offline = false) else null }
     DisposableEffect(tiles) { onDispose { tiles?.close() } }
     val version = tiles?.version?.collectAsState()

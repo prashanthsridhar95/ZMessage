@@ -35,7 +35,7 @@ import com.zyke.message.presentation.messages.components.RowTitle
 fun rememberPicturePicker(key: String, label: String, alternative: String? = null, logoName: String? = null): (() -> Unit)? {
     val store = LocalImageStore.current ?: return null
     // Demo mode: no photos from the gallery and no web search.
-    if (com.zyke.message.data.demo.DemoMode.active) return null
+    if (com.zyke.message.domain.demo.AppDemo.active) return null
     val context = LocalContext.current
     val logoList = remember(context) { (context.applicationContext as com.zyke.message.ZykeMessagesApplication).container.logoList }
     // 0 nothing open, 1 choosing where from, 2 searching the web.

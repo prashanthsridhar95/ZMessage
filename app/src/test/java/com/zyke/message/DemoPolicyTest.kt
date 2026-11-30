@@ -69,7 +69,7 @@ class DemoPolicyTest {
             "notifications/BalanceRequester.kt", "presentation/home/BalanceCheckUi.kt", "notifications/BalanceRefresher.kt", "notifications/BalanceRefreshReceiver.kt",
             "notifications/DigestProvider.kt", "notifications/DaysAheadWidget.kt", "notifications/QuickAddWidget.kt", "data/sms/RcsNotificationListener.kt",
             "presentation/settings/AppIconSwitcher.kt"
-        )) assertTrue("$f must check DemoMode.active", text(f).contains("DemoMode.active"))
+        )) assertTrue("$f must check the demo flag (DemoMode.active, or AppDemo.active in the UI)", text(f).let { it.contains("DemoMode.active") || it.contains("AppDemo.active") })
         val digest = text("notifications/DigestReceiver.kt")
         assertTrue("canNotify is false in the demo", Regex("""fun canNotify\(context: Context\): Boolean =\s*!com\.zyke\.message\.data\.demo\.DemoMode\.active""").containsMatchIn(digest))
     }
@@ -90,18 +90,18 @@ class DemoPolicyTest {
         assertTrue("canSend is false in the demo", sharer.contains("fun canSend(context: Context): Boolean =\n        !DemoMode.active"))
         val page = text("presentation/settings/CodeSharingUi.kt")
         // The page is shown as a notice only; the picker and the permission prompts are in CodeSharingContent.
-        assertTrue(page.substringAfter("internal fun CodeSharingPage(").substringBefore("CodeSharingContent()").contains("DemoMode.active"))
+        assertTrue(page.substringAfter("internal fun CodeSharingPage(").substringBefore("CodeSharingContent()").contains("AppDemo.active"))
     }
 
     @Test fun theDemoNeverAsksForPermissionsOrReadsTheInbox() {
         val activity = text("presentation/MainActivity.kt")
         val flow = activity.substringAfter("private fun startPermissionFlow()").substringBefore("private fun askNextPermission")
-        assertTrue(flow.contains("DemoMode.active"))
+        assertTrue(flow.contains("AppDemo.active"))
         for (screen in listOf("presentation/home/HomeScreen.kt", "presentation/messages/MessagesScreen.kt", "presentation/dashboard/DashboardScreen.kt", "presentation/settings/SettingsScreen.kt")) {
-            assertTrue("$screen must treat the demo as permitted", text(screen).contains("DemoMode.active || ContextCompat.checkSelfPermission"))
+            assertTrue("$screen must treat the demo as permitted", text(screen).contains("AppDemo.active || ContextCompat.checkSelfPermission"))
         }
         assertFalse("the demo repository must not touch the provider", text("data/demo/DemoSmsRepository.kt").let { "ContentResolver" in it || "Telephony" in it || "SmsDataSource" in it })
-        assertTrue(text("presentation/common/PicturePicker.kt").contains("DemoMode.active"))
+        assertTrue(text("presentation/common/PicturePicker.kt").contains("AppDemo.active"))
     }
 
     @Test fun marketPricesAreFixedInTheDemo_andNoOtherFileGainsNetworkCode() {
@@ -187,7 +187,7 @@ class DemoPolicyTest {
         val settings = text("presentation/settings/SettingsScreen.kt")
         assertTrue(settings.contains("SettingsGroup.DEMO -> com.zyke.message.presentation.demo.DemoModeSettings()"))
         val ui = text("presentation/demo/DemoUi.kt")
-        assertTrue(ui.contains("DemoSwitch.enter(context)") && ui.contains("DemoSwitch.exit(context)"))
+        assertTrue(ui.contains("AppDemo.enter()") && ui.contains("AppDemo.exit()"))
         assertTrue("leaving asks first", ui.contains("ExitDemoDialog"))
     }
 

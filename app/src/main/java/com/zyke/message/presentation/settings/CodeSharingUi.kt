@@ -48,7 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zyke.message.ZykeMessagesApplication
-import com.zyke.message.data.demo.DemoMode
+import com.zyke.message.domain.demo.AppDemo
 import com.zyke.message.domain.device.CodeSharingProblem
 import com.zyke.message.domain.sharing.CodeSharing
 import com.zyke.message.domain.sharing.ContactResult
@@ -105,7 +105,7 @@ internal fun CodeSharingEntry() {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {
-                RowTitle(if (DemoMode.active) "Not in Demo mode" else CodeSharing.summary(rules, System.currentTimeMillis()))
+                RowTitle(if (AppDemo.active) "Not in Demo mode" else CodeSharing.summary(rules, System.currentTimeMillis()))
                 Caption("Send a login code from any service you choose, such as Netflix, JioHotstar or Swiggy, on to family, so they can sign in while you are busy", maxLines = 4)
             }
             Text("›", color = mutedColor())
@@ -120,7 +120,7 @@ internal fun CodeSharingEntry() {
 internal fun CodeSharingPage(onDismiss: () -> Unit) {
     AppPage("Share codes with trusted people", onDismiss) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (DemoMode.active) {
+            if (AppDemo.active) {
                 FintechCard {
                     RowTitle("Not available in Demo mode")
                     Caption("Demo mode never sends a text and never reads your contacts. Leave Demo mode to set this up.", Modifier.padding(top = 4.dp), maxLines = 4)

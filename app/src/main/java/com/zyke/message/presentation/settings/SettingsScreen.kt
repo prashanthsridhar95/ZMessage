@@ -66,7 +66,7 @@ fun SettingsRoute(viewModel: SettingsViewModel, versionName: String, onDismiss: 
 
     LaunchedEffect(viewModel) {
         // Demo mode reads no messages, so it needs no permission and never asks for it.
-        val granted = com.zyke.message.data.demo.DemoMode.active || ContextCompat.checkSelfPermission(context, Manifest.permission.READ_SMS) ==
+        val granted = com.zyke.message.domain.demo.AppDemo.active || ContextCompat.checkSelfPermission(context, Manifest.permission.READ_SMS) ==
             PackageManager.PERMISSION_GRANTED
         viewModel.onIntent(Intent.ScreenStarted(granted))
     }
@@ -142,7 +142,7 @@ fun SettingsPage(
     val aiAvailability by container.ai.availability.collectAsStateWithLifecycle()
     val emailState by container.emailAlerts.state.collectAsStateWithLifecycle()
 
-    val demoOn = com.zyke.message.data.demo.DemoMode.active
+    val demoOn = com.zyke.message.domain.demo.AppDemo.active
     val gate = com.zyke.message.presentation.motion.rememberEnterGate()
     // A search result for a setting asks for its page by name.
     LaunchedEffect(SettingsDeepLink.pending) {
@@ -499,7 +499,7 @@ private fun GroupContent(
                 onCustom = { picking = true }
             )
             LearnMore("Default uses your phone's wallpaper colours where it has them. The ring is your own colour.")
-            val demoOn = com.zyke.message.data.demo.DemoMode.active
+            val demoOn = com.zyke.message.domain.demo.AppDemo.active
             if (!demoOn) Caption("APP ICON", Modifier.padding(top = Spacing.lg))
             val context = LocalContext.current
             var pendingIcon by rememberSaveable { mutableStateOf<String?>(null) }
@@ -572,7 +572,7 @@ private fun GroupContent(
                 )
                 Caption("Plan, limits, cards, goals, reminders, events and entries you added.", Modifier.padding(top = Spacing.xs), maxLines = 2)
             }
-            val demo = com.zyke.message.data.demo.DemoMode.active
+            val demo = com.zyke.message.domain.demo.AppDemo.active
             androidx.compose.foundation.layout.Box(Modifier.tourAnchor(TourAnchor.SETTINGS_BACKUP)) {
                 if (demo) com.zyke.message.presentation.demo.DemoBackupNote() else com.zyke.message.presentation.backup.AutoBackupCard()
             }

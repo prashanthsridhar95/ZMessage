@@ -44,7 +44,7 @@ class EmailPolicyTest {
         assertTrue("if (!s.enabled || !s.connected || s.syncEvery == EmailSyncEvery.MANUAL) return null" in domain("email/EmailSync.kt"))
         // The app only looks when it is opened, once its gap has passed: no timer, no service, no alarm, no receiver.
         val onStart = main("presentation/MainActivity.kt").substringAfter("override fun onStart()")
-        assertTrue("container.emailSync.syncIfDue()" in onStart && "DemoMode.active" in onStart.substringBefore("container.emailSync.syncIfDue()").takeLast(400))
+        assertTrue("container.emailSync.syncIfDue()" in onStart && "AppDemo.active" in onStart.substringBefore("container.emailSync.syncIfDue()").takeLast(400))
         for (file in File(appRoot(), "src/main/java/com/zyke/message/data/email").listFiles()!!) {
             val text = code(file.readText())
             assertFalse(file.name, Regex("AlarmManager|JobScheduler|WorkManager|startService|startForegroundService|BroadcastReceiver|Handler\\(|Timer\\(").containsMatchIn(text))
@@ -67,8 +67,8 @@ class EmailPolicyTest {
         assertTrue("if (demo) com.zyke.message.domain.email.NoEmailAlerts" in container)
         assertTrue("if (demo) com.zyke.message.domain.email.NoEmailCredentials" in container)
         assertTrue("if (demo) com.zyke.message.domain.email.NoMailSource else com.zyke.message.data.email.ImapClient()" in container)
-        assertTrue("val demo = com.zyke.message.data.demo.DemoMode.active" in main("presentation/email/EmailSettings.kt") && "if (demo) {" in main("presentation/email/EmailSettings.kt"))
-        assertTrue("if (message.isEmail || com.zyke.message.data.demo.DemoMode.active) return" in main("presentation/email/EmailNoticeCard.kt"))
+        assertTrue("val demo = com.zyke.message.domain.demo.AppDemo.active" in main("presentation/email/EmailSettings.kt") && "if (demo) {" in main("presentation/email/EmailSettings.kt"))
+        assertTrue("if (message.isEmail || com.zyke.message.domain.demo.AppDemo.active) return" in main("presentation/email/EmailNoticeCard.kt"))
         val none = domain("email/MailTypes.kt").substringAfter("object NoMailSource")
         assertTrue("MailResult.Failed" in none && "MailResult.Ok" !in none)
         assertTrue(com.zyke.message.domain.email.NoEmailAlerts.state.value.settings == EmailAlertSettings())

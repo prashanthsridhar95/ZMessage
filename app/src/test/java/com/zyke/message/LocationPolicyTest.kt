@@ -148,7 +148,7 @@ class LocationPolicyTest {
         assertTrue("Android 10 dialog, Android 11+ settings", prompt.contains("Build.VERSION_CODES.Q") && prompt.contains("ACTION_APPLICATION_DETAILS_SETTINGS"))
         val activity = text("presentation/MainActivity.kt")
         assertTrue("after the notification steps, never before the lock screen", activity.contains("3 -> {") && activity.contains("PlacesPromptHost(") && activity.contains("&& !locked && !welcomePending"))
-        assertTrue("demo asks nothing at all", activity.contains("demo = com.zyke.message.data.demo.DemoMode.active"))
+        assertTrue("demo asks nothing at all", activity.contains("demo = com.zyke.message.domain.demo.AppDemo.active"))
         val domain = File("../domain/src/main/kotlin/com/zyke/message/domain/places/PlacesPrompt.kt").readText()
         assertTrue(domain.contains("demo || blocked || answered(settings) -> PlacesPromptKind.NONE"))
         assertTrue("the answered flag lives in the never-backed-up settings file", text("data/repository/SpendPlaceRepositoryImpl.kt").contains(".putBoolean(\"prompted\", c.prompted)"))

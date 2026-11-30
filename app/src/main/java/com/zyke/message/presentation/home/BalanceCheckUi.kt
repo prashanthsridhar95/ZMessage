@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zyke.message.ZykeMessagesApplication
-import com.zyke.message.data.demo.DemoMode
+import com.zyke.message.domain.demo.AppDemo
 import com.zyke.message.domain.balance.BalanceCheckFlow
 import com.zyke.message.domain.balance.BalanceEnquiry
 import com.zyke.message.domain.balance.CheckState
@@ -135,7 +135,7 @@ internal fun rememberCheckTap(target: BalanceTarget, openSheet: () -> Unit): () 
     var pending by remember { mutableStateOf<EnquiryPlan.Ready?>(null) }
 
     fun fire(ready: EnquiryPlan.Ready) {
-        if (DemoMode.active) {
+        if (AppDemo.active) {
             scope.launch { snackbar.showSnackbar("Demo: balance updated. Nothing was sent.", duration = SnackbarDuration.Short) }
             return
         }
@@ -157,7 +157,7 @@ internal fun rememberCheckTap(target: BalanceTarget, openSheet: () -> Unit): () 
         val plan = planFor(target, setup, "")
         if (target.isProvidentFund || BalanceCheckFlow.onTap(confirmKey(target) in skip, plan) == TapAction.CONFIRM_FIRST) openSheet()
         else if (plan is EnquiryPlan.Ready) {
-            if (DemoMode.active || ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) fire(plan)
+            if (AppDemo.active || ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) fire(plan)
             else { pending = plan; askFirst.launch(Manifest.permission.SEND_SMS) }
         }
     }
@@ -211,7 +211,7 @@ private fun notificationAccessOn(context: android.content.Context): Boolean =
  */
 @Composable
 internal fun RichReplyHint(text: String) {
-    if (DemoMode.active) return
+    if (AppDemo.active) return
     val context = LocalContext.current
     var recheck by remember { mutableStateOf(0) }
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
@@ -295,7 +295,7 @@ internal fun CheckBalanceSheet(target: BalanceTarget, balanceAt: Long, onDismiss
 
     /** The one place a text is sent from; reached only from the Send button below. */
     fun send(ready: EnquiryPlan.Ready) {
-        if (DemoMode.active) {
+        if (AppDemo.active) {
             // Demo mode sends nothing and changes nothing: a clearly labelled stand-in.
             say("Demo: balance updated. Nothing was sent.")
             if (!target.isProvidentFund) repository.setSkipConfirm(key, alwaysSend)
@@ -324,14 +324,14 @@ internal fun CheckBalanceSheet(target: BalanceTarget, balanceAt: Long, onDismiss
         if (ok && ready != null) send(ready) else denied = true
     }
     fun onSend(ready: EnquiryPlan.Ready) {
-        if (DemoMode.active || hasPermission()) send(ready) else { pending = ready; askToSend.launch(Manifest.permission.SEND_SMS) }
+        if (AppDemo.active || hasPermission()) send(ready) else { pending = ready; askToSend.launch(Manifest.permission.SEND_SMS) }
     }
     fun openMessagesApp(ready: EnquiryPlan.Ready) {
         if (waitLeft > 0L) { say("One request per account every 2 minutes"); return }
         val started = runCatching {
             context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + ready.number)).putExtra("sms_body", ready.text).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }.isSuccess
-        if (started && !DemoMode.active) repository.record(BalanceRequest(target.requestKey, System.currentTimeMillis(), RequestStatus.SENT))
+        if (started && !AppDemo.active) repository.record(BalanceRequest(target.requestKey, System.currentTimeMillis(), RequestStatus.SENT))
         if (started) onDismiss()
     }
 

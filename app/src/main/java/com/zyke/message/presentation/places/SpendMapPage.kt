@@ -95,7 +95,7 @@ private val ViewSaver = Saver<MutableState<MapView?>, List<Double>>(
 internal fun SpendMapPage(request: MapRequest, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val container = (context.applicationContext as ZykeMessagesApplication).container
-    val demo = com.zyke.message.data.demo.DemoMode.active
+    val demo = com.zyke.message.domain.demo.AppDemo.active
     val placeState by container.spendPlaces.state.collectAsState()
     val settings = placeState.settings
     val lite = LocalLite.current

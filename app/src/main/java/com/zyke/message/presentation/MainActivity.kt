@@ -167,14 +167,14 @@ class MainActivity : ComponentActivity() {
 
     private fun emailPromptKind(): com.zyke.message.domain.email.EmailPromptKind = com.zyke.message.domain.email.EmailPrompt.kind(
         settings = container.emailAlerts.state.value.settings,
-        demo = com.zyke.message.data.demo.DemoMode.active,
+        demo = com.zyke.message.domain.demo.AppDemo.active,
         fresh = container.tourSeen.state.value.installKind == com.zyke.message.domain.tour.TourInstallKind.FRESH,
         blocked = false
     )
 
     private fun placesPromptKind(): com.zyke.message.domain.places.PlacesPromptKind = com.zyke.message.domain.places.PlacesPrompt.kind(
         settings = container.spendPlaces.state.value.settings,
-        demo = com.zyke.message.data.demo.DemoMode.active,
+        demo = com.zyke.message.domain.demo.AppDemo.active,
         fresh = container.tourSeen.state.value.installKind == com.zyke.message.domain.tour.TourInstallKind.FRESH,
         blocked = false
     )
@@ -213,7 +213,7 @@ class MainActivity : ComponentActivity() {
     private fun startPermissionFlow() {
         if (permissionStage != -1) return
         // Demo mode reads no messages, notifications or anything else of the phone's: nothing is asked for.
-        if (com.zyke.message.data.demo.DemoMode.active) {
+        if (com.zyke.message.domain.demo.AppDemo.active) {
             permissionStage = LAST_STAGE + 1
             permissionsSettled.value = true
             return
@@ -680,7 +680,7 @@ class MainActivity : ComponentActivity() {
         if (leftAt != 0L && SystemClock.elapsedRealtime() - leftAt > REFRESH_AFTER_MS) container.smsRepository.refreshRecent()
         keepReadingInBackground()
         // After an update the phone can leave the notification reader unconnected until it is asked to reconnect.
-        if (!com.zyke.message.data.demo.DemoMode.active && hasNotificationAccess()) {
+        if (!com.zyke.message.domain.demo.AppDemo.active && hasNotificationAccess()) {
             runCatching {
                 android.service.notification.NotificationListenerService.requestRebind(
                     android.content.ComponentName(this, com.zyke.message.data.sms.RcsNotificationListener::class.java)
@@ -700,7 +700,7 @@ class MainActivity : ComponentActivity() {
             }
             // Bank alert emails, only if the person switched them on and connected a mailbox, and only when their chosen gap has passed
             // (never in Demo mode, where there is no mail source). One pass, off the main thread; no timer and no service.
-            if (!com.zyke.message.data.demo.DemoMode.active) runCatching { container.emailSync.syncIfDue() }
+            if (!com.zyke.message.domain.demo.AppDemo.active) runCatching { container.emailSync.syncIfDue() }
         }
     }
 

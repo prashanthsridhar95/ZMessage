@@ -75,7 +75,7 @@ class MmsRichPolicyTest {
         val ui = text("presentation/home/BalanceCheckUi.kt")
         assertTrue(ui.contains("RichReplyHint(BalanceRequests.RICH_REPLY_HINT)"))
         assertTrue(ui.contains("ACTION_NOTIFICATION_LISTENER_SETTINGS"))
-        assertTrue(ui.substringAfter("fun RichReplyHint(").take(200).contains("DemoMode.active"))
+        assertTrue(ui.substringAfter("fun RichReplyHint(").take(200).contains("AppDemo.active"))
     }
 
     @Test fun oneRichCardIsOneMessage_mergedBeforeClassification() {
@@ -90,7 +90,7 @@ class MmsRichPolicyTest {
     @Test fun theStructureDumpIsDeveloperOnly_inMemory_andNeverLogged() {
         val ui = text("presentation/messages/components/ChatSourceUi.kt")
         val share = ui.substringAfter("fun MmsStructureShare(").substringBefore("fun ChatNote(")
-        assertTrue(share.contains("AppDeveloper.developerMode") && share.contains("DemoMode.active") && share.contains("LogShare.shareText("))
+        assertTrue(share.contains("AppDeveloper.developerMode") && share.contains("AppDemo.active") && share.contains("LogShare.shareText("))
         assertFalse("the dump is never logged", Regex("""(?:DevLog|AppLog)\.d\(|DiagLog|\bLog\.""").containsMatchIn(share))
         assertTrue(text("presentation/messages/components/MessageDetailSheet.kt").contains("MmsStructureShare(item.id)"))
         val dump = code("data/sms/MmsDataSource.kt").substringAfter("fun structureDump(").substringBefore("private fun measure(")

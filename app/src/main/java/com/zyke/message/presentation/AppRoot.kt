@@ -188,7 +188,7 @@ fun AppRoot(
     ) { padding ->
         Column(Modifier.padding(padding)) {
         // Demo mode: a slim, always-visible line saying what is shown is made up, with the way out.
-        if (com.zyke.message.data.demo.DemoMode.active) com.zyke.message.presentation.demo.DemoBanner()
+        if (com.zyke.message.domain.demo.AppDemo.active) com.zyke.message.presentation.demo.DemoBanner()
         topNote()
         Box(Modifier.weight(1f)) {
         // Tabs move on a shared horizontal axis the way you moved along the bar: the new one slides in a short

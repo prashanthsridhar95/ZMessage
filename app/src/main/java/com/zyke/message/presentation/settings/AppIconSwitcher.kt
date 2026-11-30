@@ -20,7 +20,7 @@ object AppIconSwitcher {
     /** Makes [choice] the one enabled alias. Idempotent: does nothing when it already is. */
     fun apply(context: Context, choice: AppIconChoice) {
         // Demo mode must not change the real launcher icon.
-        if (com.zyke.message.data.demo.DemoMode.active) return
+        if (com.zyke.message.domain.demo.AppDemo.active) return
         try {
             val pm = context.packageManager
             val target = ComponentName(context, choice.aliasName)
@@ -44,7 +44,7 @@ object AppIconSwitcher {
      */
     fun reconcile(context: Context, stored: AppIconChoice) {
         // The demo's saved icon is not the person's: leave the real one alone.
-        if (com.zyke.message.data.demo.DemoMode.active) return
+        if (com.zyke.message.domain.demo.AppDemo.active) return
         try {
             val pm = context.packageManager
             val enabled = AppIconChoice.entries.filter { choice ->

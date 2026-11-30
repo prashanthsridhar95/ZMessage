@@ -15,12 +15,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.zyke.message.data.demo.DemoMode
-import com.zyke.message.data.demo.DemoSwitch
+import com.zyke.message.domain.demo.AppDemo
 import com.zyke.message.presentation.common.AppButton
 import com.zyke.message.presentation.common.ButtonSize
 import com.zyke.message.presentation.common.ButtonStyle
@@ -36,7 +34,6 @@ import com.zyke.message.presentation.messages.components.Caption
 @Composable
 fun DemoBanner(modifier: Modifier = Modifier) {
     var confirming by rememberSaveable { mutableStateOf(false) }
-    val context = LocalContext.current
     Row(
         modifier
             .fillMaxWidth()
@@ -52,7 +49,7 @@ fun DemoBanner(modifier: Modifier = Modifier) {
         )
         AppButton("Exit", { confirming = true }, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)
     }
-    if (confirming) ExitDemoDialog(onDismiss = { confirming = false }, onExit = { DemoSwitch.exit(context) })
+    if (confirming) ExitDemoDialog(onDismiss = { confirming = false }, onExit = { AppDemo.exit() })
 }
 
 @Composable
@@ -71,8 +68,7 @@ private fun ExitDemoDialog(onDismiss: () -> Unit, onExit: () -> Unit) {
 /** Settings, Demo mode: what it is, and the one button to start or leave it. */
 @Composable
 fun DemoModeSettings() {
-    val context = LocalContext.current
-    val on = DemoMode.active
+    val on = AppDemo.active
     var asking by rememberSaveable { mutableStateOf(false) }
     SectionCard(if (on) "Demo mode is on" else "Show the app with sample data") {
         Caption(
@@ -103,7 +99,7 @@ fun DemoModeSettings() {
             else "The app restarts with sample data. Your own data stays exactly as it is, and comes back when you exit.",
             confirmLabel = if (on) "Exit" else "Start",
             destructive = false,
-            onConfirm = { asking = false; if (on) DemoSwitch.exit(context) else DemoSwitch.enter(context) },
+            onConfirm = { asking = false; if (on) AppDemo.exit() else AppDemo.enter() },
             onDismiss = { asking = false }
         )
     }

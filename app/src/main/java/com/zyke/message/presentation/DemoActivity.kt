@@ -2,7 +2,7 @@ package com.zyke.message.presentation
 
 import android.app.Activity
 import android.os.Bundle
-import com.zyke.message.data.demo.DemoSwitch
+import com.zyke.message.domain.demo.AppDemo
 
 /**
  * The "Demo mode" shortcut on the launcher icon (long-press). It has no screen: it switches Demo mode on and starts the app
@@ -15,11 +15,11 @@ class DemoActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         try {
-            if (DemoSwitch.isOn(this)) {
+            if (AppDemo.isSaved()) {
                 // Already demonstrating: just bring the app to the front.
                 startActivity(android.content.Intent(this, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
             } else {
-                DemoSwitch.enter(this)
+                AppDemo.enter()
             }
         } catch (_: Throwable) {
         }
