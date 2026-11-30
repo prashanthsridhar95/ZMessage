@@ -96,4 +96,15 @@ class CategoryInstantPolicyTest {
         assertTrue("setAll must publish the state before the preferences write", all.indexOf("_overrides.value =") in 0 until all.indexOf("editor.apply()"))
         assertEquals("the write stays asynchronous", 0, Regex("""editor\.commit\(\)|\.commit\(\)""").findAll(source).count())
     }
+
+    @Test
+    fun aSenderGroupFollowsANameOrCategoryChangeWithNoStoreAndNoDelayOfItsOwn() {
+        val domain = listOf("../domain/src/main/kotlin", "domain/src/main/kotlin").map { File(it, "com/zyke/message/domain") }.firstOrNull { it.isDirectory } ?: return
+        val groups = File(domain, "conversation/SenderGroups.kt").readText()
+        val builder = File(domain, "conversation/ConversationBuilder.kt").readText()
+        assertFalse("a group is read off the messages, so it moves the moment they do", Regex("""MutableStateFlow|SharedPreferences|\.set\(|setAll\(""").containsMatchIn(groups))
+        assertFalse("no debounce or sample on the grouping path", Regex("""\.(debounce|sample)\(""").containsMatchIn(groups + builder))
+        val use = File(domain, "usecase/ObserveMessagesUseCase.kt").readText()
+        assertTrue("the picture stage rides the pipeline and a picture change is still urgent", use.contains("senderImages.chosenAt") && use.contains("userChanged()"))
+    }
 }

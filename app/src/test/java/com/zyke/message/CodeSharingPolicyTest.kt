@@ -146,4 +146,10 @@ class CodeSharingPolicyTest {
         assertTrue(repo.contains("ShareMigration.fromLearned("))
         assertFalse(Regex("""learnHeader|forgetHeader|ShareLearning""").containsMatchIn(kotlinFiles().joinToString("\n") { it.readText() }))
     }
+
+    @Test fun sharingCodesKeepsItsOwnSenderKeys_aSenderAliasGroupIsOnlyHowTheInboxIsShown() {
+        // Code sharing, like mutes, stays keyed by the header it always was; the sender-wise grouping never decides who a code came from.
+        val readers = kotlinFiles().filter { f -> code(f).any { it.contains("SenderGroups") } }.map { it.name }
+        assertFalse("notifications and sharing must not read sender groups: $readers", readers.any { it in setOf("CodeSharer.kt", "SmsReceiver.kt", "CodeSharingRepositoryImpl.kt") })
+    }
 }

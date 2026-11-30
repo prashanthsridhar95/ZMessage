@@ -27,4 +27,13 @@ class PicturePolicyTest {
         val keep = store.substringAfter("private fun keep(").substringBefore("/** Gives [toKey]")
         assertTrue(keep.indexOf("cache.put(CHOSEN + key, bitmap)") in 0 until keep.indexOf("updateKeys(_keys.value + key)"))
     }
+
+    @Test
+    fun aChosenPicturesTimeIsKeptSoAGroupShowsTheNewestAndItIsStampedBeforeItsKeyIsPublished() {
+        assertTrue("override val chosenAt" in store)
+        val keep = store.substringAfter("private fun keep(").substringBefore("/** Gives [toKey]")
+        assertTrue(keep.indexOf("stamp(key)") in 0 until keep.indexOf("updateKeys(_keys.value + key)"))
+        assertTrue("a removed picture's time goes with it", store.substringAfter("fun removeChosen(").substringBefore("/** The picture if it is already").contains("unstamp(key)"))
+        assertFalse("a group's picture is never made by copying bytes in the picker", "copyChosen" in picker)
+    }
 }

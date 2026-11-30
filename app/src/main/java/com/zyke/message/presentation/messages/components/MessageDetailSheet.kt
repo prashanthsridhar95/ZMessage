@@ -720,6 +720,10 @@ private fun NicknameSheet(
         }
     }
     val inheritedCategory = profile?.category?.takeIf { !it.isEmpty }
+    // Other senders given the same name and category are one sender with this one (see SenderGroups); the editor says which, quietly.
+    val alsoUsedBy = androidx.compose.runtime.remember(messages, item.message.sender) {
+        com.zyke.message.domain.conversation.SenderGroups.alsoUsedBy(com.zyke.message.domain.conversation.SenderGroups.index(messages), item.message.sender)
+    }
 
     FormSheet(
         title = if (forTransaction) "Name this transaction" else "Name ${shownName.ifBlank { CategoryKey.label(item) }}",
@@ -787,6 +791,9 @@ private fun NicknameSheet(
         }
         if (profile?.imageKey != null) {
             Caption("\"${name.trim()}\" is already in use: this will also take its picture.", maxLines = 3)
+        }
+        if (!forTransaction && alsoUsedBy.isNotEmpty()) {
+            Caption("Also used by: ${alsoUsedBy.joinToString(", ")}", maxLines = 2)
         }
     }
 }

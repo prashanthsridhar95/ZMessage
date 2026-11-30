@@ -56,6 +56,18 @@ class ImageStore(
     private val _keys = MutableStateFlow(index.getStringSet(KEYS, emptySet()).orEmpty().toSet())
     override val keysWithImage: StateFlow<Set<String>> = _keys.asStateFlow()
 
+    /** When each chosen picture was last chosen: read once from the files, then kept as pictures are chosen, moved and removed. */
+    private val _stamps = MutableStateFlow(_keys.value.associateWith { File(chosenDir, fileName(it)).lastModified() })
+    override val chosenAt: StateFlow<Map<String, Long>> = _stamps.asStateFlow()
+
+    private fun stamp(key: String, at: Long = System.currentTimeMillis()) {
+        _stamps.value = _stamps.value + (key to at)
+    }
+
+    private fun unstamp(key: String) {
+        if (key in _stamps.value) _stamps.value = _stamps.value - key
+    }
+
     /** Brand logos the person has turned off, by name, e.g. when a logo is wrong for what it is shown on. */
     private val _hidden = MutableStateFlow(index.getStringSet(HIDDEN, emptySet()).orEmpty().toSet())
     val hiddenLogos: StateFlow<Set<String>> = _hidden.asStateFlow()
@@ -127,6 +139,8 @@ class ImageStore(
         runCatching { File(chosenDir, fileName(key)).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } }
             .onFailure { return false }
         cache.put(CHOSEN + key, bitmap)
+        // Stamped before the key is published, so a sender alias group never sees the new picture without its time.
+        stamp(key)
         updateKeys(_keys.value + key)
         return true
     }
@@ -137,6 +151,7 @@ class ImageStore(
         if (!source.exists()) return@withContext false
         runCatching { source.copyTo(File(chosenDir, fileName(toKey)), overwrite = true) }.onFailure { return@withContext false }
         cache.remove(CHOSEN + toKey)
+        stamp(toKey)
         updateKeys(_keys.value + toKey)
         true
     }
@@ -152,8 +167,11 @@ class ImageStore(
             if (to !in keys && source.isFile) {
                 val copied = runCatching { source.copyTo(File(chosenDir, fileName(to)), overwrite = true) }.isSuccess
                 if (!copied) continue
+                // A renamed picture keeps the time it was chosen.
+                stamp(to, _stamps.value[from] ?: System.currentTimeMillis())
                 keys = keys + to
             }
+            unstamp(from)
             source.delete()
             cache.remove(CHOSEN + from)
             cache.remove(CHOSEN + to)
@@ -168,6 +186,7 @@ class ImageStore(
     fun removeChosen(key: String) {
         File(chosenDir, fileName(key)).delete()
         cache.remove(CHOSEN + key)
+        unstamp(key)
         updateKeys(_keys.value - key)
         onChosenRemoved(key)
     }

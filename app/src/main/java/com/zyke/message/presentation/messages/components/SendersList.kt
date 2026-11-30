@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -82,6 +83,14 @@ private fun SenderRow(conversation: Conversation, today: LocalDate, modifier: Mo
                     Spacer(Modifier.width(Spacing.sm))
                     UnreadCount(unread)
                 }
+            }
+            if (conversation.isGroup) {
+                // Senders the person gave one name and one category are one row; the raw headers stay visible, quietly.
+                val members = remember(conversation.memberSenders, conversation.isMuted) {
+                    val senders = conversation.memberSenders
+                    (if (conversation.isMuted) "Muted \u00B7 " else "") + DisplayFormatters.count(senders.size, "sender", "senders") + " \u00B7 " + senders.joinToString(", ")
+                }
+                Caption(text = members, modifier = Modifier.fillMaxWidth())
             }
         }
     }

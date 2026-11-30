@@ -73,4 +73,16 @@ class PerformancePolicyTest {
         // Asked again with other digits, the first answer is not disturbed.
         assertEquals("1,234", FormatCache.number(Locale.US, 0, 2).format(1234))
     }
+
+    /** Grouping senders is one pass over the list, worked out once per list, with the per-sender work cached. */
+    @Test
+    fun senderGroupsAreOnePassWorkedOutOncePerList() {
+        val domain = listOf("../domain/src/main/kotlin", "domain/src/main/kotlin").map { File(it, "com/zyke/message/domain/conversation") }.firstOrNull { it.isDirectory } ?: return
+        val builder = File(domain, "ConversationBuilder.kt").readText()
+        assertTrue("one index per list, shared by the sender list and the open thread", "last.first === messages" in builder)
+        val groups = File(domain, "SenderGroups.kt").readText()
+        assertTrue("the header's sender key is worked out once per distinct header", "keys.getOrPut(raw) { SenderKey.of(raw) }" in groups)
+        assertTrue("a list with nothing to share comes back as it is", "if (index.isEmpty) return messages" in groups && "return out ?: messages" in groups)
+        assertTrue("older messages of a sender are skipped before any name is normalised", "if (date > acc.keyDate)" in groups)
+    }
 }

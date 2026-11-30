@@ -73,7 +73,10 @@ fun ThreadSheet(
             Spacer(Modifier.width(Spacing.md))
             Column(Modifier.weight(1f)) {
                 SenderTitle(remember(conversation.key, conversation.merchant, conversation.newest.message.date) { conversation.senderLabel() })
-                Caption("${DisplayFormatters.count(conversation.messages.size, "message", "messages")} · ${conversation.address}")
+                Caption(
+                    "${DisplayFormatters.count(conversation.messages.size, "message", "messages")} · " +
+                        if (conversation.isGroup) conversation.memberSenders.joinToString(", ") else conversation.address
+                )
             }
         }
         HorizontalDivider(
@@ -92,7 +95,16 @@ fun ThreadSheet(
                     )
                 }
                 items(section.items.distinctBy { it.key }, key = { it.key }, contentType = { "message" }) { item ->
-                    MessageItem(item = item.newest, state = state, actions = actions, modifier = itemMotion(), related = (item as? com.zyke.message.domain.feed.FeedItem.Single)?.related ?: emptyList())
+                    val related = (item as? com.zyke.message.domain.feed.FeedItem.Single)?.related ?: emptyList()
+                    if (conversation.isGroup) {
+                        // Senders the person gave one name are one conversation; each message says which of them sent it, quietly.
+                        Column(itemMotion()) {
+                            MessageItem(item = item.newest, state = state, actions = actions, related = related)
+                            Caption(item.newest.message.sender, Modifier.padding(start = Spacing.lg, bottom = Spacing.xs))
+                        }
+                    } else {
+                        MessageItem(item = item.newest, state = state, actions = actions, modifier = itemMotion(), related = related)
+                    }
                 }
             }
         }

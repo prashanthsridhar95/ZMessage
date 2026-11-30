@@ -197,4 +197,14 @@ class AccessibilityPolicyTest {
         assertTrue("payments are 48 dp buttons and suggestions 40 dp buttons", "heightIn(min = 48.dp)" in bubbles && "ChipHeight = 40.dp" in bubbles && "Role.Button" in bubbles)
         assertEquals("no unlabelled icon in the chat", 0, Regex("contentDescription = null").findAll(bubbles + page).count())
     }
+
+    @Test
+    fun aGroupedSenderRowAndItsMessagesSayWhoIsInThemInWordsNotIcons() {
+        val row = File(presentation, "messages/components/SendersList.kt").readText()
+        val thread = File(presentation, "messages/components/ThreadSheet.kt").readText()
+        assertTrue("the row names the number of senders and their headers", "\"sender\", \"senders\"" in row && "joinToString(\", \")" in row)
+        assertTrue("a wholly muted group says Muted in words", "Muted " in row)
+        assertTrue("each message of a group carries its sender's header as text", "Caption(item.newest.message.sender" in thread)
+        assertEquals("no unlabelled icon was added to the row or the thread", 0, Regex("contentDescription = null").findAll(row + thread).count())
+    }
 }

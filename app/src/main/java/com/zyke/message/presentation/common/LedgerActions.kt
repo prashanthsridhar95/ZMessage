@@ -19,6 +19,7 @@ import com.zyke.message.domain.model.CustomCategory
 import com.zyke.message.domain.model.MessageContent
 import com.zyke.message.domain.nickname.NamingEdits
 import com.zyke.message.domain.nickname.label
+import com.zyke.message.presentation.format.DisplayFormatters
 import kotlinx.coroutines.launch
 
 /**
@@ -93,7 +94,11 @@ class LedgerActions(
             "edit: targets=${outcome.receipt.keys} renamed=${outcome.renamed} refiled=${outcome.refiled} inherited=${outcome.inherited != null} replacedOlder=${outcome.replacedOlder} pictures=${outcome.pictureCopies.size}"
         }
         val inherited = outcome.inherited
-        val text = summary ?: when {
+        val joined = outcome.joined
+        val text = if (joined != null) {
+            // The one thing worth saying when a name and a category make senders one: how many it now shares them with.
+            "Grouped with ${DisplayFormatters.count(joined.otherSenders, "other sender", "other senders")} under ${joined.name}"
+        } else summary ?: when {
             inherited != null -> "Also set category to ${inherited.label(customs)} like your other \"${outcome.inheritedFrom}\" payments"
             else -> null
         }

@@ -94,4 +94,27 @@ class NicknamePolicyTest {
         assertFalse("the Name field is no longer only for rules that already have one", "if (rule.nickname != null) FormField(\"Name\"" in rules)
         assertTrue("a forgotten single payment loses its own category too", Regex("singles[\\s\\S]{0,900}customCategories\\.assign\\(rule\\.key, null\\)").containsMatchIn(rules))
     }
+
+    @Test
+    fun sendersWithOneNameAndCategoryAreOneRowOnePictureAndOneThread() {
+        val groups = File("../domain/src/main/kotlin/com/zyke/message/domain/conversation/SenderGroups.kt")
+        if (groups.exists()) {
+            val text = groups.readText()
+            assertTrue("a group is derived from the nickname and category stages' output, never stored", "merchant.originalName == null" in text && "categoryOverridden" in text)
+            assertFalse("no store, no preference, no Android in the group rule", Regex("SharedPreferences|import android|MutableStateFlow").containsMatchIn(text))
+            assertTrue("names are compared as everywhere else", "NicknameProfiles.normalise(" in text)
+        }
+        val pipeline = File("../domain/src/main/kotlin/com/zyke/message/domain/usecase/ObserveMessagesUseCase.kt")
+        if (pipeline.exists()) {
+            val use = pipeline.readText()
+            assertTrue("the shared picture is worked out after the names and categories are on the messages", use.indexOf("NicknameStage.apply(") in 0 until use.indexOf("SenderGroups.shareImages("))
+        }
+        val senders = read("presentation/messages/components/SendersList.kt")
+        assertTrue("the row says how many senders and which", "conversation.isGroup" in senders && "memberSenders" in senders && "\"sender\", \"senders\"" in senders)
+        val thread = read("presentation/messages/components/ThreadSheet.kt")
+        assertTrue("each message of a group shows its own header", "conversation.isGroup" in thread && "Caption(item.newest.message.sender" in thread)
+        val ledger = read("presentation/common/LedgerActions.kt")
+        assertTrue("the nudge is the existing Undo, with the group's name", "Grouped with" in ledger && "offerUndo(text)" in ledger)
+        assertTrue("the editor names the other headers", "Also used by: " in detail && "SenderGroups.alsoUsedBy(" in detail)
+    }
 }
