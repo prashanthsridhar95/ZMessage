@@ -5,7 +5,13 @@ import android.widget.Toast
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.rememberCoroutineScope
 import com.zyke.message.presentation.settings.ReportSharing
-import com.zyke.message.data.sms.MmsDataSource
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import com.zyke.message.domain.device.AppTier
+import com.zyke.message.domain.mms.MmsMessages
+import com.zyke.message.domain.mms.MmsPictureSource
+import androidx.compose.runtime.staticCompositionLocalOf
+import com.zyke.message.domain.mms.NoMmsPictureSource
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.launch
@@ -28,7 +34,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.zyke.message.data.sms.MmsImages
 import com.zyke.message.domain.model.SmsMessage
 import com.zyke.message.presentation.common.AppButton
 import com.zyke.message.presentation.common.ButtonStyle
@@ -71,15 +76,35 @@ internal fun SourceTag(message: SmsMessage, modifier: Modifier = Modifier) {
     )
 }
 
+/** The reader of a picture message's pictures, provided once at the top of the app (bytes in; this layer decodes them). */
+val LocalMmsPictures = staticCompositionLocalOf<MmsPictureSource> { NoMmsPictureSource }
+
+/** Shrinks the bytes of one picture while decoding them, as far as [MmsMessages] says is enough (less on a low-end phone); null when they cannot be decoded. */
+private fun decodeShrunk(bytes: ByteArray): ImageBitmap? = try {
+    val lite = AppTier.isLite || AppTier.lowEndDetected.value
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    val sample = MmsMessages.sampleSize(bounds.outWidth, bounds.outHeight, MmsMessages.maxSide(lite))
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply {
+        inSampleSize = sample
+        // A photo (JPEG, no transparency to keep) takes half the memory at 16 bits a pixel on a phone with little memory.
+        if (lite && bounds.outMimeType == "image/jpeg") inPreferredConfig = Bitmap.Config.RGB_565
+    })?.asImageBitmap()
+} catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+    null
+} catch (e: OutOfMemoryError) {
+    null
+}
+
 /**
- * The pictures of a picture (MMS) message, read when its detail is open: off the main thread, shrunk while read, at most a few,
+ * The pictures of a picture (MMS) message, read when its detail is open: off the main thread, shrunk while decoded, at most a few,
  * straight from the phone's MMS provider.
  */
 @Composable
 internal fun MmsPictures(messageId: Long) {
-    val resolver = LocalContext.current.contentResolver
+    val source = LocalMmsPictures.current
     val pictures by produceState<List<ImageBitmap>?>(null, messageId) {
-        value = withContext(Dispatchers.IO) { MmsImages.load(resolver, messageId).map { it.asImageBitmap() } }
+        value = source.pictures(messageId).let { all -> withContext(Dispatchers.Default) { all.mapNotNull(::decodeShrunk) } }
     }
     val shown = pictures ?: return
     if (shown.isEmpty()) {
@@ -108,12 +133,13 @@ internal fun MmsStructureShare(messageId: Long) {
     val developer by com.zyke.message.domain.diag.AppDeveloper.developerMode.collectAsStateWithLifecycle()
     if (!developer || com.zyke.message.domain.demo.AppDemo.active) return
     val context = LocalContext.current
+    val source = LocalMmsPictures.current
     val scope = rememberCoroutineScope()
     AppButton(
         "Share message structure",
         {
             scope.launch {
-                val dump = withContext(Dispatchers.IO) { MmsDataSource(context.contentResolver).structureDump(messageId) }
+                val dump = source.structureDump(messageId)
                 if (dump == null) {
                     Toast.makeText(context, "The structure could not be read", Toast.LENGTH_SHORT).show()
                 } else {

@@ -13,7 +13,7 @@ class PicturePolicyTest {
     @Test
     fun thePickerSavesThroughTheStoreNotOnTheScreensOwnScope() {
         assertFalse("a save on a screen's scope is dropped silently once the screen has left", "rememberCoroutineScope" in picker)
-        assertTrue("saveChosenDetached(key, uri)" in picker)
+        assertTrue("saveChosenDetached(key, uri.toString())" in picker)
         assertTrue("saveChosenBitmapDetached(key, bitmap)" in picker)
     }
 

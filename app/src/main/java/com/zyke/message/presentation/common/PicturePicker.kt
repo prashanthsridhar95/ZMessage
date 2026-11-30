@@ -44,7 +44,7 @@ fun rememberPicturePicker(key: String, label: String, alternative: String? = nul
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
             // Saved by the store, not on this screen's scope: it must finish even if the screen has gone by the time the photo comes back.
-            store.saveChosenDetached(key, uri) { saved ->
+            store.saveChosenDetached(key, uri.toString()) { saved ->
                 // A photo from the phone has no web address: an address recorded for the earlier picture no longer describes this one.
                 if (saved) logoName?.let { ledger.onIntent(LedgerContract.Intent.ForgetLogo(it)) }
                 else Toast.makeText(context, "Couldn't use that image", Toast.LENGTH_SHORT).show()

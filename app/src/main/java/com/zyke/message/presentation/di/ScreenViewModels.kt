@@ -22,6 +22,8 @@ import com.zyke.message.presentation.backup.LocalRestore
 import com.zyke.message.presentation.backup.LocalWelcomeBack
 import com.zyke.message.presentation.backup.RestoreViewModel
 import com.zyke.message.presentation.backup.WelcomeBackViewModel
+import com.zyke.message.domain.mms.MmsPictureSource
+import com.zyke.message.presentation.messages.components.LocalMmsPictures
 import com.zyke.message.presentation.review.LocalYearReview
 import com.zyke.message.presentation.review.YearReviewViewModel
 import com.zyke.message.presentation.search.LocalSearch
@@ -48,11 +50,12 @@ class ScreenViewModels internal constructor(
     val yearReview: YearReviewViewModel,
     val autoBackup: AutoBackupViewModel,
     val restore: RestoreViewModel,
-    val welcomeBack: WelcomeBackViewModel
+    val welcomeBack: WelcomeBackViewModel,
+    val mmsPictures: MmsPictureSource
 ) {
     /** What the app shell provides to every composable. */
     val locals: Array<ProvidedValue<*>>
-        get() = arrayOf(LocalLedger provides ledger, LocalGoalSavings provides goalSavings, LocalHomeSetup provides homeSetup, LocalWealth provides wealth, LocalDiagnostics provides diagnostics, LocalBalanceCheck provides balanceCheck, LocalCodeSharing provides codeSharing, LocalSearch provides search, LocalYearReview provides yearReview, LocalAutoBackup provides autoBackup, LocalRestore provides restore, LocalWelcomeBack provides welcomeBack)
+        get() = arrayOf(LocalLedger provides ledger, LocalGoalSavings provides goalSavings, LocalHomeSetup provides homeSetup, LocalWealth provides wealth, LocalDiagnostics provides diagnostics, LocalBalanceCheck provides balanceCheck, LocalCodeSharing provides codeSharing, LocalSearch provides search, LocalYearReview provides yearReview, LocalAutoBackup provides autoBackup, LocalRestore provides restore, LocalWelcomeBack provides welcomeBack, LocalMmsPictures provides mmsPictures)
 }
 
 /** Builds the view models for [activity] (kept across rotation, like `by viewModels`) from [container]. */
@@ -92,6 +95,7 @@ fun screenViewModels(activity: ComponentActivity, container: AppContainer): Scre
         // The backup parts are built when a backup screen first asks, not at start.
         autoBackup = of(AutoBackupViewModel::class.java, AutoBackupViewModel.Factory { container.backupService }),
         restore = of(RestoreViewModel::class.java, RestoreViewModel.Factory { container.backupService }),
-        welcomeBack = of(WelcomeBackViewModel::class.java, WelcomeBackViewModel.Factory { container.welcomeBackupService })
+        welcomeBack = of(WelcomeBackViewModel::class.java, WelcomeBackViewModel.Factory { container.welcomeBackupService }),
+        mmsPictures = container.mmsPictures
     )
 }

@@ -70,6 +70,8 @@ class AppContainer(context: Context, val demo: Boolean = false) {
     val backup by lazy {
         com.zyke.message.data.backup.BackupHub(context, imageStore, if (demo) null else com.zyke.message.data.backup.FirstRun.step("drive auth", null) { com.zyke.message.data.backup.GmsDriveAuth(context) })
     }
+    /** The pictures of a picture message, as bytes, read when the message is opened. */
+    val mmsPictures: com.zyke.message.domain.mms.MmsPictureSource by lazy { com.zyke.message.data.sms.MmsPictureSourceImpl(context.applicationContext.contentResolver) }
     /** The backup screens' port over [backup]; built when a backup screen first asks. */
     val backupService: com.zyke.message.domain.backup.BackupService by lazy { com.zyke.message.data.backup.BackupServiceImpl(backup, context) }
     /** The same for the Welcome step, which must open the app even when the backup parts cannot be built: it then answers "Start fresh" and offers no restore. */

@@ -11,7 +11,7 @@ import com.zyke.message.data.logo.LogoFetcher
 import com.zyke.message.domain.classification.BrandLogo
 import com.zyke.message.domain.classification.KnownEntityDomains
 import com.zyke.message.domain.logo.LogoList
-import com.zyke.message.domain.repository.SenderImageRepository
+import com.zyke.message.domain.repository.SenderPictures
 import java.io.File
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
@@ -37,7 +37,7 @@ class ImageStore(
     /** Demo mode: no logo is looked up and no picture is fetched from the web. */
     private val offline: Boolean = false,
     private val logosEnabled: () -> Boolean
-) : SenderImageRepository {
+) : SenderPictures<Bitmap> {
 
     private val appContext = context.applicationContext
     private val chosenDir = File(appContext.filesDir, "sender_images").apply { mkdirs() }
@@ -70,7 +70,7 @@ class ImageStore(
 
     /** Brand logos the person has turned off, by name, e.g. when a logo is wrong for what it is shown on. */
     private val _hidden = MutableStateFlow(index.getStringSet(HIDDEN, emptySet()).orEmpty().toSet())
-    val hiddenLogos: StateFlow<Set<String>> = _hidden.asStateFlow()
+    override val hiddenLogos: StateFlow<Set<String>> = _hidden.asStateFlow()
 
     /** Tells screens showing a logo to ask again (the bundled list has just been read). */
     fun refresh() {
@@ -79,7 +79,7 @@ class ImageStore(
 
     /** Bumped whenever a picture changes, so screens showing one reload it. */
     private val _version = MutableStateFlow(0)
-    val version: StateFlow<Int> = _version.asStateFlow()
+    override val version: StateFlow<Int> = _version.asStateFlow()
 
     /**
      * Saving outlives the screen that asked: the photo picker takes the person out of the app for a while, and a save
@@ -89,6 +89,14 @@ class ImageStore(
     private val saveScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mainHandler = Handler(Looper.getMainLooper())
 
+    override fun saveChosenDetached(key: String, uri: String, onResult: (Boolean) -> Unit) {
+        val parsed = Uri.parse(uri)
+        saveScope.launch {
+            val saved = saveChosen(key, parsed)
+            mainHandler.post { onResult(saved) }
+        }
+    }
+
     fun saveChosenDetached(key: String, uri: Uri, onResult: (Boolean) -> Unit) {
         saveScope.launch {
             val saved = saveChosen(key, uri)
@@ -96,7 +104,7 @@ class ImageStore(
         }
     }
 
-    fun saveChosenBitmapDetached(key: String, source: Bitmap, onResult: (Boolean) -> Unit) {
+    override fun saveChosenBitmapDetached(key: String, source: Bitmap, onResult: (Boolean) -> Unit) {
         saveScope.launch {
             val saved = saveChosenBitmap(key, source)
             mainHandler.post { onResult(saved) }
@@ -119,7 +127,7 @@ class ImageStore(
     }
 
     /** The picture behind a web page's image: a data address is read directly, an https one is downloaded. */
-    suspend fun fetchPicked(address: String): Bitmap? = withContext(Dispatchers.IO) {
+    override suspend fun fetchPicked(address: String): Bitmap? = withContext(Dispatchers.IO) {
         if (offline) return@withContext null
         if (address.startsWith("data:image", ignoreCase = true)) {
             runCatching {
@@ -192,13 +200,13 @@ class ImageStore(
     }
 
     /** The picture if it is already in memory, else null. Cheap enough to ask while a row is being composed. */
-    fun peekChosen(key: String): Bitmap? = cache.get(CHOSEN + key)
+    override fun peekChosen(key: String): Bitmap? = cache.get(CHOSEN + key)
 
     /**
      * The brand logo for [name] if it is already in memory, else null. Never reads a file or the network. [name] is the name
      * the person sees (their nickname when they gave one); [original] is the name in the message, tried second.
      */
-    fun peekLogo(name: String, original: String? = null): Bitmap? {
+    override fun peekLogo(name: String, original: String?): Bitmap? {
         // A brand in the bundled list shows only its listed picture (never the website icon first, which would flip when the picture arrives).
         webLogoUrl(name, original)?.let { return cache.get(WEB + it) }
         val domain = logoDomain(name, original) ?: return null
@@ -218,7 +226,7 @@ class ImageStore(
     private fun hasWebLogo(name: String): Boolean = LogoList.keyOf(name)?.let { key -> key in webLogos() } == true
 
     /** The logo for a listed website (an airline's, see [com.zyke.message.domain.flight.Airlines.logoDomain]) if it is already in memory. */
-    fun peekLogoDomain(domain: String): Bitmap? = if (KnownEntityDomains.isListed(domain)) cache.get(LOGO + domain) else null
+    override fun peekLogoDomain(domain: String): Bitmap? = if (KnownEntityDomains.isListed(domain)) cache.get(LOGO + domain) else null
 
     /** [KnownEntityDomains.domainFor] builds regexes on every call; a list of rows asks the same few names again and again. */
     private val domains = ConcurrentHashMap<String, String>()
@@ -226,12 +234,12 @@ class ImageStore(
     private fun domainOf(name: String): String? =
         domains.getOrPut(name) { KnownEntityDomains.domainFor(name) ?: "" }.ifEmpty { null }
 
-    suspend fun loadChosen(key: String): Bitmap? = withContext(Dispatchers.IO) {
+    override suspend fun loadChosen(key: String): Bitmap? = withContext(Dispatchers.IO) {
         cache.get(CHOSEN + key) ?: decodeFile(File(chosenDir, fileName(key)))?.also { cache.put(CHOSEN + key, it) }
     }
 
     /** The cached logo for a well-known [name]; downloads it first when allowed and not tried recently. */
-    suspend fun loadLogo(name: String, original: String? = null): Bitmap? = withContext(Dispatchers.IO) {
+    override suspend fun loadLogo(name: String, original: String?): Bitmap? = withContext(Dispatchers.IO) {
         // The bundled list first; when its picture cannot be had (offline, switched off, a bad address) the website icon is the fallback.
         val listed = webLogoUrl(name, original)?.let(::fetchWebLogo)
         if (listed != null) return@withContext listed
@@ -243,7 +251,7 @@ class ImageStore(
      * The same cache and the same rules (switched on by the person, never in the demo, not retried for a week after a miss)
      * for a website the app lists itself; anything not on the list is refused, so no other name can ever be sent.
      */
-    suspend fun loadLogoDomain(domain: String): Bitmap? = withContext(Dispatchers.IO) {
+    override suspend fun loadLogoDomain(domain: String): Bitmap? = withContext(Dispatchers.IO) {
         if (!KnownEntityDomains.isListed(domain)) return@withContext null
         fetchLogo(domain)
     }
@@ -311,10 +319,10 @@ class ImageStore(
     fun hasLogo(name: String): Boolean = domainOf(name) != null || hasWebLogo(name)
 
     /** True when a brand logo is shown for [name], else for [original] (a known brand that has not been turned off). */
-    fun showsLogo(name: String, original: String?): Boolean = webLogoUrl(name, original) != null || logoDomain(name, original) != null
+    override fun showsLogo(name: String, original: String?): Boolean = webLogoUrl(name, original) != null || logoDomain(name, original) != null
 
     /** True when a logo exists for [name] or [original] but the person turned it off. */
-    fun logoTurnedOff(name: String, original: String?): Boolean {
+    override fun logoTurnedOff(name: String, original: String?): Boolean {
         val names = BrandLogo.names(name, original)
         return names.any { domainOf(it) != null || hasWebLogo(it) } && !showsLogo(name, original)
     }
@@ -325,12 +333,12 @@ class ImageStore(
      * Shows the plain icon instead of a brand logo, for every name the logo could have been found by ([name] and [original]),
      * so changing the nickname later does not bring a wrong logo back by the other name.
      */
-    fun hideLogo(name: String, original: String? = null) {
+    override fun hideLogo(name: String, original: String?) {
         val names = BrandLogo.withLogo(BrandLogo.names(name, original)) { domainOf(it) ?: it.takeIf(::hasWebLogo) }.ifEmpty { listOf(name) }
         setHidden(_hidden.value + names.map(::norm))
     }
 
-    fun showLogo(name: String, original: String? = null) = setHidden(_hidden.value - BrandLogo.names(name, original).map(::norm).toSet())
+    override fun showLogo(name: String, original: String?) = setHidden(_hidden.value - BrandLogo.names(name, original).map(::norm).toSet())
 
     private fun setHidden(names: Set<String>) {
         index.edit().putStringSet(HIDDEN, names).apply()

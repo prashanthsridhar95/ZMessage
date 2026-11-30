@@ -28,12 +28,16 @@ class MmsRichPolicyTest {
     @Test fun picturesAreReadOnDemand_shrunk_andNeverInTheDemo() {
         val images = text("data/sms/MmsImages.kt")
         assertTrue(images.contains("DemoMode.active"))
-        assertTrue(images.contains("inSampleSize"))
+        assertTrue("each picture is read up to a size cap", images.contains("MAX_PART_BYTES"))
         assertTrue(images.contains("MmsMessages.imagePartIds"))
+        // The bytes cross the domain port MmsPictureSource; the screen shrinks them while it decodes ([MmsMessages.sampleSize]).
+        val ui = text("presentation/messages/components/ChatSourceUi.kt")
+        assertTrue(ui.contains("inSampleSize") && ui.contains("MmsMessages.sampleSize") && ui.contains("Dispatchers.Default"))
+        assertFalse("presentation names no data class for pictures", ui.contains("data.sms"))
         // Pictures are loaded by the open detail sheet only, off the main thread, never by the list or the scan.
         val callers = main.walkTopDown().filter { it.isFile && it.extension == "kt" && "MmsImages.load(" in it.readText() }.map { it.name }
-        assertTrue(callers.toList() == listOf("ChatSourceUi.kt"))
-        assertTrue(text("presentation/messages/components/ChatSourceUi.kt").contains("Dispatchers.IO"))
+        assertTrue(callers.toList() == listOf("MmsPictureSourceImpl.kt"))
+        assertTrue(text("data/sms/MmsPictureSourceImpl.kt").contains("Dispatchers.IO"))
         assertTrue(text("presentation/messages/components/MessageDetailSheet.kt").contains("MmsPictures(item.id)"))
         val demo = text("data/demo/DemoSmsRepository.kt")
         assertFalse(demo.contains("Mms"))

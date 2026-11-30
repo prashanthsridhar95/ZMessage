@@ -35,7 +35,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.zyke.message.data.images.ImageStore
+import com.zyke.message.domain.repository.SenderPictures
 import com.zyke.message.domain.nickname.NicknameProfiles
 import com.zyke.message.domain.nickname.PictureSearchQuery
 import com.zyke.message.presentation.messages.components.Caption
@@ -95,7 +95,7 @@ private const val TAP_SCRIPT = """
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun ImageSearchSheet(query: String, store: ImageStore, onUse: (Bitmap, String?) -> Unit, onDismiss: () -> Unit, alternative: String? = null) {
+fun ImageSearchSheet(query: String, store: SenderPictures<Bitmap>, onUse: (Bitmap, String?) -> Unit, onDismiss: () -> Unit, alternative: String? = null) {
     var tapped by remember { mutableStateOf<String?>(null) }
     var candidate by remember { mutableStateOf<Bitmap?>(null) }
     var failed by remember { mutableStateOf(false) }
