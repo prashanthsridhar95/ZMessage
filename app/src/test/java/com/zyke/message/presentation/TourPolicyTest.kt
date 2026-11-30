@@ -77,7 +77,7 @@ class TourPolicyTest {
 
     @Test fun theOverlayIsAccessible() {
         val host = File(root(), "presentation/tour/TourHost.kt").readText()
-        listOf("paneTitle", "liveRegion", "clearAndSetSemantics", "contentDescription", "rememberReduceMotion", "isTouchExplorationEnabled", "BackHandler").forEach {
+        listOf("paneTitle", "liveRegion", "clearAndSetSemantics", "contentDescription", "rememberMotion", "isTouchExplorationEnabled", "BackHandler").forEach {
             assertTrue("TourHost should use $it", it in host)
         }
     }
