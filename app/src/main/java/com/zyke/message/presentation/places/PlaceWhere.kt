@@ -21,7 +21,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,9 +33,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.data.maps.TileSource
-import com.zyke.message.data.places.PlaceNamer
+import com.zyke.message.domain.places.AppPlaces
 import com.zyke.message.domain.model.ClassifiedMessage
 import com.zyke.message.domain.categories.PayeeKey
 import com.zyke.message.domain.model.MessageContent
@@ -61,6 +59,8 @@ import com.zyke.message.presentation.messages.components.Caption
 import com.zyke.message.presentation.motion.rememberHaptics
 import com.zyke.message.presentation.theme.AppColors
 import com.zyke.message.presentation.theme.Spacing
+import com.zyke.message.presentation.places.PlacesContract.Effect
+import com.zyke.message.presentation.places.PlacesContract.Intent
 import kotlinx.coroutines.launch
 
 /** "12.9716° N, 77.5946° E": what is shown when no name is available or names are off. */
@@ -70,11 +70,10 @@ internal fun coordinatesText(lat: Double, lon: Double): String =
 /** The name of a place: the person's own nickname for the spot, else the geocoder's (if allowed), else null while loading or unavailable. */
 @Composable
 internal fun rememberPlaceName(lat: Double, lon: Double, geocode: Boolean): String? {
-    val context = LocalContext.current
     val name by produceState<String?>(null, lat, lon, geocode) {
         value = when {
             com.zyke.message.domain.demo.AppDemo.active -> "A made-up place (demo)"
-            geocode -> PlaceNamer.name(context, lat, lon)
+            geocode -> AppPlaces.system.nameOf(lat, lon)
             else -> null
         }
     }
@@ -87,8 +86,24 @@ internal fun rememberPlaceName(lat: Double, lon: Double, geocode: Boolean): Stri
  */
 @Composable
 internal fun SpendPlaceSection(item: ClassifiedMessage) {
-    val container = (LocalContext.current.applicationContext as ZykeMessagesApplication).container
-    val state by container.spendPlaces.state.collectAsState()
+    val viewModel = LocalPlaces.current
+    val shared by viewModel.state.collectAsState()
+    val state = shared.places
+    val snackbar = LocalAppSnackbar.current
+    // A removed place offers Undo for a moment; this section stays in the sheet when the place card is gone.
+    LaunchedEffect(viewModel, snackbar) {
+        viewModel.effects.collect { effect ->
+            launch {
+                snackbar.currentSnackbarData?.dismiss()
+                when (effect) {
+                    is Effect.PlaceRemoved -> {
+                        val result = snackbar.showSnackbar("Location removed", actionLabel = "Undo", duration = SnackbarDuration.Long)
+                        if (result == SnackbarResult.ActionPerformed) viewModel.onIntent(Intent.RestorePlace(effect.place))
+                    }
+                }
+            }
+        }
+    }
     val place = remember(item.message.sender, item.message.body, item.message.date, state.places) { SpendPoints.placeOf(item, state.places) }
     val tx = item.content as? MessageContent.Transaction
     val payeeKey = tx?.payee?.let { PayeeKey.of(it) }
@@ -102,7 +117,7 @@ internal fun SpendPlaceSection(item: ClassifiedMessage) {
             Caption("No place saved: ${tx?.payee.orEmpty().ifBlank { "this payee" }} looks like an online shop, where you were does not say much.", Modifier.padding(top = Spacing.xs), maxLines = 3)
             AppButton(
                 "Save places for this payee from now on",
-                { container.spendPlaces.update { it.copy(captureOverrides = it.captureOverrides + payeeKey, skipOverrides = it.skipOverrides - payeeKey) } },
+                { viewModel.onIntent(Intent.AlwaysSaveFor(payeeKey)) },
                 Modifier.fillMaxWidth().padding(top = Spacing.md), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT
             )
         }
@@ -111,9 +126,7 @@ internal fun SpendPlaceSection(item: ClassifiedMessage) {
 
 @Composable
 private fun Where(place: SpendPlace, nickname: String?, geocode: Boolean, pictures: Boolean, paidAt: Long, payeeKey: String?, payee: String) {
-    val container = (LocalContext.current.applicationContext as ZykeMessagesApplication).container
-    val snackbar = LocalAppSnackbar.current
-    val scope = rememberCoroutineScope()
+    val viewModel = LocalPlaces.current
     val haptics = rememberHaptics()
     val name = nickname ?: rememberPlaceName(place.lat, place.lon, geocode) ?: coordinatesText(place.lat, place.lon)
     val open = { SpendMapRequests.show(place.lat, place.lon, 17.0) }
@@ -133,12 +146,7 @@ private fun Where(place: SpendPlace, nickname: String?, geocode: Boolean, pictur
                 "Remove location",
                 {
                     haptics.tick()
-                    val removed = container.spendPlaces.remove(place.key)
-                    if (removed != null) scope.launch {
-                        snackbar.currentSnackbarData?.dismiss()
-                        val result = snackbar.showSnackbar("Location removed", actionLabel = "Undo", duration = SnackbarDuration.Long)
-                        if (result == SnackbarResult.ActionPerformed) container.spendPlaces.restore(removed)
-                    }
+                    viewModel.onIntent(Intent.RemovePlace(place.key))
                 },
                 Modifier.cell(), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT
             )
@@ -146,7 +154,7 @@ private fun Where(place: SpendPlace, nickname: String?, geocode: Boolean, pictur
         if (payeeKey != null) {
             AppButton(
                 "Don't save places for ${payee.ifBlank { "this payee" }}",
-                { container.spendPlaces.update { it.copy(skipOverrides = it.skipOverrides + payeeKey, captureOverrides = it.captureOverrides - payeeKey) } },
+                { viewModel.onIntent(Intent.NeverSaveFor(payeeKey)) },
                 Modifier.fillMaxWidth(), style = ButtonStyle.TEXT, size = ButtonSize.COMPACT
             )
         }

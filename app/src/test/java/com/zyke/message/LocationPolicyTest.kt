@@ -122,7 +122,7 @@ class LocationPolicyTest {
         val settings = text("presentation/places/PlacesSettings.kt")
         assertTrue(settings.contains("Manifest.permission.ACCESS_BACKGROUND_LOCATION") && settings.contains("Build.VERSION_CODES.Q"))
         assertTrue("Android 11 and later: the system settings page", settings.contains("else openAppSettings()"))
-        assertTrue(settings.substringAfter("if (deleting)").contains("ConfirmDialog(") && settings.contains("repo.clearAll()"))
+        assertTrue(settings.substringAfter("if (deleting)").contains("ConfirmDialog(") && settings.contains("PlacesIntent.DeleteAll") && text("presentation/places/PlacesViewModel.kt").contains("Intent.DeleteAll -> repository.clearAll()"))
         assertTrue(settings.contains("Delete all places") && settings.contains("PlaceHealth.problem(facts)"))
         assertTrue("the switch explains itself once before asking", settings.contains("else if (!s.explained) explaining = true"))
         val manifest = File("src/main/AndroidManifest.xml").readText()
@@ -132,7 +132,7 @@ class LocationPolicyTest {
     @Test fun theGeocoderIsGuarded_andNamesCanBeSwitchedOff() {
         val namer = text("data/places/PlaceNamer.kt")
         assertTrue(namer.contains("Geocoder.isPresent()") && namer.contains("Build.VERSION_CODES.TIRAMISU") && namer.contains("withTimeoutOrNull(TIMEOUT_MS)") && namer.contains("@Suppress(\"DEPRECATION\")"))
-        assertTrue(text("presentation/places/PlaceWhere.kt").contains("geocode -> PlaceNamer.name("))
+        assertTrue(text("presentation/places/PlaceWhere.kt").contains("geocode -> AppPlaces.system.nameOf(") && text("notifications/PlacesSystemAdapter.kt").contains("PlaceNamer.name(app, lat, lon)"))
         assertTrue(text("presentation/places/PlacesSettings.kt").contains("often asks a remote service") || text("presentation/places/PlacesSettings.kt").contains("asks a remote service"))
     }
 
@@ -141,10 +141,15 @@ class LocationPolicyTest {
         // Turn on only leads to the consent page; only its Continue switches capture on, then the system is asked.
         assertTrue(prompt.contains("onPrimary = { phase = PlacesPromptPhase.CONSENT.ordinal }"))
         assertTrue(prompt.contains("onPrimary = { agree() }"))
-        assertEquals("enabled = true appears once, in agree()", 1, Regex("""enabled = true""").findAll(prompt).count())
-        assertTrue(prompt.indexOf("enabled = true") < prompt.indexOf("askLocation.launch(arrayOf("))
-        assertTrue("a refusal puts the switch back off", prompt.contains("!fine -> { repo.update { it.copy(enabled = false) }"))
-        assertTrue("Not now and back remember the answer", prompt.contains("fun notNow() { answered(); onDone() }") && prompt.contains("it.copy(prompted = true)"))
+        // The prompt itself never says "enabled = true": the one intent sent by agree() is the only way it is switched on, and the
+        // view model saves it (once for the prompt) before the system is asked.
+        val model = text("presentation/places/PlacesViewModel.kt")
+        assertEquals("the prompt never switches anything on itself", 0, Regex("""enabled = true""").findAll(prompt).count())
+        assertEquals("PromptAgreed is sent once, in agree()", 1, Regex("""PlacesIntent\.PromptAgreed""").findAll(prompt).count())
+        assertTrue(model.contains("Intent.PromptAgreed -> {") && model.contains("it.copy(enabled = true, explained = true, prompted = true)"))
+        assertTrue(prompt.indexOf("PlacesIntent.PromptAgreed") < prompt.indexOf("askLocation.launch(arrayOf("))
+        assertTrue("a refusal puts the switch back off", prompt.contains("!fine -> { viewModel.onIntent(PlacesIntent.PromptRefused); onDone() }") && model.contains("repository.update { it.copy(enabled = false) }"))
+        assertTrue("Not now and back remember the answer", prompt.contains("fun notNow() { answered(); onDone() }") && model.contains("it.copy(prompted = true)"))
         assertTrue("Android 10 dialog, Android 11+ settings", prompt.contains("Build.VERSION_CODES.Q") && prompt.contains("ACTION_APPLICATION_DETAILS_SETTINGS"))
         val activity = text("presentation/MainActivity.kt")
         assertTrue("after the notification steps, never before the lock screen", activity.contains("3 -> {") && activity.contains("PlacesPromptHost(") && activity.contains("&& !locked && !welcomePending"))

@@ -24,14 +24,13 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.zyke.message.ZykeMessagesApplication
-import com.zyke.message.data.places.PlaceCapturer
+import com.zyke.message.domain.places.AppPlaces
 import com.zyke.message.domain.places.PlaceHealth
 import com.zyke.message.domain.places.PlaceProblem
 import com.zyke.message.domain.places.PlacesPrompt
 import com.zyke.message.domain.places.PlacesPromptKind
 import com.zyke.message.domain.places.PlacesPromptPhase
-import com.zyke.message.notifications.LiveAlerts
+import com.zyke.message.presentation.places.PlacesContract.Intent as PlacesIntent
 import com.zyke.message.presentation.common.ButtonStyle
 import com.zyke.message.presentation.common.OnboardingHero
 import com.zyke.message.presentation.messages.components.Caption
@@ -47,17 +46,17 @@ import com.zyke.message.presentation.theme.Spacing
 @Composable
 fun PlacesPromptHost(kind: PlacesPromptKind, onDone: () -> Unit) {
     val context = LocalContext.current
-    val repo = (context.applicationContext as ZykeMessagesApplication).container.spendPlaces
+    val viewModel = LocalPlaces.current
     var phase by rememberSaveable { mutableIntStateOf(PlacesPromptPhase.OFFER.ordinal) }
     val current = PlacesPromptPhase.entries[phase]
 
-    fun answered() = repo.update { it.copy(prompted = true) }
+    fun answered() = viewModel.onIntent(PlacesIntent.PromptAnswered)
     fun notNow() { answered(); onDone() }
     fun afterLocation() {
-        val (fine, background) = PlaceCapturer.permissionFacts(context)
+        val (fine, background) = AppPlaces.system.permissionFacts()
         when {
             // The phone said no: the switch goes back off so Settings tells the truth, and it is not asked again.
-            !fine -> { repo.update { it.copy(enabled = false) }; LiveAlerts.refreshReceiver(context); onDone() }
+            !fine -> { viewModel.onIntent(PlacesIntent.PromptRefused); onDone() }
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !background -> phase = PlacesPromptPhase.ALL_THE_TIME.ordinal
             else -> onDone()
         }
@@ -67,9 +66,8 @@ fun PlacesPromptHost(kind: PlacesPromptKind, onDone: () -> Unit) {
 
     fun agree() {
         // The person's own tap on Continue, after reading the consent page, is the only thing that switches capture on.
-        repo.update { it.copy(enabled = true, explained = true, prompted = true) }
-        LiveAlerts.refreshReceiver(context)
-        if (PlaceCapturer.hasLocationPermission(context)) afterLocation()
+        viewModel.onIntent(PlacesIntent.PromptAgreed)
+        if (AppPlaces.system.hasLocationPermission()) afterLocation()
         else askLocation.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
     }
     fun allowAllTheTime() {
@@ -86,7 +84,7 @@ fun PlacesPromptHost(kind: PlacesPromptKind, onDone: () -> Unit) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle, phase) {
         val watcher = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME && current == PlacesPromptPhase.ALL_THE_TIME && PlaceCapturer.permissionFacts(context).second) onDone()
+            if (event == Lifecycle.Event.ON_RESUME && current == PlacesPromptPhase.ALL_THE_TIME && AppPlaces.system.permissionFacts().second) onDone()
         }
         lifecycle.addObserver(watcher)
         onDispose { lifecycle.removeObserver(watcher) }

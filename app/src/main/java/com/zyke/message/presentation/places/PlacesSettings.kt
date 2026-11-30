@@ -1,9 +1,7 @@
 package com.zyke.message.presentation.places
 
 import android.Manifest
-import android.content.ComponentName
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -25,15 +23,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
-import androidx.core.content.ContextCompat
-import com.zyke.message.ZykeMessagesApplication
-import com.zyke.message.data.places.PlaceCapturer
+import com.zyke.message.domain.places.AppPlaces
 import com.zyke.message.domain.places.PlaceFacts
 import com.zyke.message.domain.places.PlaceHealth
 import com.zyke.message.domain.places.PlaceProblem
 import com.zyke.message.domain.places.SpendPlaceSettings
-import com.zyke.message.notifications.LiveAlerts
-import com.zyke.message.notifications.SmsReceiver
+import com.zyke.message.presentation.places.PlacesContract.Intent as PlacesIntent
 import com.zyke.message.presentation.common.AdaptiveSheet
 import com.zyke.message.presentation.common.AppButton
 import com.zyke.message.presentation.common.ButtonSize
@@ -59,12 +54,13 @@ import com.zyke.message.presentation.theme.Spacing
 @Composable
 internal fun PlacesSettingsContent() {
     val context = LocalContext.current
-    val container = (context.applicationContext as ZykeMessagesApplication).container
-    val repo = container.spendPlaces
-    val state by repo.state.collectAsState()
+    val viewModel = LocalPlaces.current
+    val shared by viewModel.state.collectAsState()
+    val state = shared.places
     val s = state.settings
     val demo = com.zyke.message.domain.demo.AppDemo.active
-    val readingPaused = container.settings.settings.collectAsState().value.readingPaused
+    val readingPaused = shared.readingPaused
+    val system = AppPlaces.system
     var recheck by remember { mutableIntStateOf(0) }
     var explaining by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
@@ -88,7 +84,6 @@ internal fun PlacesSettingsContent() {
     fun openLocationSettings() {
         runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
-    fun granted(permission: String) = ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 
     val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { recheck += 1 }
     val askSms = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { recheck += 1 }
@@ -100,14 +95,12 @@ internal fun PlacesSettingsContent() {
         if (Build.VERSION.SDK_INT == Build.VERSION_CODES.Q) askBackground.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION) else openAppSettings()
     }
     fun switchOn() {
-        repo.update { it.copy(enabled = true, explained = true) }
-        LiveAlerts.refreshReceiver(context)
-        if (!PlaceCapturer.hasLocationPermission(context)) allowLocation()
+        viewModel.onIntent(PlacesIntent.SwitchedOn)
+        if (!system.hasLocationPermission()) allowLocation()
         recheck += 1
     }
     fun switchOff() {
-        repo.update { it.copy(enabled = false) }
-        LiveAlerts.refreshReceiver(context)
+        viewModel.onIntent(PlacesIntent.SwitchedOff)
         recheck += 1
     }
 
@@ -138,12 +131,12 @@ internal fun PlacesSettingsContent() {
 
         if (s.enabled) {
             val facts = remember(s, readingPaused, recheck) {
-                val (fine, background) = PlaceCapturer.permissionFacts(context)
+                val (fine, background) = system.permissionFacts()
                 PlaceFacts(
-                    switchedOn = s.enabled, readingPaused = readingPaused, canHearTexts = granted(Manifest.permission.RECEIVE_SMS),
+                    switchedOn = s.enabled, readingPaused = readingPaused, canHearTexts = system.canHearTexts(),
                     fineLocation = fine, backgroundLocation = background, needsBackgroundStep = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q,
-                    locationServicesOn = PlaceCapturer.locationServicesOn(context),
-                    receiverOn = context.packageManager.getComponentEnabledSetting(ComponentName(context, SmsReceiver::class.java)) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                    locationServicesOn = system.locationServicesOn(),
+                    receiverOn = system.receiverOn()
                 )
             }
             val problem = PlaceHealth.problem(facts)
@@ -161,12 +154,12 @@ internal fun PlacesSettingsContent() {
                             label,
                             {
                                 when (problem) {
-                                    PlaceProblem.READING_PAUSED -> { container.settings.setReadingPaused(false); container.smsRepository.refreshRecent() }
+                                    PlaceProblem.READING_PAUSED -> viewModel.onIntent(PlacesIntent.ResumeReading)
                                     PlaceProblem.CANNOT_HEAR_TEXTS -> askSms.launch(Manifest.permission.RECEIVE_SMS)
                                     PlaceProblem.NEEDS_LOCATION -> allowLocation()
                                     PlaceProblem.NEEDS_ALL_THE_TIME -> allowAllTheTime()
                                     PlaceProblem.LOCATION_SERVICES_OFF -> openLocationSettings()
-                                    PlaceProblem.RECEIVER_OFF -> { LiveAlerts.refreshReceiver(context); recheck += 1 }
+                                    PlaceProblem.RECEIVER_OFF -> { viewModel.onIntent(PlacesIntent.FixReceiver); recheck += 1 }
                                     else -> Unit
                                 }
                             },
@@ -191,7 +184,7 @@ internal fun PlacesSettingsContent() {
                 title = "Map pictures",
                 description = "From OpenStreetMap, only when the map is open",
                 checked = s.mapPictures,
-                onCheckedChange = { wanted -> if (wanted) picturesAsk = true else repo.update { it.copy(mapPictures = false) } }
+                onCheckedChange = { wanted -> if (wanted) picturesAsk = true else viewModel.onIntent(PlacesIntent.SetMapPictures(false)) }
             )
             Caption(
                 "Map pictures come from OpenStreetMap; only the tile coordinates being viewed are requested. Off, the pins and heat still work on a blank grid.",
@@ -203,7 +196,7 @@ internal fun PlacesSettingsContent() {
                 title = "Place names",
                 description = "Street or area, from the phone's geocoder",
                 checked = s.geocodeNames,
-                onCheckedChange = { wanted -> repo.update { it.copy(geocodeNames = wanted) } }
+                onCheckedChange = { wanted -> viewModel.onIntent(PlacesIntent.SetPlaceNames(wanted)) }
             )
             Caption(
                 "The phone's own geocoder turns a position into a name. On some phones it asks a remote service (often Google's), which then sees the position. Turn this off to see coordinates instead.",
@@ -215,7 +208,7 @@ internal fun PlacesSettingsContent() {
             Caption("Older places are removed on their own, and so is the place of a deleted message.", Modifier.padding(top = Spacing.xs, bottom = Spacing.sm), maxLines = 3)
             Chips(
                 SpendPlaceSettings.KEEP_CHOICES.map { m -> ChipOption(if (m == 0) "Until I delete" else "$m months", m == s.keepMonths) },
-                onSelect = { i -> repo.update { it.copy(keepMonths = SpendPlaceSettings.KEEP_CHOICES[i]) }; repo.prune(System.currentTimeMillis()) }
+                onSelect = { i -> viewModel.onIntent(PlacesIntent.SetKeepMonths(SpendPlaceSettings.KEEP_CHOICES[i])) }
             )
         }
         FintechCard {
@@ -223,7 +216,7 @@ internal fun PlacesSettingsContent() {
                 title = "Include places in my backup",
                 description = "Off: places stay on this phone",
                 checked = s.includeInBackup,
-                onCheckedChange = { wanted -> repo.update { it.copy(includeInBackup = wanted) } }
+                onCheckedChange = { wanted -> viewModel.onIntent(PlacesIntent.SetIncludeInBackup(wanted)) }
             )
             Caption("A backup is encrypted with your passphrase. Places travel in it only if you turn this on.", Modifier.padding(top = Spacing.xs), maxLines = 3)
         }
@@ -234,7 +227,7 @@ internal fun PlacesSettingsContent() {
                     "${s.captureOverrides.size} shops always get a place, ${s.skipOverrides.size} never do. Online shops and subscriptions are skipped unless you say otherwise on a payment.",
                     Modifier.padding(top = Spacing.xs), maxLines = 4
                 )
-                AppButton("Forget these choices", { repo.update { it.copy(captureOverrides = emptySet(), skipOverrides = emptySet()) } }, Modifier.fillMaxWidth().padding(top = Spacing.md), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)
+                AppButton("Forget these choices", { viewModel.onIntent(PlacesIntent.ForgetShopChoices) }, Modifier.fillMaxWidth().padding(top = Spacing.md), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)
             }
         }
         FintechCard {
@@ -256,13 +249,13 @@ internal fun PlacesSettingsContent() {
             }
         }
     }
-    if (picturesAsk) MapPicturesSheet(onDismiss = { picturesAsk = false }, onTurnOn = { repo.update { it.copy(mapPictures = true) }; picturesAsk = false })
+    if (picturesAsk) MapPicturesSheet(onDismiss = { picturesAsk = false }, onTurnOn = { viewModel.onIntent(PlacesIntent.SetMapPictures(true)); picturesAsk = false })
     if (deleting) {
         ConfirmDialog(
             title = "Delete all places?",
             body = "Every saved place and name is removed from this phone. This can't be undone.",
             confirmLabel = "Delete",
-            onConfirm = { repo.clearAll(); deleting = false },
+            onConfirm = { viewModel.onIntent(PlacesIntent.DeleteAll); deleting = false },
             onDismiss = { deleting = false }
         )
     }

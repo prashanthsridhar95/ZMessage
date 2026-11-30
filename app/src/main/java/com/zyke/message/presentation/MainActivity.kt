@@ -92,6 +92,17 @@ class MainActivity : ComponentActivity() {
         com.zyke.message.presentation.markets.MarketsViewModel.Factory(container.watchlist)
     }
 
+    private val placesViewModel: com.zyke.message.presentation.places.PlacesViewModel by viewModels {
+        com.zyke.message.presentation.places.PlacesViewModel.Factory(
+            container.spendPlaces,
+            readingPaused = container.settings.settings.map { it.readingPaused }.distinctUntilChanged(),
+            readingPausedNow = container.settings.settings.value.readingPaused,
+            resumeReading = { container.settings.setReadingPaused(false); container.smsRepository.refreshRecent() },
+            messages = container.observeMessages.calm(2_000L),
+            system = com.zyke.message.domain.places.AppPlaces.system
+        )
+    }
+
     private val emailViewModel: com.zyke.message.presentation.email.EmailViewModel by viewModels {
         com.zyke.message.presentation.email.EmailViewModel.Factory(container.emailAlerts, container.emailSync)
     }
@@ -409,6 +420,7 @@ class MainActivity : ComponentActivity() {
                 com.zyke.message.presentation.flights.LocalFlights provides flightsViewModel,
                 com.zyke.message.presentation.trains.LocalTrains provides trainsViewModel,
                 com.zyke.message.presentation.email.LocalEmail provides emailViewModel,
+                com.zyke.message.presentation.places.LocalPlaces provides placesViewModel,
                 com.zyke.message.presentation.markets.LocalMarkets provides marketsViewModel,
                 com.zyke.message.presentation.common.LocalAmountReveal provides amountReveal,
                 // Hidden = the setting is on and no reveal window is open. The eye turns hiding on at once, and shows

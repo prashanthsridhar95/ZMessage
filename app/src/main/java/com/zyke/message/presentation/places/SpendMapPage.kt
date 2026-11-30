@@ -24,7 +24,6 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
@@ -41,10 +40,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.data.maps.TileSource
 import com.zyke.message.domain.categories.CategoryOptions
-import com.zyke.message.domain.model.ClassifiedMessage
 import com.zyke.message.domain.model.MessageCategory
 import com.zyke.message.domain.places.MapView
 import com.zyke.message.domain.places.PlaceCluster
@@ -74,6 +71,7 @@ import com.zyke.message.presentation.messages.components.Caption
 import com.zyke.message.presentation.motion.rememberMotion
 import com.zyke.message.presentation.theme.Radius
 import com.zyke.message.presentation.theme.Spacing
+import com.zyke.message.presentation.places.PlacesContract.Intent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -94,9 +92,10 @@ private val ViewSaver = Saver<MutableState<MapView?>, List<Double>>(
 @Composable
 internal fun SpendMapPage(request: MapRequest, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val container = (context.applicationContext as ZykeMessagesApplication).container
+    val viewModel = LocalPlaces.current
+    val shared by viewModel.state.collectAsState()
+    val placeState = shared.places
     val demo = com.zyke.message.domain.demo.AppDemo.active
-    val placeState by container.spendPlaces.state.collectAsState()
     val settings = placeState.settings
     val lite = LocalLite.current
     val motion = rememberMotion()
@@ -104,12 +103,12 @@ internal fun SpendMapPage(request: MapRequest, onDismiss: () -> Unit) {
     val openSettings = LocalOpenSettings.current
     val openMessage = LocalOpenMessage.current
 
-    val messages by produceState<List<ClassifiedMessage>>(emptyList(), container) {
-        container.observeMessages.calm(2_000L).collect { value = it }
+    // The points are worked out by the view model, away from the main thread, only while this page is open.
+    DisposableEffect(viewModel) {
+        viewModel.onIntent(Intent.MapShown)
+        onDispose { viewModel.onIntent(Intent.MapHidden) }
     }
-    val allPoints by produceState<List<SpendPoint>>(emptyList(), messages, placeState.places) {
-        value = withContext(Dispatchers.Default) { SpendPoints.build(messages, placeState.places) }
-    }
+    val allPoints = shared.points
 
     var periodName by rememberSaveable { mutableStateOf(PlacePeriod.THREE_MONTHS.name) }
     var categoryName by rememberSaveable { mutableStateOf<String?>(null) }
@@ -244,7 +243,7 @@ internal fun SpendMapPage(request: MapRequest, onDismiss: () -> Unit) {
                 val z = TileMath.clampZoom(if (v != null) PlaceClusters.zoomToSplit(cluster, v.zoom).coerceAtLeast(v.zoom + 2.0) else 16.0)
                 scope.launch { controller.animateTo(MapView(cluster.lat, cluster.lon, z), motion.tween(260)) }
             },
-            onName = { spot, name -> container.spendPlaces.setNickname(spot, name) }
+            onName = { spot, name -> viewModel.onIntent(Intent.NameSpot(spot, name)) }
         )
     }
     if (listing) {
@@ -254,7 +253,7 @@ internal fun SpendMapPage(request: MapRequest, onDismiss: () -> Unit) {
             onDismiss = { listing = false }, onPick = { listing = false; selected = it }
         )
     }
-    if (picturesAsk) MapPicturesSheet(onDismiss = { picturesAsk = false }, onTurnOn = { container.spendPlaces.update { s -> s.copy(mapPictures = true) }; picturesAsk = false })
+    if (picturesAsk) MapPicturesSheet(onDismiss = { picturesAsk = false }, onTurnOn = { viewModel.onIntent(Intent.SetMapPictures(true)); picturesAsk = false })
 }
 
 /** The words that ask for map pictures: the only thing a map square request reveals is which part of the world is on screen. */

@@ -27,6 +27,7 @@ class ZykeMessagesApplication : Application() {
             com.zyke.message.notifications.TrainTrackingAdapter(this),
             com.zyke.message.notifications.LiveUpdatesAdapter(this)
         )
+        com.zyke.message.domain.places.AppPlaces.install(com.zyke.message.notifications.PlacesSystemAdapter(this))
     }
 
     override fun onTrimMemory(level: Int) {
