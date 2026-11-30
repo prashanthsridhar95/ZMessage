@@ -27,10 +27,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,18 +47,16 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import com.zyke.message.ZykeMessagesApplication
-import com.zyke.message.data.trains.TrainLiveState
-import com.zyke.message.data.trains.TrainService
 import com.zyke.message.domain.flight.FlightText
 import com.zyke.message.domain.train.BookedTrain
 import com.zyke.message.domain.train.ManualTrains
 import com.zyke.message.domain.train.TrainCardModel
+import com.zyke.message.domain.train.TrainLiveState
 import com.zyke.message.domain.train.TrainSnapshot
 import com.zyke.message.domain.train.TrainStop
 import com.zyke.message.domain.train.TrainText
 import com.zyke.message.domain.train.TrainTracker
-import com.zyke.message.notifications.TrainTrackingControl
+import com.zyke.message.presentation.trains.TrainsContract.Intent
 import com.zyke.message.presentation.common.AdaptiveSheet
 import com.zyke.message.presentation.common.TripFacts
 import com.zyke.message.presentation.common.AppButton
@@ -72,7 +70,6 @@ import com.zyke.message.presentation.flights.rememberStackRoute
 import com.zyke.message.presentation.messages.components.Caption
 import java.time.Instant
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /** How often the open sheet asks again, while it is showing. Nothing runs when it is closed or the app is in the background. */
 private const val SHEET_REFRESH_MS = 30_000L
@@ -84,7 +81,8 @@ private val DISMISS_SPACE = 36.dp
 private const val SIDE_BY_SIDE_MAX_FONT = 1.15f
 private const val SIDE_BY_SIDE_MAX_CHIP_CHARS = 12
 
-internal fun Context.trainService(): TrainService = (applicationContext as ZykeMessagesApplication).container.trains
+/** The trains view model, provided by MainActivity so no composable reaches the container. */
+val LocalTrains = staticCompositionLocalOf<TrainsViewModel> { error("MainActivity provides the trains view model") }
 
 /** What Home needs to draw: today's journeys, merged with whatever live data there is, on a clock that moves a minute at a time. */
 internal class TrainsToday(
@@ -108,33 +106,31 @@ internal class TrainsToday(
  */
 @Composable
 internal fun rememberTrainsToday(fromTexts: List<BookedTrain>, dismissed: Set<String>): TrainsToday {
-    val context = LocalContext.current
-    val service = context.trainService()
-    val container = (context.applicationContext as ZykeMessagesApplication).container
-    val enabled by service.liveEnabled.collectAsStateWithLifecycle()
-    val trackingOn by service.trackingEnabled.collectAsStateWithLifecycle()
-    val live by service.live.collectAsStateWithLifecycle()
-    val manual by container.manualTrains.trains.collectAsStateWithLifecycle()
+    val viewModel = LocalTrains.current
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val live = state.live
+    val manual = state.manual
     val minute by rememberMinuteState()
     val now = Instant.ofEpochMilli(minute)
     val booked = remember(fromTexts, manual) { ManualTrains.merge(fromTexts, manual) }
     val today = remember(booked, minute, live.statuses, dismissed) {
         TrainTracker.today(booked, now, live.statuses).filter { it.dismissKey !in dismissed }
     }
-    val liveOn = enabled || container.demo
+    val liveOn = state.liveOn
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val latest by rememberUpdatedState(today)
     val keys = today.joinToString(",") { it.key }
     LaunchedEffect(keys, liveOn) {
         if (!liveOn || latest.isEmpty()) return@LaunchedEffect
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { service.refresh(latest) }
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.onIntent(Intent.Refresh(latest)) }
     }
     // While Home is showing: write the journeys down for the alarm, set the alarm, and start the notification if one is due. An activity
-    // in front may start a foreground service; nothing here runs while the app is in the background. Never in the demo.
-    LaunchedEffect(fromTexts, manual, enabled, trackingOn, minute / FOREGROUND_CHECK_MS) {
-        if (!container.demo) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { TrainTrackingControl.onForeground(context, fromTexts) }
+    // in front may start a foreground service; nothing here runs while the app is in the background. Never in the demo (the view model
+    // does nothing there).
+    LaunchedEffect(fromTexts, manual, state.liveEnabled, state.trackingEnabled, minute / FOREGROUND_CHECK_MS) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.onIntent(Intent.HomeShown(fromTexts)) }
     }
-    return remember(today, live, liveOn, minute, booked, manual) { TrainsToday(today, live, liveOn, container.demo, now, booked, manual) }
+    return remember(today, live, liveOn, minute, booked, manual) { TrainsToday(today, live, liveOn, state.demo, now, booked, manual) }
 }
 
 // ---- the card on Home
@@ -284,8 +280,7 @@ internal fun TrainSheet(trainKey: String, today: TrainsToday, onDismiss: () -> U
         return
     }
     val context = LocalContext.current
-    val service = context.trainService()
-    val scope = rememberCoroutineScope()
+    val viewModel = LocalTrains.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val snapshot = today.snapshot(train)
     val finished by rememberUpdatedState(snapshot.kind.isFinal)
@@ -294,9 +289,9 @@ internal fun TrainSheet(trainKey: String, today: TrainsToday, onDismiss: () -> U
         if (!today.liveOn) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
-                service.refresh(listOf(train))
-                if (finished) break
+                viewModel.onIntent(Intent.Refresh(listOf(train)))
                 delay(SHEET_REFRESH_MS)
+                if (finished) break
             }
         }
     }
@@ -306,7 +301,8 @@ internal fun TrainSheet(trainKey: String, today: TrainsToday, onDismiss: () -> U
     val failed = trainKey in today.live.failed
     val notFound = trainKey in today.live.notFound
     val refreshing = today.live.loading
-    val hasKey by service.hasKey.collectAsStateWithLifecycle()
+    val shared by viewModel.state.collectAsStateWithLifecycle()
+    val hasKey = shared.hasKey
     val model = TrainCardModel.of(snapshot, now, today.liveOn)
     val stack = rememberStackRoute()
 
@@ -316,12 +312,12 @@ internal fun TrainSheet(trainKey: String, today: TrainsToday, onDismiss: () -> U
         autoPage = false,
         footer = {
             if (!today.liveOn) {
-                if (hasKey) AppButton("Turn on live train status", { service.setLiveEnabled(true) }, Modifier.fillMaxWidth())
+                if (hasKey) AppButton("Turn on live train status", { viewModel.onIntent(Intent.SetLiveEnabled(true)) }, Modifier.fillMaxWidth())
                 else Caption("Live train status needs your own train data key. Add it in Settings, Flights and trains.", Modifier.fillMaxWidth(), maxLines = 3)
             } else {
                 AppButton(
                     if (failed) "Retry" else if (refreshing) "Refreshing…" else "Refresh",
-                    { scope.launch { service.refresh(listOf(train), manual = true) } },
+                    { viewModel.onIntent(Intent.Refresh(listOf(train), manual = true)) },
                     Modifier.fillMaxWidth(), style = if (failed) ButtonStyle.PRIMARY else ButtonStyle.OUTLINE, enabled = !refreshing
                 )
             }

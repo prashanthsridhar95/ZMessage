@@ -130,6 +130,26 @@ object ManualTrains {
     }
 
     /**
+     * The journey the form saves: the checked fields, the id and day it was added of the journey being changed (a new one gets an id from
+     * [nowMs]), what an earlier look-up found when it is still the same journey from the same station (a different one starts clean),
+     * and what this look-up found, if anything.
+     */
+    fun fromForm(initial: ManualTrain?, ok: ManualTrainCheck.Ok, found: TrainLive?, nowMs: Long): ManualTrain {
+        val base = ManualTrain(
+            id = initial?.id ?: "t$nowMs", number = ok.number, date = ok.date,
+            boardingCode = ok.boarding?.code, boardingName = ok.boarding?.city, pnrNote = ok.pnrNote,
+            addedAt = initial?.addedAt ?: nowMs
+        )
+        val carried = if (initial != null && initial.key == base.key && initial.boardingCode == base.boardingCode) {
+            base.copy(
+                name = initial.name, destinationCode = initial.destinationCode, destinationName = initial.destinationName, departure = initial.departure,
+                arrival = initial.arrival, arrivalDayOffset = initial.arrivalDayOffset, boardingDay = initial.boardingDay, confirmed = initial.confirmed
+            )
+        } else base
+        return if (found != null) confirmed(carried, found) else carried
+    }
+
+    /**
      * [m] with the name and schedule a look-up found: the train's name, where it starts and ends (the person's stations when they
      * gave one), the scheduled times at them, and which run day the boarding station is on. A source that did not know the train
      * leaves it unchanged.

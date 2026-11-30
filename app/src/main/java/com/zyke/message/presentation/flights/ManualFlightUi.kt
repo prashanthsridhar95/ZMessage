@@ -1,6 +1,5 @@
 package com.zyke.message.presentation.flights
 
-import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,37 +17,34 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.domain.flight.Airline
 import com.zyke.message.domain.flight.Airlines
 import com.zyke.message.domain.flight.Airports
-import com.zyke.message.domain.flight.FlightLookup
 import com.zyke.message.domain.flight.LiveStatus
 import com.zyke.message.domain.flight.ManualFlight
 import com.zyke.message.domain.flight.ManualFlightCheck
 import com.zyke.message.domain.flight.ManualFlightRules
 import com.zyke.message.domain.flight.ManualFlights
-import com.zyke.message.notifications.FlightTrackingControl
 import com.zyke.message.presentation.common.TripLookupPanel
+import com.zyke.message.presentation.flights.FlightsContract.Effect
+import com.zyke.message.presentation.flights.FlightsContract.Intent
+import com.zyke.message.presentation.flights.FlightsContract.Lookup
 import com.zyke.message.presentation.common.LookupFound
 import com.zyke.message.presentation.common.LookupWords
 import com.zyke.message.presentation.common.AppButton
@@ -65,75 +61,51 @@ import com.zyke.message.presentation.messages.components.RowTitle
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /** The editor key that means "a new flight" rather than the id of one to change. */
 internal const val NEW_FLIGHT = "new"
 
-/** Saving and removing a flight by hand, with the notice and Undo, and the alarm moved to follow. Built by the screen that shows the form. */
-internal class ManualFlightActions(
-    private val context: Context,
-    private val scope: CoroutineScope,
-    private val snackbar: SnackbarHostState
-) {
-    private val container get() = (context.applicationContext as ZykeMessagesApplication).container
+/** Saving and removing a flight by hand: the view model does it and says what happened; the notice and Undo are shown by [rememberManualFlightActions]. */
+internal class ManualFlightActions(private val onIntent: (Intent) -> Unit) {
+    fun save(flight: ManualFlight, added: Boolean) = onIntent(Intent.Save(flight, added))
 
-    fun save(flight: ManualFlight, added: Boolean) {
-        container.manualFlights.save(flight)
-        // A flight that was stopped, then added again, is tracked again.
-        container.flightPlan.resume(flight.key)
-        // Sets the alarm for it, and starts the service if it is already due and this screen is in front.
-        FlightTrackingControl.onForeground(context, container.flightPlan.fromTexts())
-        scope.launch {
-            snackbar.currentSnackbarData?.dismiss()
-            snackbar.showSnackbar(if (added) "Flight added" else "Flight updated", duration = SnackbarDuration.Short)
-        }
-    }
-
-    fun remove(flight: ManualFlight) {
-        val removed = container.manualFlights.remove(flight.id) ?: return
-        FlightTrackingControl.rearm(context)
-        scope.launch {
-            snackbar.currentSnackbarData?.dismiss()
-            val result = snackbar.showSnackbar("Removed ${removed.code}", actionLabel = "Undo", duration = SnackbarDuration.Long)
-            if (result == SnackbarResult.ActionPerformed) {
-                container.manualFlights.save(removed)
-                FlightTrackingControl.rearm(context)
-            }
-        }
-    }
+    fun remove(flight: ManualFlight) = onIntent(Intent.Remove(flight))
 }
 
 @Composable
 internal fun rememberManualFlightActions(): ManualFlightActions {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val viewModel = LocalFlights.current
     val snackbar = LocalAppSnackbar.current
-    return remember(context, scope, snackbar) { ManualFlightActions(context, scope, snackbar) }
+    LaunchedEffect(viewModel, snackbar) {
+        viewModel.effects.collect { effect ->
+            // Each notice has its own coroutine, so a long one (with Undo) does not hold the next back.
+            launch {
+                snackbar.currentSnackbarData?.dismiss()
+                when (effect) {
+                    is Effect.Saved -> snackbar.showSnackbar(if (effect.added) "Flight added" else "Flight updated", duration = SnackbarDuration.Short)
+                    is Effect.Removed -> {
+                        val result = snackbar.showSnackbar("Removed ${effect.flight.code}", actionLabel = "Undo", duration = SnackbarDuration.Long)
+                        if (result == SnackbarResult.ActionPerformed) viewModel.onIntent(Intent.UndoRemove(effect.flight))
+                    }
+                }
+            }
+        }
+    }
+    return remember(viewModel) { ManualFlightActions(viewModel::onIntent) }
 }
 
 /** Opens the form for a new flight ([editId] = [NEW_FLIGHT]) or the flight with that id. */
 @Composable
 internal fun ManualFlightSheetHost(editId: String, onClose: () -> Unit) {
-    val container = (LocalContext.current.applicationContext as ZykeMessagesApplication).container
+    val state by LocalFlights.current.state.collectAsStateWithLifecycle()
     val actions = rememberManualFlightActions()
-    val manual by container.manualFlights.flights.collectAsStateWithLifecycle()
-    val initial = if (editId == NEW_FLIGHT) null else manual.firstOrNull { it.id == editId }
+    val initial = if (editId == NEW_FLIGHT) null else state.manual.firstOrNull { it.id == editId }
     if (editId != NEW_FLIGHT && initial == null) {
         LaunchedEffect(editId) { onClose() }
         return
     }
     ManualFlightSheet(initial, onClose, actions)
-}
-
-/** What the look-up came to; kept only while the form is open. */
-private sealed interface Lookup {
-    data object Idle : Lookup
-    data object Looking : Lookup
-    data class Found(val status: LiveStatus) : Lookup
-    /** Not found, unreadable or not reachable: the flight can still be saved. */
-    data object Unconfirmed : Lookup
 }
 
 /**
@@ -144,11 +116,8 @@ private sealed interface Lookup {
  */
 @Composable
 internal fun ManualFlightSheet(initial: ManualFlight?, onDismiss: () -> Unit, actions: ManualFlightActions) {
-    val context = LocalContext.current
-    val container = (context.applicationContext as ZykeMessagesApplication).container
-    val service = container.flights
-    val liveOn by service.liveEnabled.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
+    val viewModel = LocalFlights.current
+    val shared by viewModel.state.collectAsStateWithLifecycle()
     val zone = remember { ZoneId.systemDefault() }
     val today = remember { LocalDate.now() }
 
@@ -158,7 +127,6 @@ internal fun ManualFlightSheet(initial: ManualFlight?, onDismiss: () -> Unit, ac
     var pnr by rememberSaveable { mutableStateOf(initial?.pnrNote.orEmpty()) }
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
-    var lookup by remember { mutableStateOf<Lookup>(Lookup.Idle) }
 
     val airline: Airline? = airlineCode?.let { Airlines.byCode(it) }
     val date = runCatching { LocalDate.parse(dateText) }.getOrNull()
@@ -166,10 +134,10 @@ internal fun ManualFlightSheet(initial: ManualFlight?, onDismiss: () -> Unit, ac
     val ok = check as? ManualFlightCheck.Ok
     val problem = check as? ManualFlightCheck.Problem
     // Changing what was asked about makes an earlier look-up meaningless.
-    LaunchedEffect(airlineCode, numberText, dateText) { lookup = Lookup.Idle }
+    LaunchedEffect(airlineCode, numberText, dateText) { viewModel.onIntent(Intent.ResetLookup) }
 
-    val canLookUp = liveOn && !container.demo
-    val state = lookup
+    val canLookUp = shared.canLookUp
+    val state = shared.lookup
     val primary = when {
         state is Lookup.Looking -> "Looking up…"
         canLookUp && state is Lookup.Idle -> "Look up flight"
@@ -180,15 +148,7 @@ internal fun ManualFlightSheet(initial: ManualFlight?, onDismiss: () -> Unit, ac
 
     fun save(found: LiveStatus?) {
         val flight = ok ?: return
-        val base = ManualFlight(
-            id = initial?.id ?: "m${System.currentTimeMillis()}", airlineCode = flight.airline.code, number = flight.number, date = flight.date,
-            pnrNote = flight.pnrNote, addedAt = initial?.addedAt ?: System.currentTimeMillis()
-        )
-        // The same flight keeps what an earlier look-up found; a different one starts clean.
-        val carried = if (initial != null && initial.key == base.key) {
-            base.copy(originCode = initial.originCode, destinationCode = initial.destinationCode, departure = initial.departure, arrival = initial.arrival, confirmed = initial.confirmed)
-        } else base
-        actions.save(found?.let { ManualFlights.confirmed(carried, it, zone) } ?: carried, added = initial == null)
+        actions.save(ManualFlights.fromForm(initial, flight, found, zone, System.currentTimeMillis()), added = initial == null)
         onDismiss()
     }
 
@@ -202,14 +162,8 @@ internal fun ManualFlightSheet(initial: ManualFlight?, onDismiss: () -> Unit, ac
         onPrimary = {
             val flight = ok ?: return@FormSheet
             when {
-                canLookUp && state is Lookup.Idle -> {
-                    lookup = Lookup.Looking
-                    scope.launch {
-                        val base = ManualFlight("", flight.airline.code, flight.number, flight.date).toBooked()
-                        val answer = service.lookup(base, zone)
-                        lookup = if (answer is FlightLookup.Found) Lookup.Found(answer.status) else Lookup.Unconfirmed
-                    }
-                }
+                canLookUp && state is Lookup.Idle ->
+                    viewModel.onIntent(Intent.LookUp(ManualFlight("", flight.airline.code, flight.number, flight.date).toBooked(), zone))
                 else -> save((state as? Lookup.Found)?.status)
             }
         },
@@ -237,7 +191,7 @@ internal fun ManualFlightSheet(initial: ManualFlight?, onDismiss: () -> Unit, ac
             error = if (problem?.field == "pnr") problem?.message else null, capitalization = KeyboardCapitalization.Characters,
             imeAction = androidx.compose.ui.text.input.ImeAction.Done
         )
-        LookupPanel(state, canLookUp, container.demo, ok, zone)
+        LookupPanel(state, canLookUp, shared.demo, ok, zone)
     }
 }
 
@@ -329,8 +283,7 @@ private fun clockText(time: java.time.LocalTime): String = FormatCache.pattern("
 /** The flights added by hand, each with Edit and Remove (equal-width, stacked on a narrow phone), and the button to add one. */
 @Composable
 internal fun ManualFlightsSection() {
-    val container = (LocalContext.current.applicationContext as ZykeMessagesApplication).container
-    val manual by container.manualFlights.flights.collectAsStateWithLifecycle()
+    val manual = LocalFlights.current.state.collectAsStateWithLifecycle().value.manual
     val actions = rememberManualFlightActions()
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxWidth().padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

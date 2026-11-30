@@ -31,7 +31,6 @@ edge:presentation->data|presentation/backup/RestoreFlow.kt|5
 edge:presentation->data|presentation/backup/WelcomeBack.kt|2
 edge:presentation->data|presentation/common/ImageSearchSheet.kt|1
 edge:presentation->data|presentation/common/ImageStoreLocal.kt|1
-edge:presentation->data|presentation/flights/FlightUi.kt|2
 edge:presentation->data|presentation/markets/MarketUi.kt|2
 edge:presentation->data|presentation/markets/StockSearchUi.kt|1
 edge:presentation->data|presentation/markets/StockSheet.kt|1
@@ -46,22 +45,14 @@ edge:presentation->data|presentation/settings/InboxAuditCard.kt|2
 edge:presentation->data|presentation/settings/LiveStatusChecks.kt|2
 edge:presentation->data|presentation/settings/SettingsScreen.kt|7
 edge:presentation->data|presentation/tour/TourController.kt|1
-edge:presentation->data|presentation/trains/TrainUi.kt|2
 edge:presentation->di|presentation/home/BalanceCheckUi.kt|1
 edge:presentation->notifications|presentation/MainActivity.kt|8
 edge:presentation->notifications|presentation/common/ReadingNote.kt|1
-edge:presentation->notifications|presentation/flights/FlightSettings.kt|2
-edge:presentation->notifications|presentation/flights/FlightUi.kt|1
-edge:presentation->notifications|presentation/flights/ManualFlightUi.kt|1
 edge:presentation->notifications|presentation/home/BalanceCheckUi.kt|1
 edge:presentation->notifications|presentation/places/PlacesPrompt.kt|1
 edge:presentation->notifications|presentation/places/PlacesSettings.kt|2
 edge:presentation->notifications|presentation/settings/CodeSharingUi.kt|2
 edge:presentation->notifications|presentation/settings/SettingsScreen.kt|1
-edge:presentation->notifications|presentation/trains/ManualTrainUi.kt|1
-edge:presentation->notifications|presentation/trains/TrainKeySection.kt|1
-edge:presentation->notifications|presentation/trains/TrainSettings.kt|1
-edge:presentation->notifications|presentation/trains/TrainUi.kt|1
 edge:presentation->wear|presentation/MainActivity.kt|1
 edge:wear->presentation|wear/WatchSnapshots.kt|1
 presentation-no-container|presentation/AppRoot.kt|1
@@ -78,8 +69,6 @@ presentation-no-container|presentation/dashboard/WhereYouSpendEntry.kt|1
 presentation-no-container|presentation/email/EmailNoticeCard.kt|2
 presentation-no-container|presentation/email/EmailPromptHost.kt|2
 presentation-no-container|presentation/email/EmailSettings.kt|2
-presentation-no-container|presentation/flights/FlightUi.kt|3
-presentation-no-container|presentation/flights/ManualFlightUi.kt|5
 presentation-no-container|presentation/home/BalanceCheckUi.kt|5
 presentation-no-container|presentation/home/BulkEditSheet.kt|2
 presentation-no-container|presentation/home/CalendarUi.kt|1
@@ -114,7 +103,3 @@ presentation-no-container|presentation/settings/LogoListUi.kt|2
 presentation-no-container|presentation/settings/RulesUi.kt|3
 presentation-no-container|presentation/settings/SettingsScreen.kt|5
 presentation-no-container|presentation/settings/TagsUi.kt|2
-presentation-no-container|presentation/trains/ManualTrainUi.kt|5
-presentation-no-container|presentation/trains/TrainKeySection.kt|2
-presentation-no-container|presentation/trains/TrainSettings.kt|3
-presentation-no-container|presentation/trains/TrainUi.kt|3

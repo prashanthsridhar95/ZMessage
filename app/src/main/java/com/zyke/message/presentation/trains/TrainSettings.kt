@@ -14,12 +14,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.zyke.message.ZykeMessagesApplication
-import com.zyke.message.notifications.TrainTrackingControl
+import com.zyke.message.presentation.trains.TrainsContract.Intent
 import com.zyke.message.presentation.dashboard.components.SectionCard
 import com.zyke.message.presentation.messages.components.Caption
 import com.zyke.message.presentation.messages.components.RowTitle
@@ -31,22 +29,22 @@ import com.zyke.message.presentation.messages.components.RowTitle
  */
 @Composable
 fun TrainSettingsSection() {
-    val context = LocalContext.current
-    val service = (context.applicationContext as ZykeMessagesApplication).container.trains
-    val on by service.liveEnabled.collectAsStateWithLifecycle()
-    val hasKey by service.hasKey.collectAsStateWithLifecycle()
-    val requests by service.requestsToday.collectAsStateWithLifecycle()
-    val demo = (context.applicationContext as ZykeMessagesApplication).container.demo
-    LaunchedEffect(Unit) { service.syncDay() }
-    val tracking by service.trackingEnabled.collectAsStateWithLifecycle()
+    val viewModel = LocalTrains.current
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val on = state.liveEnabled
+    val hasKey = state.hasKey
+    val requests = state.requestsToday
+    val demo = state.demo
+    LaunchedEffect(Unit) { viewModel.onIntent(Intent.SettingsShown) }
+    val tracking = state.trackingEnabled
     SectionCard("Live train status") {
         if (demo) Caption("Demo mode makes up a train from the clock. It needs no key and asks nothing of the internet.", Modifier.padding(top = 4.dp), maxLines = 3)
         else TrainKeySection()
-        val canSwitch = !demo && (hasKey || on)
+        val canSwitch = state.canSwitchLive
         Row(
             Modifier.fillMaxWidth().padding(top = 16.dp).toggleable(
                 value = on, enabled = canSwitch,
-                onValueChange = { service.setLiveEnabled(it); TrainTrackingControl.rearm(context) }, role = Role.Switch
+                onValueChange = { viewModel.onIntent(Intent.SetLiveEnabled(it)) }, role = Role.Switch
             ),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -68,7 +66,7 @@ fun TrainSettingsSection() {
             Caption("Your plan may limit requests. Each refresh counts, about one every 30 seconds while a train is on screen or its notification is on.", maxLines = 3)
         }
         Row(
-            Modifier.fillMaxWidth().padding(top = 12.dp).toggleable(value = tracking, onValueChange = { service.setTrackingEnabled(it); TrainTrackingControl.rearm(context) }, role = Role.Switch),
+            Modifier.fillMaxWidth().padding(top = 12.dp).toggleable(value = tracking, onValueChange = { viewModel.onIntent(Intent.SetTrackingEnabled(it)) }, role = Role.Switch),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {

@@ -10,12 +10,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import com.zyke.message.presentation.common.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -25,9 +26,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.domain.train.TrainApi
-import com.zyke.message.notifications.TrainTrackingControl
+import com.zyke.message.presentation.trains.TrainsContract.Intent
 import com.zyke.message.presentation.common.AppButton
 import com.zyke.message.presentation.common.ButtonSize
 import com.zyke.message.presentation.common.ButtonStyle
@@ -42,22 +42,27 @@ import com.zyke.message.presentation.messages.components.RowTitle
  */
 @Composable
 internal fun TrainKeySection() {
-    val context = LocalContext.current
-    val service = (context.applicationContext as ZykeMessagesApplication).container.trains
-    val hasKey by service.hasKey.collectAsStateWithLifecycle()
+    val viewModel = LocalTrains.current
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val hasKey = state.hasKey
     var draft by remember { mutableStateOf("") }
     var shown by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     val problem = if (draft.isEmpty()) null else TrainApi.keyProblem(draft)
     val canSave = draft.isNotEmpty() && problem == null
-    fun save() {
-        if (!canSave) return
-        if (service.saveKey(draft)) {
+    // Once a key was kept, what was typed is forgotten at once: it stays in memory no longer than it has to.
+    var keptVersion by remember { mutableIntStateOf(state.keyVersion) }
+    LaunchedEffect(state.keyVersion) {
+        if (state.keyVersion != keptVersion) {
+            keptVersion = state.keyVersion
             draft = ""
             shown = false
             focus.clearFocus()
-            TrainTrackingControl.rearm(context)
         }
+    }
+    fun save() {
+        if (!canSave) return
+        viewModel.onIntent(Intent.SaveKey(draft))
     }
 
     Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
@@ -71,7 +76,7 @@ internal fun TrainKeySection() {
             onValueChange = { draft = it.take(TrainApi.KEY_MAX + 20) },
             modifier = Modifier.fillMaxWidth().padding(top = 10.dp).heightIn(min = 56.dp),
             label = { Text("Train data key") },
-            placeholder = { Text(if (hasKey) "Paste a new key to replace ${service.maskedKey()}" else "Paste your key") },
+            placeholder = { Text(if (hasKey) "Paste a new key to replace ${state.maskedKey}" else "Paste your key") },
             singleLine = true,
             isError = problem != null,
             visualTransformation = if (shown) VisualTransformation.None else PasswordVisualTransformation(),
@@ -86,17 +91,16 @@ internal fun TrainKeySection() {
             }
         )
         if (problem != null) Text(problem, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-        else if (hasKey) Caption("A key is saved on this phone (${service.maskedKey()}).", Modifier.padding(top = 4.dp), maxLines = 2)
+        else if (hasKey) Caption("A key is saved on this phone (${state.maskedKey}).", Modifier.padding(top = 4.dp), maxLines = 2)
         ResponsiveRow(Modifier.fillMaxWidth().padding(top = 10.dp), spacing = 8.dp) {
             AppButton("Save", ::save, Modifier.cell(), enabled = canSave)
             AppButton(
                 "Clear",
                 {
-                    service.clearKey()
+                    viewModel.onIntent(Intent.ClearKey)
                     draft = ""
                     shown = false
                     focus.clearFocus()
-                    TrainTrackingControl.rearm(context)
                 },
                 Modifier.cell(), style = ButtonStyle.OUTLINE, enabled = hasKey || draft.isNotEmpty()
             )

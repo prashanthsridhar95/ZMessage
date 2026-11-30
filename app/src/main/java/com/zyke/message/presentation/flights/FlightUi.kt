@@ -32,10 +32,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,15 +50,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import com.zyke.message.ZykeMessagesApplication
-import com.zyke.message.data.flights.FlightLive
-import com.zyke.message.data.flights.FlightService
 import com.zyke.message.domain.flight.BookedFlight
+import com.zyke.message.domain.flight.FlightLive
 import com.zyke.message.domain.flight.FlightSnapshot
 import com.zyke.message.domain.flight.FlightText
 import com.zyke.message.domain.flight.FlightTracker
 import com.zyke.message.domain.flight.ManualFlights
-import com.zyke.message.notifications.FlightTrackingControl
+import com.zyke.message.presentation.flights.FlightsContract.Intent
 import com.zyke.message.presentation.common.AdaptiveSheet
 import com.zyke.message.presentation.common.TripFacts
 import com.zyke.message.presentation.common.AppButton
@@ -71,14 +69,14 @@ import com.zyke.message.presentation.messages.components.Caption
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /** How often the open sheet asks again, while it is showing. Nothing runs when it is closed or the app is in the background. */
 private const val SHEET_REFRESH_MS = 30_000L
 /** Home looks again at whether a flight is due for tracking this often (it also looks whenever flights or switches change). */
 private const val FOREGROUND_CHECK_MS = 60_000L
 
-internal fun Context.flightService(): FlightService = (applicationContext as ZykeMessagesApplication).container.flights
+/** The flights view model, provided by MainActivity so no composable reaches the container. */
+val LocalFlights = staticCompositionLocalOf<FlightsViewModel> { error("MainActivity provides the flights view model") }
 
 /** What Home needs to draw: today's flights, merged with whatever live data there is, on a clock that moves a minute at a time. */
 internal class FlightsToday(
@@ -119,13 +117,10 @@ internal fun rememberMinuteState(): State<Long> {
  */
 @Composable
 internal fun rememberFlightsToday(fromTexts: List<BookedFlight>, dismissed: Set<String>): FlightsToday {
-    val context = LocalContext.current
-    val service = context.flightService()
-    val container = (context.applicationContext as ZykeMessagesApplication).container
-    val enabled by service.liveEnabled.collectAsStateWithLifecycle()
-    val trackingOn by service.trackingEnabled.collectAsStateWithLifecycle()
-    val live by service.live.collectAsStateWithLifecycle()
-    val manual by container.manualFlights.flights.collectAsStateWithLifecycle()
+    val viewModel = LocalFlights.current
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val live = state.live
+    val manual = state.manual
     val minute by rememberMinuteState()
     val zone = remember { ZoneId.systemDefault() }
     val now = Instant.ofEpochMilli(minute)
@@ -134,21 +129,21 @@ internal fun rememberFlightsToday(fromTexts: List<BookedFlight>, dismissed: Set<
     val today = remember(booked, minute, live.statuses, dismissed) {
         FlightTracker.today(booked, now, zone, live.statuses).filter { it.dismissKey !in dismissed }
     }
-    val liveOn = enabled || container.demo
+    val liveOn = state.liveOn
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val latest by rememberUpdatedState(today)
     val keys = today.joinToString(",") { it.key }
     LaunchedEffect(keys, liveOn) {
         if (!liveOn || latest.isEmpty()) return@LaunchedEffect
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { service.refresh(latest, zone) }
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.onIntent(Intent.Refresh(latest, zone)) }
     }
     // While Home is showing: write the flights down for the alarm, set the alarm, and start the in-flight notification if one is due
     // (a flight in the air, or leaving within half an hour). An activity in front may start a foreground service; nothing here
-    // runs while the app is in the background. Never in the demo.
-    LaunchedEffect(fromTexts, manual, enabled, trackingOn, minute / FOREGROUND_CHECK_MS) {
-        if (!container.demo) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { FlightTrackingControl.onForeground(context, fromTexts) }
+    // runs while the app is in the background. Never in the demo (the view model does nothing there).
+    LaunchedEffect(fromTexts, manual, state.liveEnabled, state.trackingEnabled, minute / FOREGROUND_CHECK_MS) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.onIntent(Intent.HomeShown(fromTexts)) }
     }
-    return remember(today, live, liveOn, minute, booked, manual) { FlightsToday(today, live, liveOn, container.demo, zone, now, booked, manual) }
+    return remember(today, live, liveOn, minute, booked, manual) { FlightsToday(today, live, liveOn, state.demo, zone, now, booked, manual) }
 }
 
 // ---- the card on Home
@@ -301,8 +296,7 @@ internal fun FlightSheet(flightKey: String, today: FlightsToday, onDismiss: () -
         return
     }
     val context = LocalContext.current
-    val service = context.flightService()
-    val scope = rememberCoroutineScope()
+    val viewModel = LocalFlights.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val snapshot = today.snapshot(flight)
     val finished by rememberUpdatedState(snapshot.kind.isFinal)
@@ -311,9 +305,9 @@ internal fun FlightSheet(flightKey: String, today: FlightsToday, onDismiss: () -
         if (!today.liveOn) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
-                service.refresh(listOf(flight), today.zone)
-                if (finished) break
+                viewModel.onIntent(Intent.Refresh(listOf(flight), today.zone))
                 delay(SHEET_REFRESH_MS)
+                if (finished) break
             }
         }
     }
@@ -332,11 +326,11 @@ internal fun FlightSheet(flightKey: String, today: FlightsToday, onDismiss: () -
         autoPage = false,
         footer = {
             if (!today.liveOn) {
-                AppButton("Turn on live status", { service.setLiveEnabled(true) }, Modifier.fillMaxWidth())
+                AppButton("Turn on live status", { viewModel.onIntent(Intent.SetLiveEnabled(true)) }, Modifier.fillMaxWidth())
             } else {
                 AppButton(
                     if (failed) "Retry" else if (refreshing) "Refreshing…" else "Refresh",
-                    { scope.launch { service.refresh(listOf(flight), today.zone, manual = true) } },
+                    { viewModel.onIntent(Intent.Refresh(listOf(flight), today.zone, manual = true)) },
                     Modifier.fillMaxWidth(), style = if (failed) ButtonStyle.PRIMARY else ButtonStyle.OUTLINE, enabled = !refreshing
                 )
             }

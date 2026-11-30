@@ -142,6 +142,22 @@ object ManualFlights {
     }
 
     /**
+     * The flight the form saves: the checked fields, the id and day it was added of the flight being changed (a new one gets an id from
+     * [nowMs]), what an earlier look-up found when it is still the same flight (a different one starts clean), and what this look-up
+     * found, if anything.
+     */
+    fun fromForm(initial: ManualFlight?, ok: ManualFlightCheck.Ok, found: LiveStatus?, zone: ZoneId, nowMs: Long): ManualFlight {
+        val base = ManualFlight(
+            id = initial?.id ?: "m$nowMs", airlineCode = ok.airline.code, number = ok.number, date = ok.date,
+            pnrNote = ok.pnrNote, addedAt = initial?.addedAt ?: nowMs
+        )
+        val carried = if (initial != null && initial.key == base.key) {
+            base.copy(originCode = initial.originCode, destinationCode = initial.destinationCode, departure = initial.departure, arrival = initial.arrival, confirmed = initial.confirmed)
+        } else base
+        return if (found != null) confirmed(carried, found, zone) else carried
+    }
+
+    /**
      * [m] with the route and times a look-up found. The times are put on each airport's own clock. Only what the source gave is
      * filled in; the flight is marked confirmed. A source that did not know the flight leaves it unchanged.
      */

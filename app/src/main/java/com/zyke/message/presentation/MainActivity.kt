@@ -76,6 +76,18 @@ class MainActivity : ComponentActivity() {
         com.zyke.message.presentation.messaging.ComposerViewModel.Factory(container.sendSmsUseCase, container.deleteMessagesUseCase, container.defaultSmsRole, container.demo)
     }
 
+    private val flightsViewModel: com.zyke.message.presentation.flights.FlightsViewModel by viewModels {
+        com.zyke.message.presentation.flights.FlightsViewModel.Factory(
+            container.flights, container.manualFlights, com.zyke.message.domain.trip.AppTripTracking.flights, container.demo
+        )
+    }
+
+    private val trainsViewModel: com.zyke.message.presentation.trains.TrainsViewModel by viewModels {
+        com.zyke.message.presentation.trains.TrainsViewModel.Factory(
+            container.trains, container.manualTrains, com.zyke.message.domain.trip.AppTripTracking.trains, container.demo
+        )
+    }
+
     private val dashboardViewModel: DashboardViewModel by viewModels {
         DashboardViewModel.Factory(
             container.observeMessages, container.budgets, container.cards, container.userMessageState, container.moneyPlan,
@@ -386,6 +398,8 @@ class MainActivity : ComponentActivity() {
                 LocalImageStore provides container.imageStore,
                 com.zyke.message.presentation.backup.LocalBackupHost provides backupHost,
                 com.zyke.message.presentation.messaging.LocalDefaultSms provides defaultSmsViewModel,
+                com.zyke.message.presentation.flights.LocalFlights provides flightsViewModel,
+                com.zyke.message.presentation.trains.LocalTrains provides trainsViewModel,
                 com.zyke.message.presentation.common.LocalAmountReveal provides amountReveal,
                 // Hidden = the setting is on and no reveal window is open. The eye turns hiding on at once, and shows
                 // amounts (after the screen lock) only for a window; leaving hiding off for good is a setting.

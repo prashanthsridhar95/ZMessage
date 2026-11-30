@@ -113,4 +113,24 @@ class ManualTrainsTest {
         assertTrue(TrainPlanCodec.decode("garbage\n\n\t\t").isEmpty())
         assertEquals(2, TrainPlanCodec.decode(TrainPlanCodec.encode(listOf(t, t.copy(number = "12001")))).size)
     }
+
+    @Test fun theFormSavesTheCheckedFieldsAndKeepsWhatAnEarlierLookUpFoundForTheSameJourney() {
+        val ok = ManualTrainRules.check("12633", DOJ, "", "  ", DOJ) as ManualTrainCheck.Ok
+        val fresh = ManualTrains.fromForm(null, ok, null, 42L)
+        assertEquals("t42", fresh.id)
+        assertEquals("12633|$DOJ", fresh.key)
+        assertEquals(42L, fresh.addedAt)
+        assertFalse(fresh.confirmed)
+        val old = ManualTrain("keep", "12633", DOJ, name = "Kanyakumari Express", departure = LocalTime.of(21, 30), confirmed = true, addedAt = 3L)
+        val same = ManualTrains.fromForm(old, ok, null, 99L)
+        assertEquals("keep", same.id)
+        assertEquals(3L, same.addedAt)
+        assertEquals("Kanyakumari Express", same.name)
+        assertTrue(same.confirmed)
+        // A different boarding station is a different journey: nothing is carried over.
+        val elsewhere = ManualTrainRules.check("12633", DOJ, "VRI", "", DOJ) as ManualTrainCheck.Ok
+        val other = ManualTrains.fromForm(old, elsewhere, null, 99L)
+        assertNull(other.name)
+        assertFalse(other.confirmed)
+    }
 }

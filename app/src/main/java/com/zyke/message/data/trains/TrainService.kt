@@ -12,6 +12,8 @@ import com.zyke.message.domain.diag.LiveFailure
 import com.zyke.message.domain.train.BookedTrain
 import com.zyke.message.domain.train.Stations
 import com.zyke.message.domain.train.TrainLive
+import com.zyke.message.domain.train.TrainLiveSource
+import com.zyke.message.domain.train.TrainLiveState
 import com.zyke.message.domain.train.TrainLookup
 import com.zyke.message.domain.train.IndianRailApiParser
 import com.zyke.message.domain.train.TrainApi
@@ -92,20 +94,6 @@ class TrainSettings(context: Context) {
     }
 }
 
-/** What the card and the sheet know about live data, by journey key. Held in memory only. */
-data class TrainLiveState(
-    val statuses: Map<String, TrainLive> = emptyMap(),
-    /** The last try for this journey could not reach or read the service; the status in [statuses], if any, is the last known. */
-    val failed: Set<String> = emptySet(),
-    /** The service answered but has no running of that train for that start day (yet). */
-    val notFound: Set<String> = emptySet(),
-    /** Why the last try failed, for the keys in [failed] (key rejected, limit reached, unreadable, no network...): the card words it. */
-    val reasons: Map<String, LiveFailure> = emptyMap(),
-    /** Journeys the service has stopped asking about: three answers in a row said the key was rejected or the limit was reached. */
-    val paused: Set<String> = emptySet(),
-    val loading: Boolean = false
-)
-
 /**
  * Keeps today's live train status in memory. It asks only when told to: the app coming to the front, the open sheet's 30-second timer
  * (both in the UI, both stopped when the screen is not showing) and the tracking service (`TrainTrackingService`, which runs only while
@@ -114,7 +102,7 @@ data class TrainLiveState(
  * [PAUSE_AFTER] answers in a row said "key rejected" or "limit reached" is not asked about again until the key is saved again or the
  * next day. In the demo nothing is asked of the network: [DemoTrains] makes up a status from the clock.
  */
-class TrainService(private val settings: TrainSettings, private val demo: Boolean) {
+class TrainService(private val settings: TrainSettings, private val demo: Boolean) : TrainLiveSource {
     private val fetcher = TrainFetcher()
     private val lock = Mutex()
     private val attempts = java.util.concurrent.ConcurrentHashMap<String, Long>()
@@ -127,23 +115,23 @@ class TrainService(private val settings: TrainSettings, private val demo: Boolea
     @Volatile
     private var seenKeyEpoch = settings.keyEpoch
     private val _live = MutableStateFlow(TrainLiveState())
-    val live: StateFlow<TrainLiveState> = _live
+    override val live: StateFlow<TrainLiveState> = _live
 
     /** Live train status is on and a key is saved. */
-    val liveEnabled: StateFlow<Boolean> get() = settings.liveEnabled
+    override val liveEnabled: StateFlow<Boolean> get() = settings.liveEnabled
     /** The switch as the person left it. */
     val liveSwitch: StateFlow<Boolean> get() = settings.liveSwitch
-    val trackingEnabled: StateFlow<Boolean> get() = settings.trackingEnabled
-    val hasKey: StateFlow<Boolean> get() = settings.hasKey
+    override val trackingEnabled: StateFlow<Boolean> get() = settings.trackingEnabled
+    override val hasKey: StateFlow<Boolean> get() = settings.hasKey
     /** How many requests went out today (Indian time); never includes the key. */
-    val requestsToday: StateFlow<Int> get() = settings.requestsToday
+    override val requestsToday: StateFlow<Int> get() = settings.requestsToday
 
-    fun setLiveEnabled(on: Boolean) = settings.setLiveEnabled(on)
-    fun setTrackingEnabled(on: Boolean) = settings.setTrackingEnabled(on)
-    fun saveKey(raw: String): Boolean = settings.saveKey(raw).also { if (it) resumePaused() }
-    fun clearKey() = settings.clearKey().also { resumePaused() }
-    fun maskedKey(): String = settings.maskedKey()
-    fun syncDay() = settings.syncDay()
+    override fun setLiveEnabled(on: Boolean) = settings.setLiveEnabled(on)
+    override fun setTrackingEnabled(on: Boolean) = settings.setTrackingEnabled(on)
+    override fun saveKey(raw: String): Boolean = settings.saveKey(raw).also { if (it) resumePaused() }
+    override fun clearKey() = settings.clearKey().also { resumePaused() }
+    override fun maskedKey(): String = settings.maskedKey()
+    override fun syncDay() = settings.syncDay()
 
     /** When the last try for [key] was made (epoch milliseconds), or 0. The tracking service counts a failure once per try with this. */
     fun lastAttemptAt(key: String): Long = attempts[key] ?: 0L
@@ -156,7 +144,7 @@ class TrainService(private val settings: TrainSettings, private val demo: Boolea
      * is off, in the demo (nothing is asked of the network there), or the service could not be reached; otherwise what it said. It does
      * not touch the statuses the card shows.
      */
-    suspend fun lookup(train: BookedTrain): TrainLookup? {
+    override suspend fun lookup(train: BookedTrain): TrainLookup? {
         if (demo || !settings.liveEnabled.value) return null
         return withContext(Dispatchers.IO) { ask(train) }
     }
@@ -267,7 +255,7 @@ class TrainService(private val settings: TrainSettings, private val demo: Boolea
      * several places: calls wait for each other, and the second finds the first's answer fresh. A journey that has been paused (see the
      * class note) is skipped.
      */
-    suspend fun refresh(trains: List<BookedTrain>, manual: Boolean = false) {
+    override suspend fun refresh(trains: List<BookedTrain>, manual: Boolean) {
         if (!isOn() || trains.isEmpty()) return
         lock.withLock {
             val minGap = if (manual) MANUAL_MIN_MS else FRESH_MS

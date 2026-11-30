@@ -143,7 +143,9 @@ class DemoPolicyTest {
         val flights = text("data/flights/FlightService.kt")
         val lookup = flights.substringAfter("suspend fun lookup(")
         assertTrue(lookup.indexOf("if (demo ||") in 0 until lookup.indexOf("fetcher.fetch("))
-        assertTrue(text("presentation/flights/ManualFlightUi.kt").contains("val canLookUp = liveOn && !container.demo"))
+        // The form asks only when live status is on and this is not the demo; the rule is one line of the state, the form reads it.
+        assertTrue(text("presentation/flights/FlightsContract.kt").contains("val canLookUp: Boolean get() = liveEnabled && !demo"))
+        assertTrue(text("presentation/flights/ManualFlightUi.kt").contains("val canLookUp = shared.canLookUp"))
         // The tracking code itself has no way to the network except through the service.
         assertFalse(Regex("HttpURLConnection|openConnection|java\\.net\\.URL|okhttp").containsMatchIn(control + sharedControl + service + text("notifications/FlightNotifier.kt") + text("notifications/TripNotifier.kt")))
     }
@@ -178,7 +180,11 @@ class DemoPolicyTest {
         val service = text("notifications/TripTrackingService.kt")
         assertTrue("the service answers the demo with nothing to watch", service.contains("if (DemoMode.active) null else"))
         assertTrue(service.substringAfter("if (first == null || DemoMode.active)").take(120).contains("finishService"))
-        assertTrue(text("presentation/trains/ManualTrainUi.kt").contains("val canLookUp = liveOn && !container.demo"))
+        assertTrue(text("presentation/trains/TrainsContract.kt").contains("val canLookUp: Boolean get() = liveEnabled && !demo"))
+        assertTrue(text("presentation/trains/ManualTrainUi.kt").contains("val canLookUp = shared.canLookUp"))
+        // Home's foreground check never starts the alarm or the service in the demo: the view model does nothing there.
+        assertTrue("is Intent.HomeShown -> if (!demo) tracking.onForeground(" in text("presentation/trains/TrainsViewModel.kt"))
+        assertTrue("is Intent.HomeShown -> if (!demo) tracking.onForeground(" in text("presentation/flights/FlightsViewModel.kt"))
         assertFalse(Regex("HttpURLConnection|openConnection|java\\.net\\.URL|okhttp").containsMatchIn(control + sharedControl + service + text("notifications/TrainNotifier.kt") + text("notifications/TripNotifier.kt")))
     }
 

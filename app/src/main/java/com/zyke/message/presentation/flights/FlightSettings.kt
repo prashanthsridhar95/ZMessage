@@ -16,12 +16,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.zyke.message.notifications.FlightTrackingControl
-import com.zyke.message.notifications.LiveUpdates
+import com.zyke.message.domain.trip.AppTripTracking
+import com.zyke.message.presentation.flights.FlightsContract.Intent
 import com.zyke.message.presentation.common.AppButton
 import com.zyke.message.presentation.common.ButtonStyle
 import com.zyke.message.presentation.dashboard.components.SectionCard
@@ -34,14 +33,14 @@ import com.zyke.message.presentation.messages.components.RowTitle
  */
 @Composable
 fun FlightSettingsSection() {
-    val service = LocalContext.current.flightService()
-    val context = LocalContext.current
-    val on by service.liveEnabled.collectAsStateWithLifecycle()
-    val tracking by service.trackingEnabled.collectAsStateWithLifecycle()
-    val lockDetails by service.lockScreenDetails.collectAsStateWithLifecycle()
+    val viewModel = LocalFlights.current
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val on = state.liveEnabled
+    val tracking = state.trackingEnabled
+    val lockDetails = state.lockScreenDetails
     SectionCard("Live flight status") {
         Row(
-            Modifier.fillMaxWidth().padding(top = 4.dp).toggleable(value = on, onValueChange = { service.setLiveEnabled(it); FlightTrackingControl.rearm(context) }, role = Role.Switch),
+            Modifier.fillMaxWidth().padding(top = 4.dp).toggleable(value = on, onValueChange = { viewModel.onIntent(Intent.SetLiveEnabled(it)) }, role = Role.Switch),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {
@@ -54,7 +53,7 @@ fun FlightSettingsSection() {
             Switch(checked = on, onCheckedChange = null, modifier = Modifier.padding(start = 12.dp))
         }
         Row(
-            Modifier.fillMaxWidth().padding(top = 12.dp).toggleable(value = tracking, onValueChange = { service.setTrackingEnabled(it); FlightTrackingControl.rearm(context) }, role = Role.Switch),
+            Modifier.fillMaxWidth().padding(top = 12.dp).toggleable(value = tracking, onValueChange = { viewModel.onIntent(Intent.SetTrackingEnabled(it)) }, role = Role.Switch),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {
@@ -67,7 +66,7 @@ fun FlightSettingsSection() {
             Switch(checked = tracking, onCheckedChange = null, modifier = Modifier.padding(start = 12.dp))
         }
         Row(
-            Modifier.fillMaxWidth().padding(top = 12.dp).toggleable(value = lockDetails, onValueChange = { service.setLockScreenDetails(it) }, role = Role.Switch),
+            Modifier.fillMaxWidth().padding(top = 12.dp).toggleable(value = lockDetails, onValueChange = { viewModel.onIntent(Intent.SetLockScreenDetails(it)) }, role = Role.Switch),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {
@@ -100,7 +99,7 @@ fun FlightSettingsSection() {
  */
 @Composable
 private fun LockScreenHealth(wantsDetails: Boolean) {
-    val context = LocalContext.current
+    val liveUpdates = AppTripTracking.liveUpdates
     var recheck by remember { mutableStateOf(0) }
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
@@ -108,14 +107,14 @@ private fun LockScreenHealth(wantsDetails: Boolean) {
         lifecycle.addObserver(watcher)
         onDispose { lifecycle.removeObserver(watcher) }
     }
-    val liveUpdatesOff = remember(recheck) { LiveUpdates.canPost(context) == false }
-    val systemHides = remember(recheck) { LiveUpdates.lockScreenHidesContent(context) }
+    val liveUpdatesOff = remember(recheck) { liveUpdates.canPost() == false }
+    val systemHides = remember(recheck) { liveUpdates.lockScreenHidesContent() }
     if (wantsDetails && liveUpdatesOff) {
         Caption("Live updates are off for Zyke in system settings, so the flight shows as an ordinary notification.", Modifier.padding(top = 8.dp), maxLines = 3)
-        AppButton("Open live update settings", { LiveUpdates.openSettings(context) }, Modifier.fillMaxWidth(), style = ButtonStyle.OUTLINE)
+        AppButton("Open live update settings", { liveUpdates.openSettings() }, Modifier.fillMaxWidth(), style = ButtonStyle.OUTLINE)
     }
     if (wantsDetails && systemHides) {
         Caption("Your phone hides notification content on the lock screen, so the flight may show there as “Sensitive content hidden”.", Modifier.padding(top = 8.dp), maxLines = 3)
-        AppButton("Open lock screen settings", { LiveUpdates.openLockScreenSettings(context) }, Modifier.fillMaxWidth(), style = ButtonStyle.OUTLINE)
+        AppButton("Open lock screen settings", { liveUpdates.openLockScreenSettings() }, Modifier.fillMaxWidth(), style = ButtonStyle.OUTLINE)
     }
 }

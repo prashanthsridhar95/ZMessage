@@ -11,6 +11,8 @@ import com.zyke.message.domain.diag.LiveDiagnosis
 import com.zyke.message.domain.diag.LiveFailure
 import com.zyke.message.domain.flight.Airlines
 import com.zyke.message.domain.flight.BookedFlight
+import com.zyke.message.domain.flight.FlightLive
+import com.zyke.message.domain.flight.FlightLiveSource
 import com.zyke.message.domain.flight.FlightLookup
 import com.zyke.message.domain.flight.FlightStatusParser
 import com.zyke.message.domain.flight.LiveStatus
@@ -60,18 +62,6 @@ class FlightSettings(context: Context) {
     }
 }
 
-/** What the card and the sheet know about live data, by flight key. Held in memory only. */
-data class FlightLive(
-    val statuses: Map<String, LiveStatus> = emptyMap(),
-    /** The last try for this flight could not reach or read the service; the status in [statuses], if any, is the last known. */
-    val failed: Set<String> = emptySet(),
-    /** The service answered but has no flight of that number on that day (yet). */
-    val notFound: Set<String> = emptySet(),
-    /** Why the last try failed, for the keys in [failed] (blocked, unreadable, no network...): the card words it. */
-    val reasons: Map<String, LiveFailure> = emptyMap(),
-    val loading: Boolean = false
-)
-
 /**
  * Keeps today's live flight status in memory. It asks only when told to: the app coming to the front, the open sheet's
  * 30-second timer (both in the UI, both stopped when the screen is not showing), and the in-flight tracking service
@@ -79,21 +69,21 @@ data class FlightLive(
  * through this same class and its one fetcher). A reply is reused for [FRESH_MS], so those never double up; a manual refresh
  * may ask again after [MANUAL_MIN_MS]. In the demo nothing is asked of the network: [DemoFlights] makes up a status from the clock.
  */
-class FlightService(private val settings: FlightSettings, private val demo: Boolean) {
+class FlightService(private val settings: FlightSettings, private val demo: Boolean) : FlightLiveSource {
     private val fetcher = FlightFetcher()
     private val lock = Mutex()
     private val attempts = java.util.concurrent.ConcurrentHashMap<String, Long>()
     private val _live = MutableStateFlow(FlightLive())
-    val live: StateFlow<FlightLive> = _live
+    override val live: StateFlow<FlightLive> = _live
 
-    val liveEnabled: StateFlow<Boolean> get() = settings.liveEnabled
-    val trackingEnabled: StateFlow<Boolean> get() = settings.trackingEnabled
+    override val liveEnabled: StateFlow<Boolean> get() = settings.liveEnabled
+    override val trackingEnabled: StateFlow<Boolean> get() = settings.trackingEnabled
 
-    fun setTrackingEnabled(on: Boolean) = settings.setTrackingEnabled(on)
+    override fun setTrackingEnabled(on: Boolean) = settings.setTrackingEnabled(on)
 
-    val lockScreenDetails: StateFlow<Boolean> get() = settings.lockScreenDetails
+    override val lockScreenDetails: StateFlow<Boolean> get() = settings.lockScreenDetails
 
-    fun setLockScreenDetails(on: Boolean) = settings.setLockScreenDetails(on)
+    override fun setLockScreenDetails(on: Boolean) = settings.setLockScreenDetails(on)
 
     /** When the last try for [key] was made (epoch milliseconds), or 0. The tracking service counts a failure once per try with this. */
     fun lastAttemptAt(key: String): Long = attempts[key] ?: 0L
@@ -103,7 +93,7 @@ class FlightService(private val settings: FlightSettings, private val demo: Bool
      * is off, in the demo (nothing is asked of the network there), or the service could not be reached; otherwise what it said.
      * It does not touch the statuses the card shows.
      */
-    suspend fun lookup(flight: BookedFlight, zone: ZoneId): FlightLookup? {
+    override suspend fun lookup(flight: BookedFlight, zone: ZoneId): FlightLookup? {
         if (demo || !settings.liveEnabled.value) return null
         val body = withContext(Dispatchers.IO) { fetcher.fetch(flight.airline, flight.number) } ?: return null
         return FlightStatusParser.parse(body, flight, System.currentTimeMillis(), zone)
@@ -147,13 +137,13 @@ class FlightService(private val settings: FlightSettings, private val demo: Bool
     /** Whether status is being fetched (or made up, in the demo). */
     fun isOn(): Boolean = demo || settings.liveEnabled.value
 
-    fun setLiveEnabled(on: Boolean) = settings.setLiveEnabled(on)
+    override fun setLiveEnabled(on: Boolean) = settings.setLiveEnabled(on)
 
     /**
      * Asks once for each of [flights] (at most [MAX_FLIGHTS]) whose last answer is older than [FRESH_MS]. Safe to call often and
      * from several places: calls wait for each other, and the second finds the first's answer fresh.
      */
-    suspend fun refresh(flights: List<BookedFlight>, zone: ZoneId, manual: Boolean = false) {
+    override suspend fun refresh(flights: List<BookedFlight>, zone: ZoneId, manual: Boolean) {
         if (!isOn() || flights.isEmpty()) return
         lock.withLock {
             val minGap = if (manual) MANUAL_MIN_MS else FRESH_MS

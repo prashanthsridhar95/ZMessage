@@ -167,4 +167,36 @@ class ManualFlightsTest {
         assertEquals(emptyList<BookedFlight>(), FlightPlanCodec.decode("garbage\nmore"))
         assertEquals(emptyList<BookedFlight>(), FlightPlanCodec.decode(""))
     }
+
+    @Test fun theFormSavesTheCheckedFieldsWithANewIdOrTheOldOne() {
+        val ok = ManualFlightRules.check(indigo, "2345", today, "ab123", today) as ManualFlightCheck.Ok
+        val fresh = ManualFlights.fromForm(null, ok, null, ist, 77L)
+        assertEquals("m77", fresh.id)
+        assertEquals("6E2345|2026-11-12", fresh.key)
+        assertEquals("AB123", fresh.pnrNote)
+        assertEquals(77L, fresh.addedAt)
+        assertFalse(fresh.confirmed)
+        val old = manual(id = "keep", dep = "14:35", arr = "16:40").copy(originCode = "DEL", destinationCode = "MAA", confirmed = true, addedAt = 5L)
+        val same = ManualFlights.fromForm(old, ok, null, ist, 99L)
+        assertEquals("keep", same.id)
+        assertEquals(5L, same.addedAt)
+        assertEquals("DEL", same.originCode)
+        assertEquals(LocalTime.of(14, 35), same.departure)
+        assertTrue(same.confirmed)
+        // Another day is another flight: what the old look-up found is not carried over.
+        val moved = ManualFlightRules.check(indigo, "2345", today.plusDays(1), "", today) as ManualFlightCheck.Ok
+        val other = ManualFlights.fromForm(old, moved, null, ist, 99L)
+        assertNull(other.originCode)
+        assertFalse(other.confirmed)
+    }
+
+    @Test fun aLookupThatFoundTheFlightConfirmsTheSavedOne() {
+        val ok = ManualFlightRules.check(indigo, "2345", today, "", today) as ManualFlightCheck.Ok
+        val found = LiveStatus(FlightStatusKind.SCHEDULED, scheduledDeparture = at("14:35"), scheduledArrival = at("16:40"), originCode = "del", destinationCode = "maa")
+        val saved = ManualFlights.fromForm(null, ok, found, ist, 1L)
+        assertTrue(saved.confirmed)
+        assertEquals("DEL", saved.originCode)
+        assertEquals("MAA", saved.destinationCode)
+        assertEquals(LocalTime.of(14, 35), saved.departure)
+    }
 }

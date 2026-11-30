@@ -204,7 +204,7 @@ class TrainTrackingPolicyTest {
     }
 
     @Test fun withoutAKeyTheLiveSwitchCannotBeTurnedOn_andClearingTheKeyTurnsItOff() {
-        val settings = text("data/trains/TrainService.kt").substringAfter("class TrainSettings").substringBefore("/** What the card and the sheet know")
+        val settings = text("data/trains/TrainService.kt").substringAfter("class TrainSettings").substringBefore("Keeps today's live train status")
         assertTrue("if (on && !keys.hasKey.value) return" in settings)
         assertTrue("MutableStateFlow(live.value && keys.hasKey.value)" in settings)
         val clear = settings.substringAfter("fun clearKey()").substringBefore("fun maskedKey()")
