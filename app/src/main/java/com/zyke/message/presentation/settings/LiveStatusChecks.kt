@@ -13,7 +13,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zyke.message.presentation.settings.DiagnosticsContract.Intent
-import com.zyke.message.data.diag.LogShare
 import com.zyke.message.presentation.common.AppButton
 import com.zyke.message.presentation.common.ButtonStyle
 import com.zyke.message.presentation.dashboard.components.SectionCard
@@ -71,7 +70,7 @@ internal fun LiveStatusChecks() {
                     Toast.makeText(context, "Run a test first", Toast.LENGTH_SHORT).show()
                 } else {
                     val name = "zyke-live-status-${LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmm"))}.txt"
-                    if (LogShare.shareText(context, name, "Zyke Message live status sample", text) == LogShare.Result.FAILED) {
+                    if (runCatching { ReportSharing.share(context, name, text, subject = "Zyke Message live status sample") }.isFailure) {
                         Toast.makeText(context, "Could not share the reply", Toast.LENGTH_LONG).show()
                     }
                 }

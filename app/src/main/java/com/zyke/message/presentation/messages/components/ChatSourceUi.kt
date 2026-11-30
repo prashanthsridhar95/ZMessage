@@ -4,7 +4,7 @@ import android.content.Intent
 import android.widget.Toast
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.rememberCoroutineScope
-import com.zyke.message.data.diag.LogShare
+import com.zyke.message.presentation.settings.ReportSharing
 import com.zyke.message.data.sms.MmsDataSource
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -118,7 +118,7 @@ internal fun MmsStructureShare(messageId: Long) {
                     Toast.makeText(context, "The structure could not be read", Toast.LENGTH_SHORT).show()
                 } else {
                     val name = "zyke-message-structure-${LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmm"))}.txt"
-                    if (LogShare.shareText(context, name, "Zyke Message structure", dump) == LogShare.Result.FAILED) {
+                    if (runCatching { ReportSharing.share(context, name, dump, subject = "Zyke Message structure") }.isFailure) {
                         Toast.makeText(context, "Could not share the structure", Toast.LENGTH_LONG).show()
                     }
                 }

@@ -50,10 +50,10 @@ class LiveStatusCheckPolicyTest {
         }
     }
 
-    @Test fun theRawReplyIsSharedThroughTheLogShareHelper_cutAt64Kb() {
-        assertTrue("LogShare.shareText(" in tools)
+    @Test fun theRawReplyIsSharedThroughTheReportSharingHelper_cutAt64Kb() {
+        assertTrue("ReportSharing.share(" in tools)
         assertFalse("startActivity" in tools || "android.content.Intent" in tools)
-        assertTrue("fun shareText(context: Context" in text("data/diag/LogShare.kt"))
+        assertTrue("fun share(context: Context" in text("presentation/settings/ReportSharing.kt"))
         assertTrue("LiveCheck.shareText(" in memo)
         val domain = File("../domain/src/main/kotlin/com/zyke/message/domain/diag/LiveCheck.kt").readText()
         assertTrue("const val SHARE_MAX_BYTES = 64 * 1024" in domain)

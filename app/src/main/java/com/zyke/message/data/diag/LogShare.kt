@@ -52,17 +52,6 @@ object LogShare {
         }
     }
 
-    /**
-     * Offers a short piece of text, already built and free of anything personal, as one .txt file through the same share sheet. Used
-     * by the developer's live-status check for the raw public reply. Never throws.
-     */
-    fun shareText(context: Context, fileName: String, subject: String, text: String): Result = try {
-        offer(context, context.applicationContext, fileName, text, subject, "Share")
-        Result.SHARED
-    } catch (_: Throwable) {
-        Result.FAILED
-    }
-
     private fun offer(context: Context, app: Context, name: String, text: String, subject: String, chooserTitle: String) {
         val out = File(app.cacheDir, SHARED_DIR).apply { mkdirs() }
         out.listFiles()?.forEach { it.delete() }
