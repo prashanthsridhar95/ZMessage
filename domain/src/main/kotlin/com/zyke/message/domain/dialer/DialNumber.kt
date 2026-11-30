@@ -81,7 +81,7 @@ object DialNumber {
         if (typed.isEmpty()) return ""
         val number = numberPart(typed)
         val tail = typed.substring(number.length)
-        val shown = if (number.startsWith(PLUS)) groupInternational(number.drop(1)).let { "$PLUS$it" } else group(number, countryCode)
+        val shown = if (number.startsWith(PLUS)) PLUS + groupInternational(number.drop(1)) else group(number, countryCode)
         return shown + tail
     }
 

@@ -21,7 +21,9 @@ class DialerPreferencesImpl(context: Context) : DialerPreferences {
     override fun app(): WhatsAppApp? = runCatching { WhatsAppApp.fromPackage(prefs.getString(KEY_APP, null)) }.getOrNull()
 
     override fun setApp(app: WhatsAppApp?) {
-        prefs.edit().apply { if (app == null) remove(KEY_APP) else putString(KEY_APP, app.packageName) }.apply()
+        val editor = prefs.edit()
+        if (app == null) editor.remove(KEY_APP) else editor.putString(KEY_APP, app.packageName)
+        editor.apply()
     }
 
     companion object {
