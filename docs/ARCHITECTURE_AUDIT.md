@@ -279,16 +279,33 @@ container. New in `:domain`: the live-status ports `FlightLiveSource` and `Train
 implement them; `FlightLive` and `TrainLiveState` moved with them), `TripTrackingPort` and `LiveUpdatesPort` (the trip notification and the
 phone's Live Updates pages, `AppTripTracking`) and `PlacesSystem` (what the phone allows for places, the text receiver, place names, `AppPlaces`);
 the adapters are in `notifications` and the `Application` installs them. Rules that were in composables are now tested domain functions:
-`ManualFlights.fromForm`, `ManualTrains.fromForm`, `WatchlistEdits`. Deferred with the reason:
+`ManualFlights.fromForm`, `ManualTrains.fromForm`, `WatchlistEdits`.
 
-- **`ai`** (container 6 lines, `data` 2): every surface reaches the whole `AiHub` (settings, availability, ten kinds of request) through
-  `rememberAi()`, so it needs a domain `AiService` port first (about 25 members) and then one view model per surface. Its
-  `AiExtras`/`AiSettingsPage` container reads are small, but they would only move behind the same `rememberAi()` door.
-- **`markets`, the price list** (`MarketUi`, `StockSearchUi`, `StockSheet`: container 4, `data` 4): they call `MarketTicker` (search, history, a
-  typed-ticker check) and keep request/response state in the composable; it needs a `MarketQuotes` port with the outcome types moved to
-  `:domain` and the search and chart states moved into a view model.
-- **`places`, the map tiles** (`data.maps.TileSource` in `PlaceWhere`, `SlippyMap`, `SpendMapPage`: 3 lines): the tile source hands out `Bitmap`s
-  to the canvas, which a `:domain` port cannot name; it is left for the phase that gives `presentation` its own image type.
+Phase 3b closed the three things phase 3 deferred; the baseline went from 187 lines in 90 entries (the start of phase 3b) by a further 19 lines in
+13 entries of its own (the phase-4 work on messages, settings, home and common is counted in its own paragraph):
+
+- **`ai`** (container 6 lines, `data` 2 before): the `:domain` ports `AiModelStatus` (the model, the switches, the settings page's actions),
+  `AiUnderstanding` (unclear messages, category ideas, the review-pile batch), `AiAsking` (Ask Zyke) and `AiPhrasing` (month, name, explain, why,
+  unusual, digest line), joined as `AiService`, with a `NoAiService` null object; `AiHub` of the data layer implements them. `AiViewModel` fronts
+  every surface (the think blocks, the month card, the clean-name and explain rows, the Understand sheet, category ideas, the review-pile check, the
+  quiet digest preparation, the whole settings page including "Try it"), and `AskChatViewModel` holds the Ask Zyke chat in memory only (never
+  stored; Demo mode holds made-up examples and never calls the model). Both are provided by `MainActivity` (`LocalAi`, `LocalAskChat`); what the
+  surfaces read from the rest of the app (messages, the review queue, the digest facts) comes in through `AiInputs`, built in the activity.
+  `presentation/ai` has no baseline line left. `AiViewModelTest` (20 tests), `AskChatViewModelTest` (10) and `AiServiceTest` in `:domain`; the
+  two AI policy tests keep every rule (ML Kit in one file, nothing in notifications or the SMS receiver, off by default, no logging) and
+  their pinned text now points at the view model and contract files.
+- **`markets`, the price list** (container 4, `data` 4 before): the `:domain` port `MarketQuotes` (state, settings, refresh, name search, chart
+  history, typed-ticker check; `MarketState`, `SearchOutcome` and `HistoryOutcome` moved to `:domain`, with `NoMarketQuotes`), implemented by
+  the data layer's `MarketTicker`. `MarketListViewModel` owns the refresh (one at a time), the add-a-share search with its pause (a newer
+  keystroke stops the old request), the check of a typed ticker (an effect) and the stock sheet's chart (period, retry, the day's figures kept
+  across periods); `MarketUi`, `StockSearchUi` and `StockSheet` are stateless over it (`LocalMarketList`). `MarketListViewModelTest` (12) and
+  `MarketQuotesTest`.
+- **`places`, the map tiles** (`data.maps.TileSource` in three files, 3 lines before): the `:domain` port `MapTiles` hands out a picture as the
+  bytes of the image (a PNG) and `MapTileProvider` opens one source per map page; `TileSource` implements it (it still keeps the disk copy, the
+  two-at-a-time gate and the only fetcher, and checks that the bytes decode and are of sensible size). `presentation` decodes them into an
+  `ImageBitmap` in `TileImageSource` (`LocalMapTiles`); the offline blank grid, the attribution and the opt-in "Map pictures" switch are
+  unchanged, and `LocationPolicyTest` now pins that the data layer builds the source only through the provider and that no file of
+  `presentation/places` names `data.maps`. The image decode in `TileImageSource` is Android code and is not unit tested on the JVM.
 
 Each phase is meant for one agent in one bounded session, ends with a green CI and a smaller baseline (run the baseline update
 command from the standard in the same commit), and leaves the app working. Sizes are rough (files touched / lines moved).

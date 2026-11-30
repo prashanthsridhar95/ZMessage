@@ -22,7 +22,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
@@ -40,7 +39,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.zyke.message.data.maps.TileSource
 import com.zyke.message.domain.places.MapView
 import com.zyke.message.domain.places.PlaceCluster
 import com.zyke.message.domain.places.PlaceClusters
@@ -100,7 +98,7 @@ private class PinHit(val cluster: PlaceCluster, val left: Float, val top: Float,
 internal fun SlippyMap(
     points: List<SpendPoint>,
     controller: MapController,
-    tiles: TileSource?,
+    tiles: TileImageSource?,
     layer: MapLayer,
     lite: Boolean,
     onCluster: (PlaceCluster) -> Unit,
@@ -234,7 +232,7 @@ private fun ramp(t: Float, cool: Color, mild: Color, warm: Color, hot: Color): C
 }
 
 /** Draws every square that is on screen: the stored picture, else a blurrier one from a lower zoom, else a blank with a faint outline. */
-internal fun DrawScope.drawTiles(view: MapView, tiles: TileSource?, placeholder: Color, gridLine: Color, scrim: Color?) {
+internal fun DrawScope.drawTiles(view: MapView, tiles: TileImageSource?, placeholder: Color, gridLine: Color, scrim: Color?) {
     val w = size.width.toDouble()
     val h = size.height.toDouble()
     drawRect(placeholder)
@@ -248,20 +246,20 @@ internal fun DrawScope.drawTiles(view: MapView, tiles: TileSource?, placeholder:
         val left = ((t.x * TileMath.TILE - cx) * scale + w / 2).toFloat()
         val top = ((t.y * TileMath.TILE - cy) * scale + h / 2).toFloat()
         val dst = IntOffset(left.roundToInt(), top.roundToInt())
-        val bitmap = tiles?.bitmap(t)
-        if (bitmap != null) {
-            drawImage(bitmap.asImageBitmap(), dstOffset = dst, dstSize = IntSize(sideInt, sideInt))
+        val picture = tiles?.image(t)
+        if (picture != null) {
+            drawImage(picture, dstOffset = dst, dstSize = IntSize(sideInt, sideInt))
         } else {
             var drawn = false
             if (tiles != null) {
                 for (k in 1..3) {
                     val pz = t.z - k
                     if (pz < TileMath.MIN_ZOOM) break
-                    val parent = tiles.bitmap(TileId(pz, t.x shr k, t.y shr k)) ?: continue
+                    val parent = tiles.image(TileId(pz, t.x shr k, t.y shr k)) ?: continue
                     val sub = TileMath.TILE shr k
                     val sx = (t.x - ((t.x shr k) shl k)) * sub
                     val sy = (t.y - ((t.y shr k) shl k)) * sub
-                    drawImage(parent.asImageBitmap(), srcOffset = IntOffset(sx, sy), srcSize = IntSize(sub, sub), dstOffset = dst, dstSize = IntSize(sideInt, sideInt))
+                    drawImage(parent, srcOffset = IntOffset(sx, sy), srcSize = IntSize(sub, sub), dstOffset = dst, dstSize = IntSize(sideInt, sideInt))
                     drawn = true
                     break
                 }

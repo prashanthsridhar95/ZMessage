@@ -60,8 +60,13 @@ What "presentation reaches data through domain interfaces" means in practice:
   `Context` the port is installed by the `Application` like the ones above: `TripTrackingPort` for the flight and train notifications
   and `LiveUpdatesPort` for the phone's Live Updates pages (`AppTripTracking`), `PlacesSystem` for what the phone allows for spending
   places (`AppPlaces`).
+- Feature services that a screen only asks questions of are **domain ports with a `NoXxx` null object** and a data implementation the
+  container wires: the on-device AI (`AiService`, four small ports `AiModelStatus`, `AiUnderstanding`, `AiAsking`, `AiPhrasing`; `AiHub`
+  implements them, `NoAiService` is the null object), the market prices (`MarketQuotes`, `MarketTicker`) and the map pictures
+  (`MapTiles`/`MapTileProvider`, `TileSource`). What crosses a port is a domain value or plain bytes; a picture is the bytes of the image
+  and the page decodes it for its canvas (`TileImageSource`), so `:domain` and the view models name no image class.
 - A feature's view model reaches the screens through a `CompositionLocal` that `MainActivity` provides (`LocalDefaultSms`,
-  `LocalFlights`, `LocalTrains`, `LocalEmail`, `LocalMarkets`, `LocalPlaces`): the activity builds it with `by viewModels { Factory(...) }`
+  `LocalFlights`, `LocalTrains`, `LocalEmail`, `LocalMarkets`, `LocalMarketList`, `LocalPlaces`, `LocalAi`, `LocalAskChat`): the activity builds it with `by viewModels { Factory(...) }`
   from the container, and the composables that need it read the local. That is the one way a composable gets a view model today; a
   screen that is a page of its own and has one parent takes it as a `Route` parameter, as `MessagesRoute` does.
 

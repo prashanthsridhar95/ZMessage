@@ -33,14 +33,12 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.zyke.message.data.maps.TileSource
 import com.zyke.message.domain.categories.CategoryOptions
 import com.zyke.message.domain.model.MessageCategory
 import com.zyke.message.domain.places.MapView
@@ -91,7 +89,6 @@ private val ViewSaver = Saver<MutableState<MapView?>, List<Double>>(
  */
 @Composable
 internal fun SpendMapPage(request: MapRequest, onDismiss: () -> Unit) {
-    val context = LocalContext.current
     val viewModel = LocalPlaces.current
     val shared by viewModel.state.collectAsState()
     val placeState = shared.places
@@ -126,7 +123,8 @@ internal fun SpendMapPage(request: MapRequest, onDismiss: () -> Unit) {
     val controller = remember { MapController(view) }
     var fitted by rememberSaveable { mutableStateOf(false) }
     val showPictures = settings.mapPictures && !demo
-    val tiles = remember(showPictures) { if (showPictures) TileSource(context.cacheDir, offline = false) else null }
+    val provider = LocalMapTiles.current
+    val tiles = remember(showPictures) { if (showPictures) TileImageSource(provider.open()) else null }
     DisposableEffect(tiles) { onDispose { tiles?.close() } }
 
     // The first view: on the place asked for, else wherever the payments are.

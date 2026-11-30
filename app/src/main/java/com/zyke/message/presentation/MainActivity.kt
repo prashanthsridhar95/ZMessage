@@ -451,6 +451,7 @@ class MainActivity : ComponentActivity() {
                 com.zyke.message.presentation.trains.LocalTrains provides trainsViewModel,
                 com.zyke.message.presentation.email.LocalEmail provides emailViewModel,
                 com.zyke.message.presentation.places.LocalPlaces provides placesViewModel,
+                com.zyke.message.presentation.places.LocalMapTiles provides container.mapTiles,
                 com.zyke.message.presentation.markets.LocalMarkets provides marketsViewModel,
                 com.zyke.message.presentation.markets.LocalMarketList provides marketListViewModel,
                 com.zyke.message.presentation.ai.LocalAi provides aiViewModel,

@@ -26,14 +26,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.zyke.message.data.maps.TileSource
 import com.zyke.message.domain.places.AppPlaces
 import com.zyke.message.domain.model.ClassifiedMessage
 import com.zyke.message.domain.categories.PayeeKey
@@ -167,9 +165,9 @@ private fun Where(place: SpendPlace, nickname: String?, geocode: Boolean, pictur
  */
 @Composable
 internal fun MapThumbnail(place: SpendPlace, pictures: Boolean, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
+    val provider = LocalMapTiles.current
     val demo = com.zyke.message.domain.demo.AppDemo.active
-    val tiles = remember(pictures, demo) { if (pictures && !demo) TileSource(context.cacheDir, offline = false) else null }
+    val tiles = remember(pictures, demo) { if (pictures && !demo) TileImageSource(provider.open()) else null }
     DisposableEffect(tiles) { onDispose { tiles?.close() } }
     val version = tiles?.version?.collectAsState()
     val scheme = MaterialTheme.colorScheme

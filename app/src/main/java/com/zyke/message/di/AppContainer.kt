@@ -165,6 +165,8 @@ class AppContainer(context: Context, val demo: Boolean = false) {
     val namingEdits by lazy { com.zyke.message.domain.nickname.NamingEdits(nicknames, categoryOverrides, customCategories) }
     val paidBills: com.zyke.message.domain.home.PaidBillRepository by lazy { com.zyke.message.data.repository.PaidBillRepositoryImpl(context) }
     val watchlist: com.zyke.message.domain.markets.WatchlistRepository by lazy { com.zyke.message.data.repository.WatchlistRepositoryImpl(context) }
+    /** Opens the map pictures source of one map page (the disk copy and the one host that serves them); used only while a map page is open. */
+    val mapTiles: com.zyke.message.domain.places.MapTileProvider by lazy { com.zyke.message.data.maps.MapTileProviderImpl(context.cacheDir) }
     val markets by lazy {
         com.zyke.message.data.markets.MarketTicker(
             watchlist, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default),

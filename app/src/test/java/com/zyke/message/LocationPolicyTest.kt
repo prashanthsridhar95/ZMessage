@@ -94,15 +94,18 @@ class LocationPolicyTest {
         assertTrue(page.contains("val showPictures = settings.mapPictures && !demo"))
         assertTrue(page.contains("Map pictures are off in demo"))
         val thumb = text("presentation/places/PlaceWhere.kt")
-        assertTrue(thumb.contains("if (pictures && !demo) TileSource(") && thumb.contains("Map pictures are off in demo"))
+        assertTrue(thumb.contains("if (pictures && !demo) TileImageSource(provider.open())") && thumb.contains("Map pictures are off in demo"))
         val seeder = text("di/DemoSeeder.kt")
         assertTrue(seeder.contains("DemoPlaces.place(") && !seeder.contains("PlaceCapturer"))
         assertTrue(text("data/places/PlaceRetention.kt").contains("DemoMode.active) return"))
     }
 
     @Test fun mapPicturesAreAskedForOnlyWhenTheMapIsShown_andOnlyAfterTheyAgreed() {
-        val constructors = kotlinFiles().filter { f -> code(f).any { Regex("""(?<![\w.])TileSource\(""").containsMatchIn(it) && !it.contains("class TileSource") } }.map { it.name }.sorted()
-        assertEquals(listOf("PlaceWhere.kt", "SpendMapPage.kt"), constructors)
+        val constructors = kotlinFiles().filter { f -> code(f).any { Regex("""(?<![\w.])TileImageSource\(""").containsMatchIn(it) && !it.contains("class TileImageSource") } }.map { it.name }.sorted()
+        assertEquals("only the two map pages open a picture source", listOf("PlaceWhere.kt", "SpendMapPage.kt"), constructors)
+        val sources = kotlinFiles().filter { f -> code(f).any { Regex("""(?<![\w.])TileSource\(""").containsMatchIn(it) && !it.contains("class TileSource") } }.map { it.name }.sorted()
+        assertEquals("the data layer builds the one source, only through the provider", listOf("MapTileProviderImpl.kt"), sources)
+        assertTrue("presentation reaches the pictures through the domain port, never data.maps", kotlinFiles().filter { "presentation/places" in it.path.replace('\\', '/') }.none { "data.maps" in code(it).joinToString("\n") })
         val fetchers = kotlinFiles().filter { f -> code(f).any { it.contains("TileFetcher") } }.map { it.name }.sorted()
         assertEquals(listOf("TileFetcher.kt", "TileSource.kt"), fetchers)
         val page = text("presentation/places/SpendMapPage.kt")
