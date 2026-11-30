@@ -1,0 +1,216 @@
+# Architecture standard
+
+This is the rule book for code in `:domain` and `:app`: clean architecture (layers that point inward) with MVI in the
+presentation layer. It builds on [ARCHITECTURE.md](ARCHITECTURE.md) (what the app is made of), [DESIGN.md](DESIGN.md) (how it
+looks and moves) and [UNIFICATION.md](UNIFICATION.md) (one concept, one path). Nothing here overrules them; where they
+describe a deliberate choice (manual DI in `AppContainer`, `NoXxx` null objects, pure builders in `:domain`, the `MviViewModel`
+base class, "big content = page, small = sheet") this standard keeps it.
+
+How far the code is from this standard today, and the plan to close the gap, is in [ARCHITECTURE_AUDIT.md](ARCHITECTURE_AUDIT.md).
+The rules marked **(enforced)** are checked on every unit-test run by `ArchitectureTest` and `DomainPurityTest`; existing
+violations are tracked in a baseline that can only shrink (see "Shrinking the baseline").
+
+## 1. Layers and the dependency rule
+
+```
+            +-----------------------------------------------+
+  entry     |  Activities, Application, receivers, services |   depend on domain + data, through the container;
+  points    |  widgets, tiles (presentation/*Activity,      |   hold no business rule
+            |  notifications/, wear/)                       |
+            +--------------------+--------------------------+
+                                 |
+   presentation ----------------> domain <---------------- data
+   (Compose + MVI)               (pure Kotlin)              (SMS provider, prefs, network, files)
+                                    ^
+                          di (AppContainer) wires data into domain interfaces
+```
+
+Source dependencies point inward only. `:domain` knows nothing about the others.
+
+| Layer (package) | May import | Must not import |
+|---|---|---|
+| `:domain` (module) | Kotlin stdlib, `kotlinx.coroutines`, in-memory/marker `java.io` types (`ByteArray*Stream`, `InputStream`, `OutputStream`, `IOException`, `Serializable`) | `android.*`, `androidx.*`, any `:app` package, files, sockets, `java.net`, `java.nio.file`, `javax.swing`, `java.awt` **(enforced)** |
+| `presentation` | `:domain`, `presentation.*`, Compose, `androidx.lifecycle` | `data.*`, `di.*`, `notifications.*`, `wear.*` **(enforced, baselined)** |
+| `data` | `:domain`, Android, Room/prefs/network libraries | `presentation.*`, `notifications.*`, `di.*` **(enforced, baselined)** |
+| `notifications` (entry points) | `:domain`, `data.*`, `di.*` (the container) | `presentation.*` **(enforced, baselined)** |
+| `wear` | `:domain`, `data.*` | `presentation.*` **(enforced, baselined)** |
+| `di` | everything it wires: `data.*`, `:domain`, `wear.*` | nothing imports it except entry points |
+
+The allowed graph between top-level packages is acyclic and `ArchitectureTest` checks that no cycle is hidden in the real
+imports (apart from the baselined violations). A rule is checked on code only: comments and string literals are removed first,
+so a fully qualified name counts as an import.
+
+What "presentation reaches data through domain interfaces" means in practice:
+
+- A ViewModel receives **interfaces** from `:domain` (`SettingsRepository`, `ObserveMessagesUseCase`, ...) in its constructor,
+  with a `NoXxx` null object as the default where a feature may be absent. A `Factory` class in the same file builds it from the
+  container; the `Factory` is the one place that sees the container, and it is called from an entry point.
+- Cross-cutting statics that live in `data` today (`DevLog`, `DemoMode`, `LiteRuntime`, `LowEnd`) are reached through a port
+  declared in `:domain` (a logger, an app-mode flag, a device-tier flag). Until the ports exist these are the baselined `data.*`
+  imports.
+- Starting a service, scheduling an alarm or posting a notification from a screen is a **domain port** (`TripTracker`,
+  `ReminderScheduler`, ...) whose implementation lives in `notifications` and is wired by `di`.
+
+### 1.1 Domain
+
+- Pure Kotlin. No Android class, no I/O of its own, no clock or randomness read from a static: take `Clock`/`ZoneId`/a `now`
+  parameter (this is already how the builders are tested).
+- **Repositories are interfaces** in `domain.repository` (or the feature package) with an in-memory/inert `NoXxx` null object
+  beside them. Implementations are `XxxRepositoryImpl` in `data.repository`.
+- **Business operations are use cases**: a rule or decision, or a sequence that reads and writes repositories, is a domain
+  class. Pure functions of values stay what they are today, an `object` in the feature package (`FeedBuilder`, `CardSpend`,
+  `CodeSharing`). Anything that coordinates repositories or ports is a `XxxUseCase` (`operator fun invoke`, `suspend` or
+  returning `Flow`) under `domain/usecase/`. `ObserveMessagesUseCase` is the model.
+- Parsing, formatting that is part of a rule (what a notification says, how an amount is masked), classification and
+  decisions are domain. Only the last step, drawing or posting the string, is Android.
+- Public API is tested: every public class or object in `:domain` has a test that names it, apart from plain data holders and
+  repository interfaces.
+- One file, one concern; a domain file over about 400 lines or with more than a handful of top-level types is a split candidate.
+
+### 1.2 Data
+
+- Implements `:domain` interfaces and maps platform data to domain models. It may use Android freely.
+- It does not decide: it stores, fetches and converts. A branch that chooses between business outcomes belongs in a use case
+  or a domain object that the implementation calls.
+- It never imports `presentation`, `notifications` or `di`.
+
+### 1.3 Entry points (`*Activity`, `Application`, receivers, services, widgets, tiles)
+
+An entry point has three jobs: take the framework event, get its dependencies from the container **once, at the top**, and hand
+the work to a domain use case; then turn the result into the Android thing (a notification, a widget update, a result code).
+Rules and decisions ("is this code worth sharing", "is it time to send the digest", "which market closed") are domain and
+tested there. The text a notification says is composed in `:domain` (a `NotificationText`-style object returning a plain
+value) and only posted by the entry point.
+
+## 2. Presentation: MVI
+
+One pattern for every screen, page and sheet that has state or does more than draw its arguments.
+
+```
+XxxContract.kt   object XxxContract { data class State(...); sealed interface Intent; sealed interface Effect }
+XxxViewModel.kt  class XxxViewModel(deps...) : MviViewModel<State, Intent, Effect>(State()) { class Factory(...) }
+XxxScreen.kt     @Composable fun XxxRoute(viewModel)   // thin stateful host
+                 @Composable fun XxxScreen(state, onIntent, modifier)   // stateless, previewable
+```
+
+- **State** is one immutable `data class`. It holds everything the screen draws, including derived data (computed off the main
+  thread with `startDeriving`, from pure builders in `:domain`), flags such as `isLoading`, `hasError`, and the open
+  sheet/dialog. It contains no `Context`, no callbacks and no mutable collections.
+- **Intent** is a `sealed interface` of user and lifecycle events (`Tapped`, `QueryChanged`, `Started`), named for what
+  happened, not for what to do. Every state change goes through `onIntent`.
+- **Effect** is a `sealed interface` of one-shot events that must not be replayed (toast, share sheet, navigate, permission
+  request). They travel on `Channel(BUFFERED)` and are collected once in the `Route`.
+- **ViewModel** extends `MviViewModel` (`StateFlow<State>`, `onIntent`, `effects: Flow<Effect>`), holds no Android type
+  (`Context`, `Resources`, `SharedPreferences`, `Application` are forbidden **(enforced)**), depends on `:domain` interfaces
+  only (no `*RepositoryImpl` **(enforced)**), takes its dispatcher/clock as constructor parameters so tests pass a test dispatcher.
+  A ViewModel file has a `XxxContract.kt` beside it **(enforced)**.
+- **Reducers are pure.** The step "state + event = new state" and every calculation behind it is a function of values, so it is
+  unit-tested on the JVM without Android. Put it in the Contract file (as `fun State.reduce(...)`) or in `:domain` when it is
+  business logic; the ViewModel only calls it and launches the I/O around it.
+- **Composables**: `XxxScreen(state, onIntent)` is stateless. A composable must not
+  - read `AppContainer`, `ZykeMessagesApplication` or a repository, directly or through a `LocalContext...container` helper
+    **(enforced, baselined)**,
+  - launch business work (`rememberCoroutineScope` is for UI work such as scrolling and animations, never for repository or
+    network calls),
+  - hold business state in `remember { mutableStateOf }`.
+
+  What may be `remember`ed is UI-local transient state: focus, scroll and pager positions, animation progress, expanded/collapsed
+  toggles that nothing else needs, and the draft text of a field that has not been submitted yet.
+- **Pages and sheets** follow the existing rule (`AppPage` for big content, `AdaptiveSheet` for small). A page or sheet that
+  edits or fetches something has its own Contract and ViewModel, or is fed by its parent's State and Intents when it only shows
+  a slice of it. A form that only collects input and returns it through `onSave(value)` may stay a stateless composable with
+  local draft state.
+- The shared pieces (`common/`, `motion/`, `theme/`, `format/`) are stateless and own no business state.
+
+### Reference implementation
+
+`presentation/messages` is the model to copy: `MessagesContract` (immutable `State`, sealed `Intent` and `Effect`),
+`MessagesViewModel` (interfaces with `NoXxx` defaults, an injectable `deriveContext`, a `Factory`, 22 behavioural tests in
+`MessagesViewModelTest`), `MessagesRoute` collecting `state` with `collectAsStateWithLifecycle` and `effects` once, and
+`MessagesScreen` as the stateless drawing. `dashboard` is the second reference. (`MessageDetailSheet` and `GoalLinkRow` in the
+same package still read the container; they are baselined and are the first thing to fix there.)
+
+### File layout per feature
+
+```
+presentation/<feature>/
+    <Feature>Contract.kt        State / Intent / Effect (+ pure reducers)
+    <Feature>ViewModel.kt       (+ its Factory)
+    <Feature>Screen.kt          Route + Screen
+    components/                 stateless pieces used only here
+    <Page|Sheet>.kt             one file per page or sheet, each with its own contract if it has state
+```
+
+Names: `XxxContract`, `XxxViewModel`, `XxxRoute`, `XxxScreen`/`XxxPage`/`XxxSheet`; intents are past-tense events; effects are
+imperative one-shots (`ShowUndo`, `OpenLink`). A file stays under about 600 lines and a composable under about 150; beyond that
+split by section.
+
+## 3. Dependency injection
+
+`di/AppContainer` is the composition root: manual wiring, lazy, one instance in the `Application` (a demo container for Demo
+mode). That stays. The rules around it:
+
+- Only entry points and `*ViewModel.Factory` construction read the container. Screens receive what they need as ViewModel
+  constructor parameters or as State.
+- New dependencies are added as a `domain` interface + `data` implementation + one `by lazy` line; nothing in `presentation`
+  or `notifications` constructs an `Impl`.
+- When a feature grows its own group of dependencies, give it a small `XxxModule` class that the container holds, so the
+  container stays a list of modules rather than one 200-line class.
+
+## 4. Tests
+
+| Kind | Where | What it proves |
+|---|---|---|
+| Domain behaviour | `domain/src/test` | rules, parsers, builders, use cases; fast, no Android |
+| ViewModel / reducer behaviour | `app/src/test` | intent in, state and effects out (test dispatcher, fake repositories) |
+| Policy tests (text scans) | `app/src/test` | an invariant of the source (privacy, motion, sheets, **layering**) |
+| Instrumented | `app/src/androidTest` | the few things only a device can show |
+
+New logic gets a behavioural test; a policy test is for an invariant, not for logic. Layering is enforced by
+`ArchitectureTest` (app) and `DomainPurityTest` (domain).
+
+## 5. The ratchet
+
+`app/src/test/.../ArchitectureTest.kt` and `domain/src/test/.../DomainPurityTest.kt` scan the sources as text (comments and
+string literals removed). They enforce, for every file:
+
+| Rule id | Rule |
+|---|---|
+| `domain-no-android`, `domain-no-app`, `domain-no-ui`, `domain-no-java-io` | `:domain` purity (section 1) |
+| `edge:presentation->data` / `->di` / `->notifications` / `->wear` | presentation imports no other app layer |
+| `presentation-no-container` | no `AppContainer`, `ZykeMessagesApplication` or `.container` in presentation (Activities are entry points and exempt) |
+| `viewmodel-no-android-context` | a ViewModel declares no `Context`, `Resources`, `SharedPreferences`, `Application` |
+| `viewmodel-no-impl` | a ViewModel names no `*RepositoryImpl` or `SmsDataSource` |
+| `edge:notifications->presentation` | entry points do not use UI code |
+| `edge:data->presentation` / `->notifications` / `->di`, `edge:wear->presentation` | the data layer and watch bridge do not reach up |
+| layering cycle | no import cycle between `presentation`, `data`, `notifications`, `di`, `wear` outside the baseline |
+| ViewModel has a Contract | `XxxViewModel.kt` has `XxxContract.kt` beside it |
+
+Violations that existed when the rules were added are listed in `app/src/test/resources/architecture_baseline.txt` (and
+`domain/src/test/resources/domain_purity_baseline.txt`, empty today) as `rule|path|count`, where count is the number of code
+lines that break the rule. The tests fail when
+
+1. a file has more violations of a rule than its line allows, or has one with no line (a **new** violation), or
+2. a baselined file has no violation any more, or no longer exists (the line is **stale**).
+
+A file that still violates but less than before passes. There is no way to add to the baseline short of editing the file by
+hand in a reviewed change; do not.
+
+### Shrinking the baseline
+
+After fixing violations (for example giving a screen a ViewModel so its composables stop reading the container), run
+
+```
+ARCHITECTURE_BASELINE_UPDATE=1 ./gradlew :app:cleanTestDebugUnitTest :app:testDebugUnitTest --tests '*ArchitectureTest'
+DOMAIN_BASELINE_UPDATE=1       ./gradlew :domain:cleanTest :domain:test --tests '*DomainPurityTest'
+```
+
+and commit the changed baseline file with the fix. An update run lowers counts and deletes finished lines; it fails (and
+writes nothing new) if it finds a violation that is not baselined. Deleting a baselined file or moving it also needs the line
+removed or renamed in the same commit. The target is an empty baseline.
+
+Where the tests run: `ci.yml` runs `:domain:test` and `:app:testDebugUnitTest` on pull requests and on pushes to `main`;
+the `build.yml` that runs on pushes to `master` runs `:domain:test` and `:app:assembleDebug` only. So `DomainPurityTest` is
+checked on every push, while `ArchitectureTest` (an app unit test) is checked on pull requests, not on a direct push to
+`master`. Until `build.yml` also runs `./gradlew :app:testDebugUnitTest` (or `ci.yml` lists `master` under `push.branches`), run
+the app tests locally before pushing.
