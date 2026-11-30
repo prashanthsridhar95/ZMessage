@@ -16,6 +16,8 @@ import com.zyke.message.presentation.ledger.LocalLedger
 import com.zyke.message.presentation.networth.LocalWealth
 import com.zyke.message.presentation.networth.WealthViewModel
 import com.zyke.message.domain.sharing.AppCodeSharingSystem
+import com.zyke.message.presentation.review.LocalYearReview
+import com.zyke.message.presentation.review.YearReviewViewModel
 import com.zyke.message.presentation.search.LocalSearch
 import com.zyke.message.presentation.search.SearchViewModel
 import com.zyke.message.presentation.settings.CodeSharingViewModel
@@ -36,11 +38,12 @@ class ScreenViewModels internal constructor(
     val diagnostics: DiagnosticsViewModel,
     val balanceCheck: BalanceCheckViewModel,
     val codeSharing: CodeSharingViewModel,
-    val search: SearchViewModel
+    val search: SearchViewModel,
+    val yearReview: YearReviewViewModel
 ) {
     /** What the app shell provides to every composable. */
     val locals: Array<ProvidedValue<*>>
-        get() = arrayOf(LocalLedger provides ledger, LocalGoalSavings provides goalSavings, LocalHomeSetup provides homeSetup, LocalWealth provides wealth, LocalDiagnostics provides diagnostics, LocalBalanceCheck provides balanceCheck, LocalCodeSharing provides codeSharing, LocalSearch provides search)
+        get() = arrayOf(LocalLedger provides ledger, LocalGoalSavings provides goalSavings, LocalHomeSetup provides homeSetup, LocalWealth provides wealth, LocalDiagnostics provides diagnostics, LocalBalanceCheck provides balanceCheck, LocalCodeSharing provides codeSharing, LocalSearch provides search, LocalYearReview provides yearReview)
 }
 
 /** Builds the view models for [activity] (kept across rotation, like `by viewModels`) from [container]. */
@@ -75,6 +78,7 @@ fun screenViewModels(activity: ComponentActivity, container: AppContainer): Scre
             CodeSharingViewModel::class.java,
             CodeSharingViewModel.Factory(container.codeSharing, container.settings, AppCodeSharingSystem) { container.smsRepository.refreshRecent() }
         ),
-        search = of(SearchViewModel::class.java, SearchViewModel.Factory(container.recentSearches))
+        search = of(SearchViewModel::class.java, SearchViewModel.Factory(container.recentSearches)),
+        yearReview = of(YearReviewViewModel::class.java, YearReviewViewModel.Factory())
     )
 }

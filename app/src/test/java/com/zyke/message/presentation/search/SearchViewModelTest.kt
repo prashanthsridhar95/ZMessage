@@ -190,9 +190,9 @@ class SearchViewModelTest {
 
     @Test fun anAskedFilterIsReadFromTheQuery() {
         val model = viewModel()
-        model.onIntent(Intent.QueryChanged("food >5000"))
+        model.onIntent(Intent.QueryChanged("swiggy last month"))
         val state = model.state.value
         assertTrue(state.parsed.hasFilters)
-        assertEquals(listOf("food"), state.words)
+        assertEquals(listOf("swiggy"), state.words)
     }
 }

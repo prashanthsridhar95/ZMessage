@@ -31,6 +31,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import com.zyke.message.presentation.common.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,7 +64,6 @@ import java.util.Locale
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.Color
@@ -76,8 +77,6 @@ import com.zyke.message.presentation.common.heading
 import com.zyke.message.presentation.common.rememberGrowingState
 import com.zyke.message.presentation.messages.components.mutedColor
 import com.zyke.message.presentation.theme.AppColors
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.time.DayOfWeek
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -107,33 +106,50 @@ private val GUTTER = 12.dp
 
 @Composable
 internal fun YearPage(messages: List<ClassifiedMessage>, year: Int, onBack: () -> Unit) {
-    val zone = remember { ZoneId.systemDefault() }
-    val today = remember { LocalDate.now(zone) }
-    var chosen by rememberSaveable { mutableStateOf(year) }
-    // Both are worked out on a background thread; the previous year stays on screen until the next one is ready.
-    val years by produceState(listOf(year), messages) {
-        value = withContext(Dispatchers.Default) { YearInReview.yearsWithData(messages, zone) }.ifEmpty { listOf(year) }
+    val viewModel = LocalYearReview.current
+    val context = LocalContext.current
+    // The view model outlives the page, so each opening starts on [year]; a rotation keeps the year that was chosen.
+    var fresh by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!fresh) {
+            viewModel.onIntent(YearReviewContract.Intent.Opened(year))
+            fresh = true
+        }
     }
-    val review by produceState<YearInReview?>(null, messages, chosen) {
-        value = withContext(Dispatchers.Default) { YearInReview.build(messages, chosen, zone, today) }
+    LaunchedEffect(messages) { viewModel.onIntent(YearReviewContract.Intent.MessagesChanged(messages)) }
+    LaunchedEffect(viewModel) {
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                is YearReviewContract.Effect.ShareCard -> {
+                    AppLog.d("YearPage") { "sharing year card" }
+                    val png = YearCardImage.png(effect.review, effect.today)
+                    ReportSharing.sharePng(context, "zyke-your-${effect.review.year}.png", png, "Your ${effect.review.year}")
+                }
+            }
+        }
     }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    if (fresh) YearScreen(state, viewModel::onIntent, onBack)
+}
 
+@Composable
+private fun YearScreen(state: YearReviewContract.State, onIntent: (YearReviewContract.Intent) -> Unit, onBack: () -> Unit) {
     AppPage("Your year", onBack) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(GUTTER)) {
-            if (years.size > 1) {
+            if (state.years.size > 1) {
                 Chips(
-                    years.map { ChipOption(it.toString(), it == chosen) },
-                    onSelect = { chosen = years[it] }
+                    state.years.map { ChipOption(it.toString(), it == state.chosen) },
+                    onSelect = { onIntent(YearReviewContract.Intent.YearChosen(state.years[it])) }
                 )
             }
-            val r = review
+            val r = state.review
             // Another year fades in over the one before instead of replacing it at once.
             CrossfadeKeyed(r, contentKey = { it?.year }, label = "year") { shown ->
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(GUTTER)) {
                     if (shown == null) {
                         Caption("Working out your year…", Modifier.padding(4.dp))
                     } else {
-                        YearStory(shown, today)
+                        YearStory(shown, state.today) { onIntent(YearReviewContract.Intent.ShareTapped) }
                     }
                 }
             }
@@ -142,16 +158,11 @@ internal fun YearPage(messages: List<ClassifiedMessage>, year: Int, onBack: () -
 }
 
 @Composable
-private fun YearStory(review: YearInReview, today: LocalDate) {
-    val context = LocalContext.current
+private fun YearStory(review: YearInReview, today: LocalDate, onShare: () -> Unit) {
     val hidden = LocalPrivacyMode.current.hidden
     val money: (BigDecimal) -> String = { if (hidden) HIDDEN_AMOUNT else DisplayFormatters.rupees(it) }
 
-    Hero(review, onShare = {
-        AppLog.d("YearPage") { "sharing year card" }
-        val png = YearCardImage.png(review, today)
-        ReportSharing.sharePng(context, "zyke-your-${review.year}.png", png, "Your ${review.year}")
-    })
+    Hero(review, onShare = onShare)
 
     if (review.isEmpty) {
         StoryCard("Nothing to show", "No ${review.year} yet", "There are no payments or credits from ${review.year} on this phone.") {
