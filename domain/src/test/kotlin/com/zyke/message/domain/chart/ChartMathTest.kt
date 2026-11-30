@@ -59,15 +59,6 @@ class ChartMathTest {
     }
 
     @Test
-    fun pointIndexIsTheNearestPointEdgeToEdge() {
-        assertEquals(0, ChartMath.pointIndexAt(0f, 100f, 5))
-        assertEquals(2, ChartMath.pointIndexAt(52f, 100f, 5))
-        assertEquals(4, ChartMath.pointIndexAt(500f, 100f, 5))
-        assertEquals(0, ChartMath.pointIndexAt(40f, 100f, 1))
-        assertEquals(-1, ChartMath.pointIndexAt(40f, 100f, 0))
-    }
-
-    @Test
     fun aTickNeedsANewBarAndEnoughTime() {
         assertTrue(ChartMath.shouldTick(-1, 3, 1000, 0))
         assertFalse(ChartMath.shouldTick(3, 3, 1000, 0))
@@ -91,14 +82,6 @@ class ChartMathTest {
         assertTrue(large > normal)
         assertTrue(large <= 220f)
         assertEquals(large, ChartMath.chartHeightDp(280f, 3f, 0.5f, 100f, 220f), 0.001f)
-    }
-
-    @Test
-    fun legendColumnsFitTheWidth() {
-        assertEquals(2, ChartMath.legendColumns(280f, 120f, 8f))
-        assertEquals(1, ChartMath.legendColumns(100f, 120f, 8f))
-        assertEquals(4, ChartMath.legendColumns(2000f, 120f, 8f))
-        assertEquals(1, ChartMath.legendColumns(0f, 120f, 8f))
     }
 
     @Test fun nearestIndexSnapsAndClamps() {

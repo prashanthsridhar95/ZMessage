@@ -30,15 +30,6 @@ object PullReveal {
         return thresholdPx + room * (1f - exp(-(linear - thresholdPx) / room))
     }
 
-    /** The drag that gives [stretchPx] (the inverse of [stretch]); used to take a pull back when the finger moves up. */
-    fun dragFor(stretchPx: Float, thresholdPx: Float): Float {
-        if (stretchPx <= 0f || thresholdPx <= 0f) return 0f
-        val room = thresholdPx * (MAX_FACTOR - 1f)
-        val linear = if (stretchPx <= thresholdPx) stretchPx
-        else thresholdPx - room * kotlin.math.ln(1f - ((stretchPx - thresholdPx) / room).coerceAtMost(0.999f))
-        return linear / RESISTANCE
-    }
-
     fun phase(stretchPx: Float, thresholdPx: Float, previous: Phase): Phase = when {
         stretchPx <= 0f -> Phase.IDLE
         stretchPx >= thresholdPx -> Phase.ARMED

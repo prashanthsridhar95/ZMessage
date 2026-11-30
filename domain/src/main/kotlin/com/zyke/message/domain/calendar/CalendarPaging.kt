@@ -37,9 +37,6 @@ object CalendarPaging {
         else -> PageDirection.NONE
     }
 
-    /** Sideways travel in dp for a grid [widthDp] wide. */
-    fun slideDp(widthDp: Float): Float = minOf(SLIDE_MAX_DP, widthDp * SLIDE_MAX_SHARE).coerceAtLeast(0f)
-
     /** The side the new page comes from: +1 from the right (next month), -1 from the left (previous), 0 when it did not change. */
     fun enterSign(direction: PageDirection): Int = when (direction) {
         PageDirection.NEXT -> 1

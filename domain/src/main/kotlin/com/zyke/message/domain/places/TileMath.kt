@@ -144,8 +144,4 @@ object TileMath {
 
     /** The integer zoom whose tiles are the sharpest that are not drawn smaller than they were made. */
     fun tileZoom(zoom: Double): Int = floor(zoom + 0.0001).toInt().coerceIn(MIN_ZOOM, MAX_ZOOM)
-
-    /** Metres per pixel at a latitude and zoom, for a scale bar. */
-    fun metersPerPixel(lat: Double, zoom: Double): Double = 156543.03392 * cos(lat * PI / 180.0) / 2.0.pow(zoom)
-
 }

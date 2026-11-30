@@ -89,8 +89,5 @@ data class ScreenClass(val widthDp: Int, val heightDp: Int, val fontScale: Float
 
         /** Chrome (labels, chips, tabs, toolbar) follows the person's text size up to this. */
         const val CHROME_MAX_FONT_SCALE = 1.3f
-
-        /** The font scale chrome uses: the person's own up to [CHROME_MAX_FONT_SCALE], never forced below what they chose. */
-        fun chromeFontScale(fontScale: Float): Float = if (fontScale > CHROME_MAX_FONT_SCALE) CHROME_MAX_FONT_SCALE else fontScale
     }
 }

@@ -189,9 +189,6 @@ class TileMathTest {
     @Test fun tileZoomIsTheFloor() {
         assertEquals(14, TileMath.tileZoom(14.9)); assertEquals(3, TileMath.tileZoom(1.0)); assertEquals(19, TileMath.tileZoom(25.0))
     }
-    @Test fun scaleAtTheEquator() {
-        assertEquals(156543.03392, TileMath.metersPerPixel(0.0, 0.0), 1e-3)
-    }
 }
 
 private fun pt(key: String, lat: Double, lon: Double, amount: Int, date: Long = 0L) =

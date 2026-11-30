@@ -105,10 +105,4 @@ class ScreenClassTest {
         assertFalse(ScreenClass(600, 900, 1.5f).stackRows)
     }
 
-    @Test
-    fun chromeTextIsCappedButNeverShrunk() {
-        assertEquals(1.3f, ScreenClass.chromeFontScale(1.6f), 0f)
-        assertEquals(1.15f, ScreenClass.chromeFontScale(1.15f), 0f)
-        assertEquals(0.85f, ScreenClass.chromeFontScale(0.85f), 0f)
-    }
 }
