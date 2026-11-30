@@ -81,8 +81,9 @@ class SettingsSearchOnboardingPolicyTest {
     @Test
     fun searchMovesBetweenItsStatesAndShowsSettings() {
         val search = text("search/SearchPage.kt")
-        assertTrue("idle, loading, results, empty and error crossfade", "CrossfadeContent(stage" in search && "enum class Stage" in search)
-        assertTrue("the skeleton is the shared still one, and only after a slow search", "LoadingState(" in search && "SLOW_MS" in search)
+        val model = text("search/SearchContract.kt") + text("search/SearchViewModel.kt")
+        assertTrue("idle, loading, results, empty and error crossfade", "CrossfadeContent(stage" in search && "enum class Stage" in model)
+        assertTrue("the skeleton is the shared still one, and only after a slow search", "LoadingState(" in search && "SLOW_MS" in model && "slowJob" in model)
         assertTrue("an error is a shared ErrorState with a retry", "ErrorState(" in search && "onRetry" in search)
         assertTrue("results that come and go use item motion", "itemMotion()" in search)
         assertTrue("recent searches are equal chips with a clear action", "RecentChips(" in search && "FlowRow(" in search && "\"Clear all\"" in search)

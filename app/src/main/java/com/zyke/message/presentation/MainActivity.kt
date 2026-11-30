@@ -596,7 +596,6 @@ class MainActivity : ComponentActivity() {
                         com.zyke.message.presentation.search.SearchRoute(
                             home = homeViewModel.state,
                             watchlist = container.watchlist,
-                            recents = container.recentSearches,
                             onOpen = { hit ->
                                 val kind = hit.kind
                                 // Tabs and Home's own pages are reached by dismissing the search and then asking for them.

@@ -54,14 +54,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zyke.message.R
 import com.zyke.message.domain.markets.WatchlistRepository
-import com.zyke.message.domain.search.GlobalSearch
-import com.zyke.message.domain.search.RecentSearchStore
-import com.zyke.message.domain.search.RecentSearches
 import com.zyke.message.domain.search.SearchHit
 import com.zyke.message.domain.search.SearchKind
 import com.zyke.message.domain.search.SearchPages
-import com.zyke.message.domain.search.SearchQueryParser
-import com.zyke.message.domain.search.SearchResults
 import com.zyke.message.domain.search.SearchScope
 import com.zyke.message.domain.search.SearchSources
 import com.zyke.message.domain.search.SearchSuggestions
@@ -71,6 +66,7 @@ import com.zyke.message.presentation.common.HIDDEN_AMOUNT
 import com.zyke.message.presentation.common.LocalPrivacyMode
 import com.zyke.message.presentation.common.PrivateAmount
 import com.zyke.message.presentation.common.SearchField
+import com.zyke.message.presentation.common.SearchRequest
 import com.zyke.message.presentation.common.heading
 import com.zyke.message.presentation.format.DateFormatters
 import com.zyke.message.presentation.format.DisplayFormatters
@@ -91,28 +87,22 @@ import androidx.compose.foundation.layout.widthIn
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.withContext
 
-private const val DEBOUNCE_MS = 120L
 private const val FOCUS_DELAY_MS = 300L
-private const val FETCH_LIMIT = 50
-private const val COLLAPSED_LIMIT = 4
 
 /**
  * Connects the search page to what the app already holds: the messages and plans the Home state carries, and the
- * stocks being watched. Nothing is read or loaded again for a search.
+ * stocks being watched. Nothing is read or loaded again for a search; [SearchViewModel] finds the results.
  */
 @Composable
 fun SearchRoute(
     home: StateFlow<HomeContract.State>,
     watchlist: WatchlistRepository,
-    recents: RecentSearchStore,
     onOpen: (SearchHit) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val viewModel = LocalSearch.current
     val state by home.collectAsStateWithLifecycle()
     val watch by watchlist.watch.collectAsStateWithLifecycle()
     val developer by com.zyke.message.domain.diag.AppDeveloper.developerMode.collectAsStateWithLifecycle()
@@ -129,208 +119,62 @@ fun SearchRoute(
             demoMode = demo
         )
     }
-    SearchPage(sources, recents, onOpen, onDismiss, state.cycle)
+    // The view model outlives the page, so each opening starts from an empty field; a rotation keeps what was typed.
+    var fresh by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!fresh) {
+            viewModel.onIntent(SearchContract.Intent.Opened)
+            fresh = true
+        }
+    }
+    LaunchedEffect(sources, state.cycle) { viewModel.onIntent(SearchContract.Intent.SourcesChanged(sources, state.cycle)) }
+    // "Search messages for ..." from the Ask Zyke chat fills the field once.
+    LaunchedEffect(SearchRequest.pending) {
+        SearchRequest.pending?.let {
+            viewModel.onIntent(SearchContract.Intent.QueryChanged(it))
+            SearchRequest.pending = null
+        }
+    }
+    LaunchedEffect(viewModel) {
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                is SearchContract.Effect.Open -> onOpen(effect.hit)
+            }
+        }
+    }
+    val shown by viewModel.state.collectAsStateWithLifecycle()
+    if (fresh) SearchPage(shown, viewModel::onIntent, onDismiss)
 }
-
-/** One thing in the page's list. [type] lets the list reuse the layouts of rows of the same shape. */
-private sealed interface Item {
-    val key: String
-    val type: Int
-
-    data class Title(val id: String, val text: String, val count: Int? = null, val action: String? = null) : Item {
-        override val key get() = "title-$id"
-        override val type get() = 0
-    }
-    data class Recents(val queries: List<String>) : Item {
-        override val key get() = "recents"
-        override val type get() = 1
-    }
-    data object Suggestions : Item {
-        override val key get() = "suggestions"
-        override val type get() = 2
-    }
-    data object Jump : Item {
-        override val key get() = "jump"
-        override val type get() = 3
-    }
-    data class Hit(val hit: SearchHit) : Item {
-        override val key get() = "${hit.kind.name}-${hit.id}"
-        override val type get() = if (hit.kind == SearchKind.MESSAGE || hit.kind == SearchKind.HAND_MADE) 4 else 5
-    }
-    data class More(val kind: SearchKind, val total: Int, val expanded: Boolean) : Item {
-        override val key get() = "more-${kind.name}"
-        override val type get() = 6
-    }
-    data class Empty(val query: String) : Item {
-        override val key get() = "empty"
-        override val type get() = 7
-    }
-    data class Tip(val text: String) : Item {
-        override val key get() = "tip-$text"
-        override val type get() = 8
-    }
-}
-
-/** Which of the page's five states is showing; they crossfade into one another. */
-private enum class Stage { IDLE, LOADING, RESULTS, EMPTY, ERROR }
-
-private const val SLOW_MS = 250L
-
-private val TIPS = listOf("swiggy last month", "food this month", ">5000", "salary under 2k", "5000", "settings")
 
 @Composable
-fun SearchPage(
-    sources: SearchSources, recents: RecentSearchStore, onOpen: (SearchHit) -> Unit, onDismiss: () -> Unit,
-    cycle: com.zyke.message.domain.cycle.CycleRule = com.zyke.message.domain.cycle.CycleRule.CALENDAR
-) {
-    var query by rememberSaveable { mutableStateOf("") }
-    // "Search messages for ..." from the Ask Zyke chat fills the field once.
-    LaunchedEffect(com.zyke.message.presentation.common.SearchRequest.pending) {
-        com.zyke.message.presentation.common.SearchRequest.pending?.let { query = it; com.zyke.message.presentation.common.SearchRequest.pending = null }
-    }
-    var scopeName by rememberSaveable { mutableStateOf(SearchScope.ALL.name) }
-    val scope = remember(scopeName) { SearchScope.entries.firstOrNull { it.name == scopeName } ?: SearchScope.ALL }
-    // Kinds the person asked to see all of.
-    var expanded by remember { mutableStateOf(emptySet<SearchKind>()) }
-    var recentList by remember { mutableStateOf(recents.load()) }
-    val today = remember { LocalDate.now() }
-    val zone = remember { ZoneId.systemDefault() }
-
-    var results by remember { mutableStateOf(SearchResults.EMPTY) }
-    // The query the results on show were found for, so "no matches" is never claimed for a query still being searched.
-    var resultsFor by remember { mutableStateOf("") }
-    var failed by remember { mutableStateOf(false) }
-    var retry by remember { mutableStateOf(0) }
-
-    // Waits for a pause in typing, then searches off the main thread; a newer keystroke cancels the older search.
-    LaunchedEffect(query, scope, sources, retry) {
-        if (query.isBlank()) {
-            results = SearchResults.EMPTY
-            resultsFor = query
-            failed = false
-            return@LaunchedEffect
-        }
-        if (query != resultsFor) delay(DEBOUNCE_MS)
-        val typed = query
-        val found = withContext(Dispatchers.Default) {
-            runCatching { GlobalSearch.search(typed, sources, FETCH_LIMIT, scope, today, zone) }.getOrNull()
-        }
-        failed = found == null
-        results = found ?: SearchResults.EMPTY
-        resultsFor = typed
-    }
-
-    // The skeleton only appears when a search is slow; a quick one never flashes it.
-    val pending = query.isNotBlank() && resultsFor != query
-    var slow by remember { mutableStateOf(false) }
-    LaunchedEffect(pending, query) {
-        slow = false
-        if (pending) {
-            delay(SLOW_MS)
-            slow = true
-        }
-    }
-    val stage = when {
-        query.isBlank() -> Stage.IDLE
-        failed && !pending -> Stage.ERROR
-        pending && slow && results.isEmpty -> Stage.LOADING
-        results.isEmpty && !pending -> Stage.EMPTY
-        results.isEmpty -> Stage.IDLE
-        else -> Stage.RESULTS
-    }
-
-    val parsed = remember(query) { SearchQueryParser.parse(query, today) }
-    val words = remember(parsed) { parsed.text.split(' ').filter { it.isNotEmpty() } }
-
-    fun commit(q: String) {
-        val next = RecentSearches.add(recentList, q)
-        if (next != recentList) {
-            recentList = next
-            recents.save(next)
-        }
-    }
-
-    val items = remember(query, results, resultsFor, expanded, scope, recentList) {
-        buildItems(query, results, resultsFor, expanded, scope, recentList)
-    }
-
+fun SearchPage(state: SearchContract.State, onIntent: (SearchContract.Intent) -> Unit, onDismiss: () -> Unit) {
+    val items = remember(state.query, state.results, state.resultsFor, state.expanded, state.scope, state.recents) { state.items() }
     AppPage("Search", onDismiss, floating = {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             SearchScreen(
-                query = query,
-                onQuery = {
-                    query = it
-                    expanded = emptySet()
-                },
-                scope = scope,
-                onScope = { scopeName = it.name; expanded = emptySet() },
-                parsed = parsed,
-                words = words,
+                query = state.query,
+                onQuery = { onIntent(SearchContract.Intent.QueryChanged(it)) },
+                scope = state.scope,
+                onScope = { onIntent(SearchContract.Intent.ScopeChanged(it)) },
+                parsed = state.parsed,
+                words = state.words,
                 items = items,
-                stage = stage,
-                onRetry = { retry += 1 },
-                today = today,
-                zone = zone,
-                onSearch = { commit(it) },
+                stage = state.stage,
+                onRetry = { onIntent(SearchContract.Intent.RetryTapped) },
+                today = state.today,
+                zone = state.zone,
+                onSearch = { onIntent(SearchContract.Intent.Submitted(it)) },
                 onBack = onDismiss,
-                onRunQuery = { q -> query = q; expanded = emptySet(); commit(q) },
-                onRemoveRecent = { q -> recentList = RecentSearches.remove(recentList, q).also(recents::save) },
-                onClearRecents = { recentList = emptyList(); recents.save(emptyList()) },
-                onToggle = { kind -> expanded = if (kind in expanded) expanded - kind else expanded + kind },
-                onHit = { hit ->
-                    if (hit.kind == SearchKind.TAG && hit.messageId == null) {
-                        // A tag has no page of its own: show the payments carrying it.
-                        query = hit.title
-                        scopeName = SearchScope.PAYMENTS.name
-                        commit(hit.title)
-                    } else {
-                        commit(query)
-                        onOpen(hit)
-                    }
-                },
-                onJump = { key -> onOpen(SearchHit(SearchKind.PAGE, key, key, "")) },
-                ask = { com.zyke.message.presentation.ai.AskEntry(query, sources.messages, cycle, onOpen) }
+                onRunQuery = { onIntent(SearchContract.Intent.QueryRun(it)) },
+                onRemoveRecent = { onIntent(SearchContract.Intent.RecentRemoved(it)) },
+                onClearRecents = { onIntent(SearchContract.Intent.RecentsCleared) },
+                onToggle = { onIntent(SearchContract.Intent.KindToggled(it)) },
+                onHit = { onIntent(SearchContract.Intent.HitTapped(it)) },
+                onJump = { onIntent(SearchContract.Intent.JumpTapped(it)) },
+                ask = { com.zyke.message.presentation.ai.AskEntry(state.query, state.sources.messages, state.cycle) { onIntent(SearchContract.Intent.AnswerOpened(it)) } }
             )
         }
     }) {}
-}
-
-/** The flat list the page shows: recents, suggestions and shortcuts when nothing is typed, else the grouped results. */
-private fun buildItems(
-    query: String,
-    results: SearchResults,
-    resultsFor: String,
-    expanded: Set<SearchKind>,
-    scope: SearchScope,
-    recents: List<String>
-): List<Item> = buildList {
-    if (query.isBlank()) {
-        if (recents.isNotEmpty()) {
-            add(Item.Title("recent", "Recent", action = "Clear all"))
-            add(Item.Recents(recents))
-        }
-        add(Item.Title("try", "Try"))
-        add(Item.Suggestions)
-        add(Item.Title("jump", "Jump to"))
-        add(Item.Jump)
-        return@buildList
-    }
-    if (results.isEmpty) {
-        // Only once the search for what is typed has finished; until then the previous results (or nothing) stay.
-        if (resultsFor == query) {
-            add(Item.Empty(query.trim()))
-            add(Item.Title("tips", "Search tips"))
-            TIPS.forEach { add(Item.Tip(it)) }
-        }
-        return@buildList
-    }
-    results.groups.forEach { group ->
-        add(Item.Title(group.kind.name, group.kind.label, group.total))
-        val open = scope != SearchScope.ALL || group.kind in expanded
-        val shown = if (open) group.hits else group.hits.take(COLLAPSED_LIMIT)
-        shown.forEach { add(Item.Hit(it)) }
-        if (scope == SearchScope.ALL && group.total > COLLAPSED_LIMIT) add(Item.More(group.kind, group.total, group.kind in expanded))
-    }
 }
 
 @Composable
@@ -341,8 +185,8 @@ private fun SearchScreen(
     onScope: (SearchScope) -> Unit,
     parsed: com.zyke.message.domain.search.ParsedSearch,
     words: List<String>,
-    items: List<Item>,
-    stage: Stage,
+    items: List<SearchContract.Item>,
+    stage: SearchContract.Stage,
     onRetry: () -> Unit,
     today: LocalDate,
     zone: ZoneId,
@@ -395,8 +239,8 @@ private fun SearchScreen(
         ask()
         CrossfadeContent(stage, Modifier.weight(1f).fillMaxWidth(), label = "search-stage") { shown ->
             when (shown) {
-                Stage.LOADING -> LoadingState(Modifier.padding(top = Spacing.md), "Searching")
-                Stage.ERROR -> ErrorState(
+                SearchContract.Stage.LOADING -> LoadingState(Modifier.padding(top = Spacing.md), "Searching")
+                SearchContract.Stage.ERROR -> ErrorState(
                     title = "Search did not finish", hint = "Nothing was lost. Try again.", onRetry = onRetry,
                     icon = R.drawable.ic_search_24
                 )
@@ -407,19 +251,19 @@ private fun SearchScreen(
                     items(items.distinctBy { it.key }, key = { it.key }, contentType = { it.type }) { item ->
                         Box(itemMotion()) {
                             when (item) {
-                                is Item.Title -> SectionTitle(item, onClearRecents)
-                                is Item.Recents -> RecentChips(item.queries, onRunQuery, onRemoveRecent)
-                                Item.Suggestions -> FlowChips(
+                                is SearchContract.Item.Title -> SectionTitle(item, onClearRecents)
+                                is SearchContract.Item.Recents -> RecentChips(item.queries, onRunQuery, onRemoveRecent)
+                                SearchContract.Item.Suggestions -> FlowChips(
                                     SearchSuggestions.all.map { it.label to it.query }, onRunQuery
                                 )
-                                Item.Jump -> JumpTiles(onJump)
-                                is Item.Hit -> HitRow(item.hit, words, highlight, today, zone) { onHit(item.hit) }
-                                is Item.More -> MoreRow(item, onToggle)
-                                is Item.Empty -> EmptyState(
+                                SearchContract.Item.Jump -> JumpTiles(onJump)
+                                is SearchContract.Item.Hit -> HitRow(item.hit, words, highlight, today, zone) { onHit(item.hit) }
+                                is SearchContract.Item.More -> MoreRow(item, onToggle)
+                                is SearchContract.Item.Empty -> EmptyState(
                                     "No matches for \u201C${item.query}\u201D", "Try fewer words, or another spelling.",
                                     Modifier.padding(top = Spacing.lg, bottom = Spacing.sm), icon = R.drawable.ic_search_24
                                 )
-                                is Item.Tip -> TipRow(item.text) { onRunQuery(item.text) }
+                                is SearchContract.Item.Tip -> TipRow(item.text) { onRunQuery(item.text) }
                             }
                         }
                     }
@@ -431,7 +275,7 @@ private fun SearchScreen(
 }
 
 @Composable
-private fun SectionTitle(item: Item.Title, onAction: () -> Unit) {
+private fun SectionTitle(item: SearchContract.Item.Title, onAction: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(top = Spacing.lg), verticalAlignment = Alignment.CenterVertically) {
         Text(
             item.text.uppercase(),
@@ -573,7 +417,7 @@ private fun TipRow(text: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun MoreRow(item: Item.More, onToggle: (SearchKind) -> Unit) {
+private fun MoreRow(item: SearchContract.Item.More, onToggle: (SearchKind) -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp)
             .tappable(onClick = { onToggle(item.kind) }, onClickLabel = if (item.expanded) "Show fewer" else "Show all ${item.total}"),
