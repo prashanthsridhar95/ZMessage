@@ -53,7 +53,7 @@ class NicknamePolicyTest {
         assertFalse("category sheet title", "\"Category for \${CategoryKey.label(item)}\"" in detail)
         assertTrue("logo turned off / on covers both names", "store.hideLogo(name, original)" in detail && "store.showLogo(name, original)" in detail)
         assertFalse("the logo rows must not look up the nickname alone", "store.hasLogo(name)" in detail)
-        assertTrue("hiding a logo hides every name it could be found by", "BrandLogo.withLogo(" in store && "fun hideLogo(name: String, original: String? = null)" in store)
+        assertTrue("hiding a logo hides every name it could be found by", "BrandLogo.withLogo(" in store && "override fun hideLogo(name: String, original: String?)" in store && "fun hideLogo(name: String, original: String? = null)" in File("../domain/src/main/kotlin/com/zyke/message/domain/repository/SenderPictures.kt").readText())
         assertTrue("the logo is looked up through the one resolution order", "BrandLogo.resolve(BrandLogo.names(name, original)" in store)
     }
 
