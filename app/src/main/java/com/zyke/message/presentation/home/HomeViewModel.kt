@@ -87,7 +87,7 @@ class HomeViewModel(
 ) {
 
     // Declared before init: the first collections below can run at once and reach it.
-    private val derivation = HomeDerivation(clock, deriveContext)
+    private val derivation = HomeDerivation(clock, deriveContext, aiSummaries)
 
     private var observeJob: Job? = null
 

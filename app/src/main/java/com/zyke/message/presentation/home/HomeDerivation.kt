@@ -29,16 +29,18 @@ import com.zyke.message.domain.plan.PlanActions
 import com.zyke.message.domain.plan.PlanKeys
 import java.time.LocalDate
 import kotlinx.coroutines.async
-import com.zyke.message.presentation.home.HomeContract.State
-import java.time.Clock
-import kotlinx.coroutines.async
 
 /**
  * Works out everything Home shows that is derived from the inbox and the person's settings (the deck, the Today card, the cards, plan
  * ahead, subscriptions, the review queue and the rest), away from the main thread. A pure function of the [State] it is given: the parts
  * that read the same inputs as the last time are not worked out again (see [PartMemo]).
  */
-internal class HomeDerivation(private val clock: Clock, private val deriveContext: kotlin.coroutines.CoroutineContext) {
+internal class HomeDerivation(
+    private val clock: Clock,
+    private val deriveContext: kotlin.coroutines.CoroutineContext,
+    /** Asked, at once and without waiting, for clearer lines for the cards whose summary is only the start of the text. */
+    private val aiSummaries: com.zyke.message.domain.ai.AiSummarySource
+) {
     private val memos = com.zyke.message.presentation.mvi.PartMemo()
 
     suspend fun derive(updated: State): State.() -> State {
