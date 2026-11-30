@@ -271,6 +271,25 @@ are `:domain` ports with data adapters, and no presentation file imports those h
 26 files / 52 lines; the whole baseline from 336 lines in 141 entries to 244 in 117. Left from the same family and deferred on purpose:
 `LogShare` (8 lines; needs a `Context` and must work when the app cannot start) and `BlackBox` (`TourController`).
 
+Phase 3 is done for `flights`, `trains`, `email`, `places` and the market watch settings, and deferred for the rest (see below); the baseline went
+from 244 lines in 117 entries to **187 in 90**. New in `presentation`: `FlightsViewModel`, `TrainsViewModel`, `EmailViewModel`, `MarketsViewModel`
+and `PlacesViewModel` (each with a Contract and a behavioural test), provided by `MainActivity` through a `CompositionLocal` (`LocalFlights`,
+`LocalTrains`, `LocalEmail`, `LocalMarkets`, `LocalPlaces`), the way `LocalDefaultSms` already was; the composables read the local and never the
+container. New in `:domain`: the live-status ports `FlightLiveSource` and `TrainLiveSource` (the `FlightService`/`TrainService` of the data layer
+implement them; `FlightLive` and `TrainLiveState` moved with them), `TripTrackingPort` and `LiveUpdatesPort` (the trip notification and the
+phone's Live Updates pages, `AppTripTracking`) and `PlacesSystem` (what the phone allows for places, the text receiver, place names, `AppPlaces`);
+the adapters are in `notifications` and the `Application` installs them. Rules that were in composables are now tested domain functions:
+`ManualFlights.fromForm`, `ManualTrains.fromForm`, `WatchlistEdits`. Deferred with the reason:
+
+- **`ai`** (container 6 lines, `data` 2): every surface reaches the whole `AiHub` (settings, availability, ten kinds of request) through
+  `rememberAi()`, so it needs a domain `AiService` port first (about 25 members) and then one view model per surface. Its
+  `AiExtras`/`AiSettingsPage` container reads are small, but they would only move behind the same `rememberAi()` door.
+- **`markets`, the price list** (`MarketUi`, `StockSearchUi`, `StockSheet`: container 4, `data` 4): they call `MarketTicker` (search, history, a
+  typed-ticker check) and keep request/response state in the composable; it needs a `MarketQuotes` port with the outcome types moved to
+  `:domain` and the search and chart states moved into a view model.
+- **`places`, the map tiles** (`data.maps.TileSource` in `PlaceWhere`, `SlippyMap`, `SpendMapPage`: 3 lines): the tile source hands out `Bitmap`s
+  to the canvas, which a `:domain` port cannot name; it is left for the phase that gives `presentation` its own image type.
+
 Each phase is meant for one agent in one bounded session, ends with a green CI and a smaller baseline (run the baseline update
 command from the standard in the same commit), and leaves the app working. Sizes are rough (files touched / lines moved).
 
@@ -303,6 +322,6 @@ Phases 3 and 6 can run in parallel agents if they touch different files (they sh
 6. `AppContainer` under 120 lines (modules hold the rest); `:domain` has no `Serializable` and no untested public type.
 7. CI runs `:domain:test`, `:app:testDebugUnitTest`, detekt and lint on every push to `master` and every pull request.
 
-The baseline today is 244 code lines in 117 file/rule entries (it was 336 in 141 before phase 1). Phases 1-6 together should take it to about 20 entries (the remaining `->data` imports, the
+The baseline today is 187 code lines in 90 file/rule entries (it was 336 in 141 before phase 1, and 244 in 117 before phase 3). Phases 1-6 together should take it to about 20 entries (the remaining `->data` imports, the
 `data -> up` edges and the watch bridge); phases 7-9 are what bring it to zero and make the
 size rules true. Expect this to be several sessions of work; the ratchet means each one is measurable and nothing regresses meanwhile.

@@ -152,7 +152,7 @@ A flight booked by SMS gets a card at the top of Home on the day of travel, and 
   fixture in `FlightFixtures`. Anything unexpected is `Unreadable` and the app keeps the last known status.
 - **Network (`data/markets/FlightFetcher`).** The third pinned network class: one host, 5 s timeouts, 512 KB cap, no redirects,
   no cookies, a generic User-Agent, status codes only in the log. `ManifestPolicyTest` pins the host and the file list.
-- **Service (`data/flights/FlightService`).** In-memory statuses by flight key; an answer under 25 s old is reused, so the
+- **Service (`data/flights/FlightService`, behind the domain port `FlightLiveSource`; screens use it through `FlightsViewModel`).** In-memory statuses by flight key; an answer under 25 s old is reused, so the
   Home refresh (once each time Home is STARTED), the sheet's 30 s timer and the in-flight service never double up; at most three
   flights. Off until `flight_status.live_enabled` is true. It owns the only `FlightFetcher`; `lookup` (the "Look up flight" step of
   the add-a-flight form) goes through it too and is answered with nothing in the demo.
@@ -300,7 +300,7 @@ lock-screen switch, `LiveUpdates.promote` (with a train icon) and `FlightTrackin
   reply is kept (`LiveReplyMemo`, in memory, never stored or logged). The fetchers also send `Accept` and `Accept-Language`, retry once on
   a timeout, and read the body by hand (`InputStream.readNBytes(int)` is Android 13 and later, and the app supports Android 8).
   `LiveStatusCheckPolicyTest` pins this.
-- **Service (`data/trains/TrainService`).** Like `FlightService`: in-memory statuses by journey key, answers under 25 s old reused,
+- **Service (`data/trains/TrainService`, behind `TrainLiveSource`; screens use it through `TrainsViewModel`).** Like `FlightService`: in-memory statuses by journey key, answers under 25 s old reused,
   at most three journeys, off until `train_status.live_enabled` is true and a key is saved, and the demo answered before the fetcher is
   reachable. It owns the only `TrainFetcher`; `lookup` (the form's "Look up train") goes through it too; the provider sends no train
   name, so a look-up fills the stations and the schedule only.

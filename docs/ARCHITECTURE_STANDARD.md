@@ -56,7 +56,14 @@ What "presentation reaches data through domain interfaces" means in practice:
   imports of the same kind: `LogShare` and `BlackBox` (deliberately independent of the app so they work when it crashes; they need
   a `Context` and an Activity).
 - Starting a service, scheduling an alarm or posting a notification from a screen is a **domain port** (`TripTracker`,
-  `ReminderScheduler`, ...) whose implementation lives in `notifications` and is wired by `di`.
+  `ReminderScheduler`, ...) whose implementation lives in `notifications` and is wired by `di`. Where the implementation needs a
+  `Context` the port is installed by the `Application` like the ones above: `TripTrackingPort` for the flight and train notifications
+  and `LiveUpdatesPort` for the phone's Live Updates pages (`AppTripTracking`), `PlacesSystem` for what the phone allows for spending
+  places (`AppPlaces`).
+- A feature's view model reaches the screens through a `CompositionLocal` that `MainActivity` provides (`LocalDefaultSms`,
+  `LocalFlights`, `LocalTrains`, `LocalEmail`, `LocalMarkets`, `LocalPlaces`): the activity builds it with `by viewModels { Factory(...) }`
+  from the container, and the composables that need it read the local. That is the one way a composable gets a view model today; a
+  screen that is a page of its own and has one parent takes it as a `Route` parameter, as `MessagesRoute` does.
 
 ### 1.1 Domain
 
