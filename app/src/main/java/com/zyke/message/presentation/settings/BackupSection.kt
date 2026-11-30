@@ -1,5 +1,7 @@
 package com.zyke.message.presentation.settings
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -14,24 +16,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import com.zyke.message.data.backup.PrefsBackup
+import com.zyke.message.presentation.backup.AutoBackupContract
+import com.zyke.message.presentation.backup.LocalAutoBackup
 import com.zyke.message.domain.backup.BackupCrypto
 import com.zyke.message.presentation.common.AppButton
 import com.zyke.message.presentation.common.ButtonStyle
 import com.zyke.message.presentation.common.FormSheet
 import com.zyke.message.presentation.dashboard.components.SectionCard
 import com.zyke.message.presentation.messages.components.Caption
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -49,43 +47,35 @@ private sealed interface Stage {
  */
 @Composable
 internal fun BackupCard() {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val viewModel = LocalAutoBackup.current
+    val state by viewModel.state.collectAsStateWithLifecycle()
     var stage by remember { mutableStateOf<Stage>(Stage.Idle) }
     var message by remember { mutableStateOf<String?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var busy by remember { mutableStateOf(false) }
     var pass by remember { mutableStateOf("") }
     var pass2 by remember { mutableStateOf("") }
+    val busy = state.exporting
 
     fun reset() {
         stage = Stage.Idle
         pass = ""
         pass2 = ""
-        error = null
-        busy = false
     }
 
     val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         val secret = pass.toCharArray()
         pass = ""
         pass2 = ""
-        if (uri == null || secret.size < BackupCrypto.MIN_PASSPHRASE_LENGTH) {
+        if (uri != null && secret.size >= BackupCrypto.MIN_PASSPHRASE_LENGTH) {
+            viewModel.onIntent(AutoBackupContract.Intent.ExportSetup(uri.toString(), secret))
+        } else {
             if (uri != null) message = "The backup was not saved. Please try again."
             secret.fill(' ')
-            return@rememberLauncherForActivityResult
         }
-        busy = true
-        scope.launch {
-            val saved = withContext(Dispatchers.Default) {
-                runCatching {
-                    val file = BackupCrypto.encrypt(PrefsBackup.capture(context), secret)
-                    context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(file.toByteArray(Charsets.UTF_8)) } != null
-                }.getOrDefault(false)
-            }
-            secret.fill(' ')
-            busy = false
+    }
+    LaunchedEffect(state.exportSaved) {
+        state.exportSaved?.let { saved ->
             message = if (saved) "Backup saved. Keep the passphrase safe: without it the file cannot be opened." else "The backup could not be saved."
+            viewModel.onIntent(AutoBackupContract.Intent.ExportAnswerShown)
         }
     }
 
@@ -97,7 +87,7 @@ internal fun BackupCard() {
         Caption("Your messages are not in the backup; they stay on the phone. Sender pictures and what was read from messages are not included either; they come back by themselves.", Modifier.padding(top = 4.dp), maxLines = 5)
         AppButton(
             text = "Back up my setup",
-            onClick = { message = null; error = null; pass = ""; pass2 = ""; stage = Stage.MakingPassphrase },
+            onClick = { message = null; pass = ""; pass2 = ""; stage = Stage.MakingPassphrase },
             style = ButtonStyle.OUTLINE,
             enabled = !busy,
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp)

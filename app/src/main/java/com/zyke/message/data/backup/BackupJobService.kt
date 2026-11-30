@@ -1,5 +1,6 @@
 package com.zyke.message.data.backup
 
+import com.zyke.message.domain.backup.BackupTrigger
 import android.app.job.JobParameters
 import android.app.job.JobService
 import com.zyke.message.ZykeMessagesApplication

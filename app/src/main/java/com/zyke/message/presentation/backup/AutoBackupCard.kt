@@ -13,15 +13,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.zyke.message.data.backup.BackupFailure
-import com.zyke.message.data.backup.BackupMechanism
-import com.zyke.message.data.backup.BackupTrigger
+import com.zyke.message.domain.backup.BackupFailure
+import com.zyke.message.domain.backup.BackupMechanism
 import com.zyke.message.domain.backup.BackupCrypto
 import com.zyke.message.domain.backup.BackupFrequency
 import com.zyke.message.domain.backup.BackupSecret
@@ -46,9 +44,6 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * Settings: automatic backup of the person's setup, restored after a reinstall or on a new phone. Two independent
@@ -58,72 +53,32 @@ import kotlinx.coroutines.withContext
  */
 @Composable
 internal fun AutoBackupCard() {
-    val hub = rememberBackupHub()
+    val viewModel = LocalAutoBackup.current
     val host = LocalBackupHost.current
-    val scope = rememberCoroutineScope()
-    val view by hub.prefs.view.collectAsStateWithLifecycle()
-    var settingPin by remember { mutableStateOf(false) }
-    var afterPin by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val view = state.view
     var restore by remember { mutableStateOf<RestoreSource?>(null) }
-    var note by remember { mutableStateOf<String?>(null) }
-    var hasPhoneFile by remember { mutableStateOf(false) }
-    LaunchedEffect(view.lastLocal, view.localEnabled) { hasPhoneFile = withContext(Dispatchers.IO) { hub.engine.localFile.isFile } }
+    LaunchedEffect(viewModel) { viewModel.onIntent(AutoBackupContract.Intent.Opened) }
 
     val zone = ZoneId.systemDefault()
     val now = remember(view) { Instant.now() }
     val schedule = view.schedule
+    val places = state.places
+    val send = viewModel::onIntent
 
-    fun places(): Set<BackupMechanism> = buildSet {
-        if (view.localEnabled) add(BackupMechanism.LOCAL)
-        if (view.driveEnabled) add(BackupMechanism.DRIVE)
-        if (view.folderEnabled) add(BackupMechanism.FOLDER)
-    }
-    fun changed() { hub.scheduler.rescheduleAll() }
     // The folder picker. The system keeps the grant for the chosen folder; nothing else is read from it.
     val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
-        if (tree != null) {
-            scope.launch {
-                val kept = withContext(Dispatchers.IO) {
-                    val previous = hub.prefs.folderTree
-                    if (!hub.folder.takeAccess(tree)) {
-                        false
-                    } else {
-                        if (previous != null && previous != tree.toString()) hub.folder.releaseAccess(previous)
-                        hub.prefs.setFolder(tree.toString(), hub.folder.labelFor(tree))
-                        hub.prefs.clearFailure(BackupMechanism.FOLDER)
-                        true
-                    }
-                }
-                if (kept) {
-                    note = null
-                    changed()
-                    hub.runner.run(BackupTrigger.SETUP, setOf(BackupMechanism.FOLDER))
-                } else {
-                    note = "Android would not keep access to that folder. Please pick it again."
-                }
+        send(AutoBackupContract.Intent.FolderPicked(tree?.toString()))
+    }
+    LaunchedEffect(viewModel, host) {
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                AutoBackupContract.Effect.PickFolder ->
+                    runCatching { pickFolder.launch(null) }.onFailure { send(AutoBackupContract.Intent.FolderPickerMissing) }
+                is AutoBackupContract.Effect.SignIn ->
+                    if (host == null) send(AutoBackupContract.Intent.SignInUnavailable)
+                    else host.signIn { token -> send(AutoBackupContract.Intent.SignInAnswered(effect.reason, token)) }
             }
-        }
-    }
-    fun openFolderPicker() { runCatching { pickFolder.launch(null) }.onFailure { note = "This phone has no folder picker." } }
-    fun runNow(token: String? = null) {
-        scope.launch { hub.runner.run(BackupTrigger.MANUAL, places(), token) }
-    }
-    /** Needs the key first: asks for a PIN, then carries on with [then]. */
-    fun withKey(then: () -> Unit) {
-        if (hub.keys.has()) then() else { afterPin = then; settingPin = true }
-    }
-    fun signInThenBackUp() {
-        if (host == null) { note = "Google sign-in is not available on this phone."; return }
-        host.signIn { token ->
-            if (token == null) note = "Google sign-in was not completed." else { hub.prefs.clearFailure(BackupMechanism.DRIVE); runNow(token) }
-        }
-    }
-    fun backUpNow() {
-        note = null
-        if (places().isEmpty()) { note = "Turn on a place to back up to, above."; return }
-        withKey {
-            val driveNeedsSignIn = view.driveEnabled && view.failure[BackupMechanism.DRIVE]?.failure.let { it == BackupFailure.AUTH_EXPIRED || it == BackupFailure.NOT_SIGNED_IN }
-            if (driveNeedsSignIn) signInThenBackUp() else runNow()
         }
     }
 
@@ -140,7 +95,7 @@ internal fun AutoBackupCard() {
         val pinLine = if (view.keyReady) "PIN is set up" else "Choose a PIN to start"
         AppButton(
             text = if (view.keyReady) "Change PIN or passphrase" else "Choose a PIN",
-            onClick = { afterPin = null; settingPin = true },
+            onClick = { send(AutoBackupContract.Intent.PinRequested) },
             style = ButtonStyle.OUTLINE,
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
         )
@@ -152,49 +107,14 @@ internal fun AutoBackupCard() {
                 description = "One encrypted file Android uploads by itself",
                 learnMore = "Keeps one encrypted file that Android's own backup uploads by itself, about daily when the phone is idle, charging and on Wi-Fi, and brings back when you reinstall or set up a new phone. We cannot control when Android uploads it; we only choose how often the file on this phone is refreshed (below). Needs no sign-in.",
                 checked = view.localEnabled,
-                onCheckedChange = { on ->
-                    note = null
-                    if (on) {
-                        withKey { hub.prefs.setLocalEnabled(true); changed(); scope.launch { hub.runner.run(BackupTrigger.SETUP, setOf(BackupMechanism.LOCAL)) } }
-                    } else {
-                        hub.prefs.setLocalEnabled(false)
-                        hub.prefs.clearFailure(BackupMechanism.LOCAL)
-                        scope.launch(Dispatchers.IO) { hub.engine.deleteLocal() }
-                        changed()
-                        note = "Android may keep the last copy it already uploaded until it is replaced."
-                    }
-                }
+                onCheckedChange = { send(AutoBackupContract.Intent.LocalToggled(it)) }
             )
             ToggleRow(
                 title = "Back up to Google Drive",
                 description = "A private folder in your own Drive",
                 learnMore = "Uploads one file, encrypted with your PIN, to a private folder in your own Google Drive that only this app can see. Nothing else is sent: no messages, no analytics. Keeps the last 7. Off until you switch it on and sign in.",
                 checked = view.driveEnabled,
-                onCheckedChange = { on ->
-                    note = null
-                    if (on) {
-                        withKey {
-                            if (host == null) {
-                                note = "Google sign-in is not available on this phone."
-                            } else {
-                                host.signIn { token ->
-                                    if (token == null) {
-                                        note = "Google sign-in was not completed, so Drive backup stays off."
-                                    } else {
-                                        hub.prefs.setDriveEnabled(true)
-                                        changed()
-                                        scope.launch { hub.runner.run(BackupTrigger.SETUP, setOf(BackupMechanism.DRIVE), token) }
-                                    }
-                                }
-                            }
-                        }
-                    } else {
-                        hub.prefs.setDriveEnabled(false)
-                        hub.prefs.clearFailure(BackupMechanism.DRIVE)
-                        changed()
-                        note = "Backups already in your Drive stay there. You can remove them in Google Drive settings under Manage apps."
-                    }
-                }
+                onCheckedChange = { send(AutoBackupContract.Intent.DriveToggled(it)) }
             )
         }
 
@@ -204,19 +124,7 @@ internal fun AutoBackupCard() {
                 description = "A dated file in a folder you choose",
                 learnMore = "Also saves a dated file each time into a folder you choose, and keeps the newest 7. Needs no sign-in and no network. The files are encrypted with your PIN. Copy them anywhere; you need the PIN to open them.",
                 checked = view.folderEnabled,
-                onCheckedChange = { on ->
-                    note = null
-                    if (on) {
-                        withKey { openFolderPicker() }
-                    } else {
-                        val old = hub.prefs.folderTree
-                        hub.prefs.clearFolder()
-                        hub.prefs.clearFailure(BackupMechanism.FOLDER)
-                        scope.launch(Dispatchers.IO) { hub.folder.releaseAccess(old) }
-                        changed()
-                        note = "Files already saved in the folder stay there."
-                    }
-                }
+                onCheckedChange = { send(AutoBackupContract.Intent.FolderToggled(it)) }
             )
             if (view.folderEnabled) {
                 Caption(
@@ -224,10 +132,10 @@ internal fun AutoBackupCard() {
                     maxLines = 2
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppButton("Change folder", ::openFolderPicker, Modifier.weight(1f), style = ButtonStyle.OUTLINE)
+                    AppButton("Change folder", { send(AutoBackupContract.Intent.ChangeFolderTapped) }, Modifier.weight(1f), style = ButtonStyle.OUTLINE)
                     AppButton(
                         if (view.running) "Saving" else "Back up now",
-                        { note = null; withKey { scope.launch { hub.runner.run(BackupTrigger.MANUAL, setOf(BackupMechanism.FOLDER)) } } },
+                        { send(AutoBackupContract.Intent.FolderBackupNowTapped) },
                         Modifier.weight(1f), style = ButtonStyle.OUTLINE, enabled = !view.running
                     )
                 }
@@ -238,13 +146,13 @@ internal fun AutoBackupCard() {
             FormGroup("How often") {
                 Chips(
                     FREQUENCIES.map { (f, label) -> ChipOption(label, schedule.frequency == f) },
-                    onSelect = { hub.prefs.setSchedule(schedule.copy(frequency = FREQUENCIES[it].first)); changed() }
+                    onSelect = { send(AutoBackupContract.Intent.ScheduleChanged(schedule.copy(frequency = FREQUENCIES[it].first))) }
                 )
             }
             TimeField(
                 label = "Around what time",
                 time = schedule.timeOfDay,
-                onPick = { picked -> if (picked != null) { hub.prefs.setSchedule(schedule.copy(timeOfDay = picked)); changed() } },
+                onPick = { picked -> if (picked != null) send(AutoBackupContract.Intent.ScheduleChanged(schedule.copy(timeOfDay = picked))) },
                 supporting = "Around ${timeText(schedule.timeOfDay)}. Android may delay it a little to save battery."
             )
             if (schedule.frequency == BackupFrequency.WEEKLY || schedule.frequency == BackupFrequency.FORTNIGHTLY) {
@@ -253,7 +161,7 @@ internal fun AutoBackupCard() {
                     label = "On",
                     options = names,
                     selected = schedule.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault()),
-                    onPick = { picked -> hub.prefs.setSchedule(schedule.copy(dayOfWeek = DayOfWeek.values()[names.indexOf(picked).coerceAtLeast(0)])); changed() }
+                    onPick = { picked -> send(AutoBackupContract.Intent.ScheduleChanged(schedule.copy(dayOfWeek = DayOfWeek.values()[names.indexOf(picked).coerceAtLeast(0)]))) }
                 )
             }
             if (schedule.frequency == BackupFrequency.MONTHLY) {
@@ -261,7 +169,7 @@ internal fun AutoBackupCard() {
                     label = "On the",
                     options = (1..31).map { ordinalDay(it) },
                     selected = ordinalDay(schedule.dayOfMonth),
-                    onPick = { picked -> hub.prefs.setSchedule(schedule.copy(dayOfMonth = picked.filter { it.isDigit() }.toIntOrNull() ?: 1)); changed() },
+                    onPick = { picked -> send(AutoBackupContract.Intent.ScheduleChanged(schedule.copy(dayOfMonth = picked.filter { it.isDigit() }.toIntOrNull() ?: 1))) },
                     supporting = "In a shorter month it runs on the last day."
                 )
             }
@@ -269,19 +177,19 @@ internal fun AutoBackupCard() {
                 title = "Wi-Fi only",
                 description = "Drive backups wait for Wi-Fi",
                 checked = view.wifiOnly,
-                onCheckedChange = { hub.prefs.setWifiOnly(it); changed() }
+                onCheckedChange = { send(AutoBackupContract.Intent.WifiOnlyChanged(it)) }
             )
             ToggleRow(
                 title = "Only while charging",
                 description = "Wait until the phone is plugged in.",
                 checked = view.chargingOnly,
-                onCheckedChange = { hub.prefs.setChargingOnly(it); changed() }
+                onCheckedChange = { send(AutoBackupContract.Intent.ChargingOnlyChanged(it)) }
             )
         }
 
         AppButton(
             text = if (view.running) "Backing up" else "Back up now",
-            onClick = ::backUpNow,
+            onClick = { send(AutoBackupContract.Intent.BackUpNowTapped) },
             enabled = !view.running,
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
         )
@@ -304,16 +212,16 @@ internal fun AutoBackupCard() {
                     Caption("${m.label}: ${failure.failure.message}", color = MaterialTheme.colorScheme.error, maxLines = 3)
                     when (failure.failure) {
                         BackupFailure.AUTH_EXPIRED, BackupFailure.NOT_SIGNED_IN ->
-                            AppButton("Sign in again", ::signInThenBackUp, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)
+                            AppButton("Sign in again", { send(AutoBackupContract.Intent.SignInAgainTapped) }, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)
                         BackupFailure.NO_KEY ->
-                            AppButton("Choose a PIN", { afterPin = null; settingPin = true }, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)
+                            AppButton("Choose a PIN", { send(AutoBackupContract.Intent.PinRequested) }, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)
                         BackupFailure.FOLDER_LOST ->
-                            AppButton("Pick the folder again", ::openFolderPicker, style = ButtonStyle.TEXT)
+                            AppButton("Pick the folder again", { send(AutoBackupContract.Intent.ChangeFolderTapped) }, style = ButtonStyle.TEXT)
                         else -> Unit
                     }
                 }
             }
-            val enabled = places()
+            val enabled = places
             if (enabled.isEmpty()) {
                 Caption("Automatic backup is off.")
             } else {
@@ -323,7 +231,7 @@ internal fun AutoBackupCard() {
             if (view.picturesSkipped) {
                 Caption("Your chosen sender pictures are over 20 MB together, so the last backup left them out. Your setup is safe.", maxLines = 3)
             }
-            note?.let { Caption(it, maxLines = 4) }
+            state.note?.let { Caption(it, maxLines = 4) }
         }
 
         AppButton(
@@ -332,7 +240,7 @@ internal fun AutoBackupCard() {
             style = ButtonStyle.OUTLINE,
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
         )
-        if (hasPhoneFile) {
+        if (state.hasPhoneFile) {
             AppButton(
                 text = "Restore from this phone's backup",
                 onClick = { restore = RestoreSource.PHONE },
@@ -346,16 +254,12 @@ internal fun AutoBackupCard() {
         )
     }
 
-    if (settingPin) {
+    if (state.choosingPin) {
         PinSheet(
-            onDismiss = { settingPin = false; afterPin = null },
-            onSaved = {
-                settingPin = false
-                hub.prefs.refresh()
-                val next = afterPin
-                afterPin = null
-                if (next != null) next() else if (places().isNotEmpty()) { changed(); runNow() }
-            }
+            saving = state.pinSaving,
+            failed = state.pinFailed,
+            onDismiss = { send(AutoBackupContract.Intent.PinDismissed) },
+            onSubmit = { send(AutoBackupContract.Intent.PinSubmitted(it)) }
         )
     }
     restore?.let { RestoreFlow(it, { restore = null }) }
@@ -373,14 +277,11 @@ private fun timeText(time: java.time.LocalTime): String =
 
 /** Choosing the PIN (or, as the advanced option, a passphrase). The secret is stretched once; only the key is kept. */
 @Composable
-private fun PinSheet(onDismiss: () -> Unit, onSaved: () -> Unit) {
-    val hub = rememberBackupHub()
-    val scope = rememberCoroutineScope()
+private fun PinSheet(saving: Boolean, failed: Boolean, onDismiss: () -> Unit, onSubmit: (CharArray) -> Unit) {
     var passphrase by remember { mutableStateOf(false) }
     var first by remember { mutableStateOf("") }
     var second by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
-    var failed by remember { mutableStateOf(false) }
+    val busy = saving
 
     val secret = first.toCharArray()
     val kind = BackupSecret.kindOf(secret)
@@ -398,23 +299,7 @@ private fun PinSheet(onDismiss: () -> Unit, onSaved: () -> Unit) {
             !acceptable -> if (passphrase) "Use at least ${BackupCrypto.MIN_PASSPHRASE_LENGTH} characters" else "Use exactly 6 digits"
             else -> "Type the same one again"
         },
-        onPrimary = {
-            busy = true
-            failed = false
-            val chars = first.toCharArray()
-            scope.launch {
-                val saved = withContext(Dispatchers.Default) {
-                    runCatching {
-                        val material = BackupCrypto.newKeyMaterial(chars)
-                        hub.keys.save(material)
-                        material.wipe()
-                    }.isSuccess
-                }
-                chars.fill(' ')
-                busy = false
-                if (saved) { first = ""; second = ""; onSaved() } else failed = true
-            }
-        }
+        onPrimary = { onSubmit(first.toCharArray()) }
     ) {
         Caption(
             "It is not stored on this phone and cannot be recovered. If you forget it, your backups cannot be opened. Changing it only protects new backups; older ones keep the old PIN.",

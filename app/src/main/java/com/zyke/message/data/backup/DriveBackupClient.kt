@@ -1,5 +1,7 @@
 package com.zyke.message.data.backup
 
+import com.zyke.message.domain.backup.BackupFailureException
+import com.zyke.message.domain.backup.BackupFailure
 import com.zyke.message.domain.backup.RemoteBackup
 import java.io.ByteArrayOutputStream
 import java.io.IOException

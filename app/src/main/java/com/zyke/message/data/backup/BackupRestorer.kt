@@ -1,5 +1,7 @@
 package com.zyke.message.data.backup
 
+import com.zyke.message.domain.backup.ChosenFile
+import com.zyke.message.domain.backup.PreparedRestore
 import android.content.Context
 import com.zyke.message.data.diag.DevLog
 import com.zyke.message.data.images.ImageStore
@@ -13,20 +15,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-/** A backup that has been opened with the right PIN and checked, ready to replace the setup. Holds no secret except the derived key. */
-class PreparedRestore(
-    internal val snapshot: PrefsBackup.Snapshot,
-    internal val contents: BackupContents,
-    internal val material: BackupCrypto.KeyMaterial,
-    val createdAt: Long,
-    val pictureCount: Int
-)
-
-/** What reading a file the person chose gave: its text, or the sentence to tell them why not. */
-sealed interface ChosenFile {
-    class Text(val text: String) : ChosenFile
-    class Rejected(val message: String) : ChosenFile
-}
+/** The data side of a [PreparedRestore]: the parsed setup, the unpacked contents and the derived key. */
+internal class PreparedSetup(
+    val snapshot: PrefsBackup.Snapshot,
+    val contents: BackupContents,
+    val material: BackupCrypto.KeyMaterial,
+    override val createdAt: Long,
+    override val pictureCount: Int
+) : PreparedRestore
 
 /** Opening a backup file and putting it in place. */
 class BackupRestorer(
@@ -97,7 +93,7 @@ class BackupRestorer(
         try {
             val opened = BackupCrypto.open(file, secret)
             val contents = BackupContainer.unpack(opened.plain)
-            PreparedRestore(PrefsBackup.parse(contents.setup), contents, opened.material, opened.createdAt, contents.pictures.size)
+            PreparedSetup(PrefsBackup.parse(contents.setup), contents, opened.material, opened.createdAt, contents.pictures.size)
         } catch (e: BackupException.WrongPassphrase) {
             DevLog.d("backup") { "restore result=failed class=wrong_secret" }
             delay(WRONG_SECRET_DELAY_MS)
@@ -110,7 +106,8 @@ class BackupRestorer(
      * automatic backups carry on with the same PIN, and marks the welcome step as done. The caller must close the app
      * straight afterwards so nothing in memory writes the old values back.
      */
-    fun apply(prepared: PreparedRestore) {
+    fun apply(restore: PreparedRestore) {
+        val prepared = restore as PreparedSetup
         PrefsBackup.apply(context, prepared.snapshot)
         if (prepared.contents.picturesIncluded) images.restoreChosenPictures(prepared.contents.pictures)
         // A phone whose key store refuses must not lose the restore: the setup is already back, and automatic backups

@@ -1,5 +1,6 @@
 package com.zyke.message.data.backup
 
+import com.zyke.message.domain.backup.BackupFailure
 import android.content.Context
 import android.content.Intent
 import com.google.android.gms.auth.api.identity.AuthorizationRequest

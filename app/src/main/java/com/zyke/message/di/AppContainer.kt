@@ -70,6 +70,12 @@ class AppContainer(context: Context, val demo: Boolean = false) {
     val backup by lazy {
         com.zyke.message.data.backup.BackupHub(context, imageStore, if (demo) null else com.zyke.message.data.backup.FirstRun.step("drive auth", null) { com.zyke.message.data.backup.GmsDriveAuth(context) })
     }
+    /** The backup screens' port over [backup]; built when a backup screen first asks. */
+    val backupService: com.zyke.message.domain.backup.BackupService by lazy { com.zyke.message.data.backup.BackupServiceImpl(backup, context) }
+    /** The same for the Welcome step, which must open the app even when the backup parts cannot be built: it then answers "Start fresh" and offers no restore. */
+    val welcomeBackupService: com.zyke.message.domain.backup.BackupService by lazy {
+        com.zyke.message.data.backup.FirstRun.step<com.zyke.message.domain.backup.BackupService>("welcome hub", com.zyke.message.data.backup.WelcomeOnlyBackupService(context)) { backupService }
+    }
     /** Sends the paired watch (if any) its small snapshot; does nothing unless built with -PwithWear=true. */
     val wearSync by lazy { com.zyke.message.wear.WearSync(com.zyke.message.wear.WatchLinks.create(context)) }
     val rcsStore by lazy { RcsMessageStore(context.applicationContext) }

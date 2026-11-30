@@ -1,5 +1,9 @@
 package com.zyke.message.data.backup
 
+import com.zyke.message.domain.backup.BackupFailureException
+import com.zyke.message.domain.backup.BackupFailure
+import com.zyke.message.domain.backup.BackupMechanism
+import com.zyke.message.domain.backup.BackupTrigger
 import android.content.Context
 import android.os.SystemClock
 import com.zyke.message.data.diag.DevLog

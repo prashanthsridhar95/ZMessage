@@ -1,5 +1,6 @@
 package com.zyke.message.data.backup
 
+import com.zyke.message.domain.backup.BackupFailure
 import android.app.PendingIntent
 import android.content.Intent
 

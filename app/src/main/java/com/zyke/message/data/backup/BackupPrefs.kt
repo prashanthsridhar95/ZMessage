@@ -1,5 +1,10 @@
 package com.zyke.message.data.backup
 
+import com.zyke.message.domain.backup.BackupFailure
+import com.zyke.message.domain.backup.BackupMechanism
+import com.zyke.message.domain.backup.BackupView
+import com.zyke.message.domain.backup.BackupResult
+import com.zyke.message.domain.backup.BackupFailureNote
 import android.content.Context
 import com.zyke.message.domain.backup.BackupFrequency
 import com.zyke.message.domain.backup.BackupSchedule
@@ -9,46 +14,6 @@ import java.time.LocalTime
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-
-/** What happened the last time a place was backed up to. */
-data class BackupResult(val at: Instant, val sizeBytes: Long)
-
-data class BackupFailureNote(val at: Instant, val failure: BackupFailure)
-
-/** Everything the backup screen and scheduler need to know, in one immutable value. */
-data class BackupView(
-    val schedule: BackupSchedule = BackupSchedule(),
-    /** Option A: keep the Auto Backup file on this phone fresh (Android uploads it by itself). */
-    val localEnabled: Boolean = false,
-    /** Option B: upload to the person's own Google Drive private app folder. Off until switched on. */
-    val driveEnabled: Boolean = false,
-    /** Option C: also write a dated file into a folder the person chose. Needs no sign-in and no network. */
-    val folderEnabled: Boolean = false,
-    /** Short readable name of that folder (for example "Download/Zyke"); empty when none is chosen. */
-    val folderLabel: String = "",
-    val wifiOnly: Boolean = true,
-    val chargingOnly: Boolean = false,
-    val keyReady: Boolean = false,
-    val lastLocal: BackupResult? = null,
-    val lastDrive: BackupResult? = null,
-    val lastFolder: BackupResult? = null,
-    val failure: Map<BackupMechanism, BackupFailureNote> = emptyMap(),
-    val running: Boolean = false,
-    val picturesSkipped: Boolean = false
-) {
-    fun result(m: BackupMechanism): BackupResult? = when (m) {
-        BackupMechanism.LOCAL -> lastLocal
-        BackupMechanism.DRIVE -> lastDrive
-        BackupMechanism.FOLDER -> lastFolder
-    }
-    fun enabled(m: BackupMechanism): Boolean = when (m) {
-        BackupMechanism.LOCAL -> localEnabled
-        BackupMechanism.DRIVE -> driveEnabled
-        BackupMechanism.FOLDER -> folderEnabled
-    }
-    fun lastSuccess(m: BackupMechanism): Instant? = result(m)?.at
-    fun lastFailure(m: BackupMechanism): Instant? = failure[m]?.at
-}
 
 /**
  * The backup settings and the record of the last runs, in two preference files:

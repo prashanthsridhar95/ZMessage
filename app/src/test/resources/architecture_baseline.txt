@@ -5,12 +5,7 @@ edge:data->di|data/diag/DevTools.kt|1
 edge:data->di|data/diag/InboxAuditRunner.kt|1
 edge:presentation->data|presentation/MainActivity.kt|3
 edge:presentation->data|presentation/ShareLogsActivity.kt|1
-edge:presentation->data|presentation/backup/AutoBackupCard.kt|3
-edge:presentation->data|presentation/backup/BackupHost.kt|1
-edge:presentation->data|presentation/backup/RestoreFlow.kt|5
-edge:presentation->data|presentation/backup/WelcomeBack.kt|2
 edge:presentation->data|presentation/common/ImageSearchSheet.kt|1
 edge:presentation->data|presentation/common/ImageStoreLocal.kt|1
 edge:presentation->data|presentation/messages/components/ChatSourceUi.kt|2
-edge:presentation->data|presentation/settings/BackupSection.kt|1
 edge:presentation->data|presentation/tour/TourController.kt|1

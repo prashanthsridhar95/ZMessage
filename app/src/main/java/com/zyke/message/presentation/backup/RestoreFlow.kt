@@ -1,5 +1,6 @@
 package com.zyke.message.presentation.backup
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,7 +17,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,14 +24,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.zyke.message.data.backup.BackupFailureException
-import com.zyke.message.data.backup.ChosenFile
-import com.zyke.message.domain.diag.AppLog
-import com.zyke.message.data.backup.PreparedRestore
-import com.zyke.message.data.backup.PrefsBackup
-import com.zyke.message.domain.backup.BackupException
 import com.zyke.message.domain.backup.BackupText
-import com.zyke.message.domain.backup.RemoteBackup
 import com.zyke.message.presentation.common.AdaptiveSheet
 import com.zyke.message.presentation.common.AppButton
 import com.zyke.message.presentation.common.ButtonSize
@@ -44,9 +37,6 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * The one "Restore from a file" picker used wherever restore is offered. A `.zbk` has no registered mime type, so any
@@ -60,91 +50,40 @@ internal fun rememberRestoreFilePicker(onPicked: (android.net.Uri) -> Unit): () 
     return { runCatching { launcher.launch(arrayOf("*/*")) } }
 }
 
-internal enum class RestoreSource { PHONE, DRIVE, FILE }
-
-private sealed interface Step {
-    data object Working : Step
-    data class Choosing(val items: List<RemoteBackup>, val token: String?) : Step
-    data class EnterPin(val file: String, val madeAt: Long) : Step
-    data class Confirm(val prepared: PreparedRestore) : Step
-    data object Restored : Step
-    data class Failed(val message: String) : Step
-}
-
 /**
  * Bringing a backup back, from this phone's Android backup file, from Google Drive or from a file the person chose
  * (a manual export, a `.zbk` from the backup folder, the `.bin`): find it, ask for the PIN (or
  * passphrase), check it, and ask before replacing anything that is already set up. Shared by the Welcome step and
- * Settings. Slow work (key stretching, downloads) runs off the main thread; a wrong PIN waits a second before it says so.
+ * Settings. The steps are [RestoreViewModel]'s; this draws the one dialog or sheet for the step and holds the PIN being typed.
  */
 @Composable
 internal fun RestoreFlow(source: RestoreSource, onClose: () -> Unit, fileUri: android.net.Uri? = null) {
     val context = LocalContext.current
-    val hub = rememberBackupHub()
+    val viewModel = LocalRestore.current
     val host = LocalBackupHost.current
-    val scope = rememberCoroutineScope()
-    var step by remember { mutableStateOf<Step>(Step.Working) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
     var pin by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf<String?>(null) }
-    var busy by remember { mutableStateOf(false) }
-
-    fun fail(message: String) { step = Step.Failed(message) }
+    // The view model outlives the flow, so what an earlier opening left is not drawn until this one has started.
+    var started by remember { mutableStateOf(false) }
 
     LaunchedEffect(source, fileUri) {
-        try {
-            when (source) {
-                RestoreSource.PHONE -> {
-                    val found = withContext(Dispatchers.IO) { hub.engine.readLocalOrNull()?.let { it to hub.restorer.createdAt(it) } }
-                    val made = found?.second
-                    if (found == null || made == null) fail("No backup was found on this phone.") else step = Step.EnterPin(found.first, made)
-                }
-                RestoreSource.FILE -> {
-                    val uri = fileUri
-                    if (uri == null) {
-                        fail("No file was chosen.")
-                    } else {
-                        // Size cap and header check happen before the PIN is asked for.
-                        when (val read = withContext(Dispatchers.IO) { hub.restorer.readChosenFile(uri) }) {
-                            is ChosenFile.Rejected -> fail(read.message)
-                            is ChosenFile.Text -> {
-                                val made = withContext(Dispatchers.Default) { hub.restorer.createdAt(read.text) }
-                                if (made == null) fail("This doesn't look like a Zyke backup.") else step = Step.EnterPin(read.text, made)
-                            }
-                        }
-                    }
-                }
-                RestoreSource.DRIVE -> {
-                    if (host == null) { fail("Google sign-in is not available here."); return@LaunchedEffect }
-                    host.signIn { token ->
-                        if (token == null) {
-                            fail("Google sign-in was not completed.")
-                        } else {
-                            scope.launch {
-                                try {
-                                    val items = hub.drive?.list(token).orEmpty()
-                                    step = if (items.isEmpty()) Step.Failed("No backups were found in your Google Drive.") else Step.Choosing(items, token)
-                                } catch (e: BackupFailureException) {
-                                    fail(e.failure.message)
-                                } catch (e: kotlinx.coroutines.CancellationException) {
-                                    throw e
-                                } catch (e: Exception) {
-                                    fail("The backup could not be found.")
-                                }
-                            }
-                        }
-                    }
-                }
+        pin = ""
+        viewModel.onIntent(RestoreContract.Intent.Started(source, fileUri?.toString()))
+        started = true
+    }
+    LaunchedEffect(viewModel, host) {
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                RestoreContract.Effect.SignIn ->
+                    if (host == null) viewModel.onIntent(RestoreContract.Intent.SignInUnavailable)
+                    else host.signIn { token -> viewModel.onIntent(RestoreContract.Intent.SignInAnswered(token)) }
             }
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            AppLog.d("backup") { "restore step failed class=${e.javaClass.simpleName}" }
-            fail("The backup could not be opened.")
         }
     }
+    if (!started) return
 
-    when (val s = step) {
-        Step.Working -> AlertDialog(
+    when (val s = state.step) {
+        RestoreContract.Step.Working -> AlertDialog(
             onDismissRequest = onClose,
             confirmButton = { AppButton("Cancel", onClose, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT) },
             title = { Text("One moment") },
@@ -155,28 +94,13 @@ internal fun RestoreFlow(source: RestoreSource, onClose: () -> Unit, fileUri: an
                 }
             }
         )
-        is Step.Choosing -> AdaptiveSheet(title = "Choose a backup", subtitle = "Newest first", onDismiss = onClose, contentSpacing = 8.dp) {
+        is RestoreContract.Step.Choosing -> AdaptiveSheet(title = "Choose a backup", subtitle = "Newest first", onDismiss = onClose, contentSpacing = 8.dp) {
             val zone = ZoneId.systemDefault()
             s.items.forEach { item ->
                 key(item.id) {
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                            .clickable(role = Role.Button, onClickLabel = "Use this backup") {
-                                step = Step.Working
-                                scope.launch {
-                                    try {
-                                        val text = hub.drive!!.download(item.id, s.token)
-                                        val made = hub.restorer.createdAt(text)
-                                        step = if (made == null) Step.Failed("That file is not a Zyke backup.") else Step.EnterPin(text, made)
-                                    } catch (e: BackupFailureException) {
-                                        fail(e.failure.message)
-                                    } catch (e: kotlinx.coroutines.CancellationException) {
-                                        throw e
-                                    } catch (e: Exception) {
-                                        fail("The backup could not be downloaded.")
-                                    }
-                                }
-                            },
+                            .clickable(role = Role.Button, onClickLabel = "Use this backup") { viewModel.onIntent(RestoreContract.Intent.BackupPicked(item.id)) },
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(Modifier.weight(1f)) {
@@ -190,66 +114,28 @@ internal fun RestoreFlow(source: RestoreSource, onClose: () -> Unit, fileUri: an
                 }
             }
         }
-        is Step.EnterPin -> FormSheet(
+        is RestoreContract.Step.EnterPin -> FormSheet(
             title = "Enter your PIN",
             subtitle = if (s.madeAt > 0) "Backup made " + DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", Locale.getDefault()).format(Instant.ofEpochMilli(s.madeAt).atZone(ZoneId.systemDefault())) else null,
             onDismiss = onClose,
-            primaryLabel = if (busy) "Opening" else "Restore",
-            primaryEnabled = pin.isNotEmpty() && !busy,
+            primaryLabel = if (state.busy) "Opening" else "Restore",
+            primaryEnabled = pin.isNotEmpty() && !state.busy,
             hint = "Type the 6-digit PIN (or passphrase) you chose when you set up the backup",
-            onPrimary = {
-                val secret = pin.toCharArray()
-                busy = true
-                error = null
-                scope.launch {
-                    try {
-                        val prepared = hub.restorer.prepare(s.file, secret)
-                        pin = ""
-                        // Never silently overwrite: ask first when there is already a setup on this phone.
-                        val existing = withContext(Dispatchers.IO) { PrefsBackup.hasSetupData(context) }
-                        if (existing) {
-                            step = Step.Confirm(prepared)
-                        } else {
-                            val applied = withContext(Dispatchers.Default) { runCatching { hub.restorer.apply(prepared) }.isSuccess }
-                            if (applied) step = Step.Restored else fail("The backup could not be restored.")
-                        }
-                    } catch (e: BackupException.WrongPassphrase) {
-                        error = "That PIN or passphrase does not open this backup, or the file has been changed. Try again."
-                    } catch (e: BackupException) {
-                        error = e.reason
-                    } catch (e: PrefsBackup.InvalidSnapshotException) {
-                        error = "This backup does not contain a usable setup."
-                    } catch (e: kotlinx.coroutines.CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        AppLog.d("backup") { "restore open failed class=${e.javaClass.simpleName}" }
-                        error = "That backup could not be opened."
-                    } finally {
-                        secret.fill(' ')
-                        busy = false
-                    }
-                }
-            }
+            onPrimary = { viewModel.onIntent(RestoreContract.Intent.PinSubmitted(pin)) }
         ) {
             Caption("Your PIN is not stored anywhere, so only you can open this backup.", maxLines = 3)
-            PasswordField("PIN or passphrase", pin, { pin = it; error = null }, error = error)
+            PasswordField("PIN or passphrase", pin, { pin = it; viewModel.onIntent(RestoreContract.Intent.PinEdited) }, error = state.error)
         }
-        is Step.Confirm -> com.zyke.message.presentation.common.ConfirmDialog(
+        is RestoreContract.Step.Confirm -> com.zyke.message.presentation.common.ConfirmDialog(
             title = "Replace what you have now?",
             body = "This replaces your current plan, limits, cards, goals, reminders, events, entries and settings" +
-                (if (s.prepared.pictureCount > 0) " and your chosen sender pictures" else "") +
+                (if (s.pictureCount > 0) " and your chosen sender pictures" else "") +
                 " with the backup. Your messages are not touched. The app will close and you open it again.",
             confirmLabel = "Replace my setup",
-            onConfirm = {
-                scope.launch {
-                    val ok = withContext(Dispatchers.Default) { runCatching { hub.restorer.apply(s.prepared) }.isSuccess }
-                    // A restored phone is not new here: the tour is not replayed.
-                    if (ok) { com.zyke.message.data.repository.TourSeenRepositoryImpl.markRestored(context); step = Step.Restored } else fail("The backup could not be restored.")
-                }
-            },
+            onConfirm = { viewModel.onIntent(RestoreContract.Intent.ReplaceConfirmed) },
             onDismiss = onClose
         )
-        Step.Restored -> AlertDialog(
+        RestoreContract.Step.Restored -> AlertDialog(
             onDismissRequest = {},
             title = { Text("Backup restored") },
             text = { Text("The app closes now so it can load your restored setup. Open it again to continue. Backups to Google Drive need you to sign in again.") },
@@ -261,7 +147,7 @@ internal fun RestoreFlow(source: RestoreSource, onClose: () -> Unit, fileUri: an
                 }, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)
             }
         )
-        is Step.Failed -> AlertDialog(
+        is RestoreContract.Step.Failed -> AlertDialog(
             onDismissRequest = onClose,
             title = { Text("Could not restore") },
             text = { Text(s.message) },

@@ -1,5 +1,6 @@
 package com.zyke.message.data.backup
 
+import com.zyke.message.domain.backup.BackupFailureException
 import com.zyke.message.domain.backup.RemoteBackup
 import java.time.Instant
 

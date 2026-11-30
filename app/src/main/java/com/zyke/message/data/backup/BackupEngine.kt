@@ -1,5 +1,7 @@
 package com.zyke.message.data.backup
 
+import com.zyke.message.domain.backup.BackupFailureException
+import com.zyke.message.domain.backup.BackupFailure
 import android.content.Context
 import com.zyke.message.data.images.ImageStore
 import com.zyke.message.domain.backup.BackupContainer
