@@ -20,6 +20,7 @@ class ThemeHygieneTest {
         "dashboard/components/ChartColors.kt" to "category hues, used only as fills/dots, never text",
         "dashboard/components/PlanCard.kt" to "category fills, never text",
         "home/CalendarUi.kt" to "calendar kind dots, never text",
+        "settings/CardDialog.kt" to "colour swatches preview the card gradient, which is the same in both themes; white tick and A as on CardFace",
         "theme/" to "the theme itself"
     )
 
