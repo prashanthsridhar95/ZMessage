@@ -48,6 +48,7 @@ import com.zyke.message.presentation.common.LimitTone
 import com.zyke.message.presentation.common.PrivateAmount
 import com.zyke.message.presentation.common.SpendCard
 import com.zyke.message.presentation.common.Text
+import com.zyke.message.presentation.common.privateSpeech
 import com.zyke.message.presentation.format.DisplayFormatters
 import com.zyke.message.presentation.format.FormatCache
 import com.zyke.message.presentation.motion.rememberHaptics
@@ -293,6 +294,7 @@ internal fun CardLimitSheet(model: CardTabModel, onDismiss: () -> Unit) {
     var value by rememberSaveable { mutableLongStateOf(CardLimits.snap(model.limit ?: card.userCard?.creditLimit ?: 1_00_000L)) }
     val presets = remember(card.userCard?.creditLimit) { CardLimits.presets(card.userCard?.creditLimit) }
     val haptics = rememberHaptics()
+    val spokenValue = privateSpeech(DisplayFormatters.rupees(BigDecimal(value)))
     AdaptiveSheet(
         title = "Monthly limit", subtitle = "${card.title} · •••• ${card.last4}", onDismiss = onDismiss, contentSpacing = Spacing.lg,
         footer = {
@@ -310,7 +312,7 @@ internal fun CardLimitSheet(model: CardTabModel, onDismiss: () -> Unit) {
             onValueChange = { value = CardLimits.fromFraction(it) },
             modifier = Modifier.fillMaxWidth().semantics {
                 contentDescription = "Monthly limit"
-                stateDescription = DisplayFormatters.rupees(BigDecimal(value))
+                stateDescription = spokenValue
             }
         )
         Chips(presets.map { ChipOption(DisplayFormatters.rupees(BigDecimal(it)), it == value) }, { value = presets[it] })
