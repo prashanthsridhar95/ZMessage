@@ -23,6 +23,7 @@ import com.zyke.message.domain.ai.AiMonthWriter
 import com.zyke.message.domain.ai.AiPayeeNamer
 import com.zyke.message.domain.ai.AiPrompts
 import com.zyke.message.domain.ai.AiResult
+import com.zyke.message.domain.ai.AiService
 import com.zyke.message.domain.ai.AiSettings
 import com.zyke.message.domain.ai.AiSettingsRepository
 import com.zyke.message.domain.ai.AiSummarizer
@@ -66,10 +67,10 @@ import kotlinx.coroutines.launch
  */
 class AiHub(
     private val context: Context,
-    val demo: Boolean,
+    override val demo: Boolean,
     private val scope: CoroutineScope,
     private val customCategories: () -> List<CustomCategory> = { emptyList() }
-) {
+) : AiService {
     private val engine: OnDeviceAi = if (demo) NoOnDeviceAi else GeminiNanoEngine(ModelEvidenceStore(context))
     val settingsStore: AiSettingsRepository = if (demo) InMemoryAiSettings() else AiSettingsRepositoryImpl(context)
     private val cache: AiCache = if (demo) InMemoryAiCache() else PrefsAiCache(context)
@@ -86,32 +87,32 @@ class AiHub(
     private val unusualWriter = AiUnusualWriter(gateway, cache)
     private val batch = AiBatch(understander)
 
-    val settings: StateFlow<AiSettings> get() = settingsStore.settings
-    val availability: StateFlow<AiAvailability> get() = engine.availability
-    val report: StateFlow<ModelReport> get() = engine.report
-    val diagnostics: StateFlow<AiDiagnostics> get() = gateway.diagnostics
+    override val settings: StateFlow<AiSettings> get() = settingsStore.settings
+    override val availability: StateFlow<AiAvailability> get() = engine.availability
+    override val report: StateFlow<ModelReport> get() = engine.report
+    override val diagnostics: StateFlow<AiDiagnostics> get() = gateway.diagnostics
     val working: StateFlow<Boolean> get() = gateway.working
-    val batchProgress: StateFlow<BatchProgress> get() = batch.progress
+    override val batchProgress: StateFlow<BatchProgress> get() = batch.progress
 
     private val _kept = MutableStateFlow(cache.size)
     /** How many suggestions are kept on this phone. */
-    val kept: StateFlow<Int> = _kept.asStateFlow()
+    override val kept: StateFlow<Int> = _kept.asStateFlow()
 
-    fun update(change: (AiSettings) -> AiSettings) = settingsStore.update(change)
+    override fun update(change: (AiSettings) -> AiSettings) = settingsStore.update(change)
 
     /** The person's own category names (lower case) to their ids, for the guard. */
     fun customs(): Map<String, String> = customCategories().associate { it.name.trim().lowercase() to it.id }
 
     /** The person's own category ids to their names, for showing a grouped answer. */
-    fun customNames(): Map<String, String> = customCategories().associate { it.id to it.name }
+    override fun customNames(): Map<String, String> = customCategories().associate { it.id to it.name }
 
     /** The moment as the gates see it. [charging] is read from the phone only when asked for (the battery check is a system call). */
-    fun aiContext(charging: Boolean = false): AiContext =
+    override fun aiContext(charging: Boolean): AiContext =
         AiContext(demo = demo, lite = LiteRuntime.isLite, charging = charging, modelWorked = ModelWatch.worked(report.value, System.currentTimeMillis()))
 
-    fun allowed(feature: AiFeature): Boolean = AiGate.allowed(feature, settings.value, availability.value, aiContext())
+    override fun allowed(feature: AiFeature): Boolean = AiGate.allowed(feature, settings.value, availability.value, aiContext())
 
-    fun visible(feature: AiFeature): Boolean = AiGate.visible(feature, settings.value, availability.value, aiContext())
+    override fun visible(feature: AiFeature): Boolean = AiGate.visible(feature, settings.value, availability.value, aiContext())
 
     private fun isCharging(): Boolean = runCatching {
         val status = context.applicationContext.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
@@ -119,11 +120,11 @@ class AiHub(
     }.getOrDefault(false)
 
     /** Asks the phone whether the model is there. Cheap; the settings page does it when it opens. */
-    fun refresh() {
+    override fun refresh() {
         if (!demo) scope.launch { engine.refresh() }
     }
 
-    fun download() {
+    override fun download() {
         if (!demo) scope.launch { engine.download() }
     }
 
@@ -137,7 +138,7 @@ class AiHub(
      * Optional and quiet: only with the switch on, never in Demo or lite mode, once per app start, at most every few minutes, and it
      * stays out of the page's numbers. [cancelWarmUp] stops it. The SMS receiver never reaches this class.
      */
-    fun warmUp() {
+    override fun warmUp() {
         val s = settings.value
         val now = System.currentTimeMillis()
         if (!ModelWatch.shouldWarmUp(s.master && s.explained, aiContext(), availability.value, report.value, warmTriedAtMs, now)) return
@@ -146,25 +147,27 @@ class AiHub(
         warmJob = scope.launch { gateway.run(AiPrompts.free(WARM_PROMPT), maxTokens = WARM_TOKENS, timeoutMs = WARM_TIMEOUT_MS, retries = 0, quiet = true) }
     }
 
-    fun cancelWarmUp() {
+    override fun cancelWarmUp() {
         warmJob?.cancel()
     }
 
     // ---- feature 1 and 5 ----
 
-    suspend fun understand(sender: String, body: String): Understanding =
+    override fun knownUnderstanding(sender: String, body: String): Understanding? = understander.known(sender, body, customs())
+
+    override suspend fun understand(sender: String, body: String): Understanding =
         if (allowed(AiFeature.UNDERSTAND)) understander.understand(sender, body, customs()).also { _kept.value = cache.size }
         else Understanding.Failed(AiFailure.UNAVAILABLE)
 
-    fun dismiss(sender: String, body: String) {
+    override fun dismiss(sender: String, body: String) {
         understander.dismiss(sender, body)
         _kept.value = cache.size
     }
 
-    suspend fun categoryIdea(payee: String): AiCategory? =
+    override suspend fun categoryIdea(payee: String): AiCategory? =
         if (allowed(AiFeature.CATEGORIES)) categoryIdeas.suggest(payee, customs()).also { _kept.value = cache.size } else null
 
-    fun startBatch(items: List<BatchItem>) {
+    override fun startBatch(items: List<BatchItem>) {
         if (!allowed(AiFeature.UNDERSTAND) || batchJob?.isActive == true) return
         batchJob = scope.launch {
             batch.run(items, customs()) { AiGate.batchAllowed(settings.value, availability.value, aiContext(isCharging())) }
@@ -174,22 +177,22 @@ class AiHub(
 
     private var batchJob: Job? = null
 
-    fun stopBatch() {
+    override fun stopBatch() {
         batchJob?.cancel()
     }
 
     // ---- feature 3 ----
 
     /** [previous] is the request the chat answered last, so a follow-up ("and last month?") can change part of it. */
-    suspend fun ask(question: String, payees: Collection<String>, today: LocalDate, previous: AskQuery? = null): AskOutcome =
+    override suspend fun ask(question: String, payees: Collection<String>, today: LocalDate, previous: AskQuery?): AskOutcome =
         if (allowed(AiFeature.ASK)) asker.understand(question, payees, customs(), today, previous) else AskOutcome.Failed(AiFailure.UNAVAILABLE)
 
     // ---- feature 4 ----
 
     /** The verified sentence for [facts] if it is already known, without asking the model. */
-    fun knownMonthSentence(facts: MonthFacts): String? = if (allowed(AiFeature.MONTH)) monthWriter.known(facts) else null
+    override fun knownMonthSentence(facts: MonthFacts): String? = if (allowed(AiFeature.MONTH)) monthWriter.known(facts) else null
 
-    suspend fun monthSentence(facts: MonthFacts): String? =
+    override suspend fun monthSentence(facts: MonthFacts): String? =
         if (allowed(AiFeature.MONTH)) monthWriter.write(facts).also { _kept.value = cache.size } else null
 
     // ---- features 6 to 10: each answers one tap (or, for the digest line, one preparation while the app is open) ----
@@ -197,27 +200,27 @@ class AiHub(
     private val off = Phrased.Failed(AiFailure.UNAVAILABLE)
 
     /** The tidy name already worked out for [raw], without asking the model. */
-    fun knownName(raw: String): String? = if (allowed(AiFeature.NAMES)) payeeNamer.known(raw) else null
+    override fun knownName(raw: String): String? = if (allowed(AiFeature.NAMES)) payeeNamer.known(raw) else null
 
-    suspend fun suggestName(raw: String): Phrased =
+    override suspend fun suggestName(raw: String): Phrased =
         if (allowed(AiFeature.NAMES)) payeeNamer.suggest(raw).also { _kept.value = cache.size } else off
 
-    fun knownExplanation(sender: String, body: String): String? = if (allowed(AiFeature.EXPLAIN)) explainer.known(sender, body) else null
+    override fun knownExplanation(sender: String, body: String): String? = if (allowed(AiFeature.EXPLAIN)) explainer.known(sender, body) else null
 
-    suspend fun explain(sender: String, body: String): Phrased =
+    override suspend fun explain(sender: String, body: String): Phrased =
         if (allowed(AiFeature.EXPLAIN)) explainer.explain(sender, body).also { _kept.value = cache.size } else off
 
     /** Whether the explanation of this message may be asked for at all (never for a one-time code). */
-    fun canExplain(message: com.zyke.message.domain.model.ClassifiedMessage): Boolean = explainer.eligible(message)
+    override fun canExplain(message: com.zyke.message.domain.model.ClassifiedMessage): Boolean = explainer.eligible(message)
 
-    fun knownWhy(facts: WhyFacts): String? = if (allowed(AiFeature.WHY_UP)) whyWriter.known(facts) else null
+    override fun knownWhy(facts: WhyFacts): String? = if (allowed(AiFeature.WHY_UP)) whyWriter.known(facts) else null
 
-    suspend fun why(facts: WhyFacts): Phrased =
+    override suspend fun why(facts: WhyFacts): Phrased =
         if (allowed(AiFeature.WHY_UP)) whyWriter.explain(facts).also { _kept.value = cache.size } else off
 
-    fun knownUnusual(facts: UnusualFacts): String? = if (allowed(AiFeature.UNUSUAL)) unusualWriter.known(facts) else null
+    override fun knownUnusual(facts: UnusualFacts): String? = if (allowed(AiFeature.UNUSUAL)) unusualWriter.known(facts) else null
 
-    suspend fun unusual(facts: UnusualFacts): Phrased =
+    override suspend fun unusual(facts: UnusualFacts): Phrased =
         if (allowed(AiFeature.UNUSUAL)) unusualWriter.explain(facts).also { _kept.value = cache.size } else off
 
     private var digestJob: Job? = null
@@ -226,7 +229,7 @@ class AiHub(
      * Prepares tomorrow's digest line while the app is open: background work (never in lite mode), one at a time, a short time
      * limit and no retry. The morning notification only reads what is stored here; it never asks. Safe to call often.
      */
-    fun prepareDigest(facts: DigestFacts) {
+    override fun prepareDigest(facts: DigestFacts) {
         if (!AiGate.backgroundAllowed(AiFeature.DIGEST, settings.value, availability.value, aiContext())) return
         if (digestJob?.isActive == true || digestWriter.known(facts) != null || working.value) return
         digestJob = scope.launch {
@@ -275,14 +278,14 @@ class AiHub(
      * The "Try it" box: the person's own words to the model, with only a length limit. Shown on that page and nowhere else.
      * It ignores the status on purpose: whether an answer comes is the real test, and a success flips the status to Ready.
      */
-    suspend fun tryIt(text: String): AiResult {
+    override suspend fun tryIt(text: String): AiResult {
         val s = settings.value
         val ok = !demo && s.master && s.explained
         return if (ok) gateway.run(AiPrompts.free(text), maxTokens = TRY_TOKENS, ignoreStatus = true) else AiResult.Failure(AiFailure.UNAVAILABLE)
     }
 
     /** Forgets every suggestion, the rewritten summaries and the numbers on the page. */
-    fun clearCache() {
+    override fun clearCache() {
         cache.clear()
         summaryMap.value = emptyMap()
         gateway.resetDiagnostics()
