@@ -38,7 +38,8 @@ class SmsReceiver : BroadcastReceiver() {
         val received = SmsMessage(0L, sender, body, System.currentTimeMillis(), isRead = false)
 
         com.zyke.message.data.diag.DevLog.d("receiver") { "SMS received from ${com.zyke.message.domain.diag.DiagLog.key(sender)} (${body.length} characters)" }
-        val classified = container.messageClassifier.classify(received)
+        // A live text has not been through the inbox pipeline: give it the person's nicknames, so every alert names its sender as the app does.
+        val classified = com.zyke.message.domain.nickname.NicknameStage.apply(container.messageClassifier.classify(received), container.nicknames.nicknames.value)
         if (alerts) {
             // One failure to post (or to refresh the widget) must never stop the rest.
             runCatching { LiveAlerts.post(context, classified) }.onFailure { com.zyke.message.data.diag.DevLog.d("receiver") { "alert not posted: ${it.javaClass.simpleName}" } }

@@ -69,7 +69,8 @@ class MuteAndDigestTest {
         val digest = DailyDigest.build(busy, UserMessageState(), now, zone)
         assertNotNull(digest)
         assertTrue(digest!!.lines.any { "tomorrow" in it })
-        assertTrue(digest.lines.any { "spent ₹540 yesterday" in it })
+        // One payment yesterday: the line names who it was to.
+        assertTrue(digest.lines.toString(), digest.lines.any { it.endsWith("₹540 yesterday") && "spent" !in it })
 
         assertNull(DailyDigest.build(listOf(classifier.classify(sms("Hello there"))), UserMessageState(), now, zone))
     }

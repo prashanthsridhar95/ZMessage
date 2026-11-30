@@ -1,5 +1,6 @@
 package com.zyke.message.domain.insights
 
+import com.zyke.message.domain.conversation.DisplayNames
 import com.zyke.message.domain.ledger.Counting
 import com.zyke.message.domain.util.toBigDecimalOrNull
 import com.zyke.message.domain.ledger.ManualEntries
@@ -17,6 +18,9 @@ data class HeadsUp(val kind: HeadsUpKind, val title: String, val text: String)
 /** Decides whether a newly arrived payment deserves a quiet heads-up: far above the usual, or leaving the account low. */
 object HeadsUps {
     private const val DAY_MS = 24L * 60 * 60 * 1000
+
+    private fun payeeName(message: ClassifiedMessage, payee: String): String =
+        if (payee.isBlank() && DisplayNames.nickname(message) == null) "a payee" else DisplayNames.named(message, payee)
 
     fun evaluate(
         message: ClassifiedMessage,
@@ -51,7 +55,7 @@ object HeadsUps {
             result += HeadsUp(
                 HeadsUpKind.UNUSUAL_SPEND,
                 "Bigger than usual",
-                "${money(amount)} to ${tx.payee.ifBlank { "a payee" }} is well above your usual payments."
+                "${money(amount)} to ${payeeName(message, tx.payee)} is well above your usual payments."
             )
         }
 

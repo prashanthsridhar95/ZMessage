@@ -117,7 +117,7 @@ internal object LiveAlerts {
         // The code is the headline, large and spaced so it can be read at a glance and typed from the shade.
         val spaced = if (content.code.length == 6) "${content.code.take(3)} ${content.code.drop(3)}" else content.code
         // The sender's name alone: no check mark in a notification (a registered header shows as its name, "HDFC Bank").
-        val from = com.zyke.message.domain.conversation.SenderDisplay.of(message.message.sender, message.merchant.name.takeIf { message.merchant.renamed }, content.senderName).name
+        val from = com.zyke.message.domain.conversation.DisplayNames.sender(message, content.senderName)
         val forPayment = content.paymentAmount?.let { " for ${if (NotificationPrivacy.hidden(context)) "an amount" else DisplayFormatters.rupees(it)}" }.orEmpty()
         notify(
             context, id, CODE_CHANNEL,
@@ -152,11 +152,13 @@ internal object LiveAlerts {
             )
         }
         val minimum = content.minimumDue?.let { "Minimum due ${DisplayFormatters.rupees(it)}" }
+        // The person's name for the bank, when they gave one, in place of the bank's own.
+        val bank = com.zyke.message.domain.conversation.DisplayNames.nickname(message) ?: content.bankName.displayString
         notify(
             context, id, CHANNEL,
             title = DisplayFormatters.rupees(content.amount) + (due?.let { " · $it" } ?: ""),
-            text = "${content.bankName.displayString} card bill",
-            bigText = listOfNotNull("${content.bankName.displayString} card bill", minimum, due?.replaceFirstChar { it.uppercase() }).joinToString("\n"),
+            text = "$bank card bill",
+            bigText = listOfNotNull("$bank card bill", minimum, due?.replaceFirstChar { it.uppercase() }).joinToString("\n"),
             publicTitle = "Card bill",
             publicText = "Unlock to see the amount",
             action = pay?.let { "Pay" to it },

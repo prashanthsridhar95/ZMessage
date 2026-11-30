@@ -1,5 +1,6 @@
 package com.zyke.message.domain.insights
 
+import com.zyke.message.domain.conversation.DisplayNames
 import com.zyke.message.domain.ledger.Counting
 import com.zyke.message.domain.util.toBigDecimalOrNull
 import com.zyke.message.domain.home.UpcomingBuilder
@@ -62,6 +63,7 @@ internal object DigestFormat {
 object DailyDigest {
     private const val DUE_SOON_DAYS = 3L
     private const val MAX_LINES = 6
+    private const val SPENT_TITLE = "You spent"
 
     fun build(
         messages: List<ClassifiedMessage>,
@@ -88,23 +90,40 @@ object DailyDigest {
 
         UpcomingBuilder.build(live, today).filter { !it.date.isAfter(today.plusDays(DUE_SOON_DAYS)) }.forEach { due ->
             val kind = if (due.kind == com.zyke.message.domain.home.UpcomingKind.CARD_BILL) DigestKind.BILL else DigestKind.DEBIT
-            items += DigestItem(kind, due.title, "due ${dayWord(due.date, today)}", due.amount, !due.date.isAfter(today))
+            val title = if (kind == DigestKind.BILL) DisplayNames.cardLabel(due.message, due.title) else DisplayNames.named(due.message, due.title)
+            items += DigestItem(kind, title, "due ${dayWord(due.date, today)}", due.amount, !due.date.isAfter(today))
         }
 
         LifeAgenda.build(live, today, zone).forEach { item ->
+            // A warranty is named by what it covers; everything else by the sender's display name when the parser only had its id.
+            val title = if (item.kind == LifeKind.WARRANTY) item.title else DisplayNames.named(item.message, item.title)
             items += when {
-                item.date != null -> DigestItem(DigestKind.EVENT, item.title, "${item.status.lowercase()} ${dayWord(item.date!!, today)}", null, item.date == today)
-                item.kind == LifeKind.DELIVERY -> DigestItem(DigestKind.ORDER, "${item.title} order", item.status.lowercase())
-                else -> DigestItem(DigestKind.ORDER, item.title, item.status.lowercase())
+                item.date != null -> DigestItem(DigestKind.EVENT, title, "${item.status.lowercase()} ${dayWord(item.date!!, today)}", null, item.date == today)
+                item.kind == LifeKind.DELIVERY -> DigestItem(DigestKind.ORDER, "$title order", item.status.lowercase())
+                else -> DigestItem(DigestKind.ORDER, title, item.status.lowercase())
             }
         }
 
         val yesterday = today.minusDays(1)
-        val spentYesterday = Counting.netSpent(live.filter { Instant.ofEpochMilli(it.message.date).atZone(zone).toLocalDate() == yesterday })
-        if (spentYesterday.signum() > 0) items += DigestItem(DigestKind.SPENT, "You spent", "yesterday", spentYesterday)
+        val yesterdays = live.filter { Instant.ofEpochMilli(it.message.date).atZone(zone).toLocalDate() == yesterday }
+        val spentYesterday = Counting.netSpent(yesterdays)
+        if (spentYesterday.signum() > 0) items += DigestItem(DigestKind.SPENT, spentTitle(yesterdays), "yesterday", spentYesterday)
 
-        if (items.isEmpty()) return null
-        return DigestSummary("Your day", items.take(MAX_LINES), spentYesterday.takeIf { it.signum() > 0 })
+        // The same thing told twice (a bank repeats an alert, two texts for one plan) is one line.
+        val distinct = items.distinctBy { item ->
+            listOf(item.kind.name, item.title.lowercase(), item.detail.lowercase(), item.amount?.stripTrailingZeros()?.toPlainString().orEmpty()).joinToString("|")
+        }
+        if (distinct.isEmpty()) return null
+        return DigestSummary("Your day", distinct.take(MAX_LINES), spentYesterday.takeIf { it.signum() > 0 })
+    }
+
+    /** "You spent", or the payee's name when the day's spending was one payment to a known payee. */
+    private fun spentTitle(yesterdays: List<ClassifiedMessage>): String {
+        val spends = yesterdays.filter { Counting.signedSpend(it) != null }
+        val only = spends.singleOrNull() ?: return SPENT_TITLE
+        val tx = only.content as? MessageContent.Transaction ?: return SPENT_TITLE
+        val payee = tx.payee
+        return if (payee.isBlank() && DisplayNames.nickname(only) == null) SPENT_TITLE else DisplayNames.named(only, payee)
     }
 
     private fun dayWord(date: LocalDate, today: LocalDate) = when (date) {
