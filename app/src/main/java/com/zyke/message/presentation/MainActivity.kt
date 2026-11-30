@@ -165,7 +165,7 @@ class MainActivity : ComponentActivity() {
             planRepository = container.moneyPlan,
             hiddenAccounts = container.hiddenAccounts,
             accountOverrides = container.accountOverrides,
-            setupExtras = { com.zyke.message.data.export.SetupExport.extras(container) },
+            setupExtras = { container.setupExport() },
             logoList = container.logoList,
             dialerPreferences = container.dialerPreferences,
             onReadingResumed = { container.smsRepository.refreshRecent() },

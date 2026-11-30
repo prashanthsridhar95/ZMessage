@@ -113,6 +113,9 @@ object SettingsContract {
         data object ExportTransactions : Intent
         /** The person's own setup (plan, limits, cards, goals, reminders, events, entries), as a file. */
         data object ExportSetup : Intent
+
+        /** "Delete all my data" was confirmed: everything the app kept is erased and the app closes. */
+        data object DeleteEverything : Intent
         /** The logo list (shop names and the web addresses of the pictures chosen from the web), as a file to hand on. */
         data object ExportLogoList : Intent
         /** The country the WhatsApp dialer widget's chip starts on. */
@@ -127,6 +130,9 @@ object SettingsContract {
         /** Write [text] to a file named [fileName] and offer it to the apps that can receive it. */
         data class ShareReport(val fileName: String, val text: String) : Effect
         data class ShowMessage(val text: String) : Effect
+
+        /** Everything was erased: close the app at once, so nothing still in memory writes itself back. */
+        data object CloseApp : Effect
         /** A file made from the person's own data, to offer to whichever app they pick. */
         data class ShareData(val fileName: String, val text: String, val mimeType: String, val subject: String) : Effect
     }

@@ -76,6 +76,11 @@ fun SettingsRoute(viewModel: SettingsViewModel, versionName: String, onDismiss: 
             when (effect) {
                 is Effect.ShareReport -> runCatching { ReportSharing.share(context, effect.fileName, effect.text) }
                     .onFailure { Toast.makeText(context, R.string.report_failed, Toast.LENGTH_LONG).show() }
+                Effect.CloseApp -> {
+                    // Closed at once, so nothing still in memory writes itself back.
+                    (context as? android.app.Activity)?.finishAndRemoveTask()
+                    android.os.Process.killProcess(android.os.Process.myPid())
+                }
                 is Effect.ShowMessage -> Toast.makeText(
                     context, if (amountsHidden) com.zyke.message.domain.privacy.AmountMasker.mask(effect.text) else effect.text, Toast.LENGTH_SHORT
                 ).show()
@@ -195,7 +200,7 @@ fun SettingsPage(
         }
     }
 
-    if (deleting) DeleteAllSheet(onDismiss = { deleting = false })
+    if (deleting) DeleteAllSheet(onDelete = { onIntent(Intent.DeleteEverything) }, onDismiss = { deleting = false })
 
     if (state.confirmingReset) {
         com.zyke.message.presentation.common.ConfirmDialog(
@@ -210,8 +215,7 @@ fun SettingsPage(
 
 /** The last way out: everything the app has saved, gone, after typing a word so it cannot happen by accident. */
 @Composable
-private fun DeleteAllSheet(onDismiss: () -> Unit) {
-    val context = LocalContext.current
+private fun DeleteAllSheet(onDelete: () -> Unit, onDismiss: () -> Unit) {
     val haptics = com.zyke.message.presentation.motion.rememberHaptics()
     var typed by rememberSaveable { mutableStateOf("") }
     com.zyke.message.presentation.common.FormSheet(
@@ -223,10 +227,7 @@ private fun DeleteAllSheet(onDismiss: () -> Unit) {
         hint = "Type DELETE to confirm",
         onPrimary = {
             haptics.reject()
-            com.zyke.message.data.DataWipe.wipe(context)
-            // Closed at once, so nothing still in memory writes itself back.
-            (context as? android.app.Activity)?.finishAndRemoveTask()
-            android.os.Process.killProcess(android.os.Process.myPid())
+            onDelete()
         }
     ) {
         Caption(

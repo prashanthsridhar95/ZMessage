@@ -68,7 +68,7 @@ class SettingsSearchOnboardingPolicyTest {
         assertTrue("destructive is styled by the theme's error colour", "ButtonStyle.DANGER" in dialog && "scheme.error" in text("common/Buttons.kt"))
         val screen = text("settings/SettingsScreen.kt")
         assertTrue("Reset marks and budgets asks first", "ConfirmDialog(" in screen && "Reset marks and budgets?" in screen)
-        assertTrue("Delete all my data buzzes before wiping", Regex("""haptics\.reject\(\)\s*com\.zyke\.message\.data\.DataWipe\.wipe""").containsMatchIn(screen))
+        assertTrue("Delete all my data buzzes before wiping", Regex("""haptics\.reject\(\)\s*onDelete\(\)""").containsMatchIn(screen) && "Intent.DeleteEverything" in screen)
         assertTrue("removing a card asks first", "ConfirmDialog(" in text("settings/CardDialog.kt") && "AlertDialog(" !in text("settings/CardDialog.kt"))
         assertTrue("replacing the setup from a backup asks first", "ConfirmDialog(" in text("backup/RestoreFlow.kt") && "Replace what you have now?" in text("backup/RestoreFlow.kt"))
         assertTrue("clearing the code lists asks first", "Clear the list of texts seen?" in text("settings/CodeSharingUi.kt"))

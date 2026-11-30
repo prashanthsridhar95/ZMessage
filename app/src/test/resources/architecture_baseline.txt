@@ -21,7 +21,7 @@ edge:notifications->presentation|notifications/ReminderAlarms.kt|4
 edge:notifications->presentation|notifications/TrainNotifier.kt|1
 edge:notifications->presentation|notifications/TripNotifier.kt|1
 edge:notifications->presentation|notifications/WeeklyReceiver.kt|2
-edge:presentation->data|presentation/MainActivity.kt|6
+edge:presentation->data|presentation/MainActivity.kt|5
 edge:presentation->data|presentation/ShareLogsActivity.kt|1
 edge:presentation->data|presentation/backup/AutoBackupCard.kt|3
 edge:presentation->data|presentation/backup/BackupHost.kt|1
@@ -33,7 +33,7 @@ edge:presentation->data|presentation/messages/components/ChatSourceUi.kt|3
 edge:presentation->data|presentation/settings/BackupSection.kt|1
 edge:presentation->data|presentation/settings/InboxAuditCard.kt|1
 edge:presentation->data|presentation/settings/LiveStatusChecks.kt|1
-edge:presentation->data|presentation/settings/SettingsScreen.kt|5
+edge:presentation->data|presentation/settings/SettingsScreen.kt|4
 edge:presentation->data|presentation/tour/TourController.kt|1
 edge:presentation->notifications|presentation/MainActivity.kt|8
 edge:presentation->notifications|presentation/common/ReadingNote.kt|1

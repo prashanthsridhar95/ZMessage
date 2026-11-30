@@ -160,4 +160,16 @@ class SettingsViewModelTest {
         vm.onIntent(Intent.RcsShown)
         assertEquals(3, vm.state.value.rcsTopUps)
     }
+
+    @Test
+    fun deletingEverything_erasesThenClosesTheApp() = runTest {
+        var erased = 0
+        val vm = SettingsViewModel(
+            ObserveMessagesUseCase(FakeSms(flow { emit(inbox) }), MessageClassifier(), Dispatchers.Unconfined),
+            FakeSettings(), user, budgets, dataEraser = com.zyke.message.domain.privacy.DataEraser { erased += 1 }, deriveContext = Dispatchers.Unconfined
+        )
+        vm.onIntent(Intent.DeleteEverything)
+        assertEquals(1, erased)
+        assertTrue(vm.effects.first() is Effect.CloseApp)
+    }
 }

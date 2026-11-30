@@ -57,6 +57,8 @@ class SettingsViewModel(
     /** What the WhatsApp dialer widget remembers (its country chip's default, the app chosen), and the pin-to-home-screen request. */
     private val dialerPreferences: com.zyke.message.domain.dialer.DialerPreferences = com.zyke.message.domain.dialer.NoDialerPreferences,
     private val dialerWidget: com.zyke.message.domain.dialer.DialerWidgetPinner = com.zyke.message.domain.dialer.NoDialerWidgetPinner,
+    /** Deletes everything the app kept on the phone. */
+    private val dataEraser: com.zyke.message.domain.privacy.DataEraser = com.zyke.message.domain.privacy.AppDataEraser,
     /** Called when reading is carried on after a pause: look at what arrived meanwhile. */
     private val onReadingResumed: () -> Unit = {},
     /** Posts a made-up code alert; whether it could be posted. */
@@ -240,6 +242,10 @@ class SettingsViewModel(
             }
             Intent.ShareDiagnostics -> shareDiagnostics()
             is Intent.SetReadingPaused -> settingsRepository.setReadingPaused(intent.paused)
+            Intent.DeleteEverything -> {
+                dataEraser.eraseAll()
+                emitEffect(Effect.CloseApp)
+            }
             Intent.ResumeReading -> {
                 settingsRepository.setReadingPaused(false)
                 onReadingResumed()
