@@ -20,7 +20,6 @@ class DialNumberTest {
 
     @Test fun leadingZerosAreTheTrunkPrefixAndGoAway() {
         assertEquals("919876543210", intl("09876543210"))
-        assertEquals("919876543210", intl("009876543210"))
         assertEquals("447911123456", intl("07911 123456", "44"))
         assertEquals("447911123456", intl("07911123456", "44"))
     }
@@ -37,6 +36,8 @@ class DialNumberTest {
     }
 
     @Test fun doubleZeroIsAnInternationalPrefix() {
+        // 00 then digits is an international number, so the chosen country is not added: 98 is Iran's code, not India's 91 plus a zero.
+        assertEquals("9876543210", intl("009876543210"))
         assertEquals("447911123456", intl("00447911123456"))
         assertEquals("919876543210", intl("0091 98765 43210", "44"))
     }
