@@ -1,6 +1,6 @@
 # Privacy: data inventory and threat model
 
-*Last updated 28 November 2026 (text version 5). This is a technical description written by the developers, not legal advice and not reviewed by a lawyer. The plain-language version people read is in the app, Settings, Privacy and terms (`LegalText` in `:domain`); a test keeps its hosts and permissions the same as the ones below. See [LEGAL_NOTES.md](LEGAL_NOTES.md).*
+*Last updated 30 November 2026 (text version 6). This is a technical description written by the developers, not legal advice and not reviewed by a lawyer. The plain-language version people read is in the app, Settings, Privacy and terms (`LegalText` in `:domain`); a test keeps its hosts and permissions the same as the ones below. See [LEGAL_NOTES.md](LEGAL_NOTES.md).*
 
 ## Where the app talks to the internet
 
@@ -37,9 +37,11 @@ The mail provider therefore sees: the sign-in (address, the phone's address, the
 
 | Permission | Why |
 |---|---|
-| `READ_SMS` | Read the inbox, and the text and pictures of picture messages (MMS) in the phone's MMS store, to organise payments, bills and codes; never writes or deletes. No other permission is needed for MMS |
+| `READ_SMS` | Read the inbox, and the text and pictures of picture messages (MMS) in the phone's MMS store, to organise payments, bills and codes; never writes or deletes unless Zyke is the default SMS app (see `WRITE_SMS`). No other permission is needed for MMS |
 | `RECEIVE_SMS` | Live alerts and code sharing; the text is read in memory and dropped |
-| `SEND_SMS` | Only "Share codes with trusted people", "Check balance by SMS" and "Refresh balances before my digest" (off until switched on; the same enquiry texts, sent a few minutes before the digest); Google Play restricts it, so the app is for direct installs |
+| `SEND_SMS` | The texts the person types in the composer and the quick "reply by message" from the phone app (both only while Zyke is the default messaging app, never without a tap), and "Share codes with trusted people", "Check balance by SMS" and "Refresh balances before my digest" (off until switched on; the same enquiry texts, sent a few minutes before the digest); Google Play restricts it, so the app is for direct installs |
+| `RECEIVE_MMS`, `RECEIVE_WAP_PUSH` | "Default messaging app" only (opt-in, never asked for automatically). While Zyke holds the SMS role the system delivers the WAP push that announces a picture or group message (MMS); Phase 1 stores a plain-text placeholder row ("Picture or group message received. Zyke cannot open these yet.") and a notification, downloads nothing and parses no PDU. Nothing arrives without the role |
+| `WRITE_SMS` | "Default messaging app" only. The provider-write permission of the SMS role: with it Zyke saves incoming and outgoing texts in the phone's SMS store, marks them read and deletes them on the person's command. Every provider write is behind `Telephony.Sms.getDefaultSmsPackage(context) == packageName` (`SmsDefaultPolicyTest`). Messages never leave the phone through this; an outgoing text goes through the carrier like any SMS (`SEND_SMS`) |
 | `INTERNET` | Only the hosts above, and, only after Email alerts are switched on and a mailbox connected, the one mail host of the chosen provider (see the mail hosts table) |
 | `POST_NOTIFICATIONS` | Reminders, digest, code buttons, flight notification |
 | `RECEIVE_BOOT_COMPLETED` | Put alarms back after a restart |

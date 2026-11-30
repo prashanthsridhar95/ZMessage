@@ -18,7 +18,7 @@ object LegalText {
 
     /** The Android permissions the manifest asks for (the part after `android.permission.`), each explained in [sections]. */
     val permissions: List<String> = listOf(
-        "READ_SMS", "RECEIVE_SMS", "SEND_SMS", "INTERNET", "POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED",
+        "READ_SMS", "RECEIVE_SMS", "SEND_SMS", "RECEIVE_MMS", "RECEIVE_WAP_PUSH", "WRITE_SMS", "INTERNET", "POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED",
         "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_DATA_SYNC", "POST_PROMOTED_NOTIFICATIONS",
         "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION"
     )
@@ -135,9 +135,11 @@ object LegalText {
         title = "Permissions and why",
         intro = "Android asks you for the sensitive ones when they are needed. You can take any of them back in the phone's settings.",
         items = listOf(
-            LegalItem("READ_SMS", "Reads the texts on the phone, and the text of picture messages (MMS) kept in the phone's message store, so they can be organised into payments, bills and codes. A picture is read only when you open that message, and is shrunk while it is read. The app never writes to or deletes your messages."),
-            LegalItem("RECEIVE_SMS", "Hears about a new text the moment it arrives, for live alerts and code sharing. Off until you choose those features. The text is read in memory and dropped."),
-            LegalItem("SEND_SMS", "Sends a text from your SIM, only for \"Share codes\", \"Check balance by SMS\" and \"Refresh balances before my digest\", asked for when you first use one. Because this permission can cost money and be misused, Google Play restricts it, so this app is installed directly rather than from Google Play."),
+            LegalItem("READ_SMS", "Reads the texts on the phone, and the text of picture messages (MMS) kept in the phone's message store, so they can be organised into payments, bills and codes. A picture is read only when you open that message, and is shrunk while it is read. Unless you make Zyke your default messaging app (see WRITE_SMS), the app never writes to or deletes your messages."),
+            LegalItem("RECEIVE_SMS", "Hears about a new text the moment it arrives, for live alerts and code sharing. Off until you choose those features. The text is read in memory and dropped, unless Zyke is your default messaging app: then the system hands every new text to Zyke, which saves it in the phone's message store and shows a notification."),
+            LegalItem("SEND_SMS", "Sends a text from your SIM: for \"Share codes\", \"Check balance by SMS\" and \"Refresh balances before my digest\", and, once you make Zyke your default messaging app, for the texts you write yourself in the composer and the quick reply from the phone app. Asked for when you first use one. Zyke never sends a text you did not ask for. Because this permission can cost money and be misused, Google Play restricts it, so this app is installed directly rather than from Google Play."),
+            LegalItem("RECEIVE_MMS and RECEIVE_WAP_PUSH", "Only for \"Default messaging app\", which you must choose yourself. Once Zyke is your default, Android delivers the notice of a picture or group message (MMS) to it. Zyke cannot open those yet: it leaves a plain note in the conversation saying one arrived. Without the default role the system sends nothing to Zyke through these."),
+            LegalItem("WRITE_SMS", "Only for \"Default messaging app\". The phone lets only the default messaging app save texts, mark them read and delete them. Once you choose Zyke, it saves the texts that arrive, the ones you send, and your reads and deletes in the phone's message store, exactly as your old messaging app did, so other apps and backups still see them. Zyke checks it is the default before every such write. Nothing is sent anywhere by this: messages stay on the phone, and a text you send goes through your carrier like any text."),
             LegalItem("INTERNET", "Used only by the features listed under \"What leaves the phone\", to the hosts named there."),
             LegalItem("POST_NOTIFICATIONS", "Shows reminders, code buttons, the morning summary and the flight notification. Optional."),
             LegalItem("RECEIVE_BOOT_COMPLETED", "Puts your reminder and morning-summary alarms back after the phone restarts."),
@@ -159,6 +161,7 @@ object LegalText {
             LegalItem("Switch features off", "Logos, market prices, flight and train status, live alerts, code sharing, reading bank alert emails, on-device AI (each of its features on its own) and backups can each be switched off in Settings. Reading messages can be paused."),
             LegalItem("Backups", "Backups are off until you switch them on. Switching Drive backup off does not delete files already in your Drive; remove them in Google Drive settings, Manage apps."),
             LegalItem("Delete all my data", "Settings, Your data and about, Delete all my data removes everything the app has saved on the phone, after you type a word to confirm. It cannot remove a copy that Android or Google already holds, or a file you shared."),
+            LegalItem("Default messaging app", "Zyke asks to be your default messaging app only when you tap \"Make Zyke my default\" in Settings, Messages. You can switch back at any time in Android settings. While Zyke is the default, RCS chats and group or picture messages (MMS) do not work in Zyke, and RCS works only in Google Messages."),
             LegalItem("Demo mode", "Shows the app with sample data. It reads none of your messages and sends no requests for logos, prices or flights.")
         )
     )
@@ -171,7 +174,7 @@ object LegalText {
             LegalItem("As is", "${LegalInfo.APP_NAME} is provided \"as is\", without a promise that it is correct, complete, always available or fit for a particular purpose."),
             LegalItem("Not advice", "The app is not financial, investment, legal or tax advice. Totals, budgets, forecasts and suggestions are aids, not recommendations."),
             LegalItem("Read from texts, so it can be wrong", "Amounts, balances, dates, categories, bills and flights are worked out from your SMS by rules. A text can be missing, late, forged or worded in a way the app does not understand. Check anything that matters against your bank or provider before you rely on it."),
-            LegalItem("Features that send texts", "Sharing codes, checking a balance by SMS and refreshing balances before the digest send real texts from your SIM. You use them at your own risk, and carrier charges apply."),
+            LegalItem("Features that send texts", "Sharing codes, checking a balance by SMS, refreshing balances before the digest and, if you make Zyke your default messaging app, the messages you write and the quick replies you send send real texts from your SIM. You use them at your own risk, and carrier charges apply."),
             LegalItem("Share codes only with people you trust", "A login code lets someone sign in to an account. Only add people you trust and only for accounts you have the right to share with them. You are responsible for what you share, and for following the rules of the services concerned."),
             LegalItem("Third-party services", "Logos, prices, flight and train status, Google sign-in, Google Drive and your mail provider (for bank alert emails) are other companies, and their own terms and privacy policies apply when you use those features. Their data can be late, wrong or stop without notice. Brand names and logos belong to their owners."),
             LegalItem("Your responsibility", "Keep your phone, screen lock, backup PIN and passphrase safe. A forgotten backup PIN or passphrase cannot be recovered by anyone."),

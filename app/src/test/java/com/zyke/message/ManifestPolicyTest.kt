@@ -37,6 +37,9 @@ class ManifestPolicyTest {
                 "android.permission.RECEIVE_BOOT_COMPLETED", // putting the digest alarm back after a restart
                 "android.permission.RECEIVE_SMS", // live code and bill buttons, off until switched on
                 "android.permission.SEND_SMS", // passing a login code on to chosen people, off until switched on; asked for only then
+                "android.permission.RECEIVE_MMS", // "Default messaging app" (opt-in): the system delivers a picture-message notice to Zyke only while it holds the SMS role
+                "android.permission.RECEIVE_WAP_PUSH", // the same: the WAP push that announces a picture message; Phase 1 records a placeholder only
+                "android.permission.WRITE_SMS", // the SMS role's provider-write permission; every provider write is behind the default-app check (SmsDefaultPolicyTest)
                 "android.permission.FOREGROUND_SERVICE", // reading a very large inbox month by month, and the in-flight notification, each with a visible notification
                 "android.permission.FOREGROUND_SERVICE_DATA_SYNC", // the same two services (type dataSync); no exact-alarm permission is asked for
                 "android.permission.POST_PROMOTED_NOTIFICATIONS", // Android 16 Live Updates for the in-flight notification; a normal permission, ignored before 16

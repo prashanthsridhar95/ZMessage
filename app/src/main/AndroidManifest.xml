@@ -17,6 +17,14 @@
          a login code on by SMS to people the user chose. Google Play restricts SMS permissions, so this is for builds that are
          installed directly; see docs/ARCHITECTURE.md. -->
     <uses-permission android:name="android.permission.SEND_SMS" />
+    <!-- Only for "Default messaging app" (opt-in, never requested automatically): the extra permissions an app needs to be the phone's SMS app.
+         RECEIVE_MMS and RECEIVE_WAP_PUSH let the system deliver a picture-message notice to Zyke, which in this phase only records that one
+         arrived (Zyke cannot open pictures yet). WRITE_SMS is the provider-write permission of the SMS role; the system lets only the app that
+         holds the role write the phone's message store, and Zyke checks that before every write (see SmsDefaultPolicyTest). Declared as the
+         other default SMS apps do; it is not granted to an app that does not hold the role. -->
+    <uses-permission android:name="android.permission.RECEIVE_MMS" />
+    <uses-permission android:name="android.permission.RECEIVE_WAP_PUSH" />
+    <uses-permission android:name="android.permission.WRITE_SMS" tools:ignore="ProtectedPermissions" />
     <!-- Only while a very large inbox is still being read month by month (BackfillService), and while a tracked flight is in the air or
          about to leave with live flight status switched on (FlightTrackingService): keeps that work going if the app is left. Both are
          data-sync services with a visible notification. -->
