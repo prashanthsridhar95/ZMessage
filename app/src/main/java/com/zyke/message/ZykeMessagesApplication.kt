@@ -31,6 +31,8 @@ class ZykeMessagesApplication : Application() {
         com.zyke.message.domain.privacy.AppDataEraser.install(com.zyke.message.data.DataWipe.Eraser(this))
         com.zyke.message.domain.sharing.AppCodeSharingSystem.install(com.zyke.message.notifications.CodeSharer.Adapter(this))
         com.zyke.message.domain.balance.AppBalanceSender.install(com.zyke.message.notifications.BalanceRequester.Adapter(this))
+        com.zyke.message.domain.device.AppCodeAlerts.install(com.zyke.message.notifications.CodeAlertsAdapter(this))
+        com.zyke.message.domain.diag.AppLogSharing.install(com.zyke.message.data.diag.LogShareAdapter(this))
     }
 
     override fun onTrimMemory(level: Int) {

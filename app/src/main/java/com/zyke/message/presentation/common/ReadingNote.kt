@@ -14,7 +14,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.zyke.message.domain.usecase.LoadProgress
-import com.zyke.message.notifications.BackfillService
+import com.zyke.message.domain.usecase.LoadProgressText
 import com.zyke.message.presentation.messages.components.Caption
 
 /**
@@ -25,7 +25,7 @@ import com.zyke.message.presentation.messages.components.Caption
 internal fun ReadingNote(progress: LoadProgress) {
     AnimatedVisibility(progress.isWorking && progress.monthsTotal > 0) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
-            Caption("Reading older messages · ${BackfillService.describe(progress)}")
+            Caption("Reading older messages · ${LoadProgressText.describe(progress)}")
             LinearProgressIndicator(
                 progress = { progress.monthsLoaded.toFloat() / progress.monthsTotal.coerceAtLeast(1) },
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp)

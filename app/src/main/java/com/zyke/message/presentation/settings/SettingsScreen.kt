@@ -46,7 +46,8 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import com.zyke.message.R
-import com.zyke.message.notifications.LiveAlerts
+import com.zyke.message.domain.device.AppCodeAlerts
+import com.zyke.message.domain.device.CodeAlertChannels
 import com.zyke.message.domain.model.UserCard
 import com.zyke.message.presentation.common.faceCard
 import com.zyke.message.domain.model.ThemeMode
@@ -758,7 +759,7 @@ private fun CodeAlertStatus(switchedOn: Boolean, readingPaused: Boolean, onTurnO
         lifecycle.addObserver(watcher)
         onDispose { lifecycle.removeObserver(watcher) }
     }
-    val facts = remember(switchedOn, readingPaused, recheck) { LiveAlerts.facts(context, switchedOn, readingPaused) }
+    val facts = remember(switchedOn, readingPaused, recheck) { AppCodeAlerts.facts(switchedOn, readingPaused) }
     val problem = com.zyke.message.domain.device.CodeAlertHealth.problem(facts)
 
     fun openSystem(intent: android.content.Intent) {
@@ -821,11 +822,11 @@ private fun CodeAlertStatus(switchedOn: Boolean, readingPaused: Boolean, onTurnO
         com.zyke.message.domain.device.CodeAlertProblem.CHANNEL_OFF -> {
             title = "Code alerts are off: the code channel is muted"; detail = "The One-time codes notification category is turned off in Android's settings."
             action = "Open notification settings"; run = {
-                LiveAlerts.ensureChannels(context)
+                AppCodeAlerts.ensureChannels()
                 openSystem(
                     android.content.Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
                         .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
-                        .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, LiveAlerts.CODE_CHANNEL_ID)
+                        .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, CodeAlertChannels.CODE)
                 )
             }
         }
@@ -940,11 +941,9 @@ internal fun ToggleRow(
 
 /** The same sharing the launcher icon's "Share logs" shortcut does, for anyone: say what it holds, then open the share sheet. */
 private fun shareLogs(context: android.content.Context) {
-    when (com.zyke.message.data.diag.LogShare.share(context)) {
-        com.zyke.message.data.diag.LogShare.Result.SHARED -> Unit
-        com.zyke.message.data.diag.LogShare.Result.NOTHING_YET -> Toast.makeText(context, "No logs yet", Toast.LENGTH_SHORT).show()
-        com.zyke.message.data.diag.LogShare.Result.FAILED -> Toast.makeText(context, "Could not share the logs", Toast.LENGTH_LONG).show()
-    }
+    val result = com.zyke.message.domain.diag.AppLogSharing.share()
+    val message = result.message ?: return
+    Toast.makeText(context, message, if (result == com.zyke.message.domain.diag.LogShareResult.NOTHING_YET) Toast.LENGTH_SHORT else Toast.LENGTH_LONG).show()
 }
 
 /** Always visible (not behind the seven taps) so that anyone can send the start-up record when something is wrong. */

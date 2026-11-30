@@ -14,10 +14,7 @@ import androidx.core.app.NotificationCompat
 import com.zyke.message.R
 import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.domain.usecase.LoadProgress
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
+import com.zyke.message.domain.usecase.LoadProgressText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -115,22 +112,13 @@ class BackfillService : Service() {
             return NotificationCompat.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.zyke_icon)
                 .setContentTitle(if (progress.isFirstSync) "Getting your messages ready" else "Reading your messages")
-                .setContentText(describe(progress))
+                .setContentText(LoadProgressText.describe(progress))
                 .setProgress(progress.monthsTotal.coerceAtLeast(1), progress.monthsLoaded, progress.monthsTotal == 0)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setContentIntent(open)
                 .setVisibility(NotificationCompat.VISIBILITY_SECRET)
                 .build()
-        }
-
-        /** "12 of 34 months · back to Mar 2025". */
-        fun describe(progress: LoadProgress): String {
-            if (progress.monthsTotal == 0) return "Getting started"
-            val back = progress.oldestLoaded?.let {
-                DateTimeFormatter.ofPattern("MMM yyyy", Locale.getDefault()).format(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()))
-            }
-            return "${progress.monthsLoaded} of ${progress.monthsTotal} months" + (back?.let { " · back to $it" } ?: "")
         }
     }
 }

@@ -48,7 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zyke.message.domain.sharing.ShareTestResult
-import com.zyke.message.notifications.LiveAlerts
+import com.zyke.message.domain.device.AppCodeAlerts
 import com.zyke.message.presentation.settings.CodeSharingContract.Intent as CodeIntent
 import com.zyke.message.domain.demo.AppDemo
 import com.zyke.message.domain.device.CodeSharingProblem
@@ -263,7 +263,7 @@ private fun CodeSharingContent() {
                 when {
                     !wanted -> {
                         viewModel.onIntent(CodeIntent.SetEnabled(false))
-                        LiveAlerts.refreshReceiver(context)
+                        AppCodeAlerts.refreshReceiver()
                     }
                     granted(Manifest.permission.RECEIVE_SMS) && granted(Manifest.permission.SEND_SMS) -> turnOn()
                     else -> askToTurnOn.launch(needed)
@@ -306,7 +306,7 @@ private fun CodeSharingContent() {
             }
             CodeSharingProblem.RECEIVER_OFF -> {
                 title = "Not listening yet"; detail = "The part that hears new texts is switched off."
-                action = "Fix"; run = { LiveAlerts.refreshReceiver(context); recheck += 1 }
+                action = "Fix"; run = { AppCodeAlerts.refreshReceiver(); recheck += 1 }
             }
         }
         FintechCard {

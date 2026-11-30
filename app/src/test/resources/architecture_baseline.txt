@@ -18,11 +18,7 @@ edge:presentation->data|presentation/common/ImageSearchSheet.kt|1
 edge:presentation->data|presentation/common/ImageStoreLocal.kt|1
 edge:presentation->data|presentation/messages/components/ChatSourceUi.kt|2
 edge:presentation->data|presentation/settings/BackupSection.kt|1
-edge:presentation->data|presentation/settings/SettingsScreen.kt|4
 edge:presentation->data|presentation/tour/TourController.kt|1
 edge:presentation->notifications|presentation/MainActivity.kt|8
-edge:presentation->notifications|presentation/common/ReadingNote.kt|1
-edge:presentation->notifications|presentation/settings/CodeSharingUi.kt|1
-edge:presentation->notifications|presentation/settings/SettingsScreen.kt|1
 edge:presentation->wear|presentation/MainActivity.kt|1
 edge:wear->presentation|wear/WatchSnapshots.kt|1

@@ -13,6 +13,8 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.zyke.message.R
+import com.zyke.message.domain.device.CodeAlertChannels
+import com.zyke.message.domain.device.LiveReceiverPolicy
 import com.zyke.message.domain.model.ClassifiedMessage
 import com.zyke.message.domain.model.MessageContent
 import com.zyke.message.domain.format.DisplayFormatters
@@ -28,7 +30,7 @@ internal object LiveAlerts {
     const val EXTRA_NOTIFICATION_ID = "notification_id"
 
     private const val CHANNEL = "live_alerts"
-    private const val CODE_CHANNEL = "otp_codes"
+    private const val CODE_CHANNEL = CodeAlertChannels.CODE
 
     /** Turns the receiver on or off. It starts disabled, so a phone that never opted in never runs this code. */
     fun setEnabled(context: Context, enabled: Boolean) {
@@ -53,7 +55,11 @@ internal object LiveAlerts {
 
     /** The receiver is wanted by the code and bill buttons, by passing codes on, and by "Remember where I spend". */
     fun wanted(container: com.zyke.message.di.AppContainer): Boolean =
-        container.settings.settings.value.liveAlerts || container.codeSharing.rules.value.enabled || container.spendPlaces.state.value.settings.enabled
+        LiveReceiverPolicy.wanted(
+            liveAlerts = container.settings.settings.value.liveAlerts,
+            codeSharing = container.codeSharing.rules.value.enabled,
+            spendPlaces = container.spendPlaces.state.value.settings.enabled
+        )
 
     fun canNotify(context: Context): Boolean =
         !com.zyke.message.data.demo.DemoMode.active && (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
@@ -69,9 +75,6 @@ internal object LiveAlerts {
 
     /** Takes away the message notification of a conversation that was opened in the app (see [MessageNotifier]). */
     fun cancelMessageNotification(context: Context, address: String) = MessageNotifier.cancelFor(context, address)
-
-    /** The channel code alerts are posted on, for opening its system settings page. */
-    const val CODE_CHANNEL_ID = CODE_CHANNEL
 
     /** What the phone allows right now, for [com.zyke.message.domain.device.CodeAlertHealth]. */
     fun facts(context: Context, switchedOn: Boolean, readingPaused: Boolean): com.zyke.message.domain.device.CodeAlertFacts {
