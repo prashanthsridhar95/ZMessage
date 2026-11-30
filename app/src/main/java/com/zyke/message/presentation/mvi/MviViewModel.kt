@@ -80,6 +80,11 @@ abstract class MviViewModel<S, I, E>(initialState: S) : ViewModel() {
         const val SLOW_STAGE_MS = 200L
     }
 
+    /** Keeps the part of the state that comes from [flow] up to date: each value is folded into the state by [patch]. */
+    protected fun <T> follow(flow: Flow<T>, patch: S.(T) -> S) {
+        viewModelScope.launch { flow.collect { value -> reduce { patch(this, value) } } }
+    }
+
     protected fun emitEffect(effect: E) {
         viewModelScope.launch { _effects.send(effect) }
     }

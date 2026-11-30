@@ -66,9 +66,6 @@ presentation-no-container|presentation/common/GoalSavingsAccess.kt|4
 presentation-no-container|presentation/common/LedgerActions.kt|2
 presentation-no-container|presentation/common/PicturePicker.kt|1
 presentation-no-container|presentation/dashboard/WhereYouSpendEntry.kt|1
-presentation-no-container|presentation/email/EmailNoticeCard.kt|2
-presentation-no-container|presentation/email/EmailPromptHost.kt|2
-presentation-no-container|presentation/email/EmailSettings.kt|2
 presentation-no-container|presentation/home/BalanceCheckUi.kt|5
 presentation-no-container|presentation/home/BulkEditSheet.kt|2
 presentation-no-container|presentation/home/CalendarUi.kt|1
@@ -81,7 +78,6 @@ presentation-no-container|presentation/home/TeachUi.kt|2
 presentation-no-container|presentation/home/TriageSettingsPage.kt|2
 presentation-no-container|presentation/investments/InvestmentUi.kt|2
 presentation-no-container|presentation/investments/InvestmentsTab.kt|3
-presentation-no-container|presentation/markets/MarketSettings.kt|3
 presentation-no-container|presentation/markets/MarketUi.kt|2
 presentation-no-container|presentation/markets/StockSearchUi.kt|2
 presentation-no-container|presentation/messages/components/GoalLinkRow.kt|2

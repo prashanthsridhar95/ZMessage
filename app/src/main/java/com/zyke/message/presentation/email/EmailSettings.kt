@@ -11,14 +11,14 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -29,8 +29,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.zyke.message.ZykeMessagesApplication
-import com.zyke.message.domain.email.ConnectResult
 import com.zyke.message.domain.email.EmailAlertSenders
 import com.zyke.message.domain.email.EmailAlertSettings
 import com.zyke.message.domain.email.EmailInput
@@ -55,7 +53,7 @@ import com.zyke.message.presentation.messages.components.Caption
 import com.zyke.message.presentation.messages.components.RowTitle
 import com.zyke.message.presentation.settings.ToggleRow
 import com.zyke.message.presentation.theme.Spacing
-import kotlinx.coroutines.launch
+import com.zyke.message.presentation.email.EmailContract.Intent
 
 /**
  * Settings, "Email alerts": the switch (with a one-time explanation), choosing the mail provider, the address and the APP PASSWORD, Connect,
@@ -66,15 +64,11 @@ import kotlinx.coroutines.launch
  */
 @Composable
 internal fun EmailSettingsContent() {
-    val context = LocalContext.current
-    val container = (context.applicationContext as ZykeMessagesApplication).container
-    val repo = container.emailAlerts
-    val sync = container.emailSync
-    val state by repo.state.collectAsStateWithLifecycle()
-    val busy by sync.busy.collectAsStateWithLifecycle()
+    val viewModel = LocalEmail.current
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val busy = state.busy
     val s = state.settings
     val demo = com.zyke.message.domain.demo.AppDemo.active
-    var explaining by rememberSaveable { mutableStateOf(false) }
     var confirmDisconnect by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
 
@@ -100,25 +94,25 @@ internal fun EmailSettingsContent() {
             title = "Read bank alert emails",
             description = if (!s.enabled) "Off until you switch it on" else if (s.connected) "On" else "On, not connected yet",
             checked = s.enabled,
-            onCheckedChange = { wanted -> if (!wanted) repo.update { it.copy(enabled = false) } else if (!s.explained) explaining = true else repo.update { it.copy(enabled = true) } }
+            onCheckedChange = { wanted -> viewModel.onIntent(Intent.SwitchTapped(wanted)) }
         )
         if (s.enabled) Caption("Switching off pauses reading. Disconnect below forgets the password too.", Modifier.padding(top = Spacing.xs), maxLines = 3)
     }
 
-    if (s.enabled && !s.connected) ConnectCard(s, sync)
+    if (s.enabled && !s.connected) ConnectCard(state, viewModel::onIntent)
     if (s.enabled && s.connected) {
-        StatusCard(s, state.understood, state.notUnderstood, busy, sync, onDisconnect = { confirmDisconnect = true })
+        StatusCard(s, state.understood, state.notUnderstood, busy, onSyncNow = { viewModel.onIntent(Intent.SyncNow) }, onDisconnect = { confirmDisconnect = true })
         FintechCard {
             Text("How often", Modifier.heading(), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             Caption("The app only looks when it is opened. There is no timer and no background service.", Modifier.padding(top = Spacing.xs, bottom = Spacing.sm), maxLines = 3)
-            Chips(EmailSyncEvery.entries.map { ChipOption(it.label, it == s.syncEvery) }, onSelect = { i -> repo.update { it.copy(syncEvery = EmailSyncEvery.entries[i]) } })
+            Chips(EmailSyncEvery.entries.map { ChipOption(it.label, it == s.syncEvery) }, onSelect = { i -> viewModel.onIntent(Intent.SetSyncEvery(EmailSyncEvery.entries[i])) })
         }
         FintechCard {
             Text("Keep alerts for", Modifier.heading(), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             Caption("Older alerts are removed from this phone on their own.", Modifier.padding(top = Spacing.xs, bottom = Spacing.sm), maxLines = 3)
             Chips(
                 EmailAlertSettings.KEEP_CHOICES.map { m -> ChipOption("$m months", m == s.keepMonths) },
-                onSelect = { i -> repo.update { it.copy(keepMonths = EmailAlertSettings.KEEP_CHOICES[i]) }; repo.prune(System.currentTimeMillis()) }
+                onSelect = { i -> viewModel.onIntent(Intent.SetKeepMonths(EmailAlertSettings.KEEP_CHOICES[i])) }
             )
         }
     }
@@ -147,14 +141,14 @@ internal fun EmailSettingsContent() {
         }
     }
 
-    if (explaining) {
-        AdaptiveSheet("Read bank alert emails?", { explaining = false }) {
+    if (state.explaining) {
+        AdaptiveSheet("Read bank alert emails?", { viewModel.onIntent(Intent.ExplanationDismissed) }) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                 Text("This lets the app read the alert emails your bank sends, so payments that no longer come by SMS are still counted.", style = MaterialTheme.typography.bodyLarge)
                 EXPLANATION.forEach { Caption("• $it", maxLines = 6) }
                 ResponsiveRow(Modifier.fillMaxWidth(), spacing = Spacing.sm) {
-                    AppButton("Not now", { explaining = false }, Modifier.cell(), style = ButtonStyle.OUTLINE)
-                    AppButton("Continue", { explaining = false; repo.update { it.copy(enabled = true, explained = true) } }, Modifier.cell())
+                    AppButton("Not now", { viewModel.onIntent(Intent.ExplanationDismissed) }, Modifier.cell(), style = ButtonStyle.OUTLINE)
+                    AppButton("Continue", { viewModel.onIntent(Intent.ExplanationAccepted) }, Modifier.cell())
                 }
             }
         }
@@ -164,7 +158,7 @@ internal fun EmailSettingsContent() {
             title = "Disconnect email?",
             body = "The app password is forgotten and every alert read from email is removed from this phone. Your mailbox is not touched. Also delete the app password in your provider's account page if you no longer want it to exist.",
             confirmLabel = "Disconnect",
-            onConfirm = { sync.disconnect(); confirmDisconnect = false },
+            onConfirm = { viewModel.onIntent(Intent.Disconnect); confirmDisconnect = false },
             onDismiss = { confirmDisconnect = false }
         )
     }
@@ -173,7 +167,7 @@ internal fun EmailSettingsContent() {
             title = "Delete email alerts?",
             body = "Every alert read from email is removed from this phone. The next sync reads your mailbox again.",
             confirmLabel = "Delete",
-            onConfirm = { sync.deleteAlerts(); confirmDelete = false },
+            onConfirm = { viewModel.onIntent(Intent.DeleteAlerts); confirmDelete = false },
             onDismiss = { confirmDelete = false }
         )
     }
@@ -190,39 +184,36 @@ private val EXPLANATION = listOf(
 
 /** The connect form, shared by Settings and the onboarding page ([onConnected] runs after a successful Connect, once the first read has been started). */
 @Composable
-internal fun ConnectCard(settings: EmailAlertSettings, sync: EmailSync, onConnected: () -> Unit = {}) {
-    val scope = rememberCoroutineScope()
+internal fun ConnectCard(state: EmailContract.State, onIntent: (Intent) -> Unit, onConnected: () -> Unit = {}) {
+    val settings = state.settings
     val focus = LocalFocusManager.current
     var providerId by remember { mutableStateOf(settings.providerId.ifEmpty { EmailProvider.GMAIL.id }) }
     var address by remember { mutableStateOf(settings.address) }
     var password by remember { mutableStateOf("") }
     var shown by remember { mutableStateOf(false) }
-    var working by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf<String?>(null) }
+    val working = state.connecting
+    val message = state.connectProblem
     val provider = EmailProvider.fromId(providerId) ?: EmailProvider.GMAIL
     val problem = if (address.isEmpty() && password.isEmpty()) null else EmailInput.problem(address, password)
     val canConnect = !working && problem == null
     // After an earlier password stopped working the address is already there; say why the form is back.
     val earlier = if (settings.address.isNotEmpty() && settings.lastOutcome != null && settings.lastOutcome != SyncOutcome.OK) EmailSync.sentenceOf(settings.lastOutcome) else null
 
+    // Once a Connect worked, the password is forgotten at once and the page that asked is told: it stays in memory no longer than it has to.
+    var connectedSeen by remember { mutableIntStateOf(state.connectedVersion) }
+    LaunchedEffect(state.connectedVersion) {
+        if (state.connectedVersion != connectedSeen) {
+            connectedSeen = state.connectedVersion
+            password = ""
+            shown = false
+            focus.clearFocus()
+            onConnected()
+        }
+    }
+
     fun connect() {
         if (!canConnect) return
-        working = true
-        message = null
-        scope.launch {
-            val result = sync.connect(provider, address, password)
-            working = false
-            when (result) {
-                is ConnectResult.Connected -> {
-                    password = ""
-                    shown = false
-                    focus.clearFocus()
-                    sync.syncNow()
-                    onConnected()
-                }
-                is ConnectResult.Failed -> message = result.sentence
-            }
-        }
+        onIntent(Intent.Connect(provider, address, password))
     }
 
     FintechCard {
@@ -230,7 +221,7 @@ internal fun ConnectCard(settings: EmailAlertSettings, sync: EmailSync, onConnec
         Caption("Choose where your bank's emails arrive.", Modifier.padding(top = Spacing.xs), maxLines = 2)
         Chips(
             EmailProvider.entries.map { ChipOption(it.label, it == provider) },
-            onSelect = { i -> providerId = EmailProvider.entries[i].id; message = null },
+            onSelect = { i -> providerId = EmailProvider.entries[i].id; onIntent(Intent.ProviderChanged) },
             modifier = Modifier.padding(top = Spacing.sm)
         )
         if (provider.caution.isNotEmpty()) Caption(provider.caution, Modifier.padding(top = Spacing.sm), color = MaterialTheme.colorScheme.error, maxLines = 6)
@@ -273,9 +264,8 @@ internal fun ConnectCard(settings: EmailAlertSettings, sync: EmailSync, onConnec
 
 @Composable
 private fun StatusCard(
-    s: EmailAlertSettings, understood: Int, notUnderstood: Int, busy: Boolean, sync: EmailSync, onDisconnect: () -> Unit
+    s: EmailAlertSettings, understood: Int, notUnderstood: Int, busy: Boolean, onSyncNow: () -> Unit, onDisconnect: () -> Unit
 ) {
-    val scope = rememberCoroutineScope()
     val provider = s.provider
     val failed = s.lastOutcome != null && s.lastOutcome != SyncOutcome.OK
     FintechCard {
@@ -291,7 +281,7 @@ private fun StatusCard(
             Modifier.padding(top = Spacing.xs), maxLines = 2
         )
         ResponsiveRow(Modifier.fillMaxWidth().padding(top = Spacing.md), spacing = Spacing.sm) {
-            AppButton(if (busy) "Reading..." else "Sync now", { scope.launch { sync.syncNow() } }, Modifier.cell(), style = ButtonStyle.TONAL, enabled = !busy)
+            AppButton(if (busy) "Reading..." else "Sync now", { onSyncNow() }, Modifier.cell(), style = ButtonStyle.TONAL, enabled = !busy)
             AppButton("Disconnect", onDisconnect, Modifier.cell(), style = ButtonStyle.OUTLINE, enabled = !busy)
         }
     }

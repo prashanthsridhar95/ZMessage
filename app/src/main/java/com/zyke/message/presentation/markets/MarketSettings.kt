@@ -21,18 +21,17 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.domain.markets.Market
 import com.zyke.message.domain.markets.MarketCalendar
 import com.zyke.message.domain.markets.MarketCloseSummary
@@ -45,6 +44,8 @@ import com.zyke.message.presentation.common.LocalAppSnackbar
 import com.zyke.message.presentation.dashboard.components.SectionCard
 import com.zyke.message.presentation.messages.components.Caption
 import com.zyke.message.presentation.messages.components.RowTitle
+import com.zyke.message.presentation.markets.MarketsContract.Effect
+import com.zyke.message.presentation.markets.MarketsContract.Intent
 import kotlinx.coroutines.launch
 
 /**
@@ -54,25 +55,26 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun MarketSettingsSection() {
-    val container = (LocalContext.current.applicationContext as ZykeMessagesApplication).container
-    val watch by container.watchlist.watch.collectAsStateWithLifecycle()
+    val viewModel = LocalMarkets.current
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val watch = state.watch
 
     SectionCard("Market watch") {
         SwitchLine(
             title = "Turn on market watch",
             description = "Turns the prices on. Home shows the strip only if you also choose it in Customize Home; the full list opens from here. Prices come from Yahoo Finance over the internet, so this is off until you turn it on. Only the tickers you watch, and the letters you type into the add box, are sent to Yahoo Finance, never anything from your messages.",
             checked = watch.enabled,
-            onChange = { container.watchlist.save(watch.copy(enabled = it)) }
+            onChange = { viewModel.onIntent(Intent.SetEnabled(it)) }
         )
         if (watch.enabled) {
             // The full price list used to open only from Home's strip, which is off in the calm layout: open it from here too.
             var listOpen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
             AppButton("Open market watch", { listOpen = true }, style = ButtonStyle.OUTLINE, modifier = Modifier.padding(top = 8.dp))
             if (listOpen) MarketPage(onBack = { listOpen = false })
-            SwitchLine("US dollar in rupees", "Shows USD / INR", watch.showDollar, { container.watchlist.save(watch.copy(showDollar = it)) })
-            SwitchLine("Gold", "Rupees for 10 grams, worked out from the international price", watch.showGold, { container.watchlist.save(watch.copy(showGold = it)) })
+            SwitchLine("US dollar in rupees", "Shows USD / INR", watch.showDollar, { viewModel.onIntent(Intent.SetShowDollar(it)) })
+            SwitchLine("Gold", "Rupees for 10 grams, worked out from the international price", watch.showGold, { viewModel.onIntent(Intent.SetShowGold(it)) })
 
-            MarketCloseSection(watch) { change -> container.watchlist.save(change(container.watchlist.watch.value)) }
+            MarketCloseSection(watch, viewModel::onIntent)
 
             WatchlistEditor()
         }
@@ -85,17 +87,27 @@ fun MarketSettingsSection() {
  */
 @Composable
 fun WatchlistEditor() {
-    val container = (LocalContext.current.applicationContext as ZykeMessagesApplication).container
-    val watch by container.watchlist.watch.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
+    val viewModel = LocalMarkets.current
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val watch = state.watch
     val snackbar = LocalAppSnackbar.current
 
-    // Works from the list as it is when Undo is tapped, not as it was when the change was made.
-    fun offerUndo(message: String, undo: (WatchSettings) -> WatchSettings) {
-        scope.launch {
-            snackbar.currentSnackbarData?.dismiss()
-            val result = snackbar.showSnackbar(message, actionLabel = "Undo", duration = SnackbarDuration.Long)
-            if (result == SnackbarResult.ActionPerformed) container.watchlist.save(undo(container.watchlist.watch.value))
+    // Adding or removing offers Undo; the view model works from the list as it is when Undo is tapped, not as it was when the change was made.
+    LaunchedEffect(viewModel, snackbar) {
+        viewModel.effects.collect { effect ->
+            launch {
+                snackbar.currentSnackbarData?.dismiss()
+                when (effect) {
+                    is Effect.Removed -> {
+                        val result = snackbar.showSnackbar("Removed ${effect.item.label}", actionLabel = "Undo", duration = SnackbarDuration.Long)
+                        if (result == SnackbarResult.ActionPerformed) viewModel.onIntent(Intent.UndoRemove(effect.item, effect.index))
+                    }
+                    is Effect.Added -> {
+                        val result = snackbar.showSnackbar("Added ${effect.item.label}", actionLabel = "Undo", duration = SnackbarDuration.Long)
+                        if (result == SnackbarResult.ActionPerformed) viewModel.onIntent(Intent.UndoAdd(effect.item))
+                    }
+                }
+            }
         }
     }
 
@@ -111,14 +123,7 @@ fun WatchlistEditor() {
                     RowTitle(item.label)
                     Caption(listOf(item.symbol, item.exchange).filter { it.isNotBlank() }.joinToString(" \u00B7 "))
                 }
-                AppButton("Remove", {
-                    val index = watch.symbols.indexOf(item)
-                    container.watchlist.save(watch.copy(symbols = watch.symbols - item))
-                    offerUndo("Removed ${item.label}") { now ->
-                        if (now.symbols.any { it.symbol == item.symbol }) now
-                        else now.copy(symbols = now.symbols.toMutableList().apply { add(index.coerceIn(0, size), item) })
-                    }
-                }, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)
+                AppButton("Remove", { viewModel.onIntent(Intent.RemoveSymbol(item)) }, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)
             }
         }
         if (watch.symbols.size >= MarketSymbols.MAX_WATCH) {
@@ -129,21 +134,12 @@ fun WatchlistEditor() {
         if (offered.isNotEmpty() && watch.symbols.size < MarketSymbols.MAX_WATCH) {
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 offered.forEach { s ->
-                    AppButton("+ ${s.label}", {
-                        container.watchlist.save(watch.copy(symbols = watch.symbols + s))
-                        offerUndo("Added ${s.label}") { now -> now.copy(symbols = now.symbols.filterNot { it.symbol == s.symbol }) }
-                    }, style = ButtonStyle.TONAL, size = ButtonSize.COMPACT)
+                    AppButton("+ ${s.label}", { viewModel.onIntent(Intent.AddSymbol(s)) }, style = ButtonStyle.TONAL, size = ButtonSize.COMPACT)
                 }
             }
         }
 
-        AddStockField(watch) { item ->
-            val now = container.watchlist.watch.value
-            if (now.symbols.none { it.symbol == item.symbol } && now.symbols.size < MarketSymbols.MAX_WATCH) {
-                container.watchlist.save(now.copy(symbols = now.symbols + item))
-                offerUndo("Added ${item.label}") { later -> later.copy(symbols = later.symbols.filterNot { it.symbol == item.symbol }) }
-            }
-        }
+        AddStockField(watch) { item -> viewModel.onIntent(Intent.AddSymbol(item)) }
     }
 }
 
@@ -169,16 +165,10 @@ private fun SwitchLine(title: String, description: String, checked: Boolean, onC
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MarketCloseSection(watch: WatchSettings, update: ((WatchSettings) -> WatchSettings) -> Unit) {
+private fun MarketCloseSection(watch: WatchSettings, onIntent: (Intent) -> Unit) {
     val context = LocalContext.current
     var asking by remember { mutableStateOf<Market?>(null) }
-    fun set(market: Market, on: Boolean) = update { now ->
-        when (market) {
-            Market.INDIA -> now.copy(marketCloseSummary = on)
-            Market.UNITED_STATES -> now.copy(marketCloseUs = on)
-            else -> now
-        }
-    }
+    fun set(market: Market, on: Boolean) = onIntent(Intent.SetCloseSummary(market, on))
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         val market = asking
         asking = null
@@ -222,7 +212,7 @@ private fun MarketCloseSection(watch: WatchSettings, update: ((WatchSettings) ->
                 MarketCloseSummary.OFFSETS.forEach { minutes ->
                     FilterChip(
                         selected = watch.closeOffsetMinutes == minutes,
-                        onClick = { update { it.copy(closeOffsetMinutes = minutes) } },
+                        onClick = { onIntent(Intent.SetCloseOffset(minutes)) },
                         label = { Text(if (minutes == 60) "1 hour" else "$minutes min", maxLines = 1) }
                     )
                 }

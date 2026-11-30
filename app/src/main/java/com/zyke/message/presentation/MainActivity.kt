@@ -88,6 +88,14 @@ class MainActivity : ComponentActivity() {
         )
     }
 
+    private val marketsViewModel: com.zyke.message.presentation.markets.MarketsViewModel by viewModels {
+        com.zyke.message.presentation.markets.MarketsViewModel.Factory(container.watchlist)
+    }
+
+    private val emailViewModel: com.zyke.message.presentation.email.EmailViewModel by viewModels {
+        com.zyke.message.presentation.email.EmailViewModel.Factory(container.emailAlerts, container.emailSync)
+    }
+
     private val dashboardViewModel: DashboardViewModel by viewModels {
         DashboardViewModel.Factory(
             container.observeMessages, container.budgets, container.cards, container.userMessageState, container.moneyPlan,
@@ -400,6 +408,8 @@ class MainActivity : ComponentActivity() {
                 com.zyke.message.presentation.messaging.LocalDefaultSms provides defaultSmsViewModel,
                 com.zyke.message.presentation.flights.LocalFlights provides flightsViewModel,
                 com.zyke.message.presentation.trains.LocalTrains provides trainsViewModel,
+                com.zyke.message.presentation.email.LocalEmail provides emailViewModel,
+                com.zyke.message.presentation.markets.LocalMarkets provides marketsViewModel,
                 com.zyke.message.presentation.common.LocalAmountReveal provides amountReveal,
                 // Hidden = the setting is on and no reveal window is open. The eye turns hiding on at once, and shows
                 // amounts (after the screen lock) only for a window; leaving hiding off for good is a setting.

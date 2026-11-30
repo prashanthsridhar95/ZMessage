@@ -15,7 +15,6 @@ import com.zyke.message.presentation.trains.TrainsContract.Effect
 import com.zyke.message.presentation.trains.TrainsContract.Intent
 import com.zyke.message.presentation.trains.TrainsContract.Lookup
 import com.zyke.message.presentation.trains.TrainsContract.State
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
 /**
@@ -43,10 +42,6 @@ class TrainsViewModel(
         follow(source.hasKey) { copy(hasKey = it, maskedKey = if (it) source.maskedKey() else "") }
         follow(source.requestsToday) { copy(requestsToday = it) }
         follow(manual.trains) { copy(manual = it) }
-    }
-
-    private fun <T> follow(flow: Flow<T>, patch: State.(T) -> State) {
-        viewModelScope.launch { flow.collect { value -> reduce { patch(this, value) } } }
     }
 
     override fun handleIntent(intent: Intent) {

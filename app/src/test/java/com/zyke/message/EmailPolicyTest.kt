@@ -38,8 +38,9 @@ class EmailPolicyTest {
         assertFalse(settings.connected)
         assertFalse(settings.explained)
         // The switch asks for the one-time explanation first, and a pass needs both the switch and a connection.
-        val ui = main("presentation/email/EmailSettings.kt")
-        assertTrue("else if (!s.explained) explaining = true" in ui)
+        val model = main("presentation/email/EmailViewModel.kt")
+        assertTrue("else if (!settings.explained) reduce { copy(explaining = true) }" in model)
+        assertTrue("Intent.SwitchTapped(wanted)" in main("presentation/email/EmailSettings.kt"))
         assertTrue("if (!settings.enabled || !settings.connected) return null" in domain("email/EmailSync.kt"))
         assertTrue("if (!s.enabled || !s.connected || s.syncEvery == EmailSyncEvery.MANUAL) return null" in domain("email/EmailSync.kt"))
         // The app only looks when it is opened, once its gap has passed: no timer, no service, no alarm, no receiver.
@@ -178,7 +179,7 @@ class EmailPolicyTest {
         assertTrue("override fun toString(): String = \"ImapReply(\$status)\"" in domain("email/ImapWire.kt"))
         // The page never writes the address or password into a message, a toast or a state that survives rotation.
         val ui = code(main("presentation/email/EmailSettings.kt"))
-        assertFalse(Regex("Toast|Snackbar|Intent|share|Share").containsMatchIn(ui))
+        assertFalse(Regex("Toast|Snackbar|android\\.content\\.Intent|share|Share").containsMatchIn(ui))
         assertTrue("var password by remember { mutableStateOf(\"\") }" in ui && "var address by remember {" in ui)
         assertFalse("rememberSaveable { mutableStateOf(\"\") }" in ui && Regex("rememberSaveable\\s*\\{\\s*mutableStateOf\\((?:settings\\.address|\"\")\\)").containsMatchIn(ui))
     }
@@ -226,7 +227,10 @@ class EmailPolicyTest {
         assertTrue(Regex("AppButton\\(\"Disconnect\", onDisconnect, Modifier\\.cell\\(\\)").containsMatchIn(ui))
         val card = main("presentation/email/EmailNoticeCard.kt")
         assertEquals(2, Regex("Modifier\\.cell\\(\\)").findAll(card).count())
-        assertTrue("\"Not now\"" in card && "\"Set up\"" in card && "hdfcNoticeAnswered = true" in card)
+        assertTrue("\"Not now\"" in card && "\"Set up\"" in card)
+        // Both buttons end the offer, so it never comes back: each sends the one intent, and the view model records the answer.
+        assertEquals(2, Regex("Intent\\.HdfcNoticeAnswered").findAll(card).count())
+        assertTrue("it.copy(hdfcNoticeAnswered = true)" in main("presentation/email/EmailViewModel.kt"))
         // Page, search entries, summary.
         assertTrue("SettingsGroup.EMAIL -> com.zyke.message.presentation.email.EmailSettingsContent()" in main("presentation/settings/SettingsScreen.kt"))
         val index = com.zyke.message.domain.settings.SettingsIndex.all.filter { it.page == com.zyke.message.domain.settings.SettingsPageId.EMAIL }
@@ -261,10 +265,13 @@ class EmailPolicyTest {
     fun theOnboardingAndUpdatePrompt_enablesOnlyAfterAConnect_andIsNeverShownInDemo() {
         val prompt = main("presentation/email/EmailPromptHost.kt")
         assertTrue("Set up leads to the consent page", prompt.contains("onPrimary = { phase = EmailPromptPhase.CONSENT.ordinal }"))
-        assertTrue("Continue only records the answer", prompt.contains("it.copy(emailPrompted = true, explained = true)") && prompt.contains("phase = EmailPromptPhase.CONNECT.ordinal"))
+        assertTrue(
+            "Continue only records the answer",
+            main("presentation/email/EmailViewModel.kt").contains("it.copy(emailPrompted = true, explained = true)") && prompt.contains("Intent.PromptConsented") && prompt.contains("phase = EmailPromptPhase.CONNECT.ordinal")
+        )
         // The prompt never switches the feature on itself: enabling is in EmailSync.connect, after the sign-in worked.
         assertFalse("enabled = true" in prompt)
-        assertTrue("ConnectCard(state.settings, container.emailSync, onConnected = onDone)" in prompt)
+        assertTrue("ConnectCard(state, viewModel::onIntent, onConnected = onDone)" in prompt)
         val sync = domain("email/EmailSync.kt")
         assertTrue(sync.indexOf("source.check(provider, a, p)") < sync.indexOf("enabled = true, explained = true"))
         assertTrue("fun notNow() { answered(); onDone() }" in prompt && "onDismissRequest = { notNow() }" in prompt)

@@ -16,7 +16,6 @@ import com.zyke.message.presentation.flights.FlightsContract.Lookup
 import com.zyke.message.presentation.flights.FlightsContract.State
 import com.zyke.message.presentation.mvi.MviViewModel
 import java.time.ZoneId
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
 /**
@@ -41,10 +40,6 @@ class FlightsViewModel(
         follow(source.trackingEnabled) { copy(trackingEnabled = it) }
         follow(source.lockScreenDetails) { copy(lockScreenDetails = it) }
         follow(manual.flights) { copy(manual = it) }
-    }
-
-    private fun <T> follow(flow: Flow<T>, patch: State.(T) -> State) {
-        viewModelScope.launch { flow.collect { value -> reduce { patch(this, value) } } }
     }
 
     override fun handleIntent(intent: Intent) {

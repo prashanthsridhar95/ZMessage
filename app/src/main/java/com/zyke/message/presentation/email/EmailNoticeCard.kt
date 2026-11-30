@@ -5,9 +5,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.domain.classification.HdfcSmsNotice
 import com.zyke.message.domain.model.SmsMessage
 import com.zyke.message.presentation.common.AppButton
@@ -19,6 +17,7 @@ import com.zyke.message.presentation.messages.components.Caption
 import com.zyke.message.presentation.messages.components.RowTitle
 import com.zyke.message.presentation.settings.SettingsDeepLink
 import com.zyke.message.presentation.theme.Spacing
+import com.zyke.message.presentation.email.EmailContract.Intent
 
 /** The name of the Settings page for email alerts (the name of `SettingsGroup.EMAIL`, see `SettingsDeepLink`). */
 private const val EMAIL_PAGE = "EMAIL"
@@ -32,19 +31,19 @@ private const val EMAIL_PAGE = "EMAIL"
 internal fun EmailNoticeCard(message: SmsMessage) {
     if (message.isEmail || com.zyke.message.domain.demo.AppDemo.active) return
     if (!HdfcSmsNotice.matches(message.body)) return
-    val container = (LocalContext.current.applicationContext as ZykeMessagesApplication).container
-    val state by container.emailAlerts.state.collectAsStateWithLifecycle()
+    val viewModel = LocalEmail.current
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val openSettings = LocalOpenSettings.current
     if (state.settings.connected || state.settings.hdfcNoticeAnswered) return
     FintechCard(Modifier.padding(top = Spacing.sm)) {
         RowTitle(HdfcSmsNotice.TITLE)
         Caption(HdfcSmsNotice.OFFER, Modifier.padding(top = Spacing.xs), maxLines = 4)
         ResponsiveRow(Modifier.fillMaxWidth().padding(top = Spacing.md), spacing = Spacing.sm) {
-            AppButton("Not now", { container.emailAlerts.update { it.copy(hdfcNoticeAnswered = true) } }, Modifier.cell(), style = ButtonStyle.OUTLINE)
+            AppButton("Not now", { viewModel.onIntent(Intent.HdfcNoticeAnswered) }, Modifier.cell(), style = ButtonStyle.OUTLINE)
             AppButton(
                 "Set up",
                 {
-                    container.emailAlerts.update { it.copy(hdfcNoticeAnswered = true) }
+                    viewModel.onIntent(Intent.HdfcNoticeAnswered)
                     SettingsDeepLink.pending = EMAIL_PAGE
                     openSettings()
                 },

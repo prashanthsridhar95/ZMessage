@@ -15,11 +15,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.domain.email.EmailPrompt
 import com.zyke.message.domain.email.EmailPromptKind
 import com.zyke.message.domain.email.EmailPromptPhase
@@ -30,6 +28,7 @@ import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.common.heading
 import com.zyke.message.presentation.messages.components.Caption
 import com.zyke.message.presentation.theme.Spacing
+import com.zyke.message.presentation.email.EmailContract.Intent
 
 /**
  * The first-run page (fresh install) and the one-time "New" page (after an update) for email alerts, in the one onboarding layout, modelled on
@@ -40,13 +39,12 @@ import com.zyke.message.presentation.theme.Spacing
  */
 @Composable
 fun EmailPromptHost(kind: EmailPromptKind, onDone: () -> Unit) {
-    val container = (LocalContext.current.applicationContext as ZykeMessagesApplication).container
-    val repo = container.emailAlerts
-    val state by repo.state.collectAsStateWithLifecycle()
+    val viewModel = LocalEmail.current
+    val state by viewModel.state.collectAsStateWithLifecycle()
     var phase by rememberSaveable { mutableIntStateOf(EmailPromptPhase.OFFER.ordinal) }
     val current = EmailPromptPhase.entries[phase]
 
-    fun answered() = repo.update { it.copy(emailPrompted = true) }
+    fun answered() = viewModel.onIntent(Intent.PromptAnswered)
     fun notNow() { answered(); onDone() }
 
     Dialog(
@@ -73,7 +71,7 @@ fun EmailPromptHost(kind: EmailPromptKind, onDone: () -> Unit) {
                     promise = EmailPrompt.CONSENT_PROMISE,
                     primaryLabel = EmailPrompt.CONTINUE,
                     // Continue after reading the consent page is the answer; it still switches nothing on.
-                    onPrimary = { repo.update { it.copy(emailPrompted = true, explained = true) }; phase = EmailPromptPhase.CONNECT.ordinal },
+                    onPrimary = { viewModel.onIntent(Intent.PromptConsented); phase = EmailPromptPhase.CONNECT.ordinal },
                     secondaryLabel = EmailPrompt.NOT_NOW,
                     onSecondary = { notNow() },
                     secondaryStyle = ButtonStyle.OUTLINE,
@@ -87,7 +85,7 @@ fun EmailPromptHost(kind: EmailPromptKind, onDone: () -> Unit) {
                         EmailPrompt.CONNECT_HEADLINE, Modifier.heading(), style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    ConnectCard(state.settings, container.emailSync, onConnected = onDone)
+                    ConnectCard(state, viewModel::onIntent, onConnected = onDone)
                     AppButton("Not now", { onDone() }, Modifier.fillMaxWidth(), style = ButtonStyle.OUTLINE)
                 }
             }
