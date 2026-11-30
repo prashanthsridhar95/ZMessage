@@ -29,9 +29,6 @@ edge:presentation->data|presentation/backup/RestoreFlow.kt|5
 edge:presentation->data|presentation/backup/WelcomeBack.kt|2
 edge:presentation->data|presentation/common/ImageSearchSheet.kt|1
 edge:presentation->data|presentation/common/ImageStoreLocal.kt|1
-edge:presentation->data|presentation/markets/MarketUi.kt|2
-edge:presentation->data|presentation/markets/StockSearchUi.kt|1
-edge:presentation->data|presentation/markets/StockSheet.kt|1
 edge:presentation->data|presentation/messages/components/ChatSourceUi.kt|3
 edge:presentation->data|presentation/places/PlaceWhere.kt|1
 edge:presentation->data|presentation/places/SlippyMap.kt|1
@@ -61,8 +58,6 @@ presentation-no-container|presentation/home/TeachUi.kt|2
 presentation-no-container|presentation/home/TriageSettingsPage.kt|2
 presentation-no-container|presentation/investments/InvestmentUi.kt|2
 presentation-no-container|presentation/investments/InvestmentsTab.kt|3
-presentation-no-container|presentation/markets/MarketUi.kt|2
-presentation-no-container|presentation/markets/StockSearchUi.kt|2
 presentation-no-container|presentation/networth/NetWorthPages.kt|3
 presentation-no-container|presentation/plan/AffordPage.kt|2
 presentation-no-container|presentation/settings/BalanceRefreshSetting.kt|2

@@ -2,16 +2,19 @@ package com.zyke.message.data.markets
 
 import com.zyke.message.data.diag.DevLog
 import com.zyke.message.domain.markets.ChartRange
+import com.zyke.message.domain.markets.HistoryOutcome
 import com.zyke.message.domain.markets.Market
 import com.zyke.message.domain.markets.MarketCloseSummary
-import com.zyke.message.domain.markets.MarketRow
+import com.zyke.message.domain.markets.MarketQuotes
+import com.zyke.message.domain.markets.MarketState
 import com.zyke.message.domain.markets.PriceHistory
 import com.zyke.message.domain.markets.PriceHistoryParser
 import com.zyke.message.domain.markets.MarketSymbols
 import com.zyke.message.domain.markets.Quote
 import com.zyke.message.domain.markets.QuoteParser
-import com.zyke.message.domain.markets.StockSuggestion
+import com.zyke.message.domain.markets.SearchOutcome
 import com.zyke.message.domain.markets.YahooSearchParser
+import com.zyke.message.domain.markets.WatchSettings
 import com.zyke.message.domain.markets.WatchlistRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -26,34 +29,6 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/** What the strip and the list draw. */
-data class MarketState(
-    val rows: List<MarketRow> = emptyList(),
-    /** Epoch milliseconds of the last successful refresh. */
-    val updatedAt: Long? = null,
-    val loading: Boolean = false,
-    /** The last refresh could not reach the service. */
-    val offline: Boolean = false
-)
-
-/** What a name search found: names (possibly none), or that the service could not be reached. */
-sealed interface SearchOutcome {
-    data class Found(val suggestions: List<StockSuggestion>) : SearchOutcome
-    data object Unreachable : SearchOutcome
-}
-
-/** What the stock sheet gets for one ticker and period. */
-sealed interface HistoryOutcome {
-    /** [stale]: the service could not be reached, so this is the last chart fetched, kept in memory. */
-    data class Ready(val history: PriceHistory, val stale: Boolean = false) : HistoryOutcome
-    /** The service answered but has no chart for it. */
-    data object NoData : HistoryOutcome
-    /** The service could not be reached, and nothing was kept. */
-    data object Unreachable : HistoryOutcome
-    /** The market watch is switched off, so nothing is asked. */
-    data object Off : HistoryOutcome
-}
-
 /**
  * Keeps the latest prices for the person's watch list. It asks only while a screen that shows them is open (see
  * the polling effect in the UI) and only when the person has switched the strip on.
@@ -63,20 +38,20 @@ class MarketTicker(
     private val scope: CoroutineScope,
     /** Demo mode: these prices are shown and the network is never asked (no request, for prices, search or charts). */
     private val fixedQuotes: Map<String, Quote>? = null
-) {
+) : MarketQuotes {
     private val fetcher = QuoteFetcher()
     private val quotes = HashMap<String, Quote>().also { if (fixedQuotes != null) it.putAll(fixedQuotes) }
     private val lock = Mutex()
     private val _state = MutableStateFlow(MarketState())
-    val state: StateFlow<MarketState> = _state
+    override val state: StateFlow<MarketState> = _state
 
-    val settings get() = watchlist.watch
+    override val settings: StateFlow<WatchSettings> get() = watchlist.watch
 
     /** Remembers the person's "Group by market" choice (the page's chip). */
-    fun setGroupByMarket(on: Boolean) = watchlist.save(watchlist.watch.value.copy(groupByMarket = on))
+    override fun setGroupByMarket(on: Boolean) = watchlist.save(watchlist.watch.value.copy(groupByMarket = on))
 
     /** Asks for every ticker in the watch list at once and updates what is shown. Safe to call often. */
-    suspend fun refresh() {
+    override suspend fun refresh() {
         val wanted = watchlist.watch.value
         if (!wanted.enabled) return
         if (fixedQuotes != null) {
@@ -135,7 +110,7 @@ class MarketTicker(
     suspend fun check(symbol: String): Quote? = fixedQuotes?.get(symbol) ?: if (fixedQuotes != null) null else withContext(Dispatchers.IO) { fetch(symbol) }
 
     /** The first of the typed text's candidate tickers (see [MarketSymbols.candidates]) that has a price, or null. */
-    suspend fun checkTyped(input: String): Quote? {
+    override suspend fun checkTyped(input: String): Quote? {
         if (fixedQuotes != null) return MarketSymbols.candidates(input).firstNotNullOfOrNull { fixedQuotes[it] }
         return withContext(Dispatchers.IO) { MarketSymbols.candidates(input).firstNotNullOfOrNull { fetch(it) } }
     }
@@ -144,7 +119,7 @@ class MarketTicker(
      * Asks Yahoo Finance for names matching [query]. Runs off the main thread. Only when the strip is switched on; the
      * caller shows the local list otherwise. Cancelling the caller drops the answer.
      */
-    suspend fun search(query: String): SearchOutcome {
+    override suspend fun search(query: String): SearchOutcome {
         if (!watchlist.watch.value.enabled || fixedQuotes != null) return SearchOutcome.Unreachable
         return withContext(Dispatchers.IO) {
             val reply = fetcher.search(query)
@@ -167,7 +142,7 @@ class MarketTicker(
      * periods) is reused; when the service cannot be reached the last one kept is returned as stale. Only in memory, and
      * only for a ticker the person tapped. Does nothing while the market watch is off.
      */
-    suspend fun history(symbol: String, range: ChartRange, force: Boolean = false): HistoryOutcome {
+    override suspend fun history(symbol: String, range: ChartRange, force: Boolean): HistoryOutcome {
         if (!watchlist.watch.value.enabled) return HistoryOutcome.Off
         if (fixedQuotes != null) {
             val quote = fixedQuotes[symbol] ?: return HistoryOutcome.NoData
@@ -196,7 +171,7 @@ class MarketTicker(
     private fun fetch(symbol: String): Quote? = runCatching { fetcher.fetch(symbol)?.let { QuoteParser.parse(symbol, it) } }.getOrNull()
 
     /** Forget prices of tickers no longer wanted, and show the rows for what is. */
-    fun reshow() {
+    override fun reshow() {
         val wanted = watchlist.watch.value
         quotes.keys.retainAll(MarketSymbols.needed(wanted).toSet())
         _state.update { it.copy(rows = if (wanted.enabled) MarketSymbols.rows(wanted, quotes) else emptyList()) }

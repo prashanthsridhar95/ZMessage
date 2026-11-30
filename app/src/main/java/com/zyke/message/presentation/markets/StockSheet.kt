@@ -37,10 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,7 +50,6 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -69,7 +65,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.unit.sp
+import com.zyke.message.presentation.markets.MarketListContract.ChartLoad
 import com.zyke.message.domain.markets.ChartRange
 import com.zyke.message.domain.markets.CurrencySymbols
 import com.zyke.message.domain.markets.MarketKind
@@ -78,7 +76,6 @@ import com.zyke.message.domain.markets.MarketSymbols
 import com.zyke.message.domain.markets.PriceHistories
 import com.zyke.message.domain.markets.PriceHistory
 import com.zyke.message.domain.markets.VolumeText
-import com.zyke.message.data.markets.HistoryOutcome
 import com.zyke.message.presentation.common.AdaptiveSheet
 import com.zyke.message.presentation.common.AppButton
 import com.zyke.message.presentation.common.ButtonSize
@@ -97,15 +94,6 @@ import kotlin.math.abs
 private val CHART_HEIGHT = 208.dp
 private val INDIAN_LOCALE: Locale = Locale.forLanguageTag("en-IN")
 private const val DASH = "–"
-
-/** What the chart area is showing. */
-private sealed interface Load {
-    data object Loading : Load
-    data class Ready(val history: PriceHistory, val stale: Boolean) : Load
-    data object Failed : Load
-    data object NoData : Load
-    data object Off : Load
-}
 
 /** How numbers for one ticker are written: its currency sign, grouping and digits. */
 private class MoneyFormat(row: MarketRow) {
@@ -145,50 +133,36 @@ private class MoneyFormat(row: MarketRow) {
 /**
  * The sheet that opens when a stock, index or the dollar is tapped in the market watch: price, change, a chart for the
  * period picked, the day's figures and a note on where they come from. Everything about the chart is asked for only
- * now, only for this ticker, and only while the market watch is on (see [com.zyke.message.data.markets.MarketTicker.history]).
+ * now, only for this ticker, and only while the market watch is on (see [com.zyke.message.domain.markets.MarketQuotes.history]).
  * Always a sheet (never a page): it scrolls inside when the screen is short.
  */
 @Composable
 fun StockSheet(row: MarketRow, onDismiss: () -> Unit) {
-    val ticker = LocalContext.current.marketTicker()
+    val viewModel = LocalMarketList.current
+    val listState by viewModel.state.collectAsStateWithLifecycle()
     val money = remember(row.symbol, row.currency, row.kind) { MoneyFormat(row) }
-    var rangeIndex by rememberSaveable { mutableIntStateOf(ChartRange.DAY.ordinal) }
-    val range = ChartRange.entries[rangeIndex.coerceIn(0, ChartRange.entries.lastIndex)]
-    var attempt by remember { mutableIntStateOf(0) }
-    var load by remember { mutableStateOf<Load>(Load.Loading) }
+    // What the view model holds belongs to this ticker once it has been told so (a frame later); until then the chart is empty.
+    val chart = listState.chart.takeIf { it.symbol == row.symbol } ?: MarketListContract.Chart(symbol = row.symbol)
+    val range = chart.range
+    val load = chart.load
     // The last chart that loaded, for the figures a longer period does not carry (open, previous close) and the header while the next one loads.
-    var lastGood by remember { mutableStateOf<PriceHistory?>(null) }
-    var dayChart by remember { mutableStateOf<PriceHistory?>(null) }
+    val lastGood = chart.lastGood
+    LaunchedEffect(row.symbol) { viewModel.onIntent(MarketListContract.Intent.ChartOpened(row.symbol)) }
 
-    LaunchedEffect(row.symbol, range, attempt) {
-        load = Load.Loading
-        when (val outcome = ticker.history(row.symbol, range, force = attempt > 0)) {
-            is HistoryOutcome.Ready -> {
-                if (range == ChartRange.DAY) dayChart = outcome.history
-                val merged = outcome.history.withStatsFrom(dayChart ?: lastGood)
-                lastGood = merged
-                load = Load.Ready(merged, outcome.stale)
-            }
-            HistoryOutcome.NoData -> load = Load.NoData
-            HistoryOutcome.Unreachable -> load = Load.Failed
-            HistoryOutcome.Off -> load = Load.Off
-        }
-    }
-
-    val shown = (load as? Load.Ready)?.history
+    val shown = (load as? ChartLoad.Ready)?.history
     val name = (shown ?: lastGood)?.name?.takeIf { it.isNotBlank() } ?: row.label
     val scrub = rememberScrubState(shown)
 
     AdaptiveSheet(
         title = MarketSymbols.defaultLabel(row.symbol).ifBlank { row.label },
-        onDismiss = onDismiss,
+        onDismiss = { viewModel.onIntent(MarketListContract.Intent.ChartClosed); onDismiss() },
         autoPage = false,
         subtitle = name
     ) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Header(row, money, shown, lastGood, range, scrub, loading = load is Load.Loading)
-            Chart(load, range, money, scrub, onRetry = { attempt++ })
-            RangeChips(range) { rangeIndex = it.ordinal }
+            Header(row, money, shown, lastGood, range, scrub, loading = load is ChartLoad.Loading)
+            Chart(load, range, money, scrub, onRetry = { viewModel.onIntent(MarketListContract.Intent.ChartRetried) })
+            RangeChips(range) { viewModel.onIntent(MarketListContract.Intent.RangePicked(it)) }
             Stats(shown ?: lastGood, money)
             Text(
                 "Data from Yahoo Finance · may be delayed",
@@ -274,11 +248,11 @@ private fun Block(modifier: Modifier, description: String) {
 }
 
 @Composable
-private fun Chart(load: Load, range: ChartRange, money: MoneyFormat, scrub: ScrubState, onRetry: () -> Unit) {
+private fun Chart(load: ChartLoad, range: ChartRange, money: MoneyFormat, scrub: ScrubState, onRetry: () -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         when (load) {
-            Load.Loading -> Block(Modifier.fillMaxWidth().height(CHART_HEIGHT), "Loading the chart")
-            is Load.Ready -> {
+            ChartLoad.Loading -> Block(Modifier.fillMaxWidth().height(CHART_HEIGHT), "Loading the chart")
+            is ChartLoad.Ready -> {
                 if (load.history.hasChart) {
                     val up = (load.history.change ?: 0.0) >= 0.0
                     PriceChart(load.history, if (up) Good else Danger, money, scrub, Modifier.fillMaxWidth().height(CHART_HEIGHT))
@@ -287,9 +261,9 @@ private fun Chart(load: Load, range: ChartRange, money: MoneyFormat, scrub: Scru
                     Message("Not enough prices for this period yet", "Try a longer one.", null, onRetry)
                 }
             }
-            Load.Failed -> Message("Couldn't load the chart", "Check your connection and try again.", "Retry", onRetry)
-            Load.NoData -> Message("No chart for this ticker", "Yahoo Finance has no prices for it.", null, onRetry)
-            Load.Off -> Message("Market watch is off", "Switch it on in Settings to see charts.", null, onRetry)
+            ChartLoad.Failed -> Message("Couldn't load the chart", "Check your connection and try again.", "Retry", onRetry)
+            ChartLoad.NoData -> Message("No chart for this ticker", "Yahoo Finance has no prices for it.", null, onRetry)
+            ChartLoad.Off -> Message("Market watch is off", "Switch it on in Settings to see charts.", null, onRetry)
         }
     }
 }

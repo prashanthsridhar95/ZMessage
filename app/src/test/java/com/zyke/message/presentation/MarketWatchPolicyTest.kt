@@ -77,7 +77,7 @@ class MarketWatchPolicyTest {
     @Test
     fun theListCanBeGroupedByMarket_flagNameIndexAndHoursHint() {
         assertTrue("the chip shows only when the list spans more than one market", "MarketGrouping.offered(state.rows)" in page && "FilterChip(" in page)
-        assertTrue("the choice is kept, default decided by the list", "MarketGrouping.shown(watch.groupByMarket, state.rows)" in page && "ticker.setGroupByMarket(" in page)
+        assertTrue("the choice is kept, default decided by the list", "MarketGrouping.shown(watch.groupByMarket, state.rows)" in page && "MarketListContract.Intent.SetGroupByMarket(" in page)
         assertTrue("rows are grouped from the same rows, indices heading their group", "MarketGrouping.group(list, indexSource = state.rows)" in page)
         assertTrue("one card per market: header, hairline, rows, 24 dp card radius, 16 dp apart", "fun MarketCard(" in ui && "clip(AppShapes.card)" in ui && "if (group.rows.isNotEmpty()) WatchDivider()" in page && "MarketCard {" in page && "Arrangement.spacedBy(Spacing.lg)" in page)
         assertTrue("hairlines between rows only", "if (i < rows.lastIndex) WatchDivider()" in ui)

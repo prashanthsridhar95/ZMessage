@@ -115,6 +115,10 @@ class MainActivity : ComponentActivity() {
         com.zyke.message.presentation.markets.MarketsViewModel.Factory(container.watchlist)
     }
 
+    private val marketListViewModel: com.zyke.message.presentation.markets.MarketListViewModel by viewModels {
+        com.zyke.message.presentation.markets.MarketListViewModel.Factory(container.markets)
+    }
+
     private val placesViewModel: com.zyke.message.presentation.places.PlacesViewModel by viewModels {
         com.zyke.message.presentation.places.PlacesViewModel.Factory(
             container.spendPlaces,
@@ -448,6 +452,7 @@ class MainActivity : ComponentActivity() {
                 com.zyke.message.presentation.email.LocalEmail provides emailViewModel,
                 com.zyke.message.presentation.places.LocalPlaces provides placesViewModel,
                 com.zyke.message.presentation.markets.LocalMarkets provides marketsViewModel,
+                com.zyke.message.presentation.markets.LocalMarketList provides marketListViewModel,
                 com.zyke.message.presentation.ai.LocalAi provides aiViewModel,
                 com.zyke.message.presentation.ai.LocalAskChat provides askChatViewModel,
                 *screens.locals,

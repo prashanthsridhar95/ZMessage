@@ -13,25 +13,24 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.zyke.message.ZykeMessagesApplication
-import com.zyke.message.data.markets.SearchOutcome
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zyke.message.domain.markets.MarketNames
 import com.zyke.message.domain.markets.MarketSymbols
 import com.zyke.message.domain.markets.StockDirectory
@@ -44,13 +43,6 @@ import com.zyke.message.presentation.common.ButtonStyle
 import com.zyke.message.presentation.common.FormField
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.messages.components.Caption
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-
-private const val DEBOUNCE_MS = 250L
-private const val MIN_CHARS = 2
-
-private enum class SearchStatus { IDLE, SEARCHING, DONE, FAILED }
 
 /**
  * The add-a-share box: as the person types, names from Yahoo Finance (after a short pause, two letters at least, and
@@ -59,31 +51,20 @@ private enum class SearchStatus { IDLE, SEARCHING, DONE, FAILED }
  */
 @Composable
 internal fun AddStockField(watch: WatchSettings, onAdd: (WatchSymbol) -> Unit) {
-    val ticker = (LocalContext.current.applicationContext as ZykeMessagesApplication).container.markets
-    val scope = rememberCoroutineScope()
+    val viewModel = LocalMarketList.current
+    val listState by viewModel.state.collectAsStateWithLifecycle()
     var typed by rememberSaveable { mutableStateOf("") }
     var problem by rememberSaveable { mutableStateOf<String?>(null) }
-    var checking by remember { mutableStateOf(false) }
-    var remote by remember { mutableStateOf<List<StockSuggestion>>(emptyList()) }
-    var status by remember { mutableStateOf(SearchStatus.IDLE) }
     val query = typed.trim()
     val online = watch.enabled
     val full = watch.symbols.size >= MarketSymbols.MAX_WATCH
+    val remote = listState.search.suggestions
+    val status = listState.search.status
+    val checking = listState.checking
 
-    // A newer keystroke cancels this block, so a slow answer for old text is never shown; the work itself runs on IO.
-    LaunchedEffect(query, online) {
-        remote = emptyList()
-        if (!online || query.length < MIN_CHARS) {
-            status = SearchStatus.IDLE
-            return@LaunchedEffect
-        }
-        status = SearchStatus.SEARCHING
-        delay(DEBOUNCE_MS)
-        when (val outcome = ticker.search(query)) {
-            is SearchOutcome.Found -> { remote = outcome.suggestions; status = SearchStatus.DONE }
-            SearchOutcome.Unreachable -> status = SearchStatus.FAILED
-        }
-    }
+    // A newer keystroke stops the request for the old text in the view model, so a slow answer for it is never shown.
+    LaunchedEffect(query, online) { viewModel.onIntent(MarketListContract.Intent.QueryChanged(query)) }
+    DisposableEffect(Unit) { onDispose { viewModel.onIntent(MarketListContract.Intent.SearchClosed) } }
 
     val local = remember(query) { StockDirectory.search(query).map { SuggestionMerge.fromLocal(it) } }
     val watchedSymbols = remember(watch.symbols) { watch.symbols.map { it.symbol }.toSet() }
@@ -96,6 +77,24 @@ internal fun AddStockField(watch: WatchSettings, onAdd: (WatchSymbol) -> Unit) {
             onAdd(item)
             typed = ""
             problem = null
+        }
+    }
+
+    // The check of a typed ticker comes back as an effect: a price adds it, no price says so. The handler reads this composition's list.
+    val onChecked by rememberUpdatedState { effect: MarketListContract.Effect.TypedChecked ->
+        val quote = effect.quote
+        if (quote == null) {
+            problem = "Yahoo has no price for ${effect.query.uppercase().take(24)}. Check the symbol, or that you are online."
+        } else {
+            val known = shown.firstOrNull { it.symbol == quote.symbol }?.toWatchSymbol()
+            add(known ?: WatchSymbol(quote.symbol, MarketSymbols.defaultLabel(quote.symbol), MarketNames.exchange(quote.exchange, null)))
+        }
+    }
+    LaunchedEffect(viewModel) {
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                is MarketListContract.Effect.TypedChecked -> onChecked(effect)
+            }
         }
     }
 
@@ -125,13 +124,13 @@ internal fun AddStockField(watch: WatchSettings, onAdd: (WatchSymbol) -> Unit) {
             }
         }
         when (status) {
-            SearchStatus.SEARCHING -> Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            MarketListContract.SearchStatus.SEARCHING -> Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                 Text("Searching…", Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
             }
-            SearchStatus.DONE -> if (shown.isEmpty()) StatusLine("No matches")
-            SearchStatus.FAILED -> StatusLine("Couldn't reach the service — you can still type a symbol and add it")
-            SearchStatus.IDLE -> if (query.length >= MIN_CHARS && shown.isEmpty()) StatusLine("No matches in the built-in list")
+            MarketListContract.SearchStatus.DONE -> if (shown.isEmpty()) StatusLine("No matches")
+            MarketListContract.SearchStatus.FAILED -> StatusLine("Couldn't reach the service — you can still type a symbol and add it")
+            MarketListContract.SearchStatus.IDLE -> if (query.length >= MarketListContract.MIN_CHARS && shown.isEmpty()) StatusLine("No matches in the built-in list")
         }
 
         AppButton(
@@ -142,19 +141,7 @@ internal fun AddStockField(watch: WatchSettings, onAdd: (WatchSymbol) -> Unit) {
                     candidates.isEmpty() -> problem = "That doesn't look like a symbol. Use letters, digits and . - = ^ only."
                     candidates.any { it in watchedSymbols } -> problem = "Already in your list"
                     full -> problem = "Your list is full (${MarketSymbols.MAX_WATCH}). Remove one to add another."
-                    else -> {
-                        checking = true
-                        scope.launch {
-                            val quote = ticker.checkTyped(query)
-                            checking = false
-                            if (quote == null) {
-                                problem = "Yahoo has no price for ${query.uppercase().take(24)}. Check the symbol, or that you are online."
-                            } else {
-                                val known = shown.firstOrNull { it.symbol == quote.symbol }?.toWatchSymbol()
-                                add(known ?: WatchSymbol(quote.symbol, MarketSymbols.defaultLabel(quote.symbol), MarketNames.exchange(quote.exchange, null)))
-                            }
-                        }
-                    }
+                    else -> viewModel.onIntent(MarketListContract.Intent.CheckTyped(query))
                 }
             },
             modifier = Modifier.padding(top = 8.dp),

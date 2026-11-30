@@ -1,6 +1,5 @@
 package com.zyke.message.presentation.markets
 
-import android.content.Context
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -32,14 +31,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -58,15 +55,13 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.zyke.message.R
-import com.zyke.message.ZykeMessagesApplication
-import com.zyke.message.data.markets.MarketState
-import com.zyke.message.data.markets.MarketTicker
 import com.zyke.message.domain.markets.CurrencySymbols
 import com.zyke.message.domain.markets.MarketCalendar
 import com.zyke.message.domain.markets.MarketGrouping
 import com.zyke.message.domain.markets.MarketGroup
 import com.zyke.message.domain.markets.MarketKind
 import com.zyke.message.domain.markets.MarketRow
+import com.zyke.message.domain.markets.MarketState
 import com.zyke.message.domain.markets.MarketSymbols
 import com.zyke.message.domain.markets.StockNames
 import com.zyke.message.presentation.common.AppButton
@@ -91,33 +86,31 @@ import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 private const val REFRESH_MS = 20_000L
-
-internal fun Context.marketTicker(): MarketTicker = (applicationContext as ZykeMessagesApplication).container.markets
 
 /** Whether the strip is switched on; Home shows nothing at all when it is not. */
 @Composable
 fun marketsEnabled(): Boolean {
-    val ticker = LocalContext.current.marketTicker()
-    val settings by ticker.settings.collectAsStateWithLifecycle()
-    return settings.enabled
+    val state by LocalMarketList.current.state.collectAsStateWithLifecycle()
+    return state.watch.enabled
 }
 
 /** Keeps the prices fresh while the screen that shows them is in front, and not a moment longer. */
 @Composable
 fun MarketPolling() {
-    val ticker = LocalContext.current.marketTicker()
+    val viewModel = LocalMarketList.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val settings by ticker.settings.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val settings = state.watch
     LaunchedEffect(settings) {
-        ticker.reshow()
-        if (!settings.enabled) return@LaunchedEffect
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (true) {
-                ticker.refresh()
-                delay(REFRESH_MS)
+        viewModel.onIntent(MarketListContract.Intent.Reshow)
+        if (settings.enabled) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    viewModel.onIntent(MarketListContract.Intent.Refresh)
+                    delay(REFRESH_MS)
+                }
             }
         }
     }
@@ -522,8 +515,8 @@ private fun MiniSkeleton(width: Dp) {
  */
 @Composable
 fun MarketStrip(onOpen: () -> Unit) {
-    val ticker = LocalContext.current.marketTicker()
-    val state by ticker.state.collectAsStateWithLifecycle()
+    val listState by LocalMarketList.current.state.collectAsStateWithLifecycle()
+    val state = listState.quotes
     val cards = miniCardRows(state.rows)
     val width = if (homeStacked()) MINI_WIDTH_NARROW else MINI_WIDTH
     if (cards.isEmpty() && state.offline) {
@@ -565,10 +558,10 @@ fun MarketStrip(onOpen: () -> Unit) {
  */
 @Composable
 fun MarketPage(onBack: () -> Unit) {
-    val ticker = LocalContext.current.marketTicker()
-    val state by ticker.state.collectAsStateWithLifecycle()
-    val watch by ticker.settings.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
+    val viewModel = LocalMarketList.current
+    val listState by viewModel.state.collectAsStateWithLifecycle()
+    val state = listState.quotes
+    val watch = listState.watch
 
     var editing by rememberSaveable { mutableStateOf(false) }
     // The ticker whose sheet is open. Rows are only tappable on this page, which is only reachable with the market watch on.
@@ -583,7 +576,7 @@ fun MarketPage(onBack: () -> Unit) {
             SearchAddBar(watch.symbols.size) { editing = true }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Caption(statusText(state, "h:mm:ss a"), Modifier.weight(1f).padding(end = Spacing.md), maxLines = 2)
-                AppButton("Refresh", { scope.launch { ticker.refresh() } }, style = ButtonStyle.TONAL, size = ButtonSize.COMPACT, enabled = !state.loading)
+                AppButton("Refresh", { viewModel.onIntent(MarketListContract.Intent.Refresh) }, style = ButtonStyle.TONAL, size = ButtonSize.COMPACT, enabled = !state.loading)
             }
             if (state.offline && state.rows.isNotEmpty()) StatusPill("Offline · showing the last prices", Tone.WARN)
 
@@ -595,13 +588,13 @@ fun MarketPage(onBack: () -> Unit) {
             if (offered) {
                 FilterChip(
                     selected = grouped,
-                    onClick = { ticker.setGroupByMarket(!grouped) },
+                    onClick = { viewModel.onIntent(MarketListContract.Intent.SetGroupByMarket(!grouped)) },
                     label = { Text("Group by market", maxLines = 1) }
                 )
             }
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
                 if (state.rows.isEmpty()) {
-                    if (state.offline || state.updatedAt != null) WatchEmpty(state.offline, state.loading) { scope.launch { ticker.refresh() } }
+                    if (state.offline || state.updatedAt != null) WatchEmpty(state.offline, state.loading) { viewModel.onIntent(MarketListContract.Intent.Refresh) }
                     else MarketCard { WatchSkeleton(6) }
                 }
                 val open: (MarketRow) -> Unit = { chartSymbol = it.symbol }
