@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zyke.message.domain.diag.AppDeveloper
-import com.zyke.message.data.perf.LowEnd
+import com.zyke.message.domain.device.AppTier
 import com.zyke.message.domain.device.DeviceProfile
 import com.zyke.message.domain.model.LiteMode
 import com.zyke.message.domain.model.PerformanceMode
@@ -26,7 +26,7 @@ import com.zyke.message.presentation.messages.components.Caption
 /** Settings, Appearance: how much motion the app spends. Automatic goes lite on phones with little memory. */
 @Composable
 internal fun PerformanceCard(selected: PerformanceMode, onSelect: (PerformanceMode) -> Unit) {
-    val lowEnd by LowEnd.detected.collectAsStateWithLifecycle()
+    val lowEnd by AppTier.lowEndDetected.collectAsStateWithLifecycle()
     SectionCard("Performance", subtitle = "Smooth animations") {
         ChoiceCards(
             choices = PerformanceMode.entries.map { Choice(it, it.label, it.description) },

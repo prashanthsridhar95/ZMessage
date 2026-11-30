@@ -21,6 +21,7 @@ class ZykeMessagesApplication : Application() {
         com.zyke.message.domain.diag.AppLog.install(log)
         com.zyke.message.domain.diag.AppDeveloper.install(log)
         com.zyke.message.domain.demo.AppDemo.install(com.zyke.message.data.demo.DemoModeAdapter(this))
+        com.zyke.message.domain.device.AppTier.install(com.zyke.message.data.perf.DeviceTierAdapter())
     }
 
     override fun onTrimMemory(level: Int) {

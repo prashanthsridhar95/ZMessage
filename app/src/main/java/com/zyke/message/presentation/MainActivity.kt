@@ -349,18 +349,18 @@ class MainActivity : ComponentActivity() {
         }.getOrNull().orEmpty() }
 
         // Lite mode (see LiteMode): known before the first screen is built, and followed when the choice or the detection changes.
-        com.zyke.message.data.perf.LiteRuntime.apply(
-            com.zyke.message.domain.model.LiteMode.resolve(container.settings.settings.value.performanceMode, com.zyke.message.data.perf.LowEnd.detected.value)
+        com.zyke.message.domain.device.AppTier.applyLite(
+            com.zyke.message.domain.model.LiteMode.resolve(container.settings.settings.value.performanceMode, com.zyke.message.domain.device.AppTier.lowEndDetected.value)
         )
         lifecycleScope.launch {
-            kotlinx.coroutines.flow.combine(container.settings.settings.map { it.performanceMode }, com.zyke.message.data.perf.LowEnd.detected) { mode, detected ->
+            kotlinx.coroutines.flow.combine(container.settings.settings.map { it.performanceMode }, com.zyke.message.domain.device.AppTier.lowEndDetected) { mode, detected ->
                 com.zyke.message.domain.model.LiteMode.resolve(mode, detected)
-            }.distinctUntilChanged().collect { com.zyke.message.data.perf.LiteRuntime.apply(it) }
+            }.distinctUntilChanged().collect { com.zyke.message.domain.device.AppTier.applyLite(it) }
         }
 
         setContent {
             val appSettings by container.settings.settings.collectAsStateWithLifecycle()
-            val lowEnd by com.zyke.message.data.perf.LowEnd.detected.collectAsStateWithLifecycle()
+            val lowEnd by com.zyke.message.domain.device.AppTier.lowEndDetected.collectAsStateWithLifecycle()
             val lite = com.zyke.message.domain.model.LiteMode.resolve(appSettings.performanceMode, lowEnd)
             // The developer's pretend phone counts only while developer options are on.
             val developer by com.zyke.message.domain.diag.AppDeveloper.developerMode.collectAsStateWithLifecycle()

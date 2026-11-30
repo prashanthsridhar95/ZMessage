@@ -279,7 +279,7 @@ class SettingsViewModel(
     private fun startObserving() {
         if (observeJob?.isActive == true) return
         observeJob = viewModelScope.launch {
-            observeMessages.calm { com.zyke.message.data.perf.LiteRuntime.calmGapMs() }
+            observeMessages.calm { com.zyke.message.domain.device.AppTier.calmGapMs() }
                 .catch { reduce { copy(diagnostics = null) } }
                 .collect { messages ->
                     inbox = messages
