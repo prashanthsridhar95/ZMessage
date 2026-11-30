@@ -8,12 +8,16 @@ jobs:
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: 17}
       - uses: gradle/actions/setup-gradle@v4
-      - name: Count before baseline
-        run: ./gradlew detekt --continue || true
       - name: Generate
         run: ./gradlew :domain:detektBaseline :app:detektBaseline
       - name: Sizes
         run: ls -l domain/detekt-baseline.xml app/detekt-baseline.xml; grep -c '<ID>' domain/detekt-baseline.xml app/detekt-baseline.xml
+      - name: Print compressed
+        run: |
+          for f in domain app; do
+            echo "BEGIN-$f"; xz -9e -c $f/detekt-baseline.xml | base64 -w 200; echo "END-$f"
+            sha256sum $f/detekt-baseline.xml
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: baselines
