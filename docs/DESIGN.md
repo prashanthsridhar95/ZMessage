@@ -433,17 +433,20 @@ Existing users get the calm layout on update and can turn the old blocks back on
 
 Two pieces, both public quotes (Hide amounts does not apply to them).
 
-**The ticker on Home** (the Market strip, off by default, and only with Market watch on in Settings): Home's very first item, above the
-balance hero and the tour banner. One slim 40 dp line, `NAME price ▲ move (pct)` items scrolling past; the arrow carries the direction and
-only the move is green or red (theme tokens), figures tabular. A tap opens the Market watch page. No chevron, no expand or collapse, no
-rows on Home. The scroll is the system marquee, drawn once, behind `rememberReduceMotion()` (`if (still)`): under reduced motion or Lite
-it is static and shows the first items that fit whole (`WholeItemsRow`), so nothing is ever cut mid-name at 320 dp. Loading and offline
-are one quiet line. It carries no tour anchor.
+**Mini cards on Home** (the Market strip, off by default, and only with Market watch on in Settings): Home's very first item, above the
+balance hero and the tour banner. A horizontally scrollable row of mini cards in the style of Google's market cards: NIFTY 50 and SENSEX
+first, then the other watched items in list order, at most eight. Each card is 168 dp wide (148 dp at 320 dp and large text), 16 dp
+radius, tonal fill with a hairline outline, 12 dp apart: the name (labelMedium, muted) and the change percent (green or red) on one
+line, the level beneath (titleLarge, tabular figures) and a 28 dp round badge at the right with a triangle up or down on a tonal
+green or red disc, so direction is the shape and never colour alone (a dash when unchanged). The row scrolls inside Home's 20 dp
+gutters, so the next card peeks in at 360 dp. A tap on any card opens the Market watch page. Nothing moves on its own: no marquee, no
+auto-scroll, so reduced motion and Lite look identical (`LowEndPolicyTest.noMarquee`). Loading is two static skeleton cards; offline
+with no prices is one slim caption card. No chevron, no rows on Home, no tour anchor.
 
 **The page** looks and works like Zerodha Kite's watchlist. At the top a fixed two-index line (NIFTY 50, SENSEX: name muted, level, then
 "+128.40 (+0.53%)" in green or red; stacked at 320 dp and large text); a tap opens that index's sheet, there is no accordion. Under it the
 "Search & add" bar with how many names are on the list out of the real limit (`12/30`, `MarketSymbols.MAX_WATCH`); it opens the editor.
-Then the status line with Refresh, and dense 56 dp rows with a hairline between each: name left with its exchange beneath in muted grey;
+Then the status line with Refresh, and the list in one tonal card (24 dp radius) of dense 56 dp rows with a hairline between each: name left with its exchange beneath in muted grey;
 price right in green or red with "+2.70 (+1.04%)" in muted grey beneath, tabular figures. A tap opens the stock sheet; a long press (or
 the custom action "Edit the watch list" for a screen reader) opens the editor. Loading is static placeholder rows; offline with no prices
 is a message with "Try again"; with prices it is "Offline · updated ...", plus the delayed-quote notice (up to 15 minutes). Green and red
@@ -453,12 +456,12 @@ are only ever text on prices and changes, never a fill. Guarded by `MarketWatchP
 Hong Kong, Canada, Australia, Singapore; the dollar rate, gold and crypto go last under "Currencies and commodities"), a quiet
 "Group by market" chip sits above the rows, on by default and remembered (`WatchSettings.groupByMarket`, null until chosen; hidden
 for a single market). The market comes from the ticker (`.NS`/`.BO` India, `.L` UK, `^GSPC` US, a bare ticker with no exchange US,
-`MarketOf`). Each group has a tonal header, one heading for a screen reader: flag emoji (two regional-indicator letters in plain
+`MarketOf`). Each market is ONE card (24 dp radius, 16 dp between cards): the header segment on top, a hairline, then that market's rows with hairlines between them, all in the same container; "Currencies and commodities" is the same card with no flag. The header is one heading for a screen reader: flag emoji (two regional-indicator letters in plain
 `Text`; the repo has no emoji ban, custom categories already use emoji; a phone without a flag font shows the two letters), the
 country name, a regular-hours hint ("Open · closes 4:00 PM ET", "Closed · opens Mon 9:15 AM IST") and the market's index with
 today's move when that index is on the list (beside the name, beneath it at 320 dp and large text). The hint comes from
 `MarketCalendar`: regular hours Monday to Friday in the market's own zone (summer time followed); holidays, half days, lunch
-breaks and extended hours are not modelled, so on a holiday it can say Open. Rows, tap, long press, loading and offline are unchanged.
+breaks and extended hours are not modelled, so on a holiday it can say Open. Rows, tap, long press, loading and offline are unchanged. Long quote names are shortened for display by `StockNames.short` (", PBC", "Class A Common Stock", "Technologies Inc", "Corporation", "Inc." and similar legal suffixes come off, never leaving fewer than 3 letters), and only a name that is still too long is cut with an ellipsis at the end, on one line; a screen reader still hears the full name.
 
 **Market close summary** (Settings, Market watch). One switch per market (India after 15:30 IST, United States after 16:00 ET)
 and one offset (5, 15, 30 or 60 minutes after the close; 15 by default, so India stays at 15:45). Each posts one silent,
