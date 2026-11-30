@@ -266,6 +266,11 @@ Outside presentation, the worst by logic-in-the-wrong-layer are `notifications/C
 
 ## Phased plan
 
+**Progress.** Phase 1 is done: `AppLog`/`AppDeveloper` (`DevLog`), `AppDemo` (`DemoMode`, `DemoSwitch`) and `AppTier` (`LiteRuntime`, `LowEnd`)
+are `:domain` ports with data adapters, and no presentation file imports those helpers. `presentation -> data` went from 50 files / 144 lines to
+26 files / 52 lines; the whole baseline from 336 lines in 141 entries to 244 in 117. Left from the same family and deferred on purpose:
+`LogShare` (8 lines; needs a `Context` and must work when the app cannot start) and `BlackBox` (`TourController`).
+
 Each phase is meant for one agent in one bounded session, ends with a green CI and a smaller baseline (run the baseline update
 command from the standard in the same commit), and leaves the app working. Sizes are rough (files touched / lines moved).
 
@@ -298,6 +303,6 @@ Phases 3 and 6 can run in parallel agents if they touch different files (they sh
 6. `AppContainer` under 120 lines (modules hold the rest); `:domain` has no `Serializable` and no untested public type.
 7. CI runs `:domain:test`, `:app:testDebugUnitTest`, detekt and lint on every push to `master` and every pull request.
 
-The baseline today is 336 code lines in 141 file/rule entries. Phases 1-6 together should take it to about 20 entries (the remaining `->data` imports, the
+The baseline today is 244 code lines in 117 file/rule entries (it was 336 in 141 before phase 1). Phases 1-6 together should take it to about 20 entries (the remaining `->data` imports, the
 `data -> up` edges and the watch bridge); phases 7-9 are what bring it to zero and make the
 size rules true. Expect this to be several sessions of work; the ratchet means each one is measurable and nothing regresses meanwhile.

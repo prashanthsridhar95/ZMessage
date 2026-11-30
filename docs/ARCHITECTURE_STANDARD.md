@@ -45,9 +45,16 @@ What "presentation reaches data through domain interfaces" means in practice:
 - A ViewModel receives **interfaces** from `:domain` (`SettingsRepository`, `ObserveMessagesUseCase`, ...) in its constructor,
   with a `NoXxx` null object as the default where a feature may be absent. A `Factory` class in the same file builds it from the
   container; the `Factory` is the one place that sees the container, and it is called from an entry point.
-- Cross-cutting statics that live in `data` today (`DevLog`, `DemoMode`, `LiteRuntime`, `LowEnd`) are reached through a port
-  declared in `:domain` (a logger, an app-mode flag, a device-tier flag). Until the ports exist these are the baselined `data.*`
-  imports.
+- Cross-cutting statics that live in `data` (`DevLog`, `DemoMode`/`DemoSwitch`, `LiteRuntime`, `LowEnd`) are reached through a port
+  declared in `:domain`: `AppLog` (`DevLogger`) and `AppDeveloper` (`DeveloperOptions`) in `domain/diag`, `AppDemo` (`DemoModeState`)
+  in `domain/demo`, `AppTier` (`DeviceTier`) in `domain/device`. Each file holds the interface, a `NoXxx` null object (what tests,
+  previews and a process that has not installed anything see) and a small holder `object` (`AppLog`, ...) with `install(...)`;
+  `ZykeMessagesApplication.installPorts()` installs the `data` adapters (`DevLogAdapter`, `DemoModeAdapter`, `DeviceTierAdapter`)
+  first thing in `onCreate`. They are process-wide holders, like `DiagLog.sink`, because they are read from view models,
+  composables and plain helpers alike, so a `CompositionLocal` would not reach them all. A call is `AppLog.d("tag") { ... }`,
+  `AppDemo.active`, `AppTier.calmGapMs()`. New code uses these and never imports the `data` class. Still baselined `data.*`
+  imports of the same kind: `LogShare` and `BlackBox` (deliberately independent of the app so they work when it crashes; they need
+  a `Context` and an Activity).
 - Starting a service, scheduling an alarm or posting a notification from a screen is a **domain port** (`TripTracker`,
   `ReminderScheduler`, ...) whose implementation lives in `notifications` and is wired by `di`.
 
@@ -210,7 +217,5 @@ writes nothing new) if it finds a violation that is not baselined. Deleting a ba
 removed or renamed in the same commit. The target is an empty baseline.
 
 Where the tests run: `ci.yml` runs `:domain:test` and `:app:testDebugUnitTest` on pull requests and on pushes to `main`;
-the `build.yml` that runs on pushes to `master` runs `:domain:test` and `:app:assembleDebug` only. So `DomainPurityTest` is
-checked on every push, while `ArchitectureTest` (an app unit test) is checked on pull requests, not on a direct push to
-`master`. Until `build.yml` also runs `./gradlew :app:testDebugUnitTest` (or `ci.yml` lists `master` under `push.branches`), run
-the app tests locally before pushing.
+the `build.yml` that runs on pushes to `master` runs `:domain:test`, `:app:testDebugUnitTest` (so `ArchitectureTest` and the policy
+tests) and `:app:assembleDebug`. Both architecture tests are therefore checked on every push.

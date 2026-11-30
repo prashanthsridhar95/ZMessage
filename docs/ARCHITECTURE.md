@@ -896,7 +896,9 @@ India's DLT headers differ by route and category ("AIRTEL-S", "VM-AIRTEL-S", "AX
 `presentation/common/Responsive.kt` (`LocalResponsive`, `ChromeScale`, `FitText`, `ResponsiveRow`) holds the layout rules for
 narrow screens and large text, `LocalLite` the lite-mode switch; the decisions themselves (`LiteMode.resolve`, `LowEndRules`,
 `ScreenClass`, `DeviceProfile`) are pure and tested in `:domain`. `data/perf/LowEnd.kt` reads the phone's memory; `LiteRuntime`
-bounds the derive pipelines in lite mode. See [LOWEND.md](LOWEND.md).
+bounds the derive pipelines in lite mode. Presentation reaches both through the `:domain` port `AppTier` (`DeviceTier`), and the
+developer log and Demo mode through `AppLog`/`AppDeveloper` and `AppDemo`; the data adapters are installed by the `Application`
+(see ARCHITECTURE_STANDARD.md, section 1). See [LOWEND.md](LOWEND.md).
 
 ## Quality gates
 
