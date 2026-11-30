@@ -80,7 +80,7 @@ class MarketListViewModelTest {
         market.stateFlow.value = MarketState(updatedAt = 5L, offline = true)
         market.settingsFlow.value = WatchSettings(enabled = true, groupByMarket = true)
         assertEquals(5L, vm.state.value.quotes.updatedAt)
-        assertTrue(vm.state.value.watch.groupByMarket)
+        assertEquals(true, vm.state.value.watch.groupByMarket)
     }
 
     @Test fun reshowAndGroupingGoToTheSource() {
