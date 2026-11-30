@@ -81,7 +81,7 @@ class AiPolicyTest {
     fun everySurfaceAsksTheGateBeforeShowing() {
         val surfaces = mapOf(
             "presentation/ai/AskUi.kt" to "rememberAiVisible(AiFeature.ASK)",
-            "presentation/ai/MonthSentenceCard.kt" to "ai.knownMonthSentence",
+            "presentation/ai/MonthSentenceCard.kt" to "vm.knownMonthSentence",
             "presentation/ai/AiSuggestion.kt" to "rememberAiVisible(AiFeature.UNDERSTAND)",
             "presentation/dashboard/DashboardScreen.kt" to "rememberAiVisible(com.zyke.message.domain.ai.AiFeature.MONTH)"
         )
@@ -197,7 +197,8 @@ class AiPolicyTest {
         val rule = File(repoRoot(), "domain/src/main/kotlin/com/zyke/message/domain/ai/ModelReport.kt").readText()
         assertTrue("on && !context.demo && !context.lite" in rule)
         val page = text("presentation/ai/AiSettingsPage.kt")
-        assertTrue("ai.warmUp()" in page && "ai.cancelWarmUp()" in page && "Warming up the model" in page)
+        val model = text("presentation/ai/AiViewModel.kt")
+        assertTrue("ai.warmUp()" in model && "ai.cancelWarmUp()" in model && "Warming up the model" in page)
     }
 
     @Test
@@ -205,13 +206,14 @@ class AiPolicyTest {
         val ui = text("presentation/ai/AskUi.kt")
         val page = text("presentation/ai/AskZykePage.kt")
         val bubbles = text("presentation/ai/AskBubbles.kt")
-        val chat = text("presentation/ai/AskChat.kt")
+        val chat = text("presentation/ai/AskChatViewModel.kt")
+        val replies = text("presentation/ai/AskChatContract.kt")
         assertFalse("the old sheet is gone", File(main, "presentation/ai/AskHomeSheet.kt").exists() || "AskResultPane" in ui + page + chat || "AskMoneySheet" in ui + page + chat)
         assertTrue("visible only through the same gate as Search's Ask (master and feature on, not Demo); Demo shows labelled examples", "rememberAiVisible(AiFeature.ASK)" in ui && "visible || ai.demo" in ui)
-        assertTrue("one parser and one executor, both in the chat holder", "ai.ask(" in chat && "AskExecutor.run(" in chat && "ai.ask(" !in page + bubbles + ui && "AskExecutor" !in page + bubbles + ui)
+        assertTrue("one parser and one executor, both in the chat holder", "asking.ask(" in chat && "AskExecutor.run(" in chat && "ai.ask(" !in page + bubbles + ui && "asking.ask(" !in page + bubbles + ui && "AskExecutor" !in page + bubbles + ui)
         assertTrue("the answer text and figures come from the app", "AskAnswer.of(" in chat)
         assertTrue("a plain way out", "Use normal search" in bubbles && "Set up on-device AI" in bubbles && "Search messages for" in bubbles)
-        assertTrue("the request before is passed so a follow-up can change part of it", "ai.ask(question, payees, today, previous)" in chat)
+        assertTrue("the request before is passed so a follow-up can change part of it", "asking.ask(question, payees, today, previous)" in chat)
         assertTrue("Home and Search both open the page, Home only behind the gate", "askOpen && askShown" in text("presentation/home/HomeScreen.kt") && "AskZykePage(" in text("presentation/home/HomeScreen.kt") && "AskZykePage(" in ui)
         assertTrue("the field says Ask Zyke and the page is not saved", "\"Ask Zyke\"" in page && "Chats are not saved" in page)
         assertFalse("no library in the chat", "com.google.mlkit" in ui + page + bubbles + chat)
@@ -219,21 +221,21 @@ class AiPolicyTest {
 
     @Test
     fun theChatIsKeptInMemoryOnlyAndTheDemoNeverAsksTheModel() {
-        val chat = code(File(main, "presentation/ai/AskChat.kt"))
+        val chat = code(File(main, "presentation/ai/AskChatViewModel.kt")) + code(File(main, "presentation/ai/AskChatContract.kt"))
         val screens = code(File(main, "presentation/ai/AskZykePage.kt")) + code(File(main, "presentation/ai/AskBubbles.kt")) + code(File(main, "presentation/ai/AskUi.kt"))
         val storage = Regex("""SharedPreferences|getSharedPreferences|openFileOutput|FileWriter|File\(|Room|DataStore|PrefsAiCache|AiCache|cache\.put|Serializable|savedState|rememberSaveable\([^)]*entries""")
         assertFalse("conversation text is never written to disk", storage.containsMatchIn(chat))
         assertFalse("the screens save no conversation either", Regex("""SharedPreferences|openFileOutput|DataStore|AiCache""").containsMatchIn(screens))
-        assertTrue("the holder is in memory and Clear chat empties it", "mutableStateListOf<ChatEntry>()" in chat && "entries.clear()" in chat && "fun clear()" in chat)
-        assertTrue("in Demo the chat holds only made-up examples and sends nothing", "if (question.isEmpty() || thinking || showingExamples) return" in chat && "AskExamples.build(" in chat)
+        assertTrue("the holder is in memory and Clear chat empties it", "val entries: List<ChatEntry> = emptyList()" in chat && "reduce { State() }" in chat && "private fun clear()" in chat)
+        assertTrue("in Demo the chat holds only made-up examples and sends nothing", "if (question.isEmpty() || currentState().thinking || showingExamples) return" in chat && "AskExamples.build(" in chat)
         assertTrue("the examples say they are made up", "example = true" in chat && "Example only: made up, not from your messages." in text("presentation/ai/AskBubbles.kt"))
         assertTrue("nothing is logged", !Regex("""Log\.|println\(|Toast|Timber""").containsMatchIn(chat + screens))
-        assertTrue("a request is the holder's and stops on Stop or Clear", "job?.cancel()" in chat && "fun stop()" in chat)
+        assertTrue("a request is the holder's and stops on Stop or Clear", "job?.cancel()" in chat && "private fun stop()" in chat)
     }
 
     @Test
     fun askZykeFollowsTheHouseRules() {
-        val files = listOf("AskUi.kt", "AskChat.kt", "AskBubbles.kt", "AskZykePage.kt").associateWith { code(File(main, "presentation/ai/$it")) }
+        val files = listOf("AskUi.kt", "AskChatViewModel.kt", "AskChatContract.kt", "AskBubbles.kt", "AskZykePage.kt").associateWith { code(File(main, "presentation/ai/$it")) }
         files.forEach { (name, c) ->
             assertFalse("$name: no labelled return in a composable lambda (D8)", Regex("""return@""").containsMatchIn(c))
             assertFalse("$name: Material's Text would not hide amounts", "androidx.compose.material3.Text" in c)

@@ -6,24 +6,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import com.zyke.message.domain.ai.AiAvailability
 import com.zyke.message.domain.ai.AiFeature
-import com.zyke.message.domain.ai.AiResult
 import com.zyke.message.domain.ai.ModelReport
 import com.zyke.message.domain.ai.ModelWatch
-import com.zyke.message.domain.ledger.ReviewQueues
+import com.zyke.message.presentation.ai.AiContract.Intent
 import com.zyke.message.presentation.common.AdaptiveSheet
 import com.zyke.message.presentation.common.AppButton
 import com.zyke.message.presentation.common.ButtonStyle
@@ -43,7 +40,6 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /** What the person reads once, before the AI can be switched on. Plain words; the same facts are in docs/PRIVACY.md and the Privacy and terms page. */
 private val EXPLANATION = listOf(
@@ -57,58 +53,44 @@ private val EXPLANATION = listOf(
 /** Settings, "On-device AI": the master switch, the model's state, one switch per feature, a test box, and the cache. */
 @Composable
 internal fun AiSettingsContent() {
-    val ai = rememberAi()
-    val settings by ai.settings.collectAsState()
-    val availability by ai.availability.collectAsState()
-    val diag by ai.diagnostics.collectAsState()
-    val report by ai.report.collectAsState()
-    val kept by ai.kept.collectAsState()
+    val vm = LocalAi.current
+    val state by vm.state.collectAsStateWithLifecycle()
+    val settings = state.settings
+    val availability = state.availability
     val haptics = rememberHaptics()
-    var explaining by rememberSaveable { mutableStateOf(false) }
-    val on = settings.master && settings.explained
+    val on = state.on
 
     // Asks the phone when the page comes into view (and on every return to the app), then every few seconds while the model is
     // downloading, so it flips to Ready by itself. Stops when the page or the app goes out of view.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            ai.refresh()
+            vm.onIntent(Intent.PageOpened)
             while (true) {
                 delay(ModelWatch.POLL_MS)
-                if (ModelWatch.shouldPoll(ai.availability.value)) ai.refresh()
-                ai.warmUp()
+                vm.onIntent(Intent.Tick)
             }
         }
     }
 
-    if (!ai.demo) FintechCard {
+    if (!state.demo) FintechCard {
         ToggleRow(
             title = "Use on-device AI",
             description = "Off until you switch it on. Runs on this phone only.",
             checked = on,
-            onCheckedChange = { wanted ->
-                if (!wanted) {
-                    ai.cancelWarmUp()
-                    ai.update { it.copy(master = false) }
-                } else if (!settings.explained) {
-                    explaining = true
-                } else {
-                    ai.update { it.copy(master = true) }
-                    ai.refresh()
-                }
-            },
+            onCheckedChange = { wanted -> vm.onIntent(Intent.MasterToggled(wanted)) },
             learnMore = EXPLANATION.joinToString("\n\n")
         )
     }
 
-    if (explaining) {
+    if (state.explaining) {
         AdaptiveSheet(
             title = "Before you switch it on",
-            onDismiss = { explaining = false },
+            onDismiss = { vm.onIntent(Intent.ExplanationClosed) },
             footer = {
                 ResponsiveRow {
-                    AppButton("Switch on", { haptics.confirm(); ai.update { it.copy(master = true, explained = true) }; ai.refresh(); explaining = false }, Modifier.cell())
-                    AppButton("Not now", { explaining = false }, Modifier.cell(), style = ButtonStyle.OUTLINE)
+                    AppButton("Switch on", { haptics.confirm(); vm.onIntent(Intent.ExplanationAccepted) }, Modifier.cell())
+                    AppButton("Not now", { vm.onIntent(Intent.ExplanationClosed) }, Modifier.cell(), style = ButtonStyle.OUTLINE)
                 }
             }
         ) {
@@ -118,12 +100,12 @@ internal fun AiSettingsContent() {
         }
     }
 
-    if (ai.demo) {
+    if (state.demo) {
         DemoExamples()
         return
     }
 
-    StatusCard(availability, report, onDownload = { ai.download() }, onCheck = { ai.refresh() })
+    StatusCard(availability, state.report, onDownload = { vm.onIntent(Intent.Download) }, onCheck = { vm.onIntent(Intent.CheckAgain) })
 
     if (!on) {
         Caption("Switch on On-device AI to choose what it does.", Modifier.padding(horizontal = Spacing.xs), maxLines = 2)
@@ -137,7 +119,7 @@ internal fun AiSettingsContent() {
                 title = feature.title,
                 description = feature.summary,
                 checked = feature in settings.enabled,
-                onCheckedChange = { haptics.tick(); ai.update { s -> s.withFeature(feature, it) } }
+                onCheckedChange = { haptics.tick(); vm.onIntent(Intent.FeatureToggled(feature, it)) }
             )
         }
         Caption(
@@ -150,9 +132,9 @@ internal fun AiSettingsContent() {
     TryItCard()
 
     FintechCard {
-        AppButton("Clear AI suggestions cache", { ai.clearCache() }, Modifier.fillMaxWidth(), style = ButtonStyle.OUTLINE)
+        AppButton("Clear AI suggestions cache", { vm.onIntent(Intent.ClearCache) }, Modifier.fillMaxWidth(), style = ButtonStyle.OUTLINE)
         Caption(
-            diag.line() + " · " + report.line() + " · $kept " + (if (kept == 1) "suggestion" else "suggestions") + " kept on this phone",
+            state.diagnostics.line() + " · " + state.report.line() + " · ${state.kept} " + (if (state.kept == 1) "suggestion" else "suggestions") + " kept on this phone",
             Modifier.padding(top = Spacing.sm), maxLines = 5
         )
     }
@@ -214,60 +196,44 @@ private const val WHERE_TO_LOOK = "Open the phone's Settings, Apps, See all apps
 
 @Composable
 private fun ReviewPileCard() {
-    val ai = rememberAi()
-    val settings by ai.settings.collectAsState()
-    val container = (androidx.compose.ui.platform.LocalContext.current.applicationContext as com.zyke.message.ZykeMessagesApplication).container
-    val messages by remember(container) { container.observeMessages() }.collectAsState(initial = emptyList())
+    val vm = LocalAi.current
+    val state by vm.state.collectAsStateWithLifecycle()
     FintechCard {
         RowTitle("Check my review pile")
         ToggleRow(
             title = "Only while charging",
             description = "Kinder to the battery",
-            checked = settings.batchOnlyWhileCharging,
-            onCheckedChange = { wanted -> ai.update { it.copy(batchOnlyWhileCharging = wanted) } }
+            checked = state.settings.batchOnlyWhileCharging,
+            onCheckedChange = { wanted -> vm.onIntent(Intent.BatchOnlyWhileChargingChanged(wanted)) }
         )
-        AiBatchControls {
-            ReviewQueues.build(messages, container.setAsides.state.value, ZoneId.systemDefault()).unclear
-        }
+        AiBatchControls { vm.onIntent(Intent.CheckReviewPile) }
     }
 }
 
 @Composable
 private fun TryItCard() {
-    val ai = rememberAi()
-    val scope = rememberCoroutineScope()
+    val vm = LocalAi.current
+    val state by vm.state.collectAsStateWithLifecycle()
     var text by rememberSaveable { mutableStateOf("") }
-    var answer by remember { mutableStateOf<String?>(null) }
-    var busy by remember { mutableStateOf(false) }
+    val tried = state.tryIt
     FintechCard {
         RowTitle("Try it")
         FormField("Something short to ask", text, { text = it }, Modifier.padding(top = Spacing.sm), placeholder = "Say hello in five words", imeAction = androidx.compose.ui.text.input.ImeAction.Done)
         ResponsiveRow(Modifier.padding(top = Spacing.md)) {
             AppButton(
-                if (busy) "Asking" else "Try it",
-                {
-                    busy = true
-                    scope.launch {
-                        answer = when (val r = ai.tryIt(text)) {
-                            is AiResult.Text -> r.text.trim() + "  (%.1f s)".format(r.latencyMs / MS_PER_S)
-                            is AiResult.Failure -> failureText(r.kind)
-                        }
-                        busy = false
-                    }
-                },
-                Modifier.cell(), enabled = !busy && text.isNotBlank()
+                if (tried.busy) "Asking" else "Try it",
+                { vm.onIntent(Intent.RunTryIt(text)) },
+                Modifier.cell(), enabled = !tried.busy && text.isNotBlank()
             )
-            AppButton("Clear", { text = ""; answer = null }, Modifier.cell(), style = ButtonStyle.OUTLINE, enabled = text.isNotEmpty() || answer != null)
+            AppButton("Clear", { text = ""; vm.onIntent(Intent.ClearTry) }, Modifier.cell(), style = ButtonStyle.OUTLINE, enabled = text.isNotEmpty() || tried.answer != null)
         }
-        answer?.let { Text(it, Modifier.padding(top = Spacing.sm), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium) }
+        tried.answer?.let { Text(it, Modifier.padding(top = Spacing.sm), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium) }
         Caption(
             "Only for trying it out. What you type here is not saved or logged. The first answer after the app starts can take several seconds while the model wakes up.",
             Modifier.padding(top = Spacing.sm), maxLines = 4
         )
     }
 }
-
-private const val MS_PER_S = 1000.0
 
 /** Demo mode never calls the model. These made-up examples show what it would do, and say so. */
 @Composable

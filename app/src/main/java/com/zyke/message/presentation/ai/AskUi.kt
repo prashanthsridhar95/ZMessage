@@ -2,7 +2,6 @@ package com.zyke.message.presentation.ai
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -27,7 +26,7 @@ private const val MIN_QUESTION_LENGTH = 4
 @Composable
 fun rememberAskHomeVisible(): Boolean {
     val visible = rememberAiVisible(AiFeature.ASK)
-    val ai = rememberAi()
+    val ai = rememberAiState()
     return visible || ai.demo
 }
 
@@ -41,16 +40,16 @@ fun AskEntry(query: String, messages: List<ClassifiedMessage>, cycle: CycleRule,
     if (!rememberAiVisible(AiFeature.ASK)) return
     val trimmed = query.trim()
     if (trimmed.length < MIN_QUESTION_LENGTH || ' ' !in trimmed) return
-    val ai = rememberAi()
-    val availability by ai.availability.collectAsState()
+    val ai = rememberAiState()
+    val chat = LocalAskChat.current
     var open by rememberSaveable(trimmed) { mutableStateOf(false) }
     FintechCard(
         Modifier.padding(horizontal = Spacing.lg),
-        onClick = if (availability.canGenerate) ({ AskChatSession.chat.queued = trimmed; open = true }) else null
+        onClick = if (ai.availability.canGenerate) ({ chat.onIntent(AskChatContract.Intent.Queue(trimmed)); open = true }) else null
     ) {
         RowTitle("Ask Zyke")
         Caption(
-            if (availability.canGenerate) "“$trimmed”, answered on this phone from your messages"
+            if (ai.availability.canGenerate) "“$trimmed”, answered on this phone from your messages"
             else "The model is not ready yet. See Settings, On-device AI.",
             Modifier.padding(top = Spacing.xs), maxLines = 3
         )

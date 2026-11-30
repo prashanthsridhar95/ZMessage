@@ -75,7 +75,7 @@ class AiHub(
     val settingsStore: AiSettingsRepository = if (demo) InMemoryAiSettings() else AiSettingsRepositoryImpl(context)
     private val cache: AiCache = if (demo) InMemoryAiCache() else PrefsAiCache(context)
     private val gateway = AiGateway(engine)
-    val understander = AiUnderstander(gateway, cache)
+    private val understander = AiUnderstander(gateway, cache)
     private val asker = AiAsker(gateway)
     private val monthWriter = AiMonthWriter(gateway, cache)
     private val summarizer = AiSummarizer(gateway, cache)
@@ -101,7 +101,7 @@ class AiHub(
     override fun update(change: (AiSettings) -> AiSettings) = settingsStore.update(change)
 
     /** The person's own category names (lower case) to their ids, for the guard. */
-    fun customs(): Map<String, String> = customCategories().associate { it.name.trim().lowercase() to it.id }
+    private fun customs(): Map<String, String> = customCategories().associate { it.name.trim().lowercase() to it.id }
 
     /** The person's own category ids to their names, for showing a grouped answer. */
     override fun customNames(): Map<String, String> = customCategories().associate { it.id to it.name }

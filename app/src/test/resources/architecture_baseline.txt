@@ -23,8 +23,6 @@ edge:notifications->presentation|notifications/TripNotifier.kt|1
 edge:notifications->presentation|notifications/WeeklyReceiver.kt|2
 edge:presentation->data|presentation/MainActivity.kt|6
 edge:presentation->data|presentation/ShareLogsActivity.kt|1
-edge:presentation->data|presentation/ai/AiState.kt|1
-edge:presentation->data|presentation/ai/AskChat.kt|1
 edge:presentation->data|presentation/backup/AutoBackupCard.kt|3
 edge:presentation->data|presentation/backup/BackupHost.kt|1
 edge:presentation->data|presentation/backup/RestoreFlow.kt|5
@@ -52,9 +50,6 @@ edge:presentation->notifications|presentation/settings/SettingsScreen.kt|1
 edge:presentation->wear|presentation/MainActivity.kt|1
 edge:wear->presentation|wear/WatchSnapshots.kt|1
 presentation-no-container|presentation/AppRoot.kt|1
-presentation-no-container|presentation/ai/AiExtras.kt|3
-presentation-no-container|presentation/ai/AiSettingsPage.kt|1
-presentation-no-container|presentation/ai/AiState.kt|2
 presentation-no-container|presentation/backup/BackupHost.kt|2
 presentation-no-container|presentation/backup/WelcomeBack.kt|2
 presentation-no-container|presentation/common/CustomCategoryUi.kt|2

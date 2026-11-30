@@ -8,12 +8,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -22,17 +21,17 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zyke.message.domain.ai.AiCategory
-import com.zyke.message.domain.ai.AiFailure
 import com.zyke.message.domain.ai.AiFeature
 import com.zyke.message.domain.ai.AiTeach
-import com.zyke.message.domain.ai.BatchItem
 import com.zyke.message.domain.ai.CheckedReading
 import com.zyke.message.domain.ai.ReadingKind
 import com.zyke.message.domain.ai.Understanding
 import com.zyke.message.domain.model.ClassifiedMessage
 import com.zyke.message.domain.model.MessageCategory
 import com.zyke.message.domain.teach.LearnedTemplate
+import com.zyke.message.presentation.ai.AiContract.Intent
 import com.zyke.message.presentation.common.AdaptiveSheet
 import com.zyke.message.presentation.common.AppButton
 import com.zyke.message.presentation.common.ButtonSize
@@ -43,9 +42,6 @@ import com.zyke.message.presentation.format.DisplayFormatters
 import com.zyke.message.presentation.messages.components.Caption
 import com.zyke.message.presentation.motion.rememberHaptics
 import com.zyke.message.presentation.theme.Spacing
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * Under a message the app did not understand: "Ask the AI on this phone". It shows only when Understand unclear messages is
@@ -58,11 +54,11 @@ private const val HIGHLIGHT_ALPHA = 0.22f
 @Composable
 internal fun AiUnderstandRow(message: ClassifiedMessage, onUse: (LearnedTemplate) -> Unit, onTeachMyself: () -> Unit) {
     if (!rememberAiVisible(AiFeature.UNDERSTAND)) return
-    val ai = rememberAi()
-    val availability by ai.availability.collectAsState()
-    val kept by ai.kept.collectAsState()
+    val vm = LocalAi.current
+    val state by vm.state.collectAsStateWithLifecycle()
+    val availability = state.availability
     var open by rememberSaveable(message.id) { mutableStateOf(false) }
-    val known = remember(message.id, kept) { ai.understander.known(message.message.sender, message.message.body, ai.customs()) }
+    val known = remember(message.id, state.kept) { vm.knownUnderstanding(message.message.sender, message.message.body) }
     if (known is Understanding.Dismissed) return
     val ready = known is Understanding.Suggestion
     Column(Modifier.fillMaxWidth().padding(top = Spacing.sm)) {
@@ -78,11 +74,12 @@ internal fun AiUnderstandRow(message: ClassifiedMessage, onUse: (LearnedTemplate
 
 @Composable
 private fun AiSuggestionSheet(message: ClassifiedMessage, onUse: (LearnedTemplate) -> Unit, onTeachMyself: () -> Unit, onDismiss: () -> Unit) {
-    val ai = rememberAi()
+    val vm = LocalAi.current
+    val state by vm.state.collectAsStateWithLifecycle()
     val haptics = rememberHaptics()
-    var result by remember { mutableStateOf<Understanding?>(null) }
-    LaunchedEffect(message.id) { result = ai.understand(message.message.sender, message.message.body) }
-    val current = result
+    LaunchedEffect(message.id) { vm.onIntent(Intent.Understand(message.id, message.message.sender, message.message.body)) }
+    DisposableEffect(message.id) { onDispose { vm.onIntent(Intent.ForgetUnderstanding(message.id)) } }
+    val current = state.understandings[message.id]
     val reading = (current as? Understanding.Suggestion)?.reading
     val taught = remember(reading) { reading?.let { AiTeach.template(message.message, it) } }
     val title = when {
@@ -101,7 +98,7 @@ private fun AiSuggestionSheet(message: ClassifiedMessage, onUse: (LearnedTemplat
                         "Use this", { haptics.confirm(); taught?.let { onUse(it.template) }; onDismiss() },
                         Modifier.cell(), enabled = taught != null
                     )
-                    AppButton("Not right", { ai.dismiss(message.message.sender, message.message.body); onDismiss() }, Modifier.cell(), style = ButtonStyle.OUTLINE)
+                    AppButton("Not right", { vm.onIntent(Intent.NotRight(message.message.sender, message.message.body)); onDismiss() }, Modifier.cell(), style = ButtonStyle.OUTLINE)
                 }
             } else if (current != null) {
                 AppButton("Close", onDismiss, Modifier.fillMaxWidth(), style = ButtonStyle.OUTLINE)
@@ -169,20 +166,13 @@ private fun recordLine(reading: CheckedReading): String {
     }
 }
 
-internal fun failureText(kind: AiFailure): String = when (kind) {
-    AiFailure.BUSY, AiFailure.QUOTA -> kind.plain + ". Try again in a little while."
-    AiFailure.UNAVAILABLE -> kind.plain + ". See Settings, On-device AI."
-    AiFailure.TIMEOUT -> "The phone took too long to answer. Nothing was changed. Try again."
-    else -> kind.plain + ". Nothing was changed."
-}
-
 /** "Check my review pile": the messages the app did not understand, a few at a time. Used on that page and in Settings. */
 @Composable
-internal fun AiBatchControls(unclear: () -> List<ClassifiedMessage>) {
-    val ai = rememberAi()
-    val progress by ai.batchProgress.collectAsState()
-    val scope = rememberCoroutineScope()
-    val lite = ai.aiContext().lite
+internal fun AiBatchControls(onCheck: () -> Unit) {
+    val vm = LocalAi.current
+    val state by vm.state.collectAsStateWithLifecycle()
+    val progress = state.batch
+    val lite = state.lite
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         Caption(
             when {
@@ -194,17 +184,8 @@ internal fun AiBatchControls(unclear: () -> List<ClassifiedMessage>) {
             maxLines = 4
         )
         ResponsiveRow {
-            AppButton(
-                "Check now",
-                {
-                    scope.launch {
-                        val items = withContext(Dispatchers.Default) { unclear().map { BatchItem(it.id, it.message.sender, it.message.body) } }
-                        ai.startBatch(items)
-                    }
-                },
-                Modifier.cell(), enabled = !lite && !progress.running
-            )
-            AppButton("Stop", { ai.stopBatch() }, Modifier.cell(), style = ButtonStyle.OUTLINE, enabled = progress.running)
+            AppButton("Check now", onCheck, Modifier.cell(), enabled = !lite && !progress.running)
+            AppButton("Stop", { vm.onIntent(Intent.StopChecking) }, Modifier.cell(), style = ButtonStyle.OUTLINE, enabled = progress.running)
         }
     }
 }
@@ -213,24 +194,22 @@ internal fun AiBatchControls(unclear: () -> List<ClassifiedMessage>) {
 @Composable
 internal fun AiCategoryIdea(payee: String, available: List<MessageCategory>, onPick: (AiCategory) -> Unit) {
     if (!rememberAiVisible(AiFeature.CATEGORIES)) return
-    val ai = rememberAi()
-    val availability by ai.availability.collectAsState()
-    var idea by remember(payee) { mutableStateOf<AiCategory?>(null) }
-    var asked by remember(payee) { mutableStateOf(false) }
-    var busy by remember(payee) { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
+    val vm = LocalAi.current
+    val state by vm.state.collectAsStateWithLifecycle()
+    DisposableEffect(payee) { onDispose { vm.onIntent(Intent.ForgetCategoryIdea(payee)) } }
+    val idea = state.ideas[payee] ?: AiContract.Idea()
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        val shown = idea
+        val shown = idea.category
         if (shown != null && (shown.builtIn == null || shown.builtIn in available)) {
             AppButton("AI idea: file under ${shown.name}", { onPick(shown) }, Modifier.fillMaxWidth(), style = ButtonStyle.OUTLINE)
             Caption("From the AI on this phone, looking only at the name. It can be wrong; tap to file it, or choose another.", maxLines = 3)
         } else {
             AppButton(
-                if (busy) "Asking" else "Ask the AI for an idea",
-                { busy = true; scope.launch { idea = ai.categoryIdea(payee); asked = true; busy = false } },
-                Modifier.fillMaxWidth(), style = ButtonStyle.OUTLINE, enabled = availability.canGenerate && !busy
+                if (idea.busy) "Asking" else "Ask the AI for an idea",
+                { vm.onIntent(Intent.AskCategoryIdea(payee)) },
+                Modifier.fillMaxWidth(), style = ButtonStyle.OUTLINE, enabled = state.availability.canGenerate && !idea.busy
             )
-            if (asked && idea == null) Caption("The AI had no idea for this name.", maxLines = 2)
+            if (idea.asked && idea.category == null) Caption("The AI had no idea for this name.", maxLines = 2)
         }
     }
 }
@@ -239,11 +218,11 @@ internal fun AiCategoryIdea(payee: String, available: List<MessageCategory>, onP
 @Composable
 internal fun AiReviewPileRow(unclear: List<ClassifiedMessage>) {
     if (!rememberAiVisible(AiFeature.UNDERSTAND)) return
-    val ai = rememberAi()
-    val availability by ai.availability.collectAsState()
-    if (!availability.canGenerate) return
+    val vm = LocalAi.current
+    val state by vm.state.collectAsStateWithLifecycle()
+    if (!state.availability.canGenerate) return
     Column(Modifier.fillMaxWidth().padding(top = Spacing.sm)) {
         Text("Check these with the AI", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-        AiBatchControls { unclear }
+        AiBatchControls { vm.onIntent(Intent.CheckThese(unclear)) }
     }
 }

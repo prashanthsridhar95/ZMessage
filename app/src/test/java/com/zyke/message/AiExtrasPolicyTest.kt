@@ -39,13 +39,13 @@ class AiExtrasPolicyTest {
         val surfaces = text("presentation/ai/AiExtras.kt")
         for (feature in listOf("NAMES", "EXPLAIN", "UNUSUAL")) assertTrue("$feature surface gate", "rememberAiVisible(AiFeature.$feature)" in surfaces)
         assertTrue("the Insights card", "rememberAiVisible(com.zyke.message.domain.ai.AiFeature.WHY_UP)" in text("presentation/dashboard/DashboardScreen.kt") && "WhyUpCard(summary" in text("presentation/dashboard/DashboardScreen.kt"))
-        assertTrue("the digest preparation needs its switch and is off in Demo", "settings.isOn(AiFeature.DIGEST) && !ai.demo" in surfaces)
+        assertTrue("the digest preparation needs its switch and is off in Demo", "settings.isOn(AiFeature.DIGEST) && !demo" in text("presentation/ai/AiContract.kt") && "state.digestPrepOn" in surfaces)
         val hub = text("data/ai/AiHub.kt")
         for (feature in listOf("NAMES", "EXPLAIN", "WHY_UP", "UNUSUAL")) assertTrue("AiHub gates $feature", "allowed(AiFeature.$feature)" in hub)
         assertTrue("the digest line is background work: never in lite mode", "AiGate.backgroundAllowed(AiFeature.DIGEST" in hub)
         val explainer = File(domainAi, "AiExplain.kt").readText()
         assertTrue("a one-time code is never given to the model", "message.content !is MessageContent.Otp" in explainer)
-        assertTrue("the surface checks it", "ai.canExplain(message)" in surfaces)
+        assertTrue("the surface checks it", "viewModel.canExplain(message)" in surfaces)
     }
 
     @Test
@@ -63,7 +63,8 @@ class AiExtrasPolicyTest {
         assertEquals("nothing else of the AI layer in notifications or the SMS readers", emptyList<String>(), other)
         assertFalse("the SMS receiver is untouched", "DigestNarrative" in text("notifications/SmsReceiver.kt"))
         val callers = kotlin(main).filter { Regex("""\.prepareDigest\(""").containsMatchIn(code(it)) }.map { it.name }
-        assertEquals("prepared only from the open app", listOf("AiExtras.kt"), callers)
+        assertEquals("prepared only from the open app (the view model, on an intent the open app sends)", listOf("AiViewModel.kt"), callers)
+        assertTrue("and that intent is sent only by the digest preparation", kotlin(File(main, "presentation")).filter { "Intent.PrepareDigest" in code(it) && it.name != "AiViewModel.kt" && it.name != "AiContract.kt" }.map { it.name } == listOf("AiExtras.kt"))
         assertTrue("prepared in the background with a time limit and no retry", "retries = 0" in File(domainAi, "AiGateway.kt").readText() + File(domainAi, "AiPhrase.kt").readText())
         assertTrue("and only from the open app, a little after it opens", "repeatOnLifecycle(Lifecycle.State.STARTED)" in text("presentation/ai/AiExtras.kt") && "PREP_DELAY_MS" in text("presentation/ai/AiExtras.kt"))
     }
@@ -104,8 +105,8 @@ class AiExtrasPolicyTest {
     @Test
     fun theNewSurfacesAreHonestAboutWaitingCancelAndHiddenAmounts() {
         val block = text("presentation/ai/AiThinkBlock.kt")
-        assertTrue("Thinking in words and a Cancel that stops the request", "Thinking…" in block && "AppButton(\"Cancel\"" in block && "job?.cancel()" in block)
-        assertTrue("the request is the screen's own, so leaving stops it", "rememberCoroutineScope()" in block)
+        assertTrue("Thinking in words and a Cancel that stops the request", "Thinking…" in block && "AppButton(\"Cancel\"" in block && "Intent.Cancel(key)" in block)
+        assertTrue("the request is the screen's own, so leaving stops it", "DisposableEffect(key) { onDispose { viewModel.onIntent(Intent.Cancel(key)) } }" in block && "answerJobs.remove(intent.key)?.cancel()" in text("presentation/ai/AiViewModel.kt"))
         assertTrue("the AI's words go through the app's Text, which hides amounts", "import com.zyke.message.presentation.common.Text" in block && "androidx.compose.material3.Text" !in block)
         val extras = text("presentation/ai/AiExtras.kt")
         assertTrue("figures in rows are PrivateAmount", "PrivateAmount(row.shortText" in extras && "androidx.compose.material3.Text" !in extras)
@@ -121,7 +122,7 @@ class AiExtrasPolicyTest {
         val demo = page.substringAfter("private fun DemoExamples()")
         for (title in listOf("clean payee name", "explain a message", "why did spending go up?", "morning digest line", "unusual payment")) assertTrue("Demo example: $title", "Example: $title" in demo)
         assertTrue("each example says it is made up", Regex("Made-up example, not from your messages").findAll(demo).count() >= 7)
-        assertTrue("the digest preparation is off in Demo", "!ai.demo" in text("presentation/ai/AiExtras.kt"))
+        assertTrue("the digest preparation is off in Demo", "!demo" in text("presentation/ai/AiContract.kt") && "state.digestPrepOn" in text("presentation/ai/AiExtras.kt"))
         assertTrue("the gate hides every surface in Demo", "!context.demo && settings.isOn(feature)" in File(domainAi, "AiSettings.kt").readText())
     }
 

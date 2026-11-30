@@ -88,6 +88,29 @@ class MainActivity : ComponentActivity() {
         )
     }
 
+    private val aiViewModel: com.zyke.message.presentation.ai.AiViewModel by viewModels {
+        com.zyke.message.presentation.ai.AiViewModel.Factory(
+            container.ai,
+            com.zyke.message.presentation.ai.AiInputs(
+                messages = { container.observeMessages().first() },
+                unclear = { messages, zone -> com.zyke.message.domain.ledger.ReviewQueues.build(messages, container.setAsides.state.value, zone).unclear },
+                digestFacts = { morning, zone ->
+                    if (!container.settings.settings.value.morningDigest) null
+                    else com.zyke.message.domain.ai.AiDigest.facts(
+                        com.zyke.message.domain.insights.DailyDigest.build(
+                            container.observeMessages().first(), container.userMessageState.state.value, morning, zone,
+                            container.reminders.reminders.value, container.calendarEvents.events.value
+                        )
+                    )
+                }
+            )
+        )
+    }
+
+    private val askChatViewModel: com.zyke.message.presentation.ai.AskChatViewModel by viewModels {
+        com.zyke.message.presentation.ai.AskChatViewModel.Factory(container.ai)
+    }
+
     private val marketsViewModel: com.zyke.message.presentation.markets.MarketsViewModel by viewModels {
         com.zyke.message.presentation.markets.MarketsViewModel.Factory(container.watchlist)
     }
@@ -422,6 +445,8 @@ class MainActivity : ComponentActivity() {
                 com.zyke.message.presentation.email.LocalEmail provides emailViewModel,
                 com.zyke.message.presentation.places.LocalPlaces provides placesViewModel,
                 com.zyke.message.presentation.markets.LocalMarkets provides marketsViewModel,
+                com.zyke.message.presentation.ai.LocalAi provides aiViewModel,
+                com.zyke.message.presentation.ai.LocalAskChat provides askChatViewModel,
                 com.zyke.message.presentation.common.LocalAmountReveal provides amountReveal,
                 // Hidden = the setting is on and no reveal window is open. The eye turns hiding on at once, and shows
                 // amounts (after the screen lock) only for a window; leaving hiding off for good is a setting.

@@ -60,6 +60,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zyke.message.R
 import com.zyke.message.domain.ai.AskSuggestions
 import com.zyke.message.domain.cycle.CycleRule
@@ -93,16 +94,16 @@ private val SendTarget = 48.dp
  */
 @Composable
 fun AskZykePage(messages: List<ClassifiedMessage>, cycle: CycleRule, onOpenMessage: (Long) -> Unit, onClose: () -> Unit) {
-    val ai = rememberAi()
-    val chat = AskChatSession.chat
-    val demo = ai.demo
+    val demo = rememberAiState().demo
+    val chat = LocalAskChat.current
+    val chatState by chat.state.collectAsStateWithLifecycle()
     val openSearch = LocalOpenSearch.current
     val openSettings = LocalOpenSettings.current
     val haptics = rememberHaptics()
     var draft by rememberSaveable { mutableStateOf("") }
     val send: (String) -> Unit = { text ->
         haptics.tick()
-        chat.send(text, ai, messages, cycle)
+        chat.onIntent(AskChatContract.Intent.Send(text, messages, cycle))
     }
     val actions = ChatActions(
         ask = send,
@@ -112,18 +113,18 @@ fun AskZykePage(messages: List<ClassifiedMessage>, cycle: CycleRule, onOpenMessa
         normalSearch = { onClose(); openSearch() }
     )
     LaunchedEffect(demo) {
-        chat.enter(demo)
-        chat.queued?.let { question -> chat.queued = null; send(question) }
+        chat.onIntent(AskChatContract.Intent.Entered(demo))
+        chat.onIntent(AskChatContract.Intent.SendQueued(messages, cycle))
     }
     val listState = rememberLazyListState()
     AppPage(
         title = "Ask Zyke", onBack = onClose, scrollable = false, calm = true,
-        actions = { ChatMenu(canClear = chat.entries.isNotEmpty() && !demo, onClear = { chat.clear(); draft = "" }) }
+        actions = { ChatMenu(canClear = chatState.entries.isNotEmpty() && !demo, onClear = { chat.onIntent(AskChatContract.Intent.Clear); draft = "" }) }
     ) {
-        ChatPane(demo, actions, listState)
+        ChatPane(chatState.entries, chatState.thinking, demo, actions, listState)
         InputBar(
-            draft, { draft = it }, chat.thinking, demo, lifted = listState.canScrollForward,
-            onSend = { text -> send(text); draft = "" }, onStop = chat::stop
+            draft, { draft = it }, chatState.thinking, demo, lifted = listState.canScrollForward,
+            onSend = { text -> send(text); draft = "" }, onStop = { chat.onIntent(AskChatContract.Intent.Stop) }
         )
     }
 }
@@ -149,10 +150,7 @@ private fun ChatMenu(canClear: Boolean, onClear: () -> Unit) {
 }
 
 @Composable
-private fun ColumnScope.ChatPane(demo: Boolean, actions: ChatActions, listState: LazyListState) {
-    val chat = AskChatSession.chat
-    val entries = chat.entries
-    val thinking = chat.thinking
+private fun ColumnScope.ChatPane(entries: List<ChatEntry>, thinking: Boolean, demo: Boolean, actions: ChatActions, listState: LazyListState) {
     val motion = rememberMotion()
     val count = entries.size
     // The newest question goes to the top with its answer under it; while thinking, the question stays in view.
