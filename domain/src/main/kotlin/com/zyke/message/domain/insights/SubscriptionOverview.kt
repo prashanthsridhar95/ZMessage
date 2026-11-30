@@ -26,15 +26,6 @@ enum class Cadence(val label: String, val perYear: Int, val maxGapDays: Long) {
 
     companion object {
         private const val MONTHS = 12
-
-        /** The cadence a typical gap between two charges points to; null when it fits none. */
-        fun fromGapDays(days: Long): Cadence? = when (days) {
-            in 5L..9L -> WEEKLY
-            in 24L..38L -> MONTHLY
-            in 80L..100L -> QUARTERLY
-            in 350L..380L -> YEARLY
-            else -> null
-        }
     }
 }
 

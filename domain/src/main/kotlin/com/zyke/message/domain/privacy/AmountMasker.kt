@@ -32,8 +32,6 @@ object AmountMasker {
         return found ?: emptyList()
     }
 
-    fun containsAmount(text: CharSequence): Boolean = find(text).isNotEmpty()
-
     /** [text] with every amount replaced by [placeholder]; the same instance when there is none. */
     fun mask(text: String, placeholder: String = PLACEHOLDER): String {
         val spans = find(text)

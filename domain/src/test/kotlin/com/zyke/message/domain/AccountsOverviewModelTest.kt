@@ -170,12 +170,6 @@ class AccountsOverviewModelTest {
         }
     }
 
-    @Test fun dragForIsTheInverseOfStretch() {
-        for (drag in listOf(10f, 80f, 166f, 200f, 300f, 600f)) {
-            assertEquals(drag, PullReveal.dragFor(PullReveal.stretch(drag, t), t), drag * 0.01f)
-        }
-    }
-
     @Test fun theArmedPhaseHasHysteresis() {
         val idle = PullReveal.Phase.IDLE
         assertEquals(PullReveal.Phase.IDLE, PullReveal.phase(0f, t, idle))

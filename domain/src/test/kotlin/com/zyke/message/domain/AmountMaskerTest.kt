@@ -49,10 +49,6 @@ class AmountMaskerTest {
         val spans = AmountMasker.find("ab ₹1,000 cd Rs.5")
         assertEquals(listOf(3..8, 13..16), spans)
     }
-    @Test fun containsAmount() {
-        assertTrue(AmountMasker.containsAmount("x ₹1"))
-        assertFalse(AmountMasker.containsAmount("x 1"))
-    }
     @Test fun emptyAndEdges() {
         assertEquals("", AmountMasker.mask(""))
         assertEquals("₹", AmountMasker.mask("₹"))

@@ -56,13 +56,6 @@ object ChartMath {
         return (x / width * count).toInt().coerceIn(0, count - 1)
     }
 
-    /** Which of [count] points spread edge to edge across [width] is nearest to [x]; clamped, -1 with no points. */
-    fun pointIndexAt(x: Float, width: Float, count: Int): Int {
-        if (count <= 0) return -1
-        if (count == 1 || width <= 0f || x.isNaN()) return 0
-        return Math.round(x / width * (count - 1)).coerceIn(0, count - 1)
-    }
-
     /**
      * Whether moving a finger from [previous] to [next] earns a tick: only when it lands on a different bar, and not
      * more often than every [minGapMs], so a quick swipe does not buzz continuously.
@@ -79,12 +72,6 @@ object ChartMath {
         val scale = if (fontScale.isNaN()) 1f else fontScale.coerceIn(1f, 2f)
         val text = 1f + 0.15f * (scale - 1f)
         return (widthDp * aspect * text).coerceIn(minDp, maxOf(minDp, maxDp))
-    }
-
-    /** How many legend chips fit in a row: at least one, never more than [max]. */
-    fun legendColumns(widthDp: Float, chipDp: Float, gapDp: Float, max: Int = 4): Int {
-        if (widthDp.isNaN() || widthDp <= 0f || chipDp <= 0f) return 1
-        return ((widthDp + gapDp) / (chipDp + gapDp)).toInt().coerceIn(1, max.coerceAtLeast(1))
     }
 
     // ---- Scrubbing: a finger slid across a chart reads one point at a time ----

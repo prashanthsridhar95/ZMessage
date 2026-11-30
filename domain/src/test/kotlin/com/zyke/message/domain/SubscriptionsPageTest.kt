@@ -85,15 +85,6 @@ class SubscriptionsPageTest {
     }
 
     @Test
-    fun gapsMapToACadence() {
-        assertEquals(Cadence.WEEKLY, Cadence.fromGapDays(7))
-        assertEquals(Cadence.MONTHLY, Cadence.fromGapDays(30))
-        assertEquals(Cadence.QUARTERLY, Cadence.fromGapDays(91))
-        assertEquals(Cadence.YEARLY, Cadence.fromGapDays(365))
-        assertNull(Cadence.fromGapDays(15))
-    }
-
-    @Test
     fun totalsCountOnlyActiveSubscriptions_sortedByYearlyCost() {
         val messages = monthly("Netflix", listOf("649", "649", "649")) + monthly("Spotify", listOf("119", "119", "119")) +
             monthly("Gym", listOf("2000", "2000", "2000"))

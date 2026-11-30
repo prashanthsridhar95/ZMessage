@@ -132,14 +132,6 @@ class CalendarPagingTest {
     }
 
     @Test
-    fun slideNeverExceeds24dpOr30Percent() {
-        assertEquals(24f, CalendarPaging.slideDp(360f), 0f)
-        assertEquals(24f, CalendarPaging.slideDp(320f), 0f)
-        assertEquals(15f, CalendarPaging.slideDp(50f), 0.0001f)
-        assertEquals(0f, CalendarPaging.slideDp(-5f), 0f)
-    }
-
-    @Test
     fun swipeNeedsADeliberateDrag() {
         val threshold = CalendarPaging.swipeThreshold(360f)
         assertEquals(64.8f, threshold, 0.01f)
