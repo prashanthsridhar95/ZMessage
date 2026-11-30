@@ -59,7 +59,7 @@ class DemoPolicyTest {
 
     @Test fun nothingIsPostedScheduledOrReadInTheBackgroundWhileDemoIsOn() {
         for (f in listOf(
-            "notifications/SmsReceiver.kt", "notifications/DigestReceiver.kt", "notifications/WeeklyReceiver.kt", "notifications/BootReceiver.kt",
+            "notifications/IncomingTexts.kt", "notifications/DigestReceiver.kt", "notifications/WeeklyReceiver.kt", "notifications/BootReceiver.kt",
             "notifications/ReminderAlarms.kt", "notifications/DigestScheduler.kt", "notifications/WeeklyScheduler.kt", "notifications/LiveAlerts.kt",
             "notifications/MarketCloseReceiver.kt", "notifications/MarketCloseScheduler.kt",
             "notifications/FlightTrackingControl.kt", "notifications/TrainTrackingControl.kt",

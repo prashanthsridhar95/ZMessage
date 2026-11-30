@@ -1,0 +1,139 @@
+package com.zyke.message
+
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.w3c.dom.Element
+
+/**
+ * The rules of "Default messaging app" (opt-in; see docs/PRIVACY.md and SECURITY.md). Writing to the phone's SMS store, sending a text and
+ * the exported components are the sensitive parts, so each is pinned here: a change that breaks one fails the build.
+ */
+class SmsDefaultPolicyTest {
+    private val android = "http://schemas.android.com/apk/res/android"
+    private val main = File("src/main/java/com/zyke/message")
+    private fun kotlinFiles() = main.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+    private fun text(path: String) = File(main, path).readText()
+    private fun code(file: File) = file.readLines().filter { !it.trim().startsWith("//") && !it.trim().startsWith("*") && !it.trim().startsWith("/*") }
+    private fun codeText(file: File) = code(file).joinToString("\n")
+    private val manifest: Element = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }.newDocumentBuilder().parse(File("src/main/AndroidManifest.xml")).documentElement
+
+    @Test fun providerWritesLiveInOneClass_andEachIsBehindTheDefaultAppCheck() {
+        val write = Regex("""(contentResolver|resolver)\s*\.\s*(insert|update|delete|bulkInsert|applyBatch)\(""")
+        val writers = kotlinFiles().filter { write.containsMatchIn(codeText(it)) && "Telephony" in codeText(it) }.map { it.name }
+        assertEquals(listOf("SmsProviderWriterImpl.kt"), writers)
+        val source = codeText(File(main, "data/sms/SmsProviderWriterImpl.kt"))
+        assertTrue("the check is the platform's own", "Telephony.Sms.getDefaultSmsPackage(appContext) == appContext.packageName" in source)
+        val functions = source.split("override fun ").drop(1)
+        assertTrue(functions.size >= 8)
+        for (function in functions.filter { write.containsMatchIn(it) }) {
+            val name = function.substringBefore("(")
+            assertTrue("$name must check isDefault() before it writes", function.substringBefore("resolver").contains("if (!isDefault()"))
+        }
+        assertFalse("the MMS provider is only ever read", "Telephony.Mms" in source || "content://mms" in source)
+    }
+
+    @Test fun onlyTheNamedClassesSendTexts_andOnlyThroughTheUseCaseOrTheOlderFeatures() {
+        val managers = kotlinFiles().filter { f -> Regex("""SmsManager|sendTextMessage|sendMultipartTextMessage""").containsMatchIn(codeText(f)) }.map { it.name }.sorted()
+        assertEquals(listOf("CodeSharer.kt", "SmsSender.kt"), managers)
+        // The outbox is reached by the use case alone: nothing else in the app holds it.
+        assertEquals(listOf("AppContainer.kt"), kotlinFiles().filter { "smsOutbox" in codeText(it) }.map { it.name })
+        // A free-typed text is sent through the container's sendSms by these callers only: the notification's reply box, the composer and the quick reply.
+        val callers = kotlinFiles().filter { f -> Regex("""\bsendSms\(""").containsMatchIn(codeText(f)) && f.name != "AppContainer.kt" }.map { it.name }.sorted()
+        assertEquals(listOf("MessageActionReceiver.kt"), callers)
+        // The use case is the one door: it checks the draft, the default-app role and demo mode before the outbox is asked.
+        val useCase = File("../domain/src/main/kotlin/com/zyke/message/domain/messaging/SmsUseCases.kt").readText()
+        val send = useCase.substringAfter("class SendSmsUseCase").substringBefore("class MarkThreadReadUseCase")
+        assertTrue(send.indexOf("if (demo)") < send.indexOf("writer.isDefault()") && send.indexOf("writer.isDefault()") < send.indexOf("outbox.send("))
+        assertTrue(send.indexOf("SmsComposer.check(") < send.indexOf("outbox.send("))
+    }
+
+    @Test fun noTextIsSentFromAReceiverOnItsOwn() {
+        // Receivers that the system starts (not the notification's own buttons) never send: they store, record and announce.
+        for (name in listOf("SmsReceiver.kt", "SmsDeliverReceiver.kt", "MmsDeliverReceiver.kt", "IncomingTexts.kt", "SmsStatusReceiver.kt")) {
+            val source = codeText(File(main, "notifications/$name"))
+            assertFalse("$name must not send", Regex("""sendSms\(|SmsManager|sendTextMessage|CodeSharer\.sendPlain|smsOutbox""").containsMatchIn(source.replace("CodeSharer.onLiveMessage", "")))
+        }
+        // The reply button sends only what the person typed into the notification's reply box, to the number the notification is about.
+        val action = codeText(File(main, "notifications/MessageActionReceiver.kt"))
+        assertTrue("RemoteInput.getResultsFromIntent(intent)" in action && "SmsComposer.normaliseRecipient(address) == null" in action)
+        assertTrue("if (text.isEmpty()) return" in action)
+    }
+
+    @Test fun pendingIntentsAreExplicitAndImmutable_withOneMutableForTheReplyBox() {
+        val mutable = kotlinFiles().filter { "FLAG_MUTABLE" in codeText(it) }.map { it.name }
+        assertEquals("the reply box needs the one mutable PendingIntent", listOf("MessageNotifier.kt"), mutable)
+        val notifier = codeText(File(main, "notifications/MessageNotifier.kt"))
+        assertEquals(1, Regex("FLAG_MUTABLE").findAll(notifier).count())
+        val reply = notifier.substringAfter("private fun replyAction")
+        assertTrue("the mutable one names its receiver", "Intent(context, MessageActionReceiver::class.java)" in reply.substringBefore("FLAG_MUTABLE"))
+        for (name in listOf("data/sms/SmsSender.kt", "notifications/MessageNotifier.kt")) {
+            val source = codeText(File(main, name))
+            for (call in Regex("""PendingIntent\.get(Broadcast|Activity|Service)\(""").findAll(source)) {
+                val statement = source.substring(call.range.first, minOf(source.length, call.range.first + 450))
+                assertTrue("$name: a PendingIntent without a mutability flag", "FLAG_IMMUTABLE" in statement || "FLAG_MUTABLE" in statement)
+            }
+            // Every intent they wrap names its class: no implicit intent, so another app cannot answer it.
+            assertFalse("$name must not build implicit intents", Regex("""Intent\(\s*"""").containsMatchIn(source) || Regex("""Intent\(Intent\.ACTION""").containsMatchIn(source))
+        }
+        assertFalse("the reports carry no number and no text", Regex("""putExtra\([^)]*(number|body|text)""").containsMatchIn(codeText(File(main, "data/sms/SmsSender.kt"))))
+    }
+
+    @Test fun everyExportedDefaultAppComponentHasItsSystemPermission() {
+        val required = mapOf(
+            "android.provider.Telephony.SMS_DELIVER" to "android.permission.BROADCAST_SMS",
+            "android.provider.Telephony.SMS_RECEIVED" to "android.permission.BROADCAST_SMS",
+            "android.provider.Telephony.WAP_PUSH_DELIVER" to "android.permission.BROADCAST_WAP_PUSH"
+        )
+        var seen = 0
+        for (tag in listOf("receiver", "service")) {
+            val list = manifest.getElementsByTagName(tag)
+            for (i in 0 until list.length) {
+                val element = list.item(i) as Element
+                val actions = element.getElementsByTagName("action")
+                for (j in 0 until actions.length) {
+                    val permission = required[(actions.item(j) as Element).getAttributeNS(android, "name")] ?: continue
+                    seen++
+                    assertEquals(element.getAttributeNS(android, "name"), permission, element.getAttributeNS(android, "permission"))
+                    assertEquals("true", element.getAttributeNS(android, "exported"))
+                }
+            }
+        }
+        assertEquals(3, seen)
+    }
+
+    @Test fun theRoleIsOnlyRequestedByTheButton() {
+        val requesters = kotlinFiles().filter { f -> Regex("""createRequestRoleIntent|ACTION_CHANGE_DEFAULT""").containsMatchIn(codeText(f)) }.map { it.name }
+        assertEquals(listOf("DefaultSmsRequest.kt"), requesters)
+    }
+
+    @Test fun noMessageBodyOrNumberIsLogged() {
+        val files = listOf(
+            "data/sms/SmsProviderWriterImpl.kt", "data/sms/SmsSender.kt", "data/sms/DefaultSmsRole.kt", "notifications/IncomingTexts.kt", "notifications/MessageNotifier.kt",
+            "notifications/MessageActionReceiver.kt", "notifications/SmsStatusReceiver.kt", "notifications/MmsDeliverReceiver.kt", "notifications/SmsDeliverReceiver.kt"
+        )
+        for (name in files) {
+            val source = codeText(File(main, name))
+            assertFalse("$name must not use the platform log", "android.util.Log" in source || Regex("""\bLog\.[a-z]\(""").containsMatchIn(source) || "println(" in source)
+            for (line in source.lines().filter { "DevLog." in it }) {
+                val rest = line.replace(Regex("""DiagLog\.key\([^)]*\)"""), "").replace(Regex("""\w+\.length"""), "").replace(Regex("""javaClass\.simpleName"""), "")
+                assertFalse("$name logs a value that could be a number or a text: ${line.trim()}", Regex("""\$\{?\s*\w*(body|address|number|text|sender|sms|reply)\b""", RegexOption.IGNORE_CASE).containsMatchIn(rest))
+            }
+        }
+    }
+
+    @Test fun theHeldBackFeaturesAreStillHeldBack() {
+        // Phase 1 has no MMS stack: the push receiver records a placeholder and nothing else.
+        val mms = codeText(File(main, "notifications/MmsDeliverReceiver.kt"))
+        assertTrue("PlaceholderTexts.PICTURE_RECEIVED" in mms)
+        assertFalse(Regex("""downloadMultimediaMessage|sendMultimediaMessage|Telephony\.Mms|content://mms|HttpURLConnection""").containsMatchIn(mms))
+        // Sharing codes keeps its hard block on bank and payment codes: that path is untouched by the default-app work.
+        assertTrue(File("../domain/src/main/kotlin/com/zyke/message/domain/sharing/CodeSharing.kt").readText().contains("fun decide"))
+        // Demo mode writes and sends nothing.
+        val container = text("di/AppContainer.kt")
+        assertTrue("if (demo) com.zyke.message.domain.messaging.NoSmsProviderWriter" in container && "if (demo) com.zyke.message.domain.messaging.NoSmsOutbox" in container)
+    }
+}

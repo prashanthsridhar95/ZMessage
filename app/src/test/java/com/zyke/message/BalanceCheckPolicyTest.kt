@@ -22,7 +22,7 @@ class BalanceCheckPolicyTest {
 
     @Test fun onlyCodeSharerTouchesTheSmsManager() {
         val senders = kotlinFiles().filter { f -> code(f).any { Regex("""SmsManager|sendTextMessage|sendMultipartTextMessage""").containsMatchIn(it) } }.map { it.name }
-        assertEquals(listOf("CodeSharer.kt"), senders)
+        assertEquals(listOf("CodeSharer.kt", "SmsSender.kt"), senders.sorted())
         for (name in ours) assertFalse(name, code(File(main, name)).any { Regex("""SmsManager|sendTextMessage|SmsMessage\.|Telephony\.Sms""").containsMatchIn(it) })
     }
 

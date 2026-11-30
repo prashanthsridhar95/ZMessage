@@ -97,10 +97,11 @@ internal object LiveAlerts {
         return runCatching { post(context, classifier.classify(sample)) }.isSuccess
     }
 
-    fun post(context: Context, message: ClassifiedMessage) {
+    /** [includeCodes] is false while Zyke is the default messaging app: the message notification then carries its own Copy code button. */
+    fun post(context: Context, message: ClassifiedMessage, includeCodes: Boolean = true) {
         if (!canNotify(context)) return
         when (val content = message.content) {
-            is MessageContent.Otp -> if (content.code.isNotEmpty()) postCode(context, message, content)
+            is MessageContent.Otp -> if (includeCodes && content.code.isNotEmpty()) postCode(context, message, content)
             is MessageContent.CardBill -> postBill(context, message, content)
             else -> Unit
         }

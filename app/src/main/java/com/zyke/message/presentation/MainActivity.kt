@@ -245,6 +245,7 @@ class MainActivity : ComponentActivity() {
         com.zyke.message.presentation.flights.FlightRequests.fromIntent(intent)
         com.zyke.message.presentation.trains.TrainRequests.fromIntent(intent)
         com.zyke.message.presentation.markets.MarketRequests.fromIntent(intent)
+        com.zyke.message.presentation.messages.MessageRequests.fromIntent(intent)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -256,6 +257,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) com.zyke.message.presentation.flights.FlightRequests.fromIntent(intent)
         if (savedInstanceState == null) com.zyke.message.presentation.trains.TrainRequests.fromIntent(intent)
         if (savedInstanceState == null) com.zyke.message.presentation.markets.MarketRequests.fromIntent(intent)
+        if (savedInstanceState == null) com.zyke.message.presentation.messages.MessageRequests.fromIntent(intent)
         applyScreenProtection(container.settings.settings.value.screenProtection)
         // After a restore the saved icon colour may differ from the enabled launcher alias: put them in step, off the main thread.
         val savedIcon = container.settings.settings.value.appIcon
@@ -550,6 +552,9 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 ) { tab, modifier, navigate ->
+                    // A message notification was tapped: the Messages tab shows that conversation.
+                    val requestedThread = com.zyke.message.presentation.messages.MessageRequests.pendingThreadKey.value
+                    androidx.compose.runtime.LaunchedEffect(requestedThread) { if (requestedThread != null) navigate(AppTab.INBOX) }
                     when (tab) {
                         AppTab.HOME -> HomeRoute(
                             viewModel = homeViewModel,

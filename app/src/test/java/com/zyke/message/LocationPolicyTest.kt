@@ -40,13 +40,13 @@ class LocationPolicyTest {
 
     @Test fun theCaptureIsCalledOnlyFromTheLiveReceiver_afterClassification_whenThePersonOptedIn() {
         val callers = kotlinFiles().filter { f -> code(f).any { it.contains("PlaceCapturer.onPurchaseText(") } }.map { it.name }
-        assertEquals(listOf("SmsReceiver.kt"), callers)
-        val receiver = text("notifications/SmsReceiver.kt")
+        assertEquals(listOf("IncomingTexts.kt"), callers)
+        val receiver = text("notifications/IncomingTexts.kt")
         assertTrue(receiver.indexOf("messageClassifier.classify") in 0 until receiver.indexOf("PlaceCapturer.onPurchaseText("))
         assertTrue("the rule is the tested domain one", receiver.contains("PlaceCapture.decide(classified"))
         assertTrue("only with the switch on", receiver.contains("container.spendPlaces.state.value.settings.enabled"))
-        assertTrue("never with reading paused", receiver.contains("settings.readingPaused) return"))
-        assertTrue("never in the demo", receiver.contains("DemoMode.active) return"))
+        assertTrue("never with reading paused", receiver.contains("&& !settings.readingPaused"))
+        assertTrue("never in the demo", receiver.contains("DemoMode.active"))
         val capturer = text("data/places/PlaceCapturer.kt")
         assertTrue(capturer.substringAfter("suspend fun onPurchaseText").substringBefore("private suspend fun capture").contains("DemoMode.active) return"))
         assertTrue(capturer.contains("!settings.enabled || container.settings.settings.value.readingPaused"))

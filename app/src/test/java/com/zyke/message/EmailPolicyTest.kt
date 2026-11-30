@@ -55,7 +55,7 @@ class EmailPolicyTest {
     @Test
     fun theSmsReceiverAndTheBackgroundCodeNeverTouchEmail() {
         val mail = Regex("(?i)emailSync|emailAlerts|emailCredentials|data\\.email|domain\\.email|ImapClient")
-        for (name in listOf("SmsReceiver.kt", "LiveAlerts.kt", "DigestReceiver.kt", "BootReceiver.kt", "BalanceRefresher.kt", "CodeSharer.kt", "HeadsUpNotifier.kt")) {
+        for (name in listOf("SmsReceiver.kt", "IncomingTexts.kt", "MessageNotifier.kt", "LiveAlerts.kt", "DigestReceiver.kt", "BootReceiver.kt", "BalanceRefresher.kt", "CodeSharer.kt", "HeadsUpNotifier.kt")) {
             assertFalse("$name must not touch email", mail.containsMatchIn(main("notifications/$name")))
         }
         assertFalse(main("data/sms/RcsNotificationListener.kt").let { mail.containsMatchIn(it) })

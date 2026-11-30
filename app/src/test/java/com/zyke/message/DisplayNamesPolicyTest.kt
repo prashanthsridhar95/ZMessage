@@ -25,8 +25,8 @@ class DisplayNamesPolicyTest {
 
     @Test
     fun aLiveTextGetsTheNicknamesBeforeAnyAlertIsPosted() {
-        val receiver = File(main, "notifications/SmsReceiver.kt").readText()
-        assertTrue("nicknames applied to the classified live text", "NicknameStage.apply(container.messageClassifier.classify(received)" in receiver)
+        val receiver = File(main, "notifications/IncomingTexts.kt").readText()
+        assertTrue("nicknames applied to the classified live text", "NicknameStage.apply(" in receiver && "container.messageClassifier.classify(" in receiver)
         val alerts = File(main, "notifications/LiveAlerts.kt").readText()
         assertTrue("the code alert names its sender through the resolver", "DisplayNames.sender(message" in alerts)
     }

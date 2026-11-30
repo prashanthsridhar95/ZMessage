@@ -18,7 +18,7 @@ class CodeSharingPolicyTest {
 
     @Test fun onlyTheLiveReceiverCallsTheSender_soReadingTheInboxNeverForwardsAnything() {
         val callers = kotlinFiles().filter { f -> code(f).any { it.contains("onLiveMessage(") } && f.name != "CodeSharer.kt" }.map { it.name }
-        assertEquals(listOf("SmsReceiver.kt"), callers)
+        assertEquals(listOf("IncomingTexts.kt"), callers)
         val decide = kotlinFiles().filter { f -> code(f).any { it.contains("CodeSharing.decide(") || it.contains("CodeSharing.review(") } }.map { it.name }
         assertEquals(listOf("CodeSharer.kt"), decide)
         // The test code is started from the page but takes the very same path (CodeSharer.handle), nothing of its own.
@@ -28,14 +28,15 @@ class CodeSharingPolicyTest {
         assertTrue(sharer.substringAfter("fun sendTestCode").substringBefore("fun sendPlain").contains("handle(context, container, fake, rules, test = contact)"))
         assertEquals(2, Regex("""\bhandle\(context, container""").findAll(code(File(main, "notifications/CodeSharer.kt")).joinToString("\n")).count())
         // And it is called after classification, from the broadcast of a new message.
-        val receiver = text("notifications/SmsReceiver.kt")
+        val receiver = text("notifications/IncomingTexts.kt")
         assertTrue(receiver.indexOf("messageClassifier.classify") in 0 until receiver.indexOf("CodeSharer.onLiveMessage"))
         assertTrue(receiver.contains("SMS_RECEIVED_ACTION"))
     }
 
     @Test fun onlyCodeSharerSendsTexts_andNothingAsksForContacts() {
         val senders = kotlinFiles().filter { f -> code(f).any { Regex("""SmsManager|sendTextMessage|sendMultipartTextMessage""").containsMatchIn(it) } }.map { it.name }
-        assertEquals(listOf("CodeSharer.kt"), senders)
+        // SmsSender is the default messaging app's composer path (SmsDefaultPolicyTest pins it); CodeSharer is the code-sharing and balance path.
+        assertEquals(listOf("CodeSharer.kt", "SmsSender.kt"), senders.sorted())
         val permission = kotlinFiles().filter { f -> code(f).any { it.contains("permission.SEND_SMS") } }.map { it.name }.sorted()
         // "Check balance by SMS" asks on its own Send button (see BalanceCheckPolicyTest); it sends through CodeSharer.sendPlain.
         // "Refresh balances before my digest" asks when its switch is turned on (BalanceRefreshSetting).
@@ -92,8 +93,8 @@ class CodeSharingPolicyTest {
         assertEquals(listOf("CodeSharer.kt"), adders.map { it.name })
         for (line in code(File(main, "notifications/CodeSharer.kt")).filter { it.contains("addSeen(") }) assertTrue(line, line.contains("SeenCodes.entry("))
         // The receiver notes a time only.
-        val receiver = text("notifications/SmsReceiver.kt")
-        assertTrue(receiver.contains("noteReceiverFired(System.currentTimeMillis())"))
+        val receiver = text("notifications/IncomingTexts.kt")
+        assertTrue(receiver.contains("noteReceiverFired(now)"))
         // No code, body or number goes into the seen entry.
         val handle = text("notifications/CodeSharer.kt").substringAfter("private fun handle").substringBefore("enum class TestResult")
         for (line in handle.lines().filter { it.contains("SeenCodes.entry(") }) assertFalse(line, Regex("""\.code\b|\.body\b|\.number\b|\.text\b""").containsMatchIn(line))
@@ -103,7 +104,7 @@ class CodeSharingPolicyTest {
         val sharer = text("notifications/CodeSharer.kt")
         assertTrue(sharer.substringAfter("fun onLiveMessage").substringBefore("private fun handle").contains("if (DemoMode.active) return"))
         assertTrue(sharer.substringAfter("fun sendTestCode").substringBefore("val service").contains("DemoMode.active"))
-        assertTrue(text("notifications/SmsReceiver.kt").contains("DemoMode.active) return"))
+        assertTrue(text("notifications/IncomingTexts.kt").contains("DemoMode.active"))
         assertTrue(File("src/main/java/com/zyke/message/di/AppContainer.kt").readText().contains("if (demo) com.zyke.message.domain.sharing.NoCodeSharing"))
     }
 

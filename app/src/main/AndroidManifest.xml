@@ -350,6 +350,36 @@
                 <action android:name="android.provider.Telephony.SMS_RECEIVED" />
             </intent-filter>
         </receiver>
+        <!-- "Default messaging app" (opt-in): the system sends SMS_DELIVER to the default SMS app only, so this receives nothing until the
+             person makes Zyke the default. Exported because the phone's telephony service must reach it; BROADCAST_SMS lets nothing else send to
+             it. It stores the text in the phone's inbox, shows the message notification and runs the same live pipeline as SmsReceiver. -->
+        <receiver
+            android:name=".notifications.SmsDeliverReceiver"
+            android:exported="true"
+            android:permission="android.permission.BROADCAST_SMS">
+            <intent-filter>
+                <action android:name="android.provider.Telephony.SMS_DELIVER" />
+            </intent-filter>
+        </receiver>
+        <!-- The announcement of a picture or group message (MMS), delivered to the default SMS app only. Phase 1 cannot open these: it records a
+             plain-text placeholder and a notification. BROADCAST_WAP_PUSH lets nothing else send to it. -->
+        <receiver
+            android:name=".notifications.MmsDeliverReceiver"
+            android:exported="true"
+            android:permission="android.permission.BROADCAST_WAP_PUSH">
+            <intent-filter>
+                <action android:name="android.provider.Telephony.WAP_PUSH_DELIVER" />
+                <data android:mimeType="application/vnd.wap.mms-message" />
+            </intent-filter>
+        </receiver>
+        <!-- The Reply and Mark as read buttons of a message notification. Only the notification's own PendingIntents reach it. -->
+        <receiver
+            android:name=".notifications.MessageActionReceiver"
+            android:exported="false" />
+        <!-- The phone's sent / delivered reports on a text written in Zyke. Only this app's PendingIntents reach it. -->
+        <receiver
+            android:name=".notifications.SmsStatusReceiver"
+            android:exported="false" />
         <!-- The phone's sent / delivered report on a code passed on to a trusted person. Only this app can reach it. -->
         <receiver
             android:name=".notifications.CodeShareStatusReceiver"

@@ -75,6 +75,19 @@ class AppContainer(context: Context, val demo: Boolean = false) {
     val rcsStore by lazy { RcsMessageStore(context.applicationContext) }
     val smsDataSource by lazy { SmsDataSource(context.applicationContext.contentResolver, rcsStore, com.zyke.message.data.sms.MmsDataSource(context.applicationContext.contentResolver)) }
 
+    /** The default-messaging-app plumbing. Nothing in Demo mode: nothing is written to the phone and nothing is sent. */
+    val smsWriter: com.zyke.message.domain.messaging.SmsProviderWriter by lazy { if (demo) com.zyke.message.domain.messaging.NoSmsProviderWriter else com.zyke.message.data.sms.SmsProviderWriterImpl(appContext) }
+    val smsOutbox: com.zyke.message.domain.messaging.SmsOutbox by lazy { if (demo) com.zyke.message.domain.messaging.NoSmsOutbox else com.zyke.message.data.sms.SmsSender(appContext, com.zyke.message.notifications.SmsStatusReceiver::class.java) }
+    val defaultSmsRole: com.zyke.message.data.sms.DefaultSmsRole by lazy { com.zyke.message.data.sms.DefaultSmsRole(appContext) }
+    val messagingSettings: com.zyke.message.domain.messaging.MessagingSettingsRepository by lazy { if (demo) com.zyke.message.domain.messaging.InMemoryMessagingSettings() else com.zyke.message.data.repository.MessagingSettingsRepositoryImpl(context) }
+    private val sendSmsUseCase by lazy { com.zyke.message.domain.messaging.SendSmsUseCase(smsWriter, smsOutbox, demo) }
+    private val markThreadReadUseCase by lazy { com.zyke.message.domain.messaging.MarkThreadReadUseCase(smsWriter) }
+    private val storeIncomingSmsUseCase by lazy { com.zyke.message.domain.messaging.StoreIncomingSmsUseCase(smsWriter) }
+    /** Sends a text the person wrote (see [com.zyke.message.domain.messaging.SendSmsUseCase]); blocking, call it off the main thread. */
+    fun sendSms(number: String, text: String, subscriptionId: Int = -1) = sendSmsUseCase(number, text, subscriptionId)
+    fun markThreadRead(address: String) = markThreadReadUseCase(address)
+    fun storeIncomingSms(sms: com.zyke.message.domain.messaging.IncomingSms) = storeIncomingSmsUseCase(sms)
+
     val smsRepository: SmsRepository by lazy { if (demo) DemoSmsRepository(demoData.messages) else SmsRepositoryImpl(smsDataSource) }
     val userMessageState: UserMessageStateRepository by lazy { UserMessageStateRepositoryImpl(context) }
     val budgets: BudgetRepository by lazy { BudgetRepositoryImpl(context) }
@@ -120,6 +133,10 @@ class AppContainer(context: Context, val demo: Boolean = false) {
     val calendarEvents: com.zyke.message.domain.repository.CalendarEventRepository by lazy { com.zyke.message.data.repository.CalendarEventRepositoryImpl(context) }
     val insightsFilter: com.zyke.message.domain.repository.InsightsFilterRepository by lazy { com.zyke.message.data.repository.InsightsFilterRepositoryImpl(context) }
     val recentSearches: com.zyke.message.domain.search.RecentSearchStore by lazy { com.zyke.message.data.repository.RecentSearchStoreImpl(context) }
+    /** The WhatsApp dialer widget: the country chip's default and the app chosen when two are installed. In memory in Demo mode (the demo's context). */
+    val dialerPreferences: com.zyke.message.domain.dialer.DialerPreferences by lazy { com.zyke.message.data.dialer.DialerPreferencesImpl(context) }
+    /** Asks the launcher to pin the "Chat on WhatsApp" widget; used by its Settings page. */
+    val dialerWidgetPinner: com.zyke.message.domain.dialer.DialerWidgetPinner by lazy { com.zyke.message.data.dialer.DialerWidgetPinnerImpl(context) }
     val providentFundAccounts: com.zyke.message.domain.repository.ProvidentFundAccountRepository by lazy { com.zyke.message.data.repository.ProvidentFundAccountRepositoryImpl(context) }
     val manualEntries: com.zyke.message.domain.ledger.ManualEntryRepository by lazy { com.zyke.message.data.repository.ManualEntryRepositoryImpl(context) }
     val setAsides: com.zyke.message.domain.ledger.SetAsideRepository by lazy { com.zyke.message.data.repository.SetAsideRepositoryImpl(context) }

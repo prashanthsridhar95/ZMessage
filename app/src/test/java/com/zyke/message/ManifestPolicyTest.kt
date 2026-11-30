@@ -236,17 +236,32 @@ class ManifestPolicyTest {
                 ".notifications.CopyCodeReceiver", ".notifications.SmsReceiver", ".notifications.ReminderReceiver",
                 ".notifications.WeeklyReceiver", ".notifications.QuickAddWidget", ".notifications.MarketCloseReceiver",
                 ".notifications.CodeShareStatusReceiver", ".notifications.FlightAlarmReceiver", ".notifications.TrainAlarmReceiver",
-                ".notifications.BalanceRefreshReceiver"
+                ".notifications.BalanceRefreshReceiver", ".notifications.SmsDeliverReceiver", ".notifications.MmsDeliverReceiver",
+                ".notifications.MessageActionReceiver", ".notifications.SmsStatusReceiver"
             ),
             receivers.names("name").toSet()
         )
-        // Only the SMS receiver is exported (the phone's telephony service has to reach it); it is guarded by
-        // BROADCAST_SMS so no other app can send to it, and it is disabled until the person opts in.
+        // Exported receivers: the three the phone's telephony service must reach, each guarded by the system-only permission that keeps every other
+        // app from sending to it. SmsReceiver (SMS_RECEIVED, for the person who keeps another default app) is disabled until the person opts in;
+        // SmsDeliverReceiver and MmsDeliverReceiver (the default-app role) get nothing from the system until Zyke holds the SMS role.
         val exported = (0 until receivers.length).map { receivers.item(it) as Element }
             .filter { it.getAttributeNS(android, "exported") == "true" }
-        assertEquals(listOf(".notifications.SmsReceiver"), exported.map { it.getAttributeNS(android, "name") })
-        assertEquals("android.permission.BROADCAST_SMS", exported.single().getAttributeNS(android, "permission"))
-        assertEquals("false", exported.single().getAttributeNS(android, "enabled"))
+        val guards = exported.associate { it.getAttributeNS(android, "name") to it.getAttributeNS(android, "permission") }
+        assertEquals(
+            mapOf(
+                ".notifications.SmsReceiver" to "android.permission.BROADCAST_SMS",
+                ".notifications.SmsDeliverReceiver" to "android.permission.BROADCAST_SMS",
+                ".notifications.MmsDeliverReceiver" to "android.permission.BROADCAST_WAP_PUSH"
+            ),
+            guards
+        )
+        assertEquals("false", exported.single { it.getAttributeNS(android, "name") == ".notifications.SmsReceiver" }.getAttributeNS(android, "enabled"))
+        // The two buttons' receivers are reachable only through Zyke's own PendingIntents.
+        for (name in listOf(".notifications.MessageActionReceiver", ".notifications.SmsStatusReceiver")) {
+            val internal = (0 until receivers.length).map { receivers.item(it) as Element }.single { it.getAttributeNS(android, "name") == name }
+            assertEquals(name, "false", internal.getAttributeNS(android, "exported"))
+            assertEquals(name, 0, internal.getElementsByTagName("intent-filter").length)
+        }
 
         val services = manifest.getElementsByTagName("service")
         assertEquals(6, services.length)

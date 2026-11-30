@@ -93,6 +93,15 @@ fun MessagesRoute(viewModel: MessagesViewModel, modifier: Modifier = Modifier) {
         viewModel.onIntent(Intent.ScreenStarted(granted))
     }
 
+    // A message notification was tapped: show that conversation.
+    val requestedThread = MessageRequests.pendingThreadKey.value
+    LaunchedEffect(requestedThread) {
+        if (requestedThread != null) {
+            viewModel.onIntent(Intent.OpenSender(requestedThread))
+            MessageRequests.pendingThreadKey.value = null
+        }
+    }
+
     // Keeps OTP expiry and due-date wording current while the screen is open.
     LaunchedEffect(viewModel) {
         while (true) {
