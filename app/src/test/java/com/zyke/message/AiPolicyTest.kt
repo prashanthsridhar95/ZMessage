@@ -69,7 +69,7 @@ class AiPolicyTest {
         assertTrue("if (demo) NoOnDeviceAi else GeminiNanoEngine(ModelEvidenceStore(context))" in hub)
         assertTrue("if (demo) InMemoryAiSettings() else AiSettingsRepositoryImpl(context)" in hub)
         assertTrue("if (demo) InMemoryAiCache() else PrefsAiCache(context)" in hub)
-        assertTrue("AiHub(context, demo, appScope)" in text("di/AppContainer.kt"))
+        assertTrue("AiHub(context, demo, appScope)" in diWiring())
         val gate = File(repoRoot(), "domain/src/main/kotlin/com/zyke/message/domain/ai/AiSettings.kt").readText()
         assertTrue("!context.demo && settings.isOn(feature) && (availability.canGenerate || context.modelWorked)" in gate)
         assertTrue("!context.demo && settings.isOn(feature) && (availability !is AiAvailability.Unsupported || context.modelWorked)" in gate)
@@ -126,7 +126,7 @@ class AiPolicyTest {
 
     @Test
     fun theOldUnaskedPathStaysUnwired() {
-        val container = text("di/AppContainer.kt")
+        val container = diWiring()
         assertFalse("ModelTransactionParser(" in container)
         val observe = File(repoRoot(), "domain/src/main/kotlin/com/zyke/message/domain/usecase/ObserveMessagesUseCase.kt").readText()
         assertTrue("ModelTransactionParser(NoModel)" in observe)

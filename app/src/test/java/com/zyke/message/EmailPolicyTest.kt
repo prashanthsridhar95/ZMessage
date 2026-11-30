@@ -64,7 +64,7 @@ class EmailPolicyTest {
 
     @Test
     fun demoModeNeverConnects() {
-        val container = main("di/AppContainer.kt")
+        val container = diWiring()
         assertTrue("if (demo) com.zyke.message.domain.email.NoEmailAlerts" in container)
         assertTrue("if (demo) com.zyke.message.domain.email.NoEmailCredentials" in container)
         assertTrue("if (demo) com.zyke.message.domain.email.NoMailSource else com.zyke.message.data.email.ImapClient()" in container)
@@ -83,7 +83,7 @@ class EmailPolicyTest {
         assertTrue(users.toString(), "ImapClient.kt" in users)
         assertEquals(listOf("ImapClient.kt"), appFiles().filter { Regex("SSLSocket|SSLSocketFactory|SSLContext").containsMatchIn(code(it.readText())) }.map { it.name })
         assertEquals(1, appFiles().count { "ImapClient()" in code(it.readText()) })
-        assertTrue("ImapClient()" in main("di/AppContainer.kt"))
+        assertTrue("ImapClient()" in diWiring())
         // Nothing in :domain opens a connection either: the protocol code only reads and writes the streams it is given.
         for (file in emailDomainFiles()) {
             val text = code(file.readText())

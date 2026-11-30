@@ -119,7 +119,7 @@ class CodeSharingPolicyTest {
         assertTrue(shareCodes.substringAfter("fun sendTestCode").substringBefore("val rules").contains("AppDemo.active"))
         assertTrue(shareCodes.substringAfter("fun sendTest(").substringBefore("fun sendTestCode").contains("AppDemo.active"))
         assertTrue(text("notifications/IncomingTexts.kt").contains("DemoMode.active"))
-        assertTrue(File("src/main/java/com/zyke/message/di/AppContainer.kt").readText().contains("if (demo) com.zyke.message.domain.sharing.NoCodeSharing"))
+        assertTrue(diWiring().contains("if (demo) com.zyke.message.domain.sharing.NoCodeSharing"))
     }
 
     @Test fun thePageExplainsItselfAndTheTeachingNeedsAConfirmation() {

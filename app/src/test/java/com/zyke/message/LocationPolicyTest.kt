@@ -88,7 +88,7 @@ class LocationPolicyTest {
     }
 
     @Test fun theDemoNeverTouchesLocationOrTheMapServer() {
-        val container = text("di/AppContainer.kt")
+        val container = diWiring()
         assertTrue(container.contains("if (demo) com.zyke.message.domain.places.SpendPlaceStore() else com.zyke.message.data.repository.SpendPlaceRepositoryImpl(context)"))
         val page = text("presentation/places/SpendMapPage.kt")
         assertTrue(page.contains("val showPictures = settings.mapPictures && !demo"))

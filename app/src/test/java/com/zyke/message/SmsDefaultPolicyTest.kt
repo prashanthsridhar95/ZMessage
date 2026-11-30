@@ -40,13 +40,13 @@ class SmsDefaultPolicyTest {
         val managers = kotlinFiles().filter { f -> Regex("""SmsManager|sendTextMessage|sendMultipartTextMessage""").containsMatchIn(codeText(f)) }.map { it.name }.sorted()
         assertEquals(listOf("CodeSharer.kt", "SmsSender.kt"), managers)
         // The outbox is reached by the use case alone: nothing else in the app holds it.
-        assertEquals(listOf("AppContainer.kt"), kotlinFiles().filter { "smsOutbox" in codeText(it) }.map { it.name })
+        assertEquals(listOf("MessagingModule.kt"), kotlinFiles().filter { "smsOutbox" in codeText(it) }.map { it.name })
         // A free-typed text is sent through the container's sendSms by these callers only: the notification's reply box, the composer and the quick reply.
         val callers = kotlinFiles().filter { f -> Regex("""\bsendSms\(""").containsMatchIn(codeText(f)) && f.name != "AppContainer.kt" }.map { it.name }.sorted()
         assertEquals(listOf("MessageActionReceiver.kt", "RespondViaMessageService.kt"), callers)
         // The composer's view model gets the use case from the container and is the one screen that sends a free-typed text.
         val users = kotlinFiles().filter { "SendSmsUseCase" in codeText(it) }.map { it.name }.sorted()
-        assertEquals(listOf("AppContainer.kt", "ComposerViewModel.kt"), users)
+        assertEquals(listOf("ComposerViewModel.kt", "MessagingModule.kt"), users)
         assertEquals("a send happens only on Send, Retry or a granted permission after Send", 2, Regex("""\bsend\(""").findAll(codeText(File(main, "presentation/messaging/ComposerViewModel.kt"))).count())
         // The use case is the one door: it checks the draft, the default-app role and demo mode before the outbox is asked.
         val useCase = File("../domain/src/main/kotlin/com/zyke/message/domain/messaging/SmsUseCases.kt").readText()
@@ -176,7 +176,7 @@ class SmsDefaultPolicyTest {
         // Sharing codes keeps its hard block on bank and payment codes: that path is untouched by the default-app work.
         assertTrue(File("../domain/src/main/kotlin/com/zyke/message/domain/sharing/CodeSharing.kt").readText().contains("fun decide"))
         // Demo mode writes and sends nothing.
-        val container = text("di/AppContainer.kt")
+        val container = diWiring()
         assertTrue("if (demo) com.zyke.message.domain.messaging.NoSmsProviderWriter" in container && "if (demo) com.zyke.message.domain.messaging.NoSmsOutbox" in container)
     }
 }

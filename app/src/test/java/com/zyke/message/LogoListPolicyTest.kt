@@ -76,7 +76,7 @@ class LogoListPolicyTest {
         assertFalse("peekLogo never reads a file or the network", "fetchWebLogo" in store.substringAfter("fun peekLogo(").substringBefore("private fun webLogoUrl("))
         val bundled = main("data/logo/BundledLogos.kt")
         assertTrue("Dispatchers.IO" in bundled && "loadInBackground" in bundled && "by lazy" !in bundled)
-        assertTrue("the demo never reads or fetches the list", "if (!demo) bundledLogos.loadInBackground" in main("di/AppContainer.kt"))
+        assertTrue("the demo never reads or fetches the list", "if (!demo) bundledLogos.loadInBackground" in diWiring())
     }
 
     @Test

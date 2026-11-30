@@ -1,5 +1,6 @@
 package com.zyke.message.presentation
 
+import com.zyke.message.diWiring
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -73,7 +74,7 @@ class HomeCalmPolicyTest {
     }
 
     @Test fun theLayoutIsStoredLikeEveryOtherSetting() {
-        assertTrue(text("di/AppContainer.kt").contains("HomeLayoutRepositoryImpl(context)"))
+        assertTrue(diWiring().contains("HomeLayoutRepositoryImpl(context)"))
         assertTrue(text("data/repository/HomeLayoutRepositoryImpl.kt").contains("\"home_layout\""))
         assertFalse("the layout travels in a backup", Regex("""EXCLUDED = setOf\([^)]*home_layout""").containsMatchIn(text("data/backup/PrefsBackup.kt")))
         val page = text("presentation/home/HomeLayoutPage.kt")

@@ -17,13 +17,13 @@ class DemoPolicyTest {
 
     /** Every `by lazy` store in the container is built from `context` (which is a DemoContext in Demo mode), never from another context. */
     @Test fun theContainerBuildsEveryStoreFromItsOwnContext_andSwapsTheInbox() {
-        val container = text("di/AppContainer.kt")
+        val container = diWiring()
         val built = Regex("""\w+Impl\(([^)]*)\)""").findAll(container).map { it.groupValues[1] }.toList()
         assertTrue("stores are built from `context` only: $built", built.size > 30 && built.all { it == "context" || it == "smsDataSource" })
-        assertTrue(container.contains("if (demo) DemoSmsRepository(demoData.messages) else SmsRepositoryImpl(smsDataSource)"))
+        assertTrue(container.contains("if (demo) DemoSmsRepository(demoData().messages) else SmsRepositoryImpl(smsDataSource)"))
         assertTrue("no disk cache of demo messages", container.contains("if (demo) NoClassificationCache else EncryptedClassificationCache"))
         assertTrue("no logo or picture downloads", container.contains("ImageStore(context, offline = demo)"))
-        assertTrue("fixed market prices", container.contains("fixedQuotes = if (demo) demoData.quotes else null"))
+        assertTrue("fixed market prices", container.contains("fixedQuotes = if (demo) demoData().quotes else null"))
         assertTrue("no Drive sign-in in the demo", container.contains("if (demo) null else"))
         assertTrue(container.contains("if (demo) DemoSeeder.seed(this, demoData)"))
         val app = text("ZykeMessagesApplication.kt")
@@ -75,7 +75,7 @@ class DemoPolicyTest {
     }
 
     @Test fun theDemoNeverSendsATextOrReadsContacts() {
-        val container = text("di/AppContainer.kt")
+        val container = diWiring()
         assertTrue("no code sharing in the demo", container.contains("if (demo) com.zyke.message.domain.sharing.NoCodeSharing else com.zyke.message.data.repository.CodeSharingRepositoryImpl(context)"))
         assertTrue("balance requests are in memory only in the demo", container.contains("if (demo) com.zyke.message.domain.balance.InMemoryBalanceCheck() else com.zyke.message.data.repository.BalanceCheckRepositoryImpl(context)"))
         val requester = text("notifications/BalanceRequester.kt")
@@ -117,7 +117,7 @@ class DemoPolicyTest {
     }
 
     @Test fun liveFlightStatusIsMadeUpInTheDemo_andNeverAsksTheNetwork() {
-        assertTrue("the service is told it is the demo", text("di/AppContainer.kt").contains("FlightService(com.zyke.message.data.flights.FlightSettings(context), demo)"))
+        assertTrue("the service is told it is the demo", diWiring().contains("FlightService(com.zyke.message.data.flights.FlightSettings(context), demo)"))
         val service = text("data/flights/FlightService.kt")
         val refresh = service.substringAfter("suspend fun refresh(")
         assertTrue("the demo is answered before the fetcher is reached", refresh.indexOf("if (demo)") in 0 until refresh.indexOf("fetcher.diagnose("))
@@ -126,7 +126,7 @@ class DemoPolicyTest {
     }
 
     @Test fun flightTrackingNeverStartsAnAlarmOrAServiceInTheDemo_andAHandMadeFlightIsInMemoryOnly() {
-        val container = text("di/AppContainer.kt")
+        val container = diWiring()
         // Built like every other store: from `context`, which is a DemoContext in the demo (in-memory preferences, nothing kept).
         assertTrue(container.contains("ManualFlightRepositoryImpl(context)"))
         assertTrue(container.contains("FlightPlanStore(context)"))
@@ -151,7 +151,7 @@ class DemoPolicyTest {
     }
 
     @Test fun liveTrainStatusIsMadeUpInTheDemo_andNeverAsksTheNetwork() {
-        assertTrue("the service is told it is the demo", text("di/AppContainer.kt").contains("TrainService(com.zyke.message.data.trains.TrainSettings(context), demo)"))
+        assertTrue("the service is told it is the demo", diWiring().contains("TrainService(com.zyke.message.data.trains.TrainSettings(context), demo)"))
         val service = text("data/trains/TrainService.kt")
         val refresh = service.substringAfter("suspend fun refresh(")
         assertTrue("the demo is answered before the fetcher is reached", refresh.indexOf("if (demo)") in 0 until refresh.indexOf("ask(train)"))
@@ -168,7 +168,7 @@ class DemoPolicyTest {
     }
 
     @Test fun trainTrackingNeverStartsAnAlarmOrAServiceInTheDemo_andAHandMadeTrainIsInMemoryOnly() {
-        val container = text("di/AppContainer.kt")
+        val container = diWiring()
         assertTrue(container.contains("ManualTrainRepositoryImpl(context)"))
         assertTrue(container.contains("TrainPlanStore(context)"))
         val control = text("notifications/TrainTrackingControl.kt")
@@ -202,7 +202,7 @@ class DemoPolicyTest {
      * app) goes through the container's context, which is the demo's in-memory one, so nothing is stored. It holds no number anywhere.
      */
     @Test fun theWhatsAppDialerStoresNothingInTheDemo() {
-        val container = text("di/AppContainer.kt")
+        val container = diWiring()
         assertTrue(container.contains("com.zyke.message.data.dialer.DialerPreferencesImpl(context)"))
         assertTrue(container.contains("com.zyke.message.data.dialer.DialerWidgetPinnerImpl(context)"))
         val prefs = text("data/dialer/DialerPreferencesImpl.kt")
