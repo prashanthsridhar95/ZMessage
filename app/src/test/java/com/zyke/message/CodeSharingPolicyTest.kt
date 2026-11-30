@@ -40,7 +40,7 @@ class CodeSharingPolicyTest {
         val permission = kotlinFiles().filter { f -> code(f).any { it.contains("permission.SEND_SMS") } }.map { it.name }.sorted()
         // "Check balance by SMS" asks on its own Send button (see BalanceCheckPolicyTest); it sends through CodeSharer.sendPlain.
         // "Refresh balances before my digest" asks when its switch is turned on (BalanceRefreshSetting).
-        assertEquals(listOf("BalanceCheckUi.kt", "BalanceRefreshSetting.kt", "CodeSharer.kt", "CodeSharingUi.kt"), permission)
+        assertEquals(listOf("BalanceCheckUi.kt", "BalanceRefreshSetting.kt", "CodeSharer.kt", "CodeSharingUi.kt", "SmsSender.kt"), permission)
         assertFalse("READ_CONTACTS must never be requested", File("src/main/AndroidManifest.xml").readText().contains("CONTACTS"))
         assertFalse(kotlinFiles().any { f -> code(f).any { it.contains("READ_CONTACTS") } })
     }

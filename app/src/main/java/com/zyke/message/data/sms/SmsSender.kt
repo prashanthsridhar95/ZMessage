@@ -15,22 +15,21 @@ import com.zyke.message.domain.messaging.SmsOutbox
 
 /**
  * Hands a text the person wrote to the phone's radio ([SmsManager]), split into parts when it is long. It sends nothing on its own and is
- * called only by [com.zyke.message.domain.messaging.SendSmsUseCase]. The sent and delivered reports return to [statusReceiver] (the app's own, not exported) through
+ * called only by [com.zyke.message.domain.messaging.SendSmsUseCase]. The sent and delivered reports return to the app's own receiver (named by class, not exported) through
  * explicit, immutable PendingIntents that carry only the provider row and the part number, never a number or a text.
  */
-class SmsSender(context: Context, private val statusReceiver: Class<*>) : SmsOutbox {
+class SmsSender(context: Context) : SmsOutbox {
     private val appContext: Context = context.applicationContext ?: context
 
     override fun canSend(): Boolean =
         ContextCompat.checkSelfPermission(appContext, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED &&
             appContext.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)
 
-    /** The active SIMs, when the phone lets this app list them (it needs READ_PHONE_STATE, which Zyke does not ask for; then the list is empty and the default SIM is used). */
-    override fun sims(): List<SimChoice> = runCatching {
-        val manager = appContext.getSystemService(SubscriptionManager::class.java) ?: return emptyList()
-        @Suppress("MissingPermission")
-        manager.activeSubscriptionInfoList.orEmpty().map { SimChoice(it.subscriptionId, "SIM ${it.simSlotIndex + 1}") }
-    }.getOrDefault(emptyList())
+    /**
+     * No list of SIMs: that needs READ_PHONE_STATE, which Zyke does not ask for (BalanceCheckPolicyTest pins it). A text goes from the SIM the
+     * person chose for texts in the phone's settings, which is what [smsManager] uses when no subscription is given.
+     */
+    override fun sims(): List<SimChoice> = emptyList()
 
     override fun send(number: String, body: String, rowId: Long, subscriptionId: Int): Boolean {
         if (!canSend()) return false
@@ -57,7 +56,7 @@ class SmsSender(context: Context, private val statusReceiver: Class<*>) : SmsOut
     private fun report(action: String, rowId: Long, part: Int, last: Boolean): PendingIntent =
         PendingIntent.getBroadcast(
             appContext, (rowId * 64 + part * 2 + if (action == SmsStatusKeys.ACTION_SENT) 0 else 1).toInt(),
-            Intent(appContext, statusReceiver).setAction(action)
+            Intent().setClassName(appContext, SmsStatusKeys.RECEIVER_CLASS).setAction(action)
                 .putExtra(SmsStatusKeys.EXTRA_ROW, rowId).putExtra(SmsStatusKeys.EXTRA_LAST_PART, last),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )

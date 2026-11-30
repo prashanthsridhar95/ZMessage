@@ -76,8 +76,8 @@ class AppContainer(context: Context, val demo: Boolean = false) {
     val smsDataSource by lazy { SmsDataSource(context.applicationContext.contentResolver, rcsStore, com.zyke.message.data.sms.MmsDataSource(context.applicationContext.contentResolver)) }
 
     /** The default-messaging-app plumbing. Nothing in Demo mode: nothing is written to the phone and nothing is sent. */
-    val smsWriter: com.zyke.message.domain.messaging.SmsProviderWriter by lazy { if (demo) com.zyke.message.domain.messaging.NoSmsProviderWriter else com.zyke.message.data.sms.SmsProviderWriterImpl(appContext) }
-    val smsOutbox: com.zyke.message.domain.messaging.SmsOutbox by lazy { if (demo) com.zyke.message.domain.messaging.NoSmsOutbox else com.zyke.message.data.sms.SmsSender(appContext, com.zyke.message.notifications.SmsStatusReceiver::class.java) }
+    val smsWriter: com.zyke.message.domain.messaging.SmsProviderWriter by lazy { if (demo) com.zyke.message.domain.messaging.NoSmsProviderWriter else com.zyke.message.data.sms.SmsProviderWriterImpl(context) }
+    val smsOutbox: com.zyke.message.domain.messaging.SmsOutbox by lazy { if (demo) com.zyke.message.domain.messaging.NoSmsOutbox else com.zyke.message.data.sms.SmsSender(context) }
     val defaultSmsRole: com.zyke.message.data.sms.DefaultSmsRole by lazy { com.zyke.message.data.sms.DefaultSmsRole(appContext) }
     val messagingSettings: com.zyke.message.domain.messaging.MessagingSettingsRepository by lazy { if (demo) com.zyke.message.domain.messaging.InMemoryMessagingSettings() else com.zyke.message.data.repository.MessagingSettingsRepositoryImpl(context) }
     private val sendSmsUseCase by lazy { com.zyke.message.domain.messaging.SendSmsUseCase(smsWriter, smsOutbox, demo) }
