@@ -13,11 +13,12 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.zyke.message.R
+import com.zyke.message.domain.alerts.LiveAlertText
 import com.zyke.message.domain.device.CodeAlertChannels
 import com.zyke.message.domain.device.LiveReceiverPolicy
 import com.zyke.message.domain.model.ClassifiedMessage
 import com.zyke.message.domain.model.MessageContent
-import com.zyke.message.domain.format.DisplayFormatters
+import java.time.LocalDate
 
 /**
  * One-tap notifications for the two kinds of message worth acting on the moment they arrive: a one-time
@@ -121,24 +122,23 @@ internal object LiveAlerts {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         // The code is the headline, large and spaced so it can be read at a glance and typed from the shade.
-        val spaced = if (content.code.length == 6) "${content.code.take(3)} ${content.code.drop(3)}" else content.code
         // The sender's name alone: no check mark in a notification (a registered header shows as its name, "HDFC Bank").
         val from = com.zyke.message.domain.conversation.DisplayNames.sender(message, content.senderName)
-        val forPayment = content.paymentAmount?.let { " for ${if (NotificationPrivacy.hidden(context)) "an amount" else DisplayFormatters.rupees(it)}" }.orEmpty()
+        val said = LiveAlertText.code(content.code, from, content.paymentAmount, NotificationPrivacy.hidden(context))
         notify(
             context, id, CODE_CHANNEL,
-            title = spaced,
-            text = "From $from$forPayment · tap to copy",
-            bigText = "From $from$forPayment.\nTap to copy the code, then paste it where it is asked for.\nNever share it with anyone.",
-            publicTitle = "One-time code",
-            publicText = "Unlock to see it",
+            title = said.title,
+            text = said.text,
+            bigText = said.bigText,
+            publicTitle = said.publicTitle,
+            publicText = said.publicText,
             action = "Copy code" to copy,
             secondary = null,
             contentIntent = copy,
             // The code itself is drawn large, with the rest in small type beneath.
             customView = android.widget.RemoteViews(context.packageName, R.layout.notification_code).apply {
-                setTextViewText(R.id.code_value, spaced)
-                setTextViewText(R.id.code_detail, "From $from$forPayment · tap to copy")
+                setTextViewText(R.id.code_value, said.title)
+                setTextViewText(R.id.code_detail, said.text)
             }
         )
     }
@@ -146,7 +146,6 @@ internal object LiveAlerts {
     private fun postBill(context: Context, message: ClassifiedMessage, content: MessageContent.CardBill) {
         val id = idFor(message)
         val link = content.paymentLink
-        val due = content.dueDate?.let { DisplayFormatters.dueLabel(it).lowercase() }
         val open = PendingIntent.getActivity(
             context, id, AppLaunch.main(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -157,16 +156,16 @@ internal object LiveAlerts {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
         }
-        val minimum = content.minimumDue?.let { "Minimum due ${DisplayFormatters.rupees(it)}" }
         // The person's name for the bank, when they gave one, in place of the bank's own.
         val bank = com.zyke.message.domain.conversation.DisplayNames.nickname(message) ?: content.bankName.displayString
+        val said = LiveAlertText.bill(content.amount, content.dueDate, content.minimumDue, bank, LocalDate.now())
         notify(
             context, id, CHANNEL,
-            title = DisplayFormatters.rupees(content.amount) + (due?.let { " · $it" } ?: ""),
-            text = "$bank card bill",
-            bigText = listOfNotNull("$bank card bill", minimum, due?.replaceFirstChar { it.uppercase() }).joinToString("\n"),
-            publicTitle = "Card bill",
-            publicText = "Unlock to see the amount",
+            title = said.title,
+            text = said.text,
+            bigText = said.bigText,
+            publicTitle = said.publicTitle,
+            publicText = said.publicText,
             action = pay?.let { "Pay" to it },
             secondary = "Open" to open,
             contentIntent = open

@@ -32,8 +32,7 @@ class MarketCloseReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (com.zyke.message.data.demo.DemoMode.active) return
         val retried = intent.getBooleanExtra(EXTRA_RETRY, false)
-        val market = runCatching { Market.valueOf(intent.getStringExtra(EXTRA_MARKET) ?: "") }.getOrDefault(Market.INDIA)
-            .takeIf { it in MarketCloseSummary.MARKETS } ?: Market.INDIA
+        val market = MarketCloseSummary.marketOf(intent.getStringExtra(EXTRA_MARKET))
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {

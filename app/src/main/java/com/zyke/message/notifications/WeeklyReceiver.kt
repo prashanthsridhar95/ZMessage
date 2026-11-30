@@ -17,8 +17,8 @@ import com.zyke.message.domain.forecast.UpcomingOutflows
 import com.zyke.message.domain.home.UpcomingBuilder
 import com.zyke.message.domain.insights.RecurringPayments
 import com.zyke.message.domain.insights.Subscriptions
+import com.zyke.message.domain.insights.WeeklyNotificationText
 import com.zyke.message.domain.insights.WeeklySummary
-import com.zyke.message.domain.format.DisplayFormatters
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -90,14 +90,8 @@ internal object WeeklyNotifier {
             context, 0, AppLaunch.main(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val change = week.changePercent?.let { if (it >= 0) "$it% more than last week" else "${-it}% less than last week" }
-        val headline = "Spent ${DisplayFormatters.rupees(week.spent)} this week"
-        val lines = listOfNotNull(
-            change?.let { "That is $it" } ?: "Last week: ${DisplayFormatters.rupees(week.spentLastWeek)}",
-            week.topCategory?.let { "Most on ${it.displayString}: ${DisplayFormatters.rupees(week.topCategoryAmount)}" },
-            week.biggest?.let { "Biggest: ${it.payee}, ${DisplayFormatters.rupees(it.amount)}" },
-            if (week.dueNext.isEmpty) "Nothing due next week" else "${DisplayFormatters.rupees(week.dueNext.total)} leaves next week"
-        )
+        val headline = WeeklyNotificationText.headline(week)
+        val lines = WeeklyNotificationText.lines(week)
         val accent = ContextCompat.getColor(context, R.color.zyke_accent)
         val style = NotificationCompat.InboxStyle()
         lines.forEach { style.addLine(NotificationPrivacy.text(context, it)) }
@@ -116,8 +110,8 @@ internal object WeeklyNotifier {
                 NotificationCompat.Builder(context, CHANNEL)
                     .setSmallIcon(R.drawable.zyke_icon)
                     .setColor(accent)
-                    .setContentTitle("Your week")
-                    .setContentText("Unlock to read your weekly summary")
+                    .setContentTitle(WeeklyNotificationText.PUBLIC_TITLE)
+                    .setContentText(WeeklyNotificationText.PUBLIC_TEXT)
                     .build()
             )
             .build()

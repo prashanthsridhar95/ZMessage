@@ -11,12 +11,12 @@ import androidx.core.app.NotificationCompat
 import com.zyke.message.R
 import com.zyke.message.domain.launch.LaunchActions
 import com.zyke.message.ZykeMessagesApplication
+import com.zyke.message.domain.alerts.LiveAlertText
 import com.zyke.message.domain.investments.InvestmentReminders
 import com.zyke.message.domain.investments.ManagedReminder
 import com.zyke.message.domain.reminders.Reminder
 import com.zyke.message.domain.reminders.ReminderAlarm
 import com.zyke.message.domain.reminders.Reminders
-import com.zyke.message.domain.format.DisplayFormatters
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -96,10 +96,7 @@ object ReminderAlarms {
             context, if (managed) alarm.key.hashCode() else 0, launch,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val text = if (managed) "Open Investments" else listOfNotNull(
-            reminder.amount?.let { DisplayFormatters.rupees(it) },
-            if (reminder.repeatsMonthly) "every month" else null
-        ).joinToString(" · ").ifEmpty { "Due today" }
+        val text = LiveAlertText.reminderText(reminder, managed)
         manager.notify(
             alarm.key.hashCode(),
             NotificationCompat.Builder(context, CHANNEL)

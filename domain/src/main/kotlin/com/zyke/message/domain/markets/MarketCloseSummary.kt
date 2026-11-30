@@ -45,6 +45,13 @@ object MarketCloseSummary {
     /** The markets that have a close summary switch. */
     val MARKETS: List<Market> = listOf(Market.INDIA, Market.UNITED_STATES)
 
+    /**
+     * The market an alarm names. An alarm set before the United States was added names nothing, and anything unknown or without a close
+     * summary switch is read as India's.
+     */
+    fun marketOf(name: String?): Market =
+        runCatching { Market.valueOf(name ?: "") }.getOrDefault(Market.INDIA).takeIf { it in MARKETS } ?: Market.INDIA
+
     fun symbols(market: Market = Market.INDIA): List<String> = market.indices.map { it.first }
 
     /** The watched stocks that belong to [market]: stocks only, never an index, a currency or a commodity. */

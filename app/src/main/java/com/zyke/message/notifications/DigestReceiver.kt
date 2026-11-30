@@ -4,8 +4,8 @@ import android.Manifest
 import java.util.Locale
 import java.time.format.DateTimeFormatter
 import java.time.LocalDate
-import com.zyke.message.domain.format.DisplayFormatters
 import com.zyke.message.domain.insights.DigestItem
+import com.zyke.message.domain.insights.DigestNotificationText
 import android.text.style.StyleSpan
 import android.text.SpannableString
 import android.graphics.Typeface
@@ -82,22 +82,17 @@ object DigestNotifier {
         val day = DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault()).format(LocalDate.now())
         val items = digest.items
         val hide = NotificationPrivacy.hidden(context)
-        val urgent = items.count { it.urgent }
 
         // Collapsed: how many things, and the most pressing one. Expanded: every thing on its own line.
-        val headline = when {
-            items.isEmpty() -> "All clear"
-            items.size == 1 -> "1 thing today"
-            else -> "${items.size} things today" + if (urgent > 0) " · $urgent due now" else ""
-        }
+        val headline = DigestNotificationText.headline(items)
         // The opening line the on-device AI prepared earlier, if the person switched that on and it still matches today's digest. It is only
         // read from storage here (never asked for), so a missing or failing one changes nothing.
         val opening = runCatching { com.zyke.message.data.ai.DigestNarrativeStore.lookup(context, digest) }.getOrNull()
-            ?.let { if (hide) com.zyke.message.domain.privacy.AmountMasker.mask(it) else it }
-        val preview = opening ?: items.firstOrNull()?.let { line(it, hide) } ?: "Nothing due or on today"
+            ?.let { DigestNotificationText.mask(it, hide) }
+        val preview = DigestNotificationText.preview(opening, items, hide)
         val style = NotificationCompat.InboxStyle()
         if (opening != null) style.addLine(opening)
-        if (items.isEmpty()) style.addLine("Nothing due or on today") else items.forEach { style.addLine(boldTitle(it, hide)) }
+        if (items.isEmpty()) style.addLine(DigestNotificationText.EMPTY_LINE) else items.forEach { style.addLine(boldTitle(it, hide)) }
         // "Balances refreshed for 2 of 3 accounts": only when texts were sent for this digest; no amount in it.
         refreshed?.let { style.addLine(it) }
 
@@ -105,7 +100,7 @@ object DigestNotifier {
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.zyke_icon)
             .setColor(accent)
-            .setContentTitle("$headline · $day")
+            .setContentTitle(DigestNotificationText.title(headline, day))
             .setContentText(preview)
             .setStyle(style)
             .setContentIntent(open)
@@ -120,22 +115,17 @@ object DigestNotifier {
                 NotificationCompat.Builder(context, CHANNEL)
                     .setSmallIcon(R.drawable.zyke_icon)
                     .setColor(accent)
-                    .setContentTitle("Your day")
-                    .setContentText("Unlock to read your morning summary")
+                    .setContentTitle(DigestNotificationText.PUBLIC_TITLE)
+                    .setContentText(DigestNotificationText.PUBLIC_TEXT)
                     .build()
             )
             .build()
         manager.notify(NOTIFICATION_ID, notification)
     }
 
-    /** "Reminder: Rent ₹12,000 today" as one plain line. */
-    private fun line(item: DigestItem, hide: Boolean): String =
-        listOfNotNull(item.title, item.amount?.let { DisplayFormatters.rupees(it) }, item.detail.takeIf { it.isNotBlank() }).joinToString(" · ")
-            .let { if (hide) com.zyke.message.domain.privacy.AmountMasker.mask(it) else it }
-
     /** The same line with the title in bold, so the eye finds what each is about. */
     private fun boldTitle(item: DigestItem, hide: Boolean): CharSequence {
-        val text = line(item, hide)
+        val text = DigestNotificationText.line(item, hide)
         return SpannableString(text).apply { setSpan(StyleSpan(Typeface.BOLD), 0, item.title.length.coerceAtMost(text.length), 0) }
     }
 }

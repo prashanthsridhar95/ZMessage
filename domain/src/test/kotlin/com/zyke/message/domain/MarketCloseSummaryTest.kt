@@ -122,4 +122,14 @@ class MarketCloseSummaryTest {
         assertFalse(WatchSettings(enabled = true).closeSummaryActive)
         assertTrue(WatchSettings(enabled = true, marketCloseSummary = true).closeSummaryActive)
     }
+
+    @Test
+    fun anAlarmNamesItsMarketAndAnythingElseIsIndia() {
+        assertEquals(com.zyke.message.domain.markets.Market.UNITED_STATES, MarketCloseSummary.marketOf("UNITED_STATES"))
+        assertEquals(com.zyke.message.domain.markets.Market.INDIA, MarketCloseSummary.marketOf("INDIA"))
+        // An alarm from before the update names nothing; an unknown name or a market with no close switch is India's.
+        assertEquals(com.zyke.message.domain.markets.Market.INDIA, MarketCloseSummary.marketOf(null))
+        assertEquals(com.zyke.message.domain.markets.Market.INDIA, MarketCloseSummary.marketOf("ATLANTIS"))
+        assertEquals(com.zyke.message.domain.markets.Market.INDIA, MarketCloseSummary.marketOf(com.zyke.message.domain.markets.Market.JAPAN.name))
+    }
 }
