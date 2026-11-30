@@ -25,7 +25,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.Lifecycle
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -41,7 +40,6 @@ import com.zyke.message.presentation.messages.MessagesRoute
 import com.zyke.message.presentation.settings.SettingsRoute
 import com.zyke.message.presentation.theme.ZykeMessageTheme
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -228,53 +226,7 @@ class MainActivity : ComponentActivity() {
         Thread({ runCatching { AppCodeAlerts.refreshReceiver(); AppCodeAlerts.ensureChannels() } }, "live-alerts-reconcile").start()
         // Places older than the keep-for setting, and those of deleted messages, are dropped once per start.
         container.startPlaceRetention(lifecycleScope)
-        // The alarm for the next timed reminder follows whatever reminders there are.
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                container.reminders.reminders.collect {
-                    // Alarm and widget bookkeeping, off the main thread so it never lands in a frame.
-                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-                        AppSystemSchedules.scheduleReminders()
-                        AppSystemSchedules.refreshDaysAheadWidget()
-                    }
-                }
-            }
-        }
-        // The market-close alarm follows the market watch and its "Market close summary" switch (cancelled when either is off), one alarm per market.
-        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.Default) {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                container.watchlist.watch.map { it.closeSchedule }.distinctUntilChanged().collect {
-                    AppSystemSchedules.scheduleMarketClose(container.watchlist.watch.value)
-                }
-            }
-        }
-        // Deposit reminders follow the holdings the same way: any change in them moves the alarm.
-        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.Default) {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                container.investments.state.collect {
-                    AppSystemSchedules.scheduleReminders()
-                }
-            }
-        }
-        // The paired watch (if any) gets a small snapshot when the app comes to the front and whenever what it shows changes.
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                shell.keepWatchInSync()
-            }
-        }
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                container.calendarEvents.events.collect {
-                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { AppSystemSchedules.refreshDaysAheadWidget() }
-                }
-            }
-        }
-        // The "Your day" widget shows dots for amounts while they are hidden, so it is redrawn when that changes.
-        lifecycleScope.launch {
-            container.settings.settings.map { it.hideAmounts }.distinctUntilChanged().drop(1).collect {
-                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { AppSystemSchedules.refreshDaysAheadWidget() }
-            }
-        }
+        com.zyke.message.presentation.di.startShellEffects(this, container, shell)
         // Locked from the very first frame, so the inbox never flashes before the lock screen.
         lockedState.value = container.settings.settings.value.appLock &&
             getSystemService(KeyguardManager::class.java)?.isDeviceSecure == true
@@ -704,65 +656,3 @@ private fun MessagesContract.State.toToolbarState() = InboxToolbarState(
 )
 
 private const val LAST_STAGE = 4
-
-/** What the app reads, why, and what it does with it, before Android asks for permission to read messages. */
-@androidx.compose.runtime.Composable
-private fun SmsExplainer(onContinue: () -> Unit, onLater: () -> Unit) {
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onLater,
-        title = { com.zyke.message.presentation.common.Text("Why Zyke Message reads your messages") },
-        text = {
-            androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
-                com.zyke.message.presentation.common.Text("To turn bank and payment texts into a picture of your money: what you spent, what is due, and where you stand.")
-                com.zyke.message.presentation.common.Text("\u2022 Everything is read and kept on this phone. Nothing is uploaded.")
-                com.zyke.message.presentation.common.Text("\u2022 It never changes or deletes a message, and sends one only if you switch on sharing codes with people you trust.")
-                com.zyke.message.presentation.common.Text("\u2022 You can pause reading, export your data, or delete it all from Settings at any time.")
-                com.zyke.message.presentation.common.Text("Without this permission the app has nothing to show, but you can still add entries by hand.")
-            }
-        },
-        confirmButton = {
-            com.zyke.message.presentation.common.AppButton(
-                "Continue", onContinue,
-                style = com.zyke.message.presentation.common.ButtonStyle.TEXT,
-                size = com.zyke.message.presentation.common.ButtonSize.COMPACT
-            )
-        },
-        dismissButton = {
-            com.zyke.message.presentation.common.AppButton(
-                "Not now", onLater,
-                style = com.zyke.message.presentation.common.ButtonStyle.TEXT,
-                size = com.zyke.message.presentation.common.ButtonSize.COMPACT
-            )
-        }
-    )
-}
-
-/** Why notification access is asked for, in plain words, before the phone's own settings page is opened. */
-@androidx.compose.runtime.Composable
-private fun NotificationAccessPrompt(onOpenSettings: () -> Unit, onLater: () -> Unit) {
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onLater,
-        title = { com.zyke.message.presentation.common.Text("Allow notification access") },
-        text = {
-            com.zyke.message.presentation.common.Text(
-                "Zyke Message can read notifications from your messaging app and Google Pay, so chats and UPI Lite top-ups " +
-                    "are counted too. It only reads those, and nothing leaves your phone. Android asks you to allow this on " +
-                    "its own settings page: switch Zyke Message on there."
-            )
-        },
-        confirmButton = {
-            com.zyke.message.presentation.common.AppButton(
-                "Open settings", onOpenSettings,
-                style = com.zyke.message.presentation.common.ButtonStyle.TEXT,
-                size = com.zyke.message.presentation.common.ButtonSize.COMPACT
-            )
-        },
-        dismissButton = {
-            com.zyke.message.presentation.common.AppButton(
-                "Not now", onLater,
-                style = com.zyke.message.presentation.common.ButtonStyle.TEXT,
-                size = com.zyke.message.presentation.common.ButtonSize.COMPACT
-            )
-        }
-    )
-}
