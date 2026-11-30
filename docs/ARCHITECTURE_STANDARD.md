@@ -266,3 +266,33 @@ removed or renamed in the same commit. The target is an empty baseline.
 Where the tests run: `ci.yml` runs `:domain:test` and `:app:testDebugUnitTest` on pull requests and on pushes to `main`;
 the `build.yml` that runs on pushes to `master` runs `:domain:test`, `:app:testDebugUnitTest` (so `ArchitectureTest` and the policy
 tests) and `:app:assembleDebug`. Both architecture tests are therefore checked on every push.
+
+## 6. Static analysis (detekt and lint)
+
+`ci.yml` runs `./gradlew detekt` (every module) and `:app:lintDebug` on pull requests and on pushes to `main` and `master`.
+Configuration is `config/detekt/detekt.yml` (defaults plus the deviations below, each commented there); legacy findings are
+accepted in `domain/detekt-baseline.xml` and `app/detekt-baseline.xml`, wired in the root `build.gradle.kts`.
+
+**Baseline policy: baselines only shrink.** Any finding that is not in a baseline fails CI (`maxIssues: 0`). Never add to a
+baseline to make a build pass; fix the code, or (for a justified, repeated pattern) change the rule in `detekt.yml` in a
+reviewed change that states why. After fixing findings, regenerate and commit the smaller file together with the fix:
+
+```
+./gradlew :domain:detektBaseline :app:detektBaseline
+```
+
+and check in the diff that lines were only removed. Baseline ids contain the file name and the code, so editing a baselined
+line makes it a "new" finding: that is the ratchet pushing the touched code to comply.
+
+| Rule | Setting | Why |
+|---|---|---|
+| `MaxLineLength` | 140, comments, raw strings, package/imports excluded; regex tables and tests excluded | 140 fits a review pane; wrapping a regex table or URL hurts readability |
+| `MagicNumber` | common small numbers, properties, constants, companion properties, named arguments, enums, ranges, annotations, extension functions ignored; `presentation/` and tests excluded | a named value is the cure; dp/sp/alpha values are the design system |
+| `LongMethod` (80), `LongParameterList` (8/10), `CyclomaticComplexMethod` (20), `TooManyFunctions` | `ignoreAnnotated: Composable` | a layout tree reads top to bottom; Composables branch on state to pick what to draw |
+| `FunctionNaming` | ignores `@Composable` | Composables are PascalCase |
+| `ReturnCount` | max 4, guard clauses excluded | early returns are the readable form of validation |
+| `TooGenericExceptionCaught` | only `_` and `ignore*` / `expected*` names | parsers on untrusted SMS text must not crash the app; name the variable to say so |
+
+Lint: `:app:lintDebug` runs with `abortOnError = false` (see `app/build.gradle.kts`), so it reports but cannot fail CI today;
+flip it once the report is clean (or add `lint-baseline.xml` via `:app:updateLintBaseline` first).
+
