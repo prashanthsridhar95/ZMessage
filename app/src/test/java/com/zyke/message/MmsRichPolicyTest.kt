@@ -36,8 +36,8 @@ class MmsRichPolicyTest {
         assertFalse("presentation names no data class for pictures", ui.contains("data.sms"))
         // Pictures are loaded by the open detail sheet only, off the main thread, never by the list or the scan.
         val callers = main.walkTopDown().filter { it.isFile && it.extension == "kt" && "MmsImages.load(" in it.readText() }.map { it.name }
-        assertTrue(callers.toList() == listOf("MmsPictureSourceImpl.kt"))
-        assertTrue(text("data/sms/MmsPictureSourceImpl.kt").contains("Dispatchers.IO"))
+        assertTrue(callers.toList() == listOf("MmsPictureReader.kt"))
+        assertTrue(text("data/sms/MmsPictureReader.kt").contains("Dispatchers.IO"))
         assertTrue(text("presentation/messages/components/MessageDetailSheet.kt").contains("MmsPictures(item.id)"))
         val demo = text("data/demo/DemoSmsRepository.kt")
         assertFalse(demo.contains("Mms"))

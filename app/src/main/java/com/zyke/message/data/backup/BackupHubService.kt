@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 
 /** The backup screens' view of [BackupHub]: the preferences, the runner, the key, the folder, Drive and the restorer behind one domain port. */
-class BackupServiceImpl(private val hub: BackupHub, context: Context) : BackupService {
+class BackupHubService(private val hub: BackupHub, context: Context) : BackupService {
     private val app = context.applicationContext
 
     override val view: StateFlow<BackupView> get() = hub.prefs.view
