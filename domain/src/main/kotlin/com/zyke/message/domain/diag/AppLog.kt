@@ -16,6 +16,12 @@ interface DevLogger {
 
     /** Written even when logging is off (first launch and the guided tour only). Step names and exception classes. */
     fun always(tag: String, message: String, error: Throwable? = null)
+
+    /**
+     * A step marker for the crash record (the black box, which works even when the app cannot log and survives a crash on launch): ids and
+     * step names only. Nothing by default, so a logger that has no such record needs no change.
+     */
+    fun mark(tag: String, step: String) = Unit
 }
 
 /** Writes nothing. The default until the app installs the real one, and what tests and previews see. */
@@ -40,4 +46,5 @@ object AppLog : DevLogger {
     override fun d(tag: String, message: () -> String) = target.d(tag, message)
     override fun e(tag: String, message: String, error: Throwable?) = target.e(tag, message, error)
     override fun always(tag: String, message: String, error: Throwable?) = target.always(tag, message, error)
+    override fun mark(tag: String, step: String) = target.mark(tag, step)
 }

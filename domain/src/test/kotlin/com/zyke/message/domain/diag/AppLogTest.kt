@@ -46,4 +46,20 @@ class AppLogTest {
         AppLog.d("x") { "gone" }
         assertTrue(logger.lines.isEmpty())
     }
+
+    @Test fun aStepMarkerGoesToTheInstalledLoggerAndIsIgnoredWithoutOne() {
+        AppLog.mark("tour", "nothing installed yet")
+        val marks = mutableListOf<String>()
+        AppLog.install(object : DevLogger {
+            override fun d(tag: String, message: () -> String) = Unit
+            override fun e(tag: String, message: String, error: Throwable?) = Unit
+            override fun always(tag: String, message: String, error: Throwable?) = Unit
+            override fun mark(tag: String, step: String) { marks += "$tag/$step" }
+        })
+        AppLog.mark("tour", "scene closed")
+        assertEquals(listOf("tour/scene closed"), marks)
+        // A logger that has no crash record needs no change: the default marks nothing.
+        AppLog.install(Recording())
+        AppLog.mark("tour", "ignored")
+    }
 }

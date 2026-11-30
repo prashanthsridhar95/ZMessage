@@ -15,8 +15,8 @@ class LiveStatusCheckPolicyTest {
     private fun text(path: String) = File(main, path).readText()
     private val tools get() = text("presentation/settings/LiveStatusChecks.kt")
     private val memo get() = text("data/diag/LiveReplyMemo.kt")
-    /** What runs the checks for the tools: the contract holds the samples, the data layer asks the two services. */
-    private val checks get() = text("data/diag/DevTools.kt")
+    /** What runs the checks for the tools: the contract holds the samples, the container-side checks ask the two services. */
+    private val checks get() = text("di/DevTools.kt")
     private val samples get() = text("presentation/settings/DiagnosticsContract.kt")
     private val runner get() = text("presentation/settings/DiagnosticsViewModel.kt")
 

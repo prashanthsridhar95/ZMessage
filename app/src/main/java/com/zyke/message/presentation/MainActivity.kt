@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.zyke.message.ZykeMessagesApplication
+import com.zyke.message.data.backup.DriveAuthResult
 import com.zyke.message.domain.model.ThemeMode
 import com.zyke.message.presentation.dashboard.DashboardContract
 import com.zyke.message.presentation.dashboard.DashboardRoute
@@ -82,12 +83,12 @@ class MainActivity : ComponentActivity() {
         if (auth == null) { onToken(null); return }
         lifecycleScope.launch {
             when (val answer = auth.authorize()) {
-                is com.zyke.message.data.backup.DriveAuthResult.Token -> onToken(answer.value)
-                is com.zyke.message.data.backup.DriveAuthResult.NeedsUser -> {
+                is DriveAuthResult.Token -> onToken(answer.value)
+                is DriveAuthResult.NeedsUser -> {
                     pendingSignIn = onToken
                     driveConsent.launch(androidx.activity.result.IntentSenderRequest.Builder(answer.request.intentSender).build())
                 }
-                is com.zyke.message.data.backup.DriveAuthResult.Failed -> onToken(null)
+                is DriveAuthResult.Failed -> onToken(null)
             }
         }
     }

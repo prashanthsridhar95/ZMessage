@@ -1,6 +1,5 @@
-package com.zyke.message.data.diag
+package com.zyke.message.di
 
-import com.zyke.message.di.AppContainer
 import com.zyke.message.domain.diagnostics.InboxAudit
 import com.zyke.message.domain.diagnostics.InboxAuditInput
 import com.zyke.message.domain.diagnostics.InboxAuditReport

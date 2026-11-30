@@ -1,6 +1,7 @@
-package com.zyke.message.data.diag
+package com.zyke.message.di
 
-import com.zyke.message.di.AppContainer
+import com.zyke.message.data.diag.DevLog
+import com.zyke.message.data.diag.LiveReplyMemo
 import com.zyke.message.domain.categories.CategoryKey
 import com.zyke.message.domain.diag.DeveloperChecks
 import com.zyke.message.domain.diag.DiagLog

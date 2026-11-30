@@ -52,9 +52,11 @@ What "presentation reaches data through domain interfaces" means in practice:
   `ZykeMessagesApplication.installPorts()` installs the `data` adapters (`DevLogAdapter`, `DemoModeAdapter`, `DeviceTierAdapter`)
   first thing in `onCreate`. They are process-wide holders, like `DiagLog.sink`, because they are read from view models,
   composables and plain helpers alike, so a `CompositionLocal` would not reach them all. A call is `AppLog.d("tag") { ... }`,
-  `AppDemo.active`, `AppTier.calmGapMs()`. New code uses these and never imports the `data` class. Still baselined `data.*`
-  imports of the same kind: `LogShare` and `BlackBox` (deliberately independent of the app so they work when it crashes; they need
-  a `Context` and an Activity).
+  `AppDemo.active`, `AppTier.calmGapMs()`. New code uses these and never imports the `data` class. `LogShare` and `BlackBox`
+  are deliberately independent of the app so they work when it crashes: screens reach "Share logs" through the `LogSharing` port
+  (`AppLogSharing`, adapter `LogShareAdapter`, `LogShareResult.message` is the line to tell the person) and a step marker for the crash
+  record through `AppLog.mark`; `BlackBox.install` stays in the `Application`. Only `ShareLogsActivity` (the launcher shortcut, which must work
+  when the app cannot start) still names `LogShare`, and it is the one baselined line of its kind.
 - Starting a service, scheduling an alarm or posting a notification from a screen is a **domain port** (`TripTracker`,
   `ReminderScheduler`, ...) whose implementation lives in `notifications` and is wired by `di`. Where the implementation needs a
   `Context` the port is installed by the `Application` like the ones above: `TripTrackingPort` for the flight and train notifications
@@ -79,11 +81,19 @@ What "presentation reaches data through domain interfaces" means in practice:
 - Phone-side actions a screen asks for are ports too, with the adapter in `notifications` or `data` and installed by the `Application`:
   `BalanceSender` ("Check balance by SMS": `AppBalanceSender`, adapter `BalanceRequester.Adapter`), `CodeSharingSystem` (what the phone
   allows for passing codes on, the test sends: `AppCodeSharingSystem`, adapter `CodeSharer.Adapter`) and `DataEraser` ("Delete all my
-  data": `AppDataEraser`, adapter `DataWipe.Eraser`). The developer checks are `DeveloperChecks` (`DevToolsChecks` in `data`, reached
+  data": `AppDataEraser`, adapter `notifications.DataEraserAdapter`, which stops the alarms and services before `DataWipe` deletes the files). The developer checks are `DeveloperChecks` (`DevToolsChecks` in `di`, reached
   through `container.developerChecks`).
+- What an activity or a screen asks of the phone's side is a port too, with a `NoXxx` null object and a holder the `Application` installs:
+  `SystemSchedules` (`AppSystemSchedules`: the digest, weekly, reminder and market-close alarms, the "Your day" widget, the reading service
+  and the chat notification of an opened conversation; `BackgroundReading.needsService` is the rule for the service), `CodeAlertsSystem`
+  (`AppCodeAlerts`: what the phone allows for code alerts, the receiver that follows the switches, the channels, the test alert;
+  `LiveReceiverPolicy` says when the receiver is on) and `LogSharing`. The adapters are `SystemSchedulesAdapter`, `CodeAlertsAdapter`
+  and `LogShareAdapter`. The words of an intent a notification, widget or tile sends to the app (`LaunchActions`) are in `:domain`, and
+  `notifications.AppLaunch` names the main activity, so `notifications` imports no screen; `DisplayFormatters`/`FormatCache` live in
+  `domain.format` (the presentation names are type aliases).
 - A feature's view model reaches the screens through a `CompositionLocal` that `MainActivity` provides (`LocalDefaultSms`,
-  `LocalFlights`, `LocalTrains`, `LocalEmail`, `LocalMarkets`, `LocalMarketList`, `LocalPlaces`, `LocalAi`, `LocalAskChat`): the activity builds it with `by viewModels { Factory(...) }`
-  from the container, and the composables that need it read the local. The view models that several screens share are built together
+  `LocalFlights`, `LocalTrains`, `LocalEmail`, `LocalMarkets`, `LocalMarketList`, `LocalPlaces`, `LocalAi`, `LocalAskChat`): `presentation/di/ShellViewModels.kt` builds it
+  from the container on first use (kept across rotation by the activity's store, like `by viewModels`), and the composables that need it read the local. The view models that several screens share are built together
   in `presentation/di/ScreenViewModels.kt`, the composition root that `MainActivity` calls once (`screenViewModels(this, container)`) and
   whose `locals` it provides: `LocalLedger` (what the person taught the app: names, categories, word rules, pictures, notes, the logo list;
   it also shows every Undo and the "also file these?" offers through `LedgerOffersHost`), `LocalGoalSavings`, `LocalHomeSetup`,
@@ -122,7 +132,9 @@ An entry point has three jobs: take the framework event, get its dependencies fr
 the work to a domain use case; then turn the result into the Android thing (a notification, a widget update, a result code).
 Rules and decisions ("is this code worth sharing", "is it time to send the digest", "which market closed") are domain and
 tested there. The text a notification says is composed in `:domain` (a `NotificationText`-style object returning a plain
-value) and only posted by the entry point.
+value) and only posted by the entry point: `DigestNotificationText`, `WeeklyNotificationText`, `LiveAlertText` (code, card bill, reminder),
+`LoadProgressText`, `CloseSummaryText`, `HeadsUp`. The rules of passing a code on are the `ShareCodes` use case behind the `CodeTextSender`
+port; `CodeSharer` only holds the SIM, the sent and delivered reports and the notification after a failure.
 
 ## 2. Presentation: MVI
 

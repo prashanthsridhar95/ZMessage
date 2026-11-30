@@ -18,6 +18,8 @@ class DevLogAdapter(context: Context) : DevLogger, DeveloperOptions {
     override fun e(tag: String, message: String, error: Throwable?) = DevLog.e(tag, message, error)
     override fun always(tag: String, message: String, error: Throwable?) = DevLog.always(tag, message, error)
 
+    override fun mark(tag: String, step: String) = BlackBox.mark(tag, step)
+
     override val developerMode: StateFlow<Boolean> get() = DevLog.developerMode
     override val logging: StateFlow<Boolean> get() = DevLog.logging
     override val deviceProfile: StateFlow<DeviceProfile> get() = DevLog.deviceProfile

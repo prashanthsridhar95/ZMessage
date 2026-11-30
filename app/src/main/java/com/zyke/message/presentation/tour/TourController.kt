@@ -7,7 +7,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.geometry.Rect
-import com.zyke.message.data.diag.BlackBox
 import com.zyke.message.domain.diag.AppLog
 import com.zyke.message.domain.tour.TourAnchor
 import com.zyke.message.domain.tour.TourGroup
@@ -215,7 +214,7 @@ class TourController(
     /** The tour closes itself and is marked as left, so it can neither crash-loop nor resume. */
     internal fun fail(what: String, e: Throwable) {
         AppLog.always(TAG, "tour step failed: $what", e)
-        runCatching { BlackBox.mark(TAG, "$what | ${e.javaClass.simpleName}") }
+        runCatching { AppLog.mark(TAG, "$what | ${e.javaClass.simpleName}") }
         progress = null
         runCatching { closeScene() }
         runCatching { repo.update { it.left() } }

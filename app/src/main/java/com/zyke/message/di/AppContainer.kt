@@ -129,7 +129,7 @@ class AppContainer(context: Context, val demo: Boolean = false) {
     val logoList: com.zyke.message.domain.repository.LogoListRepository by lazy { if (demo) com.zyke.message.domain.repository.NoLogoList else com.zyke.message.data.repository.LogoListRepositoryImpl(context) }
     val messageClassifier by lazy { MessageClassifier() }
     /** The checks of Settings, Developer options (never in the demo): see [com.zyke.message.domain.diag.DeveloperChecks]. */
-    val developerChecks: com.zyke.message.domain.diag.DeveloperChecks by lazy { com.zyke.message.data.diag.DevToolsChecks(this) }
+    val developerChecks: com.zyke.message.domain.diag.DeveloperChecks by lazy { DevToolsChecks(this) }
     /** The parts of the person's own setup the Settings screen does not hold, for the export file. */
     fun setupExport(): org.json.JSONObject = com.zyke.message.data.export.SetupExport.extras(goals, reminders, calendarEvents, manualEntries)
     /** How many UPI Lite top-ups the RCS reader caught from Google Pay, for Settings. */

@@ -332,12 +332,12 @@ baseline went from 187 lines in 90 entries to **72 in 38** (the AI, market and m
 Deferred, with the reason:
 
 - **`backup`** and the pictures were deferred here and are done in phase 7 (below).
-- **`MainActivity`** (14 lines) and the three `notifications` imports (`ReadingNote`, `CodeSharingUi`, `SettingsScreen`) belong to phases 5 and 6; `LogShare`
-  in `SettingsScreen` and `BlackBox` in `TourController` are the deliberately independent crash helpers.
+- **`MainActivity`** (14 lines) and the three `notifications` imports (`ReadingNote`, `CodeSharingUi`, `SettingsScreen`) belonged to phases 5 and 6, done
+  (see the paragraph before this list); `LogShare` in `SettingsScreen` and `BlackBox` in `TourController` are the deliberately independent crash helpers, now behind ports.
 
 Phase 7 (pages that hold state) is done where a page owns business state, and the two phase-4 deferrals are closed; the baseline went from 23 lines
 in 13 entries (after phases 4-6 by the other agent) to **7 in 5** (all of them the crash helpers `BlackBox`/`LogShare`, `MainActivity`'s Drive sign-in
-result and two `data -> di` edges of the developer checks, which belong to phases 5-6):
+result and two `data -> di` edges of the developer checks; phases 5 and 6 closed all but `MainActivity`'s import and `ShareLogsActivity`, so the baseline ends at **2 in 2**):
 
 - **Search** (`SearchContract`, `SearchViewModel`, `LocalSearch`; 15 tests): query, scope, "see all" groups, recent searches, the debounced search off the main
   thread (a newer keystroke cancels the older one, the skeleton only after a slow search), the five stages, the tag shortcut and the Ask row's hit. The grouping of
@@ -361,8 +361,47 @@ result and two `data -> di` edges of the developer checks, which belong to phase
   of a bill marked paid, expanded flags, the paid group, snackbar scopes) or derivations that read the Home state and call the pure `BillsMath`-style domain
   functions in `remember`. Moving those into a second view model would only duplicate Home's state; the useful step is phase 8 (splitting those god files) and
   moving the `remember`ed derivations of `BillsPage` into `HomeDerivation`. `SpendMapPage`'s viewport clustering is tied to the map controller's pixel size and
-  stays with the page. `TourController` keeps `BlackBox` (phase 5/6, the independent crash recorder). `yearToReview` (the Insights entry card) still runs in
+  stays with the page. `TourController` reaches the independent crash recorder through `AppLog.mark` (phase 6). `yearToReview` (the Insights entry card) still runs in
   `DashboardList` and belongs with the dashboard view model.
+
+Phases 5 and 6 (entry point, notifications and receivers) are done; the baseline went from 72 lines in 38 entries to **2 in 2** together with phase 7's
+work on the backup, search and picture pages (phases 5 and 6 on their own: 72 -> 50 -> 43 -> 30 -> 23 over four pushes, the rest of the drop is phase 7).
+The two lines left are entry-point glue kept on purpose and explained in the baseline header: `MainActivity` imports `data.backup.DriveAuthResult` (the Google
+sign-in it launches as an activity result) and `ShareLogsActivity` calls `LogShare` directly (the launcher shortcut has to work when the app cannot start).
+What moved:
+
+- **`notifications` imports no screen** (was 14 files, 24 lines). `DisplayFormatters`/`FormatCache` moved to `domain.format` (the `presentation.format` names
+  are type aliases, so no screen changed); `domain.launch.LaunchActions` holds the actions and extras of the intents a notification, widget or tile sends to
+  the app (the `FlightRequests`/`TrainRequests`/`MarketRequests`/`EntryRequests`/`InvestmentRequests` objects of presentation read the same constants);
+  `notifications.AppLaunch` builds the main-activity intent by class name, the way `WhatsAppDialerWidget` already named its sheet.
+- **`presentation` imports no `notifications` class** (was 13 lines): `CodeAlertsSystem` (`AppCodeAlerts`: facts, receiver, channels, test alert) with the
+  tested `LiveReceiverPolicy` (when the receiver must be on; `LiveAlerts.wanted` and `IncomingTexts` use it), `LoadProgressText` (the reading note),
+  `LogSharing` (`AppLogSharing`, adapter `LogShareAdapter`; `AppLog.mark` carries the tour's crash-record marker so `TourController` no longer names `BlackBox`),
+  and the `SystemSchedules` port (digest, weekly, reminder and market-close alarms, the "Your day" widget, the reading service, the chat notification;
+  `BackgroundReading.needsService` is the rule for the service).
+- **`MainActivity` (897 -> about 650 lines)** builds no view model and names no notification, widget, scheduler, `PlaceRetention` or watch class: `presentation/di/ShellViewModels`
+  builds the shell's fourteen view models lazily (same store, same factories), `startShellEffects` keeps the alarm, widget and watch follow-ups, `PermissionPrompts.kt`
+  holds the two permission dialogs, the container has `startPlaceRetention` and `requestNotificationReaderRebind`, and Home's watch snapshot moved next to `HomeContract`
+  so `wear` no longer imports presentation. It keeps what is an activity's: edge-to-edge, the permission and credential launchers, the Drive sign-in result, intent
+  routing, the app lock and `setContent` with the shell.
+- **What a notification says is domain**: `DigestNotificationText`, `WeeklyNotificationText`, `LiveAlertText` (code alert, card-bill alert, timed reminder),
+  `MarketCloseSummary.marketOf`, each with unit tests; the receivers and notifiers only draw the strings after `NotificationPrivacy` masked them.
+- **Sharing codes is a use case**: `ShareCodes` (domain) holds the one path a live text and a test code take (review, permission, send, note in "Recent codes seen")
+  behind the `CodeTextSender` port, with `ShareCodesTest` over fakes; `CodeSharer` keeps the demo doors, the SIM choice, the sent/delivered reports and the notification
+  after a failure. `CodeSharingPolicyTest` and `DemoPolicyTest` keep every rule and now point at the domain file.
+- **Cycles**: `data` imports no `notifications` or `presentation` (`DataEraserAdapter` stops the alarms before `DataWipe` deletes the files, `DemoSwitch` is given its
+  restart function by the `Application`) and no `di` (`PlaceCapturer` and `SetupExport` take the repositories they read; `DevTools` and `InboxAuditRunner`, which are
+  container-shaped, moved to `di`). The real import graph is `presentation -> di` (the composition root), `notifications -> data, di`, `di -> data, wear`: acyclic.
+
+Deferred from phases 5 and 6, with the reason:
+
+- The receivers still read their settings from the container once at the top (`IncomingTexts`, `DigestReceiver`, `WeeklyReceiver`, `MarketCloseReceiver`) and
+  `DigestNotifier`/`WeeklyNotifier` still assemble their inputs (`DailyDigest.build`, `WeeklySummary.build`) in the notification class. Moving them into `GetDigest`/`GetWeekly`
+  use cases needs the permission checks (`READ_SMS`, `POST_NOTIFICATIONS`) behind a port first; the text and the rules are domain already.
+- `HeadsUpNotifier`, `MessageNotifier` and `BalanceRefresher` were read and found to hold no wording or rule of their own beyond what `HeadsUps`, `PlaceholderTexts` and
+  `BalanceRefresh` (domain) already decide. `DaysAheadWidget` formats two header strings with `DisplayFormatters`, which is domain now.
+- `MainActivity`'s search-result routing (a 40-line `when` in the `SearchRoute` call) and the lock/credential flow stay until phase 7 finishes `search`; the lock flow is
+  activity code (it launches system credential screens for a result).
 
 Each phase is meant for one agent in one bounded session, ends with a green CI and a smaller baseline (run the baseline update
 command from the standard in the same commit), and leaves the app working. Sizes are rough (files touched / lines moved).
@@ -373,8 +412,8 @@ command from the standard in the same commit), and leaves the app working. Sizes
 | **2. Path-independent policy tests** | A test helper `PresentationSources.feature("settings")` that concatenates every file in a package; repoint the 22 path-keyed policy tests to it, so later splits do not break them. | 22 test files | none | Low; do before phase 5. Keep each assertion's meaning. |
 | **3. Container out of the small features** | ViewModel + Contract + Factory for `flights`, `trains`, `markets`, `places`, `email`, `ai` (and the Manual flight/train forms); composables take state and intents; delete `Context.flightService()`-style helpers. Wire the factories in one `ViewModelFactories` (see phase 5). | ~35 files, ~2,500 lines | -25 files of `presentation-no-container`, -about 8 of `->data` | Medium. Behaviour must not change; each new ViewModel gets a test with fakes. `FlightTrackingPolicyTest`, `TrainTrackingPolicyTest`, `AiPolicyTest`, `AiExtrasPolicyTest`, `LocationPolicyTest`, `EmailPolicyTest`, `MarketWatchPolicyTest`. |
 | **4. Container out of messages, settings, home, common** | Move the container reads in `MessageDetailSheet`, `GoalLinkRow`, `SettingsScreen` sections, `CodeSharingUi`, `BalanceCheckUi`, `CardsTab`, `MergeUi`, `TeachUi`, `LedgerActions`, `GoalSavingsAccess` etc. into the existing ViewModels (new Intents/State) or into per-page state holders; `rememberXxx()` helpers go away. Split `HomeViewModel` by sub-screen (Overview, Accounts, Bills, Calendar, Plan) while at it. | ~30 files, ~3,500 lines | -29 files of `presentation-no-container` (that baseline reaches 0), `edge:presentation->di` | Medium-high: biggest behavioural surface. `HomeViewModelTest`, `SettingsViewModelTest`, `AccountsPolicyTest`, `BalanceCheckPolicyTest`, `CodeSharingPolicyTest`, `NicknamePolicyTest`. |
-| **5. Entry point and navigation** | Slim `MainActivity` (803 lines): `ViewModelFactories` object/class in `di` or `presentation/AppRoot`, navigation to `AppRoot`, permission and intent handling to small hosts; remove its 30 `data.*`/`notifications.*` lines via the ports of phases 1 and 6. | ~6 files, ~800 lines | -4 `->data` | Medium. `MotionPolicyTest`, `ManifestPolicyTest`, `TourPolicyTest` mention `MainActivity.kt`. |
-| **6. Notifications behind ports; logic into use cases** | Domain ports `TripTracker`, `ReminderScheduler`, `LiveAlertPoster`... implemented in `notifications`, so presentation stops importing it (14 files) and notifications stop importing `presentation` (13 files; move `DisplayFormatters` and `*Requests` helpers to `:domain` formatters or a shared `format` package that both may import). Extract use cases `HandleLiveMessage`, `ShareCodes`, `ComposeDigest`, `ComposeWeekly`, `NotificationText`; receivers become thin. | ~45 files, ~2,500 lines | -14 `->notifications`, -13 `notifications->presentation` | Medium. Add domain tests for every extracted rule; `BalanceCheckPolicyTest`, `LiveStatusCheckPolicyTest`, `CodeSharingPolicyTest`. |
+| **5. Entry point and navigation (done)** | Slim `MainActivity` (803 lines): `ViewModelFactories` object/class in `di` or `presentation/AppRoot`, navigation to `AppRoot`, permission and intent handling to small hosts; remove its 30 `data.*`/`notifications.*` lines via the ports of phases 1 and 6. | ~6 files, ~800 lines | -4 `->data` | Medium. `MotionPolicyTest`, `ManifestPolicyTest`, `TourPolicyTest` mention `MainActivity.kt`. |
+| **6. Notifications behind ports; logic into use cases (done, see Progress)** | Domain ports `TripTracker`, `ReminderScheduler`, `LiveAlertPoster`... implemented in `notifications`, so presentation stops importing it (14 files) and notifications stop importing `presentation` (13 files; move `DisplayFormatters` and `*Requests` helpers to `:domain` formatters or a shared `format` package that both may import). Extract use cases `HandleLiveMessage`, `ShareCodes`, `ComposeDigest`, `ComposeWeekly`, `NotificationText`; receivers become thin. | ~45 files, ~2,500 lines | -14 `->notifications`, -13 `notifications->presentation` | Medium. Add domain tests for every extracted rule; `BalanceCheckPolicyTest`, `LiveStatusCheckPolicyTest`, `CodeSharingPolicyTest`. |
 | **7. Contracts for pages that hold state** | Contract + ViewModel for `search`, `review` (Year), `networth`, `investments`, `backup` (restore, auto-backup, welcome), `tour`, and the stateful pages inside `home` (Bills, Subscriptions, Calendar, Budgets, Goals) so every page with business state has one. | ~40 files, ~4,000 lines (can be two sessions) | none (new code must pass) | Medium. `SettingsSearchOnboardingPolicyTest`, `TourPolicyTest`, `HomeDeckPolicyTest`. |
 | **8. Split god files and god composables** | The 12 files over 600 lines and the 23 composables over 150 lines: `SettingsScreen`, `DashboardSections`, `CodeSharingUi`, `HomeScreen`, `MessageDetailSheet`, `FintechUi`, `SearchPage`, `TriageScreen`, `MarketUi`, `SubscriptionsPage`; one section per file. Pure moves, no behaviour change. Add an enforced `file-size` rule (max 600 lines, baseline the rest). | ~12 files split into ~40, ~9,000 lines moved | file-size baseline | Low logic risk, high churn; do after phase 2 so policy tests survive. |
 | **9. Data and domain hygiene; DI modules** | `data -> di/notifications/presentation` edges (7 files); move decisions out of `AiHub`, `TrainService`, `FlightService`, `ImageStore`; split `AppContainer` into modules; replace `Serializable` on domain models; split the two domain files over 600 lines and the many-type files; add tests for the 16 untested public files; add the `build.yml` test step. | ~40 files | -7 data edges; domain cleanup | Low-medium. |
@@ -396,6 +435,6 @@ Phases 3 and 6 can run in parallel agents if they touch different files (they sh
 6. `AppContainer` under 120 lines (modules hold the rest); `:domain` has no `Serializable` and no untested public type.
 7. CI runs `:domain:test`, `:app:testDebugUnitTest`, detekt and lint on every push to `master` and every pull request.
 
-The baseline today is 7 code lines in 5 file/rule entries (it was 336 in 141 before phase 1, 244 in 117 before phase 3, 187 in 90 before phase 4 and 23 in 13 before phase 7). Phases 1-6 together should take it to about 20 entries (the remaining `->data` imports, the
+The baseline today is 2 code lines in 2 file/rule entries (it was 336 in 141 before phase 1, 244 in 117 before phase 3, 187 in 90 before phase 4, 72 in 38 before phase 5 and 7 in 5 before the end of phases 5 and 6). Phases 1-6 together should take it to about 20 entries (the remaining `->data` imports, the
 `data -> up` edges and the watch bridge); phases 7-9 are what bring it to zero and make the
 size rules true. Expect this to be several sessions of work; the ratchet means each one is measurable and nothing regresses meanwhile.
