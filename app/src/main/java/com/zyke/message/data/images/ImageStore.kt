@@ -146,7 +146,7 @@ class ImageStore(
     }
 
     /** Gives [toKey] the same chosen picture as [fromKey], as its own copy, so changing one later leaves the other alone. */
-    suspend fun copyChosen(fromKey: String, toKey: String): Boolean = withContext(Dispatchers.IO) {
+    override suspend fun copyChosen(fromKey: String, toKey: String): Boolean = withContext(Dispatchers.IO) {
         val source = File(chosenDir, fileName(fromKey))
         if (!source.exists()) return@withContext false
         runCatching { source.copyTo(File(chosenDir, fileName(toKey)), overwrite = true) }.onFailure { return@withContext false }
@@ -183,7 +183,7 @@ class ImageStore(
     /** Called with the key of a chosen picture that has just been removed, so the web address recorded for it can be forgotten too. */
     var onChosenRemoved: (String) -> Unit = {}
 
-    fun removeChosen(key: String) {
+    override fun removeChosen(key: String) {
         File(chosenDir, fileName(key)).delete()
         cache.remove(CHOSEN + key)
         unstamp(key)

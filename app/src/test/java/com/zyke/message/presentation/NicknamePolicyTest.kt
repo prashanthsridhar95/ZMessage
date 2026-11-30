@@ -92,7 +92,8 @@ class NicknamePolicyTest {
         val rules = read("presentation/settings/RulesUi.kt")
         assertTrue("a name is optional in the edit sheet", "primaryEnabled = true" in rules)
         assertFalse("the Name field is no longer only for rules that already have one", "if (rule.nickname != null) FormField(\"Name\"" in rules)
-        assertTrue("a forgotten single payment loses its own category too", Regex("singles[\\s\\S]{0,900}customCategories\\.assign\\(rule\\.key, null\\)").containsMatchIn(rules))
+        // A forgotten single payment loses its name and every kind of category, a category of the person's own included (NamingEdits.clear, tested in the domain).
+        assertTrue("a forgotten single payment loses its own category too", Regex("singles[\\s\\S]{0,900}Intent\\.Clear\\(listOf\\(rule\\.key\\), names = true, categories = true").containsMatchIn(rules))
     }
 
     @Test

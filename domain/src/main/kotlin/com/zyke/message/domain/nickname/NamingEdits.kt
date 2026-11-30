@@ -140,6 +140,21 @@ class NamingEdits(
         const val MAX_GROUP_CHECK = 8
     }
 
+    /**
+     * Takes the person's name and / or category away from every key in one step (a rule forgotten, a category or nickname reset) and
+     * returns the [Receipt] that [undo] needs to put them back. A category covers both the built-in and the person's own.
+     */
+    fun clear(keys: Collection<String>, names: Boolean, categories: Boolean): Receipt = synchronized(lock) {
+        val before = snapshotLocked(keys)
+        if (names) nicknames.setAll(keys.associateWith { null })
+        if (categories) {
+            overrides.setAll(keys.associateWith { null })
+            customs.assignAll(keys.associateWith { null })
+        }
+        DiagLog.d("ledger") { "naming clear: keys=${keys.size} names=$names categories=$categories" }
+        Receipt(before)
+    }
+
     /** Puts every key of the [receipt] back as it was: its name and its category, built-in or the person's own. */
     fun undo(receipt: Receipt) = synchronized(lock) {
         val now = snapshotLocked(receipt.before.keys)

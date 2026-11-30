@@ -23,19 +23,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.zyke.message.ZykeMessagesApplication
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.zyke.message.presentation.ledger.LedgerContract
+import com.zyke.message.presentation.ledger.LocalLedger
 import com.zyke.message.domain.categories.CategoryLook
 import com.zyke.message.domain.categories.CustomCategories
 import com.zyke.message.domain.categories.NameCheck
 import com.zyke.message.domain.model.ClassifiedMessage
 import com.zyke.message.domain.model.CustomCategory
 import com.zyke.message.domain.model.MessageCategory
-import com.zyke.message.domain.repository.CustomCategoryRepository
 
 /** The categories the person made, for every screen that names a category. Provided once by the app shell. */
 val LocalCustomCategories = compositionLocalOf<List<CustomCategory>> { emptyList() }
@@ -98,33 +99,36 @@ fun ColourSwatches(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = 
  */
 @Composable
 fun CategoryEditSheet(existing: CustomCategory?, onDismiss: () -> Unit, onSaved: (CustomCategory) -> Unit) {
-    val container = (LocalContext.current.applicationContext as ZykeMessagesApplication).container
-    val repo = container.customCategories
+    val ledger = LocalLedger.current
+    val taught by ledger.state.collectAsStateWithLifecycle()
     var name by rememberSaveable { mutableStateOf(existing?.name.orEmpty()) }
     var emoji by rememberSaveable { mutableStateOf(existing?.emoji) }
     var colour by rememberSaveable { mutableStateOf(existing?.colourIndex ?: 0) }
     var refused by rememberSaveable { mutableStateOf<String?>(null) }
-    val check = CustomCategories.validate(name, repo.state.value.categories, ignoreId = existing?.id)
+    val check = CustomCategories.validate(name, taught.customCategories.categories, ignoreId = existing?.id)
     val problem = (check as? NameCheck.Invalid)?.reason?.takeIf { name.isNotBlank() }
+    // The answer to Save: the category made or changed goes to the caller, a refusal is said under the name.
+    val answer = taught.categorySave
+    LaunchedEffect(answer) {
+        when (answer) {
+            is LedgerContract.CategorySave.Saved -> {
+                ledger.onIntent(LedgerContract.Intent.CategorySaveHandled)
+                onSaved(answer.category)
+            }
+            is LedgerContract.CategorySave.Refused -> {
+                ledger.onIntent(LedgerContract.Intent.CategorySaveHandled)
+                refused = answer.reason
+            }
+            null -> Unit
+        }
+    }
 
     FormSheet(
         title = if (existing == null) "Add a category" else "Change category",
         onDismiss = onDismiss,
         primaryLabel = if (existing == null) "Add category" else "Save",
         primaryEnabled = check is NameCheck.Valid,
-        onPrimary = {
-            if (existing == null) {
-                when (val result = repo.add(name, emoji, colour)) {
-                    is CustomCategoryRepository.Result.Created -> onSaved(result.category)
-                    is CustomCategoryRepository.Result.Rejected -> refused = result.reason
-                }
-            } else {
-                when (val result = repo.edit(existing.id, name, emoji, colour)) {
-                    is NameCheck.Valid -> onSaved(existing.copy(name = result.name, emoji = emoji, colourIndex = colour))
-                    is NameCheck.Invalid -> refused = result.reason
-                }
-            }
-        },
+        onPrimary = { ledger.onIntent(LedgerContract.Intent.SaveCategory(existing, name, emoji, colour)) },
         hint = problem ?: "Give it a name"
     ) {
         FormField(

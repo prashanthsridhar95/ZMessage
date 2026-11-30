@@ -20,10 +20,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.zyke.message.ZykeMessagesApplication
+import com.zyke.message.presentation.ledger.LocalLedger
 import com.zyke.message.domain.conversation.SenderLabel
 import com.zyke.message.domain.sharing.ReceivedCodeSenders
 import com.zyke.message.domain.sharing.ReceivedSender
@@ -47,10 +46,10 @@ import kotlinx.coroutines.withContext
  */
 @Composable
 internal fun rememberReceivedSenders(enabled: Boolean, custom: List<ShareSource>): State<List<ReceivedSender>?> {
-    val container = (LocalContext.current.applicationContext as ZykeMessagesApplication).container
+    val ledger = LocalLedger.current
     return produceState<List<ReceivedSender>?>(initialValue = null, enabled, custom) {
         if (!enabled) return@produceState
-        container.observeMessages.calm(2_000L).collect { messages ->
+        ledger.calmMessages(2_000L).collect { messages ->
             value = withContext(Dispatchers.Default) { ReceivedCodeSenders.build(messages, System.currentTimeMillis(), custom) }
         }
     }

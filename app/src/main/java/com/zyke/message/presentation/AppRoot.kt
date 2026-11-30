@@ -159,9 +159,8 @@ fun AppRoot(
         }
     }
 
-    val customCategories by remember(context) {
-        (context.applicationContext as com.zyke.message.ZykeMessagesApplication).container.customCategories.state
-    }.collectAsState()
+    val taught by com.zyke.message.presentation.ledger.LocalLedger.current.state.collectAsState()
+    val customCategories = taught.customCategories
     CompositionLocalProvider(
         com.zyke.message.presentation.common.LocalCustomCategories provides customCategories.categories,
         com.zyke.message.presentation.messages.components.LocalPaymentInstruments provides paymentInstruments,
@@ -177,7 +176,7 @@ fun AppRoot(
         com.zyke.message.presentation.common.LocalOpenMessage provides { id -> showSettings = false; showSearch = false; tab = AppTab.HOME; onOpenMessage(id) },
         LocalOpenLink provides { url -> if (isWebLink(url)) web.open(url) else openExternally(context, url) }
     ) {
-    com.zyke.message.presentation.settings.LearningOffers()
+    com.zyke.message.presentation.ledger.LedgerOffersHost()
     // A notch or punch-hole on the side (landscape) must not sit on top of the screens: pad the whole app by it.
     Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))) {
     Scaffold(

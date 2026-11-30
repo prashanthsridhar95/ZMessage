@@ -28,7 +28,6 @@ import com.zyke.message.presentation.common.Chips
 import com.zyke.message.presentation.common.FormGroup
 import com.zyke.message.presentation.common.rememberPicturePicker
 import android.widget.Toast
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import com.zyke.message.presentation.common.LocalImageStore
 import androidx.compose.foundation.Image
@@ -36,7 +35,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import com.zyke.message.domain.accounts.PaymentInstrument
-import kotlinx.coroutines.launch
 import com.zyke.message.presentation.common.addToCalendar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -53,6 +51,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import com.zyke.message.presentation.common.Text
 import androidx.compose.runtime.Composable
+import com.zyke.message.presentation.ledger.LedgerContract.Intent
+import com.zyke.message.presentation.ledger.LocalLedger
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -131,7 +131,8 @@ internal fun MessageDetailSheet(
     var nameScope by remember { mutableStateOf<Boolean?>(null) }
     var pictureScope by remember { mutableStateOf<Boolean?>(null) }
     // The picture search starts from the name the person sees (their nickname), never the raw sender or payee text; the name in the message is the second search.
-    val nicknameMap by (LocalContext.current.applicationContext as com.zyke.message.ZykeMessagesApplication).container.nicknames.nicknames.collectAsState()
+    val taughtNow by LocalLedger.current.state.collectAsState()
+    val nicknameMap = taughtNow.nicknames
     val payeeSearch = remember(item, nicknameMap) { PictureSearchQuery.forPayee(item, CategoryKey.of(item)?.let(nicknameMap::get)) }
     val thisSearch = remember(item) { PictureSearchQuery.of(item) }
     // The web address of a picture chosen for a payee is kept (with the payee's key, nothing else) for the logo list; a sender's is not.
@@ -408,9 +409,8 @@ internal fun MessageDetailSheet(
     }
 
     val namingLedger = com.zyke.message.presentation.common.rememberLedgerActions()
-    val namingScope = rememberCoroutineScope()
     categoryScope?.let { forTransaction -> CategorySheet(item, actions, forTransaction, namingLedger, payeeTitle.takeIf { payeeCase }, shownName = title) { categoryScope = null } }
-    nameScope?.let { forTransaction -> NicknameSheet(item, title, forTransaction, namingLedger, namingScope, payeeTitle.takeIf { payeeCase }) { nameScope = null } }
+    nameScope?.let { forTransaction -> NicknameSheet(item, title, forTransaction, namingLedger, payeeTitle.takeIf { payeeCase }) { nameScope = null } }
     pictureScope?.let { onlyThis ->
         PictureScopeSheet(
             item = item, payeeTitle = payeeTitle, startOnlyThis = onlyThis, canPayee = pickPicture != null, canThis = pickThisPicture != null,
@@ -508,14 +508,15 @@ internal fun CategorySheet(
     // What is in effect for the thing being filed: this one transaction's own choice, or its sender's or receiver's.
     val chosenHere = if (forTransaction) item.categoryOwn else item.categoryOverridden && !item.categoryOwn
     val suggestion = item.suggestedCategory?.takeIf { !item.categoryOverridden && it != item.category }
-    val container = (androidx.compose.ui.platform.LocalContext.current.applicationContext as com.zyke.message.ZykeMessagesApplication).container
+    val ledgerVm = LocalLedger.current
     val customs = com.zyke.message.presentation.common.LocalCustomCategories.current
     // What this choice is filed under: this one payment, or its sender or receiver.
     val fileKey = if (forTransaction) CategoryKey.messageKey(item.id) else CategoryKey.of(item)
     val customHere = item.customCategoryId.takeIf { chosenHere }
     // Other payments that carry the same nickname: the choice can be carried to them too.
-    val nicknames by container.nicknames.nicknames.collectAsState()
-    val messages by remember(container) { container.observeMessages() }.collectAsState(initial = emptyList())
+    val taught by ledgerVm.state.collectAsState()
+    val nicknames = taught.nicknames
+    val messages by remember(ledgerVm) { ledgerVm.messages() }.collectAsState(initial = emptyList())
     val nick = item.merchant.name.takeIf { item.merchant.renamed }
     val coveredIds = remember(messages, fileKey, forTransaction) {
         if (forTransaction || fileKey == null) setOf(item.id) else messages.filter { CategoryKey.of(it) == fileKey }.mapTo(HashSet()) { it.id }
@@ -539,18 +540,18 @@ internal fun CategorySheet(
     }
     val set: (MessageCategory?) -> Unit = { category ->
         // A built-in choice (or taking the choice away) replaces any category of the person's own for the same thing.
-        fileKey?.let { container.customCategories.assign(it, null) }
+        fileKey?.let { ledgerVm.onIntent(Intent.AssignCustom(it, null)) }
         if (forTransaction) actions.onSetMessageCategory(item.id, category) else actions.onSetCategory(item.id, category)
     }
     fun chooseCustom(category: CustomCategory) {
         com.zyke.message.domain.diag.AppLog.d("category") { "category sheet: chose custom ${category.id} id=${item.id} forTransaction=$forTransaction alreadyChosen=${customHere == category.id}" }
         val key = fileKey ?: return
         if (customHere == category.id) {
-            container.customCategories.assign(key, null)
+            ledgerVm.onIntent(Intent.AssignCustom(key, null))
         } else {
             // One thing is filed one way: the built-in choice for the same key is cleared so the two never compete.
             if (forTransaction) actions.onSetMessageCategory(item.id, null) else actions.onSetCategory(item.id, null)
-            container.customCategories.assign(key, category.id)
+            ledgerVm.onIntent(Intent.AssignCustom(key, category.id))
             fileSameName(com.zyke.message.domain.nickname.CategoryChoice.custom(category.id))
         }
     }
@@ -564,15 +565,13 @@ internal fun CategorySheet(
         com.zyke.message.domain.diag.AppLog.d("ui") { "category sheet: chose $category id=${item.id} forTransaction=$forTransaction alreadyChosen=${chosenHere && item.category == category}" }
         // Choosing the one already chosen takes the choice away.
         val removing = chosenHere && customHere == null && item.category == category
-        val before = fileKey?.let { container.categoryOverrides.overrides.value[it] }
-        val beforeCustom = fileKey?.let { container.customCategories.state.value.assignments[it] }
+        val before = fileKey?.let { ledgerVm.snapshot(listOf(it)) }
         set(if (removing) null else category)
         if (!removing) fileSameName(com.zyke.message.domain.nickname.CategoryChoice.of(category))
         val key = fileKey
         if (key != null) {
             ledger.withUndo(if (removing) "Category back to automatic" else "Filed under ${category.displayString}${if (forTransaction) " for this transaction" else ""}") {
-                container.categoryOverrides.set(key, before)
-                container.customCategories.assign(key, beforeCustom)
+                before?.let { ledgerVm.onIntent(Intent.Undo(it)) }
             }
         }
         onDismiss()
@@ -677,7 +676,6 @@ private fun NicknameSheet(
     shownName: String,
     startForTransaction: Boolean,
     ledger: com.zyke.message.presentation.common.LedgerActions,
-    appScope: kotlinx.coroutines.CoroutineScope,
     /** The payee's name when the person can pick between all payments to it and this one; null where the scope is fixed. */
     scopePayee: String?,
     onDismiss: () -> Unit
@@ -688,10 +686,11 @@ private fun NicknameSheet(
     var name by rememberSaveable { mutableStateOf(if (named) shownName else "") }
     // The category a name already has is taken by default; this switches that off before saving.
     var keepCategory by rememberSaveable { mutableStateOf(false) }
-    val container = (androidx.compose.ui.platform.LocalContext.current.applicationContext as com.zyke.message.ZykeMessagesApplication).container
-    val nicknames by container.nicknames.nicknames.collectAsState()
-    val pictureKeys by container.imageStore.keysWithImage.collectAsState()
-    val messages by remember(container) { container.observeMessages() }.collectAsState(initial = emptyList())
+    val ledgerVm = LocalLedger.current
+    val taught by ledgerVm.state.collectAsState()
+    val nicknames = taught.nicknames
+    val pictureKeys = taught.pictureKeys
+    val messages by remember(ledgerVm) { ledgerVm.messages() }.collectAsState(initial = emptyList())
     val customs = com.zyke.message.presentation.common.LocalCustomCategories.current
 
     // What the thing being named is filed under: this one payment, or its sender or receiver.
@@ -728,8 +727,8 @@ private fun NicknameSheet(
                         listOf(com.zyke.message.domain.nickname.NamingEdits.Target(targetKey, coveredIds)), name, inherit = !keepCategory
                     ),
                     messages, pictureKeys, customs,
-                    copyPicture = { from, to -> appScope.launch { container.imageStore.copyChosen(from, to) } },
-                    removePicture = { container.imageStore.removeChosen(it) },
+                    copyPicture = { from, to -> ledgerVm.onIntent(Intent.CopyPicture(from, to)) },
+                    removePicture = { ledgerVm.onIntent(Intent.RemovePicture(it)) },
                     // The Undo says what was done; a name that brought its category along says that instead.
                     summary = if (inheritedCategory != null && !keepCategory) null else "Called \"${name.trim()}\"${if (forTransaction) " for this transaction" else ""}"
                 )
@@ -806,8 +805,8 @@ private fun PictureScopeSheet(
     item: ClassifiedMessage, payeeTitle: String, startOnlyThis: Boolean, canPayee: Boolean, canThis: Boolean,
     onChoose: (onlyThis: Boolean) -> Unit, onDismiss: () -> Unit
 ) {
-    val container = (androidx.compose.ui.platform.LocalContext.current.applicationContext as com.zyke.message.ZykeMessagesApplication).container
-    val messages by remember(container) { container.observeMessages() }.collectAsState(initial = emptyList())
+    val ledgerVm = LocalLedger.current
+    val messages by remember(ledgerVm) { ledgerVm.messages() }.collectAsState(initial = emptyList())
     var onlyThis by rememberSaveable { mutableStateOf(startOnlyThis && canThis || !canPayee) }
     AdaptiveSheet("Picture for $payeeTitle", onDismiss) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
@@ -850,10 +849,10 @@ private fun PayeeRulesGroup(
     onNickname: () -> Unit,
     onPicture: (() -> Unit)?
 ) {
-    val container = (androidx.compose.ui.platform.LocalContext.current.applicationContext as com.zyke.message.ZykeMessagesApplication).container
-    val ledger = com.zyke.message.presentation.common.rememberLedgerActions()
-    val overrides by container.categoryOverrides.overrides.collectAsState()
-    val messages by remember(container) { container.observeMessages() }.collectAsState(initial = emptyList())
+    val ledgerVm = LocalLedger.current
+    val taught by ledgerVm.state.collectAsState()
+    val overrides = taught.overrides
+    val messages by remember(ledgerVm) { ledgerVm.messages() }.collectAsState(initial = emptyList())
     val others = remember(messages, item.id, item.merchant.name) { TransactionRules.othersWithSamePayee(item, messages).size }
     val categorySource = TransactionRules.categorySource(item, overrides)
     val nameSource = TransactionRules.nicknameSource(item)
@@ -867,14 +866,7 @@ private fun PayeeRulesGroup(
         SourceRow("Category", com.zyke.message.presentation.common.categoryText(item), TransactionRules.sourceText(categorySource, payeeTitle), onCategory)
         if (categorySource == RuleSource.THIS_TRANSACTION || categorySource == RuleSource.PAYEE) {
             DetailRow("Reset category to automatic", null) {
-                val keys = keysFor(categorySource)
-                val before = keys.associateWith { container.categoryOverrides.overrides.value[it] }
-                val beforeCustom = keys.associateWith { container.customCategories.state.value.assignments[it] }
-                keys.forEach { container.categoryOverrides.set(it, null); container.customCategories.assign(it, null) }
-                ledger.withUndo("Category back to automatic") {
-                    before.forEach { (k, v) -> container.categoryOverrides.set(k, v) }
-                    beforeCustom.forEach { (k, v) -> container.customCategories.assign(k, v) }
-                }
+                ledgerVm.onIntent(Intent.Clear(keysFor(categorySource), names = false, categories = true, undoText = "Category back to automatic"))
             }
         }
         SourceRow(
@@ -883,10 +875,7 @@ private fun PayeeRulesGroup(
         )
         if (nameSource == RuleSource.THIS_TRANSACTION || nameSource == RuleSource.PAYEE) {
             DetailRow("Reset nickname", null) {
-                val keys = keysFor(nameSource)
-                val before = keys.associateWith { container.nicknames.nicknames.value[it] }
-                keys.forEach { container.nicknames.set(it, null) }
-                ledger.withUndo("Nickname removed") { before.forEach { (k, v) -> container.nicknames.set(k, v) } }
+                ledgerVm.onIntent(Intent.Clear(keysFor(nameSource), names = true, categories = false, undoText = "Nickname removed"))
             }
         }
         if (onPicture != null) {
@@ -895,7 +884,7 @@ private fun PayeeRulesGroup(
                 TransactionRules.sourceText(pictureSource, payeeTitle), onPicture
             )
             if (pictureSource == RuleSource.THIS_TRANSACTION || pictureSource == RuleSource.PAYEE) {
-                DetailRow("Reset picture", null) { keysFor(pictureSource).forEach { container.imageStore.removeChosen(it) } }
+                DetailRow("Reset picture", null) { keysFor(pictureSource).forEach { ledgerVm.onIntent(Intent.RemovePicture(it)) } }
             } else {
                 RemovePictureRow(item, false)
             }

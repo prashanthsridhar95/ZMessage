@@ -12,10 +12,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.zyke.message.ZykeMessagesApplication
+import com.zyke.message.presentation.ledger.LedgerContract.Intent
+import com.zyke.message.presentation.ledger.LocalLedger
 import com.zyke.message.domain.logo.LogoList
 import com.zyke.message.presentation.common.AppButton
 import com.zyke.message.presentation.common.AppPage
@@ -33,8 +33,8 @@ import com.zyke.message.presentation.theme.Spacing
  */
 @Composable
 internal fun LogoListCard(onExport: () -> Unit) {
-    val container = (LocalContext.current.applicationContext as ZykeMessagesApplication).container
-    val entries by container.logoList.entries.collectAsStateWithLifecycle()
+    val ledger = LocalLedger.current
+    val entries = ledger.state.collectAsStateWithLifecycle().value.logoEntries
     var reviewing by rememberSaveable { mutableStateOf(false) }
     if (entries.isEmpty()) return
     SectionCard("Logo list") {
@@ -69,7 +69,7 @@ internal fun LogoListCard(onExport: () -> Unit) {
                         }
                         AppButton(
                             text = "Remove",
-                            onClick = { container.logoList.forget(entry.key) },
+                            onClick = { ledger.onIntent(Intent.ForgetLogo(entry.key)) },
                             style = ButtonStyle.TEXT,
                             size = ButtonSize.COMPACT
                         )

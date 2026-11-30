@@ -5,28 +5,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
-import kotlinx.coroutines.launch
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.domain.categories.CategoryKey
 import com.zyke.message.domain.categories.Rules
-import com.zyke.message.domain.categories.SimilarSenders
 import com.zyke.message.domain.categories.TaughtRule
-import com.zyke.message.domain.categories.Tokens
 import com.zyke.message.domain.model.ClassifiedMessage
 import com.zyke.message.domain.model.MessageCategory
 import com.zyke.message.presentation.common.AppButton
@@ -35,9 +26,10 @@ import com.zyke.message.presentation.common.ButtonStyle
 import com.zyke.message.presentation.common.EmptyState
 import com.zyke.message.presentation.common.FormField
 import com.zyke.message.presentation.common.FormSheet
-import com.zyke.message.presentation.common.LocalAppSnackbar
 import com.zyke.message.presentation.common.PickField
 import com.zyke.message.presentation.common.rememberLedgerActions
+import com.zyke.message.presentation.ledger.LedgerContract.Intent
+import com.zyke.message.presentation.ledger.LocalLedger
 import com.zyke.message.presentation.dashboard.components.SectionCard
 import com.zyke.message.presentation.messages.components.Caption
 import com.zyke.message.presentation.messages.components.RowTitle
@@ -45,16 +37,16 @@ import com.zyke.message.presentation.messages.components.RowTitle
 /** "Your rules": what the person has taught the app about senders, receivers and single payments, to look at, change or forget. */
 @Composable
 internal fun RulesSection() {
-    val container = (LocalContext.current.applicationContext as ZykeMessagesApplication).container
-    val messages by remember(container) { container.observeMessages() }.collectAsStateWithLifecycle(emptyList<ClassifiedMessage>())
-    val overrides by container.categoryOverrides.overrides.collectAsStateWithLifecycle()
-    val nicknames by container.nicknames.nicknames.collectAsStateWithLifecycle()
-    val pictures by container.imageStore.keysWithImage.collectAsStateWithLifecycle()
-    val words by container.tokenRules.rules.collectAsStateWithLifecycle()
+    val ledger = LocalLedger.current
+    val messages by remember(ledger) { ledger.messages() }.collectAsStateWithLifecycle(emptyList<ClassifiedMessage>())
+    val taught by ledger.state.collectAsStateWithLifecycle()
+    val overrides = taught.overrides
+    val nicknames = taught.nicknames
+    val pictures = taught.pictureKeys
+    val words = taught.wordRules
     val actions = rememberLedgerActions()
     val customs = com.zyke.message.presentation.common.LocalCustomCategories.current
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val customState by container.customCategories.state.collectAsStateWithLifecycle()
+    val customState = taught.customCategories
     // Payees filed under one of the person's own categories are rules too (only those whose category still exists).
     val customAssignments = remember(customState) { customState.assignments.filterValues { id -> customState.categories.any { it.id == id } } }
     val view = remember(messages, overrides, nicknames, pictures, words, customAssignments) { Rules.describe(messages, overrides, nicknames, pictures, words, customAssignments) }
@@ -72,21 +64,14 @@ internal fun RulesSection() {
         SectionCard("Suggested rule") {
             RowTitle("Anything with \"${Rules.titleCase(s.token)}\" under ${s.category.displayString}?")
             Caption("You filed ${s.receivers} different receivers with that word there.", maxLines = 2)
-            AppButton("Add rule", { container.tokenRules.set(s.token, s.category) }, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)
+            AppButton("Add rule", { ledger.onIntent(Intent.SetWordRule(s.token, s.category)) }, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)
         }
     }
     val payeeRules = view.rules.filter { it.payee }
     val senderRules = view.rules.filter { !it.payee }
-    val forget: (TaughtRule) -> Unit = { rule ->
-        // The confirming tap in ConfirmDialog has already given the firmer buzz.
-        val custom = container.customCategories.state.value.assignments[rule.key]
-        container.categoryOverrides.set(rule.key, null); container.nicknames.set(rule.key, null); container.customCategories.assign(rule.key, null)
-        actions.withUndo("Rule forgotten") {
-            rule.category?.let { container.categoryOverrides.set(rule.key, it) }
-            rule.nickname?.let { container.nicknames.set(rule.key, it) }
-            custom?.let { container.customCategories.assign(rule.key, it) }
-        }
-    }
+    // The confirming tap in ConfirmDialog has already given the firmer buzz. A rule forgotten takes the name and every kind of category
+    // away (a category of the person's own too) and comes back with Undo.
+    val forget: (TaughtRule) -> Unit = { rule -> ledger.onIntent(Intent.Clear(listOf(rule.key), names = true, categories = true, undoText = "Rule forgotten")) }
     if (payeeRules.isNotEmpty()) {
         // What the person set for a person or shop they pay or are paid by; the sender's own rules are below.
         val shown = if (query.isBlank()) payeeRules else payeeRules.filter { it.label.contains(query.trim(), ignoreCase = true) || it.nickname?.contains(query.trim(), ignoreCase = true) == true }
@@ -109,8 +94,7 @@ internal fun RulesSection() {
                 }
                 AppButton("Delete", {
                     haptics.reject()
-                    container.tokenRules.set(row.token, null)
-                    actions.withUndo("Rule forgotten") { container.tokenRules.set(row.token, row.category) }
+                    ledger.onIntent(Intent.ForgetWordRule(row.token, row.category))
                 }, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)
             }
         }
@@ -119,13 +103,7 @@ internal fun RulesSection() {
         view.singles.forEach { rule -> RuleRow(rule, customs, { editing = rule.key }, {
             haptics.reject()
             // A payment filed under one of the person's own categories is forgotten too, and comes back with Undo.
-            val custom = container.customCategories.state.value.assignments[rule.key]
-            container.categoryOverrides.set(rule.key, null); container.nicknames.set(rule.key, null); container.customCategories.assign(rule.key, null)
-            actions.withUndo("Rule forgotten") {
-                rule.category?.let { container.categoryOverrides.set(rule.key, it) }
-                rule.nickname?.let { container.nicknames.set(rule.key, it) }
-                custom?.let { container.customCategories.assign(rule.key, it) }
-            }
+            ledger.onIntent(Intent.Clear(listOf(rule.key), names = true, categories = true, undoText = "Rule forgotten"))
         }) }
     }
 
@@ -156,8 +134,8 @@ internal fun RulesSection() {
                         if (rename) newName else null, chosen?.let { com.zyke.message.domain.nickname.CategoryChoice.of(it) }
                     ),
                     messages, pictures, customs,
-                    copyPicture = { from, to -> scope.launch { container.imageStore.copyChosen(from, to) } },
-                    removePicture = { container.imageStore.removeChosen(it) },
+                    copyPicture = { from, to -> ledger.onIntent(Intent.CopyPicture(from, to)) },
+                    removePicture = { ledger.onIntent(Intent.RemovePicture(it)) },
                     summary = if (rename && newName.isEmpty()) "Name removed" else null
                 )
             }
@@ -211,44 +189,5 @@ private fun EditRuleSheet(rule: TaughtRule, onSave: (MessageCategory?, String?) 
             supporting = if (rule.nickname != null) "Leave empty to show ${rule.label} again" else "Shown instead of ${rule.label} wherever it appears",
             capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences
         )
-    }
-}
-
-/**
- * Watches for the person filing a sender / receiver under a category and, when others alike are still unfiled (or
- * their choices now repeat), offers the one tap to do the same for them. A snackbar, so nothing blocks and it goes by itself.
- */
-@Composable
-fun LearningOffers() {
-    val container = (LocalContext.current.applicationContext as ZykeMessagesApplication).container
-    val snackbar = LocalAppSnackbar.current
-    val overrides by container.categoryOverrides.overrides.collectAsStateWithLifecycle()
-    val messages by remember(container) { container.observeMessages() }.collectAsStateWithLifecycle(emptyList<ClassifiedMessage>())
-    val latest by rememberUpdatedState(messages)
-    var seen by remember { mutableStateOf<Map<String, MessageCategory>?>(null) }
-    LaunchedEffect(overrides) {
-        val before = seen
-        seen = overrides
-        if (before == null) return@LaunchedEffect
-        val added = overrides.filter { (key, category) -> !key.startsWith("msg:") && before[key] != category }
-        if (added.size != 1) return@LaunchedEffect
-        val (key, category) = added.entries.single()
-        val chosen = latest.firstOrNull { CategoryKey.of(it) == key } ?: return@LaunchedEffect
-        val similar = SimilarSenders.find(chosen, latest, overrides)
-        if (similar.isNotEmpty()) {
-            val names = similar.take(2).joinToString(", ") { it.label }
-            val more = if (similar.size > 2) " and ${similar.size - 2} more" else ""
-            val result = snackbar.showSnackbar("Also file $names$more under ${category.displayString}?", actionLabel = "File them", duration = SnackbarDuration.Long)
-            if (result == SnackbarResult.ActionPerformed) similar.forEach { container.categoryOverrides.set(it.key, category) }
-            return@LaunchedEffect
-        }
-        val words = Tokens.of(key).toSet()
-        val rule = Rules.suggestTokenRules(overrides, container.tokenRules.rules.value).firstOrNull { it.category == category && it.token in words }
-        if (rule != null) {
-            val result = snackbar.showSnackbar(
-                "Anything with \"${Rules.titleCase(rule.token)}\" under ${category.displayString}?", actionLabel = "Add rule", duration = SnackbarDuration.Long
-            )
-            if (result == SnackbarResult.ActionPerformed) container.tokenRules.set(rule.token, rule.category)
-        }
     }
 }

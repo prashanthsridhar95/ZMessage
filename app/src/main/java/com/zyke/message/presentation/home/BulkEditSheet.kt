@@ -9,9 +9,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.zyke.message.ZykeMessagesApplication
+import com.zyke.message.presentation.ledger.LedgerContract.Intent
+import com.zyke.message.presentation.ledger.LocalLedger
 import com.zyke.message.domain.categories.CategoryKey
 import com.zyke.message.domain.model.ClassifiedMessage
 import com.zyke.message.domain.model.MessageCategory
@@ -33,8 +33,6 @@ import com.zyke.message.presentation.common.SegmentedChoice
 import com.zyke.message.presentation.common.SuggestionRow
 import com.zyke.message.presentation.messages.components.CATEGORY_GROUPS
 import com.zyke.message.presentation.messages.components.Caption
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 
 /** What a bulk edit sets. */
 internal enum class BulkMode(val title: String) {
@@ -54,14 +52,14 @@ internal fun BulkEditSheet(
     mode: BulkMode,
     picked: List<ClassifiedMessage>,
     ledger: LedgerActions,
-    appScope: CoroutineScope,
     onApplied: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val container = (LocalContext.current.applicationContext as ZykeMessagesApplication).container
-    val nicknames by container.nicknames.nicknames.collectAsState()
-    val pictureKeys by container.imageStore.keysWithImage.collectAsState()
-    val messages by remember(container) { container.observeMessages() }.collectAsState(initial = emptyList())
+    val ledgerVm = LocalLedger.current
+    val taught by ledgerVm.state.collectAsState()
+    val nicknames = taught.nicknames
+    val pictureKeys = taught.pictureKeys
+    val messages by remember(ledgerVm) { ledgerVm.messages() }.collectAsState(initial = emptyList())
     val customs = LocalCustomCategories.current
 
     var name by rememberSaveable { mutableStateOf("") }
@@ -127,8 +125,8 @@ internal fun BulkEditSheet(
             ledger.edit(
                 NamingEdits.Request(targets, newName.takeIf { mode.setsName }, chosen.takeIf { mode.setsCategory }),
                 messages, pictureKeys, customs,
-                copyPicture = { from, to -> appScope.launch { container.imageStore.copyChosen(from, to) } },
-                removePicture = { container.imageStore.removeChosen(it) },
+                copyPicture = { from, to -> ledgerVm.onIntent(Intent.CopyPicture(from, to)) },
+                removePicture = { ledgerVm.onIntent(Intent.RemovePicture(it)) },
                 summary = BulkEditText.done(picked.size)
             )
             onApplied()

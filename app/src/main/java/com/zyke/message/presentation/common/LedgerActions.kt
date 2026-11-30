@@ -1,12 +1,8 @@
 package com.zyke.message.presentation.common
 
 import androidx.compose.runtime.Composable
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.platform.LocalContext
-import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.domain.ledger.CardBillRepository
 import com.zyke.message.domain.ledger.NoCardBills
 import com.zyke.message.domain.ledger.NoSamePayments
@@ -20,6 +16,8 @@ import com.zyke.message.domain.model.MessageContent
 import com.zyke.message.domain.nickname.NamingEdits
 import com.zyke.message.domain.nickname.label
 import com.zyke.message.presentation.format.DisplayFormatters
+import com.zyke.message.presentation.ledger.LocalLedger
+import com.zyke.message.presentation.ledger.offerUndo
 import kotlinx.coroutines.launch
 
 /**
@@ -153,21 +151,11 @@ class LedgerActions(
 
 @Composable
 fun rememberLedgerActions(): LedgerActions {
-    val container = (LocalContext.current.applicationContext as ZykeMessagesApplication).container
+    val ledger = LocalLedger.current
     val snackbar = LocalAppSnackbar.current
     val scope = rememberCoroutineScope()
     val tick = rememberTick()
-    return remember(container, snackbar, scope, tick) {
-        LedgerActions(container.setAsides, container.manualEntries, container.namingEdits, container.cardBills, container.samePayments) { message, undo ->
-            scope.launch {
-                // A newer change replaces an older one's offer rather than queueing behind it.
-                snackbar.currentSnackbarData?.dismiss()
-                val result = snackbar.showSnackbar(message, actionLabel = "Undo", duration = SnackbarDuration.Long)
-                if (result == SnackbarResult.ActionPerformed) {
-                    tick()
-                    undo()
-                }
-            }
-        }
+    return remember(ledger, snackbar, scope, tick) {
+        ledger.ledgerActions { message, undo -> scope.launch { snackbar.offerUndo(message, tick, undo) } }
     }
 }

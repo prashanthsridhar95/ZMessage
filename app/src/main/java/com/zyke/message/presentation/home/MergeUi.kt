@@ -29,7 +29,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -42,7 +41,7 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.zyke.message.R
-import com.zyke.message.ZykeMessagesApplication
+import com.zyke.message.presentation.ledger.LocalLedger
 import com.zyke.message.domain.insights.MergeAliases
 import com.zyke.message.domain.insights.MergeSuggestion
 import com.zyke.message.domain.insights.RecurringGroups
@@ -191,8 +190,8 @@ internal fun rememberMergeActions(state: State, onIntent: (Intent) -> Unit): Mer
 
 @Composable
 private fun RenameSheet(sub: Subscription, hasName: Boolean, onSave: (String) -> Unit, onReset: () -> Unit, onDismiss: () -> Unit) {
-    val container = (LocalContext.current.applicationContext as ZykeMessagesApplication).container
-    val nicknames by container.nicknames.nicknames.collectAsState()
+    val taught by LocalLedger.current.state.collectAsState()
+    val nicknames = taught.nicknames
     var name by rememberSaveable { mutableStateOf(sub.title) }
     val suggestions = remember(name, nicknames) { NicknameSuggestions.suggest(name, nicknames) }
     FormSheet(
@@ -290,8 +289,8 @@ private fun PickRow(sub: Subscription, picked: Boolean, onToggle: () -> Unit) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MergeConfirm(entries: List<Subscription>, onMerge: (List<RecurringMerge>, String) -> Unit, onDismiss: () -> Unit) {
-    val container = (LocalContext.current.applicationContext as ZykeMessagesApplication).container
-    val nicknames by container.nicknames.nicknames.collectAsState()
+    val taught by LocalLedger.current.state.collectAsState()
+    val nicknames = taught.nicknames
     val sides = remember(entries) { RecurringMerges.sides(entries) }
     val canPair = entries.size > 2 && sides.first.isNotEmpty() && sides.second.isNotEmpty()
     var pairMode by rememberSaveable { mutableStateOf(canPair && sides.first.size > 1 && sides.second.size > 1) }

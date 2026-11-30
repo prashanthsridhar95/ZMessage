@@ -130,6 +130,9 @@ class MainActivity : ComponentActivity() {
         com.zyke.message.presentation.email.EmailViewModel.Factory(container.emailAlerts, container.emailSync)
     }
 
+    /** The view models more than one screen reads (what the person taught the app, goal savings); see presentation/di. */
+    private val screens by lazy { com.zyke.message.presentation.di.screenViewModels(this, container) }
+
     private val dashboardViewModel: DashboardViewModel by viewModels {
         DashboardViewModel.Factory(
             container.observeMessages, container.budgets, container.cards, container.userMessageState, container.moneyPlan,
@@ -447,6 +450,7 @@ class MainActivity : ComponentActivity() {
                 com.zyke.message.presentation.markets.LocalMarkets provides marketsViewModel,
                 com.zyke.message.presentation.ai.LocalAi provides aiViewModel,
                 com.zyke.message.presentation.ai.LocalAskChat provides askChatViewModel,
+                *screens.locals,
                 com.zyke.message.presentation.common.LocalAmountReveal provides amountReveal,
                 // Hidden = the setting is on and no reveal window is open. The eye turns hiding on at once, and shows
                 // amounts (after the screen lock) only for a window; leaving hiding off for good is a setting.

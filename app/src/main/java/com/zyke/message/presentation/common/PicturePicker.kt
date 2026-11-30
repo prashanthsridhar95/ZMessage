@@ -1,5 +1,7 @@
 package com.zyke.message.presentation.common
 
+import com.zyke.message.presentation.ledger.LedgerContract
+import com.zyke.message.presentation.ledger.LocalLedger
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -13,7 +15,6 @@ import com.zyke.message.presentation.common.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -37,7 +38,7 @@ fun rememberPicturePicker(key: String, label: String, alternative: String? = nul
     // Demo mode: no photos from the gallery and no web search.
     if (com.zyke.message.domain.demo.AppDemo.active) return null
     val context = LocalContext.current
-    val logoList = remember(context) { (context.applicationContext as com.zyke.message.ZykeMessagesApplication).container.logoList }
+    val ledger = LocalLedger.current
     // 0 nothing open, 1 choosing where from, 2 searching the web.
     var step by rememberSaveable { mutableIntStateOf(0) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -45,7 +46,7 @@ fun rememberPicturePicker(key: String, label: String, alternative: String? = nul
             // Saved by the store, not on this screen's scope: it must finish even if the screen has gone by the time the photo comes back.
             store.saveChosenDetached(key, uri) { saved ->
                 // A photo from the phone has no web address: an address recorded for the earlier picture no longer describes this one.
-                if (saved) logoName?.let(logoList::forget)
+                if (saved) logoName?.let { ledger.onIntent(LedgerContract.Intent.ForgetLogo(it)) }
                 else Toast.makeText(context, "Couldn't use that image", Toast.LENGTH_SHORT).show()
             }
         }
@@ -70,9 +71,7 @@ fun rememberPicturePicker(key: String, label: String, alternative: String? = nul
                 store.saveChosenBitmapDetached(key, bitmap) { saved ->
                     if (saved) {
                         // Remember where the picture came from (the web address, never the picture), for "Export logo list" in Settings.
-                        if (logoName != null) {
-                            if (address == null || !logoList.record(logoName, address)) logoList.forget(logoName)
-                        }
+                        if (logoName != null) ledger.onIntent(LedgerContract.Intent.RecordLogo(logoName, address))
                         step = 0
                     } else {
                         Toast.makeText(context, "Couldn't use that image", Toast.LENGTH_SHORT).show()

@@ -14,11 +14,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.zyke.message.ZykeMessagesApplication
+import com.zyke.message.presentation.ledger.LocalLedger
 import com.zyke.message.domain.notes.Tags
 import com.zyke.message.presentation.common.AppPage
 import com.zyke.message.presentation.common.EmptyState
@@ -56,8 +55,8 @@ internal fun TagsEntry() {
 /** Every tag with its payments and what was spent; a tap lists the payments and opens one. */
 @Composable
 internal fun TagsPage(onDismiss: () -> Unit) {
-    val container = (LocalContext.current.applicationContext as ZykeMessagesApplication).container
-    val messages by remember { container.observeMessages() }.collectAsStateWithLifecycle(emptyList())
+    val ledger = LocalLedger.current
+    val messages by remember(ledger) { ledger.messages() }.collectAsStateWithLifecycle(emptyList())
     val summaries = remember(messages) { Tags.summaries(messages) }
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     val openMessage = LocalOpenMessage.current

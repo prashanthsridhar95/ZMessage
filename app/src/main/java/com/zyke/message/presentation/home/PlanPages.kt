@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import com.zyke.message.R
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import com.zyke.message.domain.goals.Goal
 import com.zyke.message.domain.goals.GoalContribution
 import com.zyke.message.domain.goals.GoalContributions
@@ -53,6 +54,7 @@ import com.zyke.message.presentation.messages.components.Caption
 import com.zyke.message.presentation.messages.components.RowTitle
 import java.math.BigDecimal
 import java.time.LocalDate
+import com.zyke.message.presentation.goals.GoalSavingsContract.Intent as GoalIntent
 import java.util.Locale
 import kotlinx.coroutines.launch
 
@@ -66,10 +68,11 @@ internal fun GoalsContent(
     onSave: (Goal) -> Unit,
     onRemove: (String) -> Unit
 ) {
-    val savings = com.zyke.message.presentation.common.rememberGoalSavings()
-    val contributions by com.zyke.message.presentation.common.rememberGoalContributions()
+    val savings = com.zyke.message.presentation.goals.LocalGoalSavings.current
+    val goalState by savings.state.collectAsState()
+    val contributions = goalState.contributions
     // Goals made before there was a history get what they had saved as an opening entry; idempotent.
-    LaunchedEffect(goals.map { it.goal.id to it.goal.saved }) { savings.reconcile(LocalDate.now()) }
+    LaunchedEffect(goals.map { it.goal.id to it.goal.saved }) { savings.onIntent(GoalIntent.Reconcile(LocalDate.now())) }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
     var topping by rememberSaveable { mutableStateOf<String?>(null) }
@@ -77,11 +80,11 @@ internal fun GoalsContent(
     val scope = rememberCoroutineScope()
     fun history(progress: GoalProgress) = GoalContributions.forGoal(contributions, progress.goal.id)
     fun removeContribution(entry: GoalContribution) {
-        savings.remove(entry.id)
+        savings.onIntent(GoalIntent.RemoveContribution(entry.id))
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()
             val result = snackbar.showSnackbar("Removed ${DisplayFormatters.rupees(entry.amount)}", actionLabel = "Undo", duration = SnackbarDuration.Long)
-            if (result == SnackbarResult.ActionPerformed) savings.restore(entry)
+            if (result == SnackbarResult.ActionPerformed) savings.onIntent(GoalIntent.RestoreContribution(entry))
         }
     }
 
@@ -156,7 +159,7 @@ internal fun GoalsContent(
             hint = "Enter how much to add",
             onPrimary = {
                 val added = value!!
-                savings.add(progress.goal.id, added, LocalDate.now())
+                savings.onIntent(GoalIntent.AddMoney(progress.goal.id, added, LocalDate.now()))
                 topping = null
                 scope.launch { snackbar.showSnackbar("Added ${DisplayFormatters.rupees(added)} to ${progress.goal.name}") }
             }

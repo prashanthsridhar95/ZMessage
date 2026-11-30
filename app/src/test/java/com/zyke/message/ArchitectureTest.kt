@@ -72,11 +72,14 @@ class ArchitectureTest {
         val found = sortedMapOf<Key, Int>(compareBy({ it.rule }, { it.path }))
         for ((path, code) in sources) {
             val from = layer(path)
+            // presentation/di is the composition root of the screen view models: like an Activity it may see the container.
+            val root = path.startsWith("presentation/di/")
             for (target in forbidden[from].orEmpty()) {
+                if (root && target == "di") continue
                 count(code, edge(target)).takeIf { it > 0 }?.let { found[Key("edge:$from->$target", path)] = it }
             }
             if (from == "presentation") {
-                if (!path.endsWith("Activity.kt")) {
+                if (!path.endsWith("Activity.kt") && !root) {
                     count(code, container).takeIf { it > 0 }?.let { found[Key("presentation-no-container", path)] = it }
                 }
                 if (viewModelDecl.containsMatchIn(code)) {

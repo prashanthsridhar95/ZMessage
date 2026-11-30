@@ -19,6 +19,12 @@ interface SenderImageRepository {
      * the key list follows, one published change. Where the second key already has a picture it stays and the first is dropped.
      */
     fun moveKeys(moves: Map<String, String>) = Unit
+
+    /** Gives [toKey] the same chosen picture as [fromKey], as its own copy. False where [fromKey] has none (or pictures are not kept). */
+    suspend fun copyChosen(fromKey: String, toKey: String): Boolean = false
+
+    /** Takes the picture chosen for [key] away. */
+    fun removeChosen(key: String) = Unit
 }
 
 /** The empty [SenderImageRepository.chosenAt], shared. */

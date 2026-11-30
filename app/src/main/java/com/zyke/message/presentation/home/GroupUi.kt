@@ -37,7 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -47,7 +46,7 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.zyke.message.ZykeMessagesApplication
+import com.zyke.message.presentation.ledger.LocalLedger
 import com.zyke.message.domain.insights.GroupSuggestion
 import com.zyke.message.domain.insights.RecurringGroup
 import com.zyke.message.domain.insights.RecurringGroups
@@ -251,8 +250,8 @@ internal fun GroupSheet(
     onSave: (name: String, picked: List<String>, renameEntries: Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val container = (LocalContext.current.applicationContext as ZykeMessagesApplication).container
-    val nicknames by container.nicknames.nicknames.collectAsState()
+    val taught by LocalLedger.current.state.collectAsState()
+    val nicknames = taught.nicknames
     val start = remember(existing, initial, pool) {
         val members = if (existing == null) emptyList() else pool.filter { p -> RecurringGroups.keysOf(p).any { it in existing.memberKeys } }.map { it.key }
         (initial + members).distinct()

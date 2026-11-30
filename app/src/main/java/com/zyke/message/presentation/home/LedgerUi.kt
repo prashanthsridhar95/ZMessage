@@ -203,7 +203,7 @@ internal fun ReviewPage(
         val mode = BulkMode.entries.firstOrNull { it.name == modeName }
         if (mode != null && pickedMessages.isNotEmpty()) {
             BulkEditSheet(
-                mode, pickedMessages, ledger, scope,
+                mode, pickedMessages, ledger,
                 onApplied = { bulk = null; endPicking() },
                 onDismiss = { bulk = null }
             )
