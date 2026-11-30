@@ -7,17 +7,14 @@ import androidx.compose.material3.MaterialTheme
 import com.zyke.message.presentation.common.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.zyke.message.ZykeMessagesApplication
-import com.zyke.message.data.diag.InboxAuditRunner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.zyke.message.presentation.settings.DiagnosticsContract.Intent
 import com.zyke.message.data.diag.LogShare
-import com.zyke.message.domain.diagnostics.InboxAuditReport
 import com.zyke.message.presentation.common.AppButton
 import com.zyke.message.presentation.common.ButtonStyle
 import com.zyke.message.presentation.dashboard.components.SectionCard
@@ -25,7 +22,6 @@ import com.zyke.message.presentation.messages.components.Caption
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import kotlinx.coroutines.launch
 
 /**
  * Developer tools: "Inbox audit". Counts what the phone holds (SMS inbox, picture messages, chat notifications), how many rows the All
@@ -36,12 +32,12 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun InboxAuditCard() {
     val context = LocalContext.current
-    val container = (context.applicationContext as ZykeMessagesApplication).container
-    if (container.demo) return
-    val scope = rememberCoroutineScope()
-    var running by remember { mutableStateOf(false) }
-    var report by remember { mutableStateOf<InboxAuditReport?>(null) }
-    var note by remember { mutableStateOf<String?>(null) }
+    val viewModel = LocalDiagnostics.current
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    if (state.demo) return
+    val running = state.auditRunning
+    val report = state.audit
+    val note = state.auditNote
     val zone = remember { ZoneId.systemDefault() }
 
     SectionCard("Inbox audit") {
@@ -51,20 +47,12 @@ internal fun InboxAuditCard() {
         )
         AppButton(
             if (running) "Counting…" else "Run audit",
-            {
-                running = true; note = null
-                scope.launch {
-                    report = InboxAuditRunner.run(container)
-                    if (report == null) note = "Could not read the inbox: allow SMS access first."
-                    running = false
-                }
-            },
+            { viewModel.onIntent(Intent.RunInboxAudit) },
             Modifier.fillMaxWidth().padding(top = 8.dp), style = ButtonStyle.OUTLINE, enabled = !running
         )
         note?.let { Caption(it, Modifier.padding(top = 8.dp), maxLines = 3) }
-        val shown = report
-        if (shown != null) {
-            shown.toText(zone).lines().forEach { line ->
+        if (report != null) {
+            report.toText(zone).lines().forEach { line ->
                 if (line.isBlank()) return@forEach
                 val heading = !line.startsWith(" ")
                 Text(

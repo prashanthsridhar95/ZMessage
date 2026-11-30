@@ -120,6 +120,10 @@ class AppContainer(context: Context, val demo: Boolean = false) {
     /** The web addresses of the pictures the person chose from the web, kept for "Export logo list" in Settings. Nothing in the demo. */
     val logoList: com.zyke.message.domain.repository.LogoListRepository by lazy { if (demo) com.zyke.message.domain.repository.NoLogoList else com.zyke.message.data.repository.LogoListRepositoryImpl(context) }
     val messageClassifier by lazy { MessageClassifier() }
+    /** The checks of Settings, Developer options (never in the demo): see [com.zyke.message.domain.diag.DeveloperChecks]. */
+    val developerChecks: com.zyke.message.domain.diag.DeveloperChecks by lazy { com.zyke.message.data.diag.DevToolsChecks(this) }
+    /** How many UPI Lite top-ups the RCS reader caught from Google Pay, for Settings. */
+    fun rcsTopUpsCaught(): Int = rcsStore.all().count { com.zyke.message.domain.classification.UpiLiteNotification.isFromNotification(it.sender) }
     val mutedSenders: MutedSenderRepository by lazy { MutedSenderRepositoryImpl(context) }
     /** Who login codes are passed on to. Nothing in Demo mode: nothing is stored, nothing can be sent. */
     val codeSharing: com.zyke.message.domain.sharing.CodeSharingRepository by lazy { if (demo) com.zyke.message.domain.sharing.NoCodeSharing else com.zyke.message.data.repository.CodeSharingRepositoryImpl(context) }

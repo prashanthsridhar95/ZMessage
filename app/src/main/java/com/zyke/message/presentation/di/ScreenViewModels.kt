@@ -12,6 +12,8 @@ import com.zyke.message.presentation.ledger.LedgerViewModel
 import com.zyke.message.presentation.ledger.LocalLedger
 import com.zyke.message.presentation.networth.LocalWealth
 import com.zyke.message.presentation.networth.WealthViewModel
+import com.zyke.message.presentation.settings.DiagnosticsViewModel
+import com.zyke.message.presentation.settings.LocalDiagnostics
 
 /**
  * The composition root of the screen-level view models that more than one screen reads (what the person taught the app, goal
@@ -22,11 +24,12 @@ class ScreenViewModels internal constructor(
     val ledger: LedgerViewModel,
     val goalSavings: GoalSavingsViewModel,
     val homeSetup: HomeSetupViewModel,
-    val wealth: WealthViewModel
+    val wealth: WealthViewModel,
+    val diagnostics: DiagnosticsViewModel
 ) {
     /** What the app shell provides to every composable. */
     val locals: Array<ProvidedValue<*>>
-        get() = arrayOf(LocalLedger provides ledger, LocalGoalSavings provides goalSavings, LocalHomeSetup provides homeSetup, LocalWealth provides wealth)
+        get() = arrayOf(LocalLedger provides ledger, LocalGoalSavings provides goalSavings, LocalHomeSetup provides homeSetup, LocalWealth provides wealth, LocalDiagnostics provides diagnostics)
 }
 
 /** Builds the view models for [activity] (kept across rotation, like `by viewModels`) from [container]. */
@@ -54,6 +57,7 @@ fun screenViewModels(activity: ComponentActivity, container: AppContainer): Scre
                 container.watchlist, container.settings, container.balanceCheck
             )
         ),
-        wealth = of(WealthViewModel::class.java, WealthViewModel.Factory(container.netWorth, container.loans, container.investments))
+        wealth = of(WealthViewModel::class.java, WealthViewModel.Factory(container.netWorth, container.loans, container.investments)),
+        diagnostics = of(DiagnosticsViewModel::class.java, DiagnosticsViewModel.Factory(container.developerChecks))
     )
 }

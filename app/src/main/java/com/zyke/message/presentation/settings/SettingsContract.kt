@@ -15,6 +15,8 @@ object SettingsContract {
 
     data class State(
         val settings: AppSettings = AppSettings(),
+        /** UPI Lite top-ups the RCS reader has caught from Google Pay; counted when the RCS section is shown. */
+        val rcsTopUps: Int = 0,
         /** Null until the inbox has been read (or when SMS access is missing). */
         val diagnostics: ParsingDiagnostics? = null,
         val confirmingReset: Boolean = false,
@@ -98,6 +100,15 @@ object SettingsContract {
         data object ShareDiagnostics : Intent
         /** Stops reading the phone's messages and listening for new ones, or starts again. */
         data class SetReadingPaused(val paused: Boolean) : Intent
+
+        /** Carry on reading: the pause is lifted and what arrived meanwhile is looked at. */
+        data object ResumeReading : Intent
+
+        /** Posts a made-up code alert, so the person can see for themselves that one would arrive. */
+        data object SendTestCodeAlert : Intent
+
+        /** The RCS section was shown: count what the reader has caught. */
+        data object RcsShown : Intent
         /** The transactions read so far, as a spreadsheet. */
         data object ExportTransactions : Intent
         /** The person's own setup (plan, limits, cards, goals, reminders, events, entries), as a file. */

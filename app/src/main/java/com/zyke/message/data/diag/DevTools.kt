@@ -2,9 +2,13 @@ package com.zyke.message.data.diag
 
 import com.zyke.message.di.AppContainer
 import com.zyke.message.domain.categories.CategoryKey
+import com.zyke.message.domain.diag.DeveloperChecks
 import com.zyke.message.domain.diag.DiagLog
+import com.zyke.message.domain.diag.LiveCheckReport
+import com.zyke.message.domain.diagnostics.InboxAuditReport
 import com.zyke.message.domain.model.ClassifiedMessage
 import com.zyke.message.domain.model.MessageCategory
+import java.time.ZoneId
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -96,4 +100,16 @@ object DevTools {
         say("Everything was put back as it was.")
         return lines
     }
+}
+
+/** The developer checks of [DevTools], the inbox audit and the live status services, run against the app's own stores. */
+class DevToolsChecks(private val container: AppContainer) : DeveloperChecks {
+    override val demo: Boolean get() = container.demo
+    override suspend fun snapshot(): List<String> = DevTools.snapshot(container)
+    override suspend fun selfTest(): List<String> = DevTools.selfTest(container)
+    override suspend fun inboxAudit(): InboxAuditReport? = InboxAuditRunner.run(container)
+    override suspend fun trainStatus(number: String): LiveCheckReport? = container.trains.diagnose(number)
+    override val hasTrainKey: Boolean get() = container.trains.hasKey.value
+    override suspend fun flightStatus(flightCode: String, zone: ZoneId): LiveCheckReport? = container.flights.diagnose(flightCode, zone)
+    override fun lastReplyText(): String? = LiveReplyMemo.shareText()
 }

@@ -31,9 +31,9 @@ edge:presentation->data|presentation/common/ImageSearchSheet.kt|1
 edge:presentation->data|presentation/common/ImageStoreLocal.kt|1
 edge:presentation->data|presentation/messages/components/ChatSourceUi.kt|3
 edge:presentation->data|presentation/settings/BackupSection.kt|1
-edge:presentation->data|presentation/settings/InboxAuditCard.kt|2
-edge:presentation->data|presentation/settings/LiveStatusChecks.kt|2
-edge:presentation->data|presentation/settings/SettingsScreen.kt|7
+edge:presentation->data|presentation/settings/InboxAuditCard.kt|1
+edge:presentation->data|presentation/settings/LiveStatusChecks.kt|1
+edge:presentation->data|presentation/settings/SettingsScreen.kt|5
 edge:presentation->data|presentation/tour/TourController.kt|1
 edge:presentation->di|presentation/home/BalanceCheckUi.kt|1
 edge:presentation->notifications|presentation/MainActivity.kt|8
@@ -47,6 +47,3 @@ presentation-no-container|presentation/backup/BackupHost.kt|2
 presentation-no-container|presentation/backup/WelcomeBack.kt|2
 presentation-no-container|presentation/home/BalanceCheckUi.kt|5
 presentation-no-container|presentation/settings/CodeSharingUi.kt|3
-presentation-no-container|presentation/settings/InboxAuditCard.kt|2
-presentation-no-container|presentation/settings/LiveStatusChecks.kt|2
-presentation-no-container|presentation/settings/SettingsScreen.kt|5

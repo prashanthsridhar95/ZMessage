@@ -15,12 +15,16 @@ class LiveStatusCheckPolicyTest {
     private fun text(path: String) = File(main, path).readText()
     private val tools get() = text("presentation/settings/LiveStatusChecks.kt")
     private val memo get() = text("data/diag/LiveReplyMemo.kt")
+    /** What runs the checks for the tools: the contract holds the samples, the data layer asks the two services. */
+    private val checks get() = text("data/diag/DevTools.kt")
+    private val samples get() = text("presentation/settings/DiagnosticsContract.kt")
+    private val runner get() = text("presentation/settings/DiagnosticsViewModel.kt")
 
     @Test fun theToolsAreOnlyForDevelopersAndNeverInTheDemo() {
         val screen = text("presentation/settings/SettingsScreen.kt")
         assertTrue("if (developerOn) LiveStatusChecks()" in screen)
         assertTrue("AppDeveloper.developerMode.collectAsStateWithLifecycle()" in screen.substringBefore("if (developerOn) LiveStatusChecks()").takeLast(300))
-        assertTrue("if (container.demo) return" in tools)
+        assertTrue("if (state.demo) return" in tools && "override val demo: Boolean get() = container.demo" in checks)
         for (service in listOf("data/trains/TrainService.kt", "data/flights/FlightService.kt")) {
             val diagnose = text(service).substringAfter("suspend fun diagnose(").substringBefore("withContext")
             assertTrue("$service must not ask in the demo", "if (demo) return null" in diagnose)
@@ -28,11 +32,11 @@ class LiveStatusCheckPolicyTest {
     }
 
     @Test fun theToolsHaveNoNetworkCodeOfTheirOwn_andAskOnlyThroughTheTwoServices() {
-        assertFalse(Regex("HttpURLConnection|openConnection|java\\.net|https?://|Fetcher").containsMatchIn(tools + memo))
-        assertTrue("container.trains.diagnose(" in tools && "container.flights.diagnose(" in tools)
+        assertFalse(Regex("HttpURLConnection|openConnection|java\\.net|https?://|Fetcher").containsMatchIn(tools + memo + runner))
+        assertTrue("container.trains.diagnose(" in checks && "container.flights.diagnose(" in checks)
         assertTrue("fetcher.diagnose(" in text("data/trains/TrainService.kt") && "fetcher.diagnose(" in text("data/flights/FlightService.kt"))
         // The samples are public numbers, not the person's trips.
-        assertTrue("SAMPLE_TRAIN = \"12676\"" in tools && "SAMPLE_FLIGHT = \"6E 2345\"" in tools)
+        assertTrue("SAMPLE_TRAIN = \"12676\"" in samples && "SAMPLE_FLIGHT = \"6E 2345\"" in samples)
     }
 
     @Test fun onlyTheLatestRawReplyIsKept_inMemory_neverStoredOrLogged() {
@@ -48,7 +52,7 @@ class LiveStatusCheckPolicyTest {
 
     @Test fun theRawReplyIsSharedThroughTheLogShareHelper_cutAt64Kb() {
         assertTrue("LogShare.shareText(" in tools)
-        assertFalse("startActivity" in tools || "Intent" in tools)
+        assertFalse("startActivity" in tools || "android.content.Intent" in tools)
         assertTrue("fun shareText(context: Context" in text("data/diag/LogShare.kt"))
         assertTrue("LiveCheck.shareText(" in memo)
         val domain = File("../domain/src/main/kotlin/com/zyke/message/domain/diag/LiveCheck.kt").readText()
@@ -88,7 +92,7 @@ class LiveStatusCheckPolicyTest {
         val diagnose = service.substringAfter("suspend fun diagnose(").substringBefore("/** One run's reply")
         // The key comes from the settings, never from the screen; the sample is today's run of train 12676.
         assertTrue("settings.key()" in diagnose && "LocalDate.now(Stations.ZONE)" in diagnose)
-        assertTrue("SAMPLE_TRAIN = \"12676\"" in tools && "container.trains.diagnose(SAMPLE_TRAIN)" in tools)
+        assertTrue("SAMPLE_TRAIN = \"12676\"" in samples && "checks.trainStatus(DiagnosticsContract.SAMPLE_TRAIN)" in runner)
         // The request shown is the address with a placeholder; the reply and the provider's words are redacted before they are kept.
         assertTrue("TrainApi.redactedRequest(" in diagnose)
         assertTrue("LiveReplyMemo.put(report, TrainApi.redact(body.orEmpty(), key))" in diagnose)

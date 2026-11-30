@@ -131,16 +131,20 @@ fun SettingsPage(
         if (com.zyke.message.presentation.tour.TourSettingsRequest.active) openName = com.zyke.message.presentation.tour.TourSettingsRequest.group
     }
     val open = SettingsGroup.entries.firstOrNull { it.name == openName }
-    val container = (LocalContext.current.applicationContext as com.zyke.message.ZykeMessagesApplication).container
-    val watch by container.watchlist.watch.collectAsStateWithLifecycle()
-    val placesState by container.spendPlaces.state.collectAsStateWithLifecycle()
-    val flightsOn by container.flights.liveEnabled.collectAsStateWithLifecycle()
-    val trainsOn by container.trains.liveEnabled.collectAsStateWithLifecycle()
+    val markets by com.zyke.message.presentation.markets.LocalMarkets.current.state.collectAsStateWithLifecycle()
+    val watch = markets.watch
+    val places by com.zyke.message.presentation.places.LocalPlaces.current.state.collectAsStateWithLifecycle()
+    val placesState = places.places
+    val flights by com.zyke.message.presentation.flights.LocalFlights.current.state.collectAsStateWithLifecycle()
+    val trains by com.zyke.message.presentation.trains.LocalTrains.current.state.collectAsStateWithLifecycle()
+    val flightsOn = flights.liveEnabled
+    val trainsOn = trains.liveEnabled
     val developer by com.zyke.message.domain.diag.AppDeveloper.developerMode.collectAsStateWithLifecycle()
     val logging by com.zyke.message.domain.diag.AppDeveloper.logging.collectAsStateWithLifecycle()
-    val aiSettings by container.ai.settings.collectAsStateWithLifecycle()
-    val aiAvailability by container.ai.availability.collectAsStateWithLifecycle()
-    val emailState by container.emailAlerts.state.collectAsStateWithLifecycle()
+    val ai by com.zyke.message.presentation.ai.LocalAi.current.state.collectAsStateWithLifecycle()
+    val aiSettings = ai.settings
+    val aiAvailability = ai.availability
+    val emailState by com.zyke.message.presentation.email.LocalEmail.current.state.collectAsStateWithLifecycle()
 
     val demoOn = com.zyke.message.domain.demo.AppDemo.active
     val gate = com.zyke.message.presentation.motion.rememberEnterGate()
@@ -344,7 +348,7 @@ private fun GroupContent(
             }
             TagsEntry()
             com.zyke.message.presentation.home.HomeDeckEntry()
-            RcsSection()
+            RcsSection(topUps = state.rcsTopUps, onShown = { onIntent(Intent.RcsShown) })
             SectionCard("Parsing health") {
                 val diagnostics = state.diagnostics
                 if (diagnostics == null) {
@@ -376,7 +380,8 @@ private fun GroupContent(
         SectionCard("Reminders and alerts") {
             CodeAlertStatus(
                 switchedOn = state.settings.liveAlerts, readingPaused = state.settings.readingPaused,
-                onTurnOn = { onIntent(Intent.SetLiveAlerts(true)) }, onResume = { onIntent(Intent.SetReadingPaused(false)) }
+                onTurnOn = { onIntent(Intent.SetLiveAlerts(true)) }, onResume = { onIntent(Intent.SetReadingPaused(false)) },
+                onSendTest = { onIntent(Intent.SendTestCodeAlert) }
             )
             MorningDigestToggle(enabled = state.settings.morningDigest, onChange = { onIntent(Intent.SetMorningDigest(it)) })
             BalanceRefreshSetting(
@@ -467,17 +472,13 @@ private fun GroupContent(
                 modifier = Modifier.padding(top = Spacing.md)
             )
             AppLockToggle(enabled = state.settings.appLock, onChange = { onIntent(Intent.SetAppLock(it)) }, modifier = Modifier.padding(top = Spacing.md))
-            val container = (LocalContext.current.applicationContext as com.zyke.message.ZykeMessagesApplication).container
             ToggleRow(
                 title = "Pause reading messages",
                 description = "Stops reading until you carry on",
                 learnMore = "Stops reading your messages and listening for new ones. What was already read stays, and you can carry on any time.",
                 checked = state.settings.readingPaused,
-                onCheckedChange = { paused ->
-                    onIntent(Intent.SetReadingPaused(paused))
-                    // Carrying on: look at what arrived while paused.
-                    if (!paused) container.smsRepository.refreshRecent()
-                },
+                // Carrying on looks at what arrived while paused.
+                onCheckedChange = { paused -> onIntent(if (paused) Intent.SetReadingPaused(true) else Intent.ResumeReading) },
                 modifier = Modifier.padding(top = Spacing.md)
             )
         }
@@ -746,7 +747,7 @@ private fun MorningDigestToggle(
  * (or opens the system page that does). A test button posts a made-up code so the person can see for themselves.
  */
 @Composable
-private fun CodeAlertStatus(switchedOn: Boolean, readingPaused: Boolean, onTurnOn: () -> Unit, onResume: () -> Unit) {
+private fun CodeAlertStatus(switchedOn: Boolean, readingPaused: Boolean, onTurnOn: () -> Unit, onResume: () -> Unit, onSendTest: () -> Unit) {
     val context = LocalContext.current
     var recheck by remember { mutableStateOf(0) }
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
@@ -788,7 +789,6 @@ private fun CodeAlertStatus(switchedOn: Boolean, readingPaused: Boolean, onTurnO
             )
         }
     }
-    val container = (context.applicationContext as com.zyke.message.ZykeMessagesApplication).container
     val title: String
     val detail: String
     val action: String?
@@ -837,10 +837,7 @@ private fun CodeAlertStatus(switchedOn: Boolean, readingPaused: Boolean, onTurnO
             // A test only means something when it can arrive.
             if (problem == null || problem == com.zyke.message.domain.device.CodeAlertProblem.SWITCHED_OFF) {
                 AppButton(
-                    "Send a test code", {
-                        val posted = LiveAlerts.postTest(context, container.messageClassifier)
-                        Toast.makeText(context, if (posted) "Test code sent: look in your notifications" else "Could not send: notifications are blocked", Toast.LENGTH_SHORT).show()
-                    },
+                    "Send a test code", onSendTest,
                     Modifier.weight(1f), style = if (action != null) ButtonStyle.OUTLINE else ButtonStyle.PRIMARY
                 )
             }
@@ -880,13 +877,12 @@ private fun LiveAlertsToggle(enabled: Boolean, onChange: (Boolean) -> Unit, modi
 
 /** RCS chats are not in the SMS provider; the only way to see them is the messaging app's notifications. */
 @Composable
-private fun RcsSection() {
+private fun RcsSection(topUps: Int, onShown: () -> Unit) {
     val context = LocalContext.current
+    LaunchedEffect(Unit) { onShown() }
     SectionCard("RCS messages") {
         // Whether the reader is on, and what it has caught, so a missing top-up can be traced.
-        val container = (context.applicationContext as com.zyke.message.ZykeMessagesApplication).container
         val enabled = androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
-        val topUps = androidx.compose.runtime.remember { container.rcsStore.all().count { com.zyke.message.domain.classification.UpiLiteNotification.isFromNotification(it.sender) } }
         Caption(
             (if (enabled) "Notification access is on" else "Notification access is off") +
                 " · $topUps UPI Lite top-up${if (topUps == 1) "" else "s"} caught from Google Pay",
@@ -995,12 +991,14 @@ private const val TAPS_TO_UNLOCK = 7
 @Composable
 private fun DeveloperContent() {
     val context = LocalContext.current
-    val container = (context.applicationContext as com.zyke.message.ZykeMessagesApplication).container
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val diagnostics = LocalDiagnostics.current
+    val checks by diagnostics.state.collectAsStateWithLifecycle()
     val logging by com.zyke.message.domain.diag.AppDeveloper.logging.collectAsStateWithLifecycle()
     var refresh by remember { mutableStateOf(0) }
-    var results by remember { mutableStateOf<List<String>>(emptyList()) }
-    var running by remember { mutableStateOf(false) }
+    val results = checks.checkLines
+    val running = checks.checksRunning
+    // The log has new lines once a check is done.
+    LaunchedEffect(running) { if (!running) refresh += 1 }
     val sizeKb = remember(refresh, logging) { com.zyke.message.domain.diag.AppDeveloper.sizeBytes() / 1024 }
     val tail = remember(refresh, logging) { com.zyke.message.domain.diag.AppDeveloper.tail() }
 
@@ -1029,18 +1027,12 @@ private fun DeveloperContent() {
         LearnMore("The second check sets a test name and category on one message, looks that they show up, and puts everything back.")
         AppButton(
             if (running) "Running\u2026" else "Log a snapshot",
-            {
-                running = true
-                scope.launch { results = com.zyke.message.data.diag.DevTools.snapshot(container); running = false; refresh += 1 }
-            },
+            { diagnostics.onIntent(DiagnosticsContract.Intent.LogSnapshot) },
             Modifier.fillMaxWidth().padding(top = Spacing.sm), style = ButtonStyle.OUTLINE, enabled = !running && logging
         )
         AppButton(
             if (running) "Running\u2026" else "Test rename and category",
-            {
-                running = true
-                scope.launch { results = com.zyke.message.data.diag.DevTools.selfTest(container); running = false; refresh += 1 }
-            },
+            { diagnostics.onIntent(DiagnosticsContract.Intent.TestRenameAndCategory) },
             Modifier.fillMaxWidth().padding(top = Spacing.sm), style = ButtonStyle.OUTLINE, enabled = !running && logging
         )
         if (!logging) Caption("Turn the log file on to run the checks.", Modifier.padding(top = Spacing.sm))

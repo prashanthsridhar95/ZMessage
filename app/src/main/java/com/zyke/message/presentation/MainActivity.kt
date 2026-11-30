@@ -168,6 +168,9 @@ class MainActivity : ComponentActivity() {
             setupExtras = { com.zyke.message.data.export.SetupExport.extras(container) },
             logoList = container.logoList,
             dialerPreferences = container.dialerPreferences,
+            onReadingResumed = { container.smsRepository.refreshRecent() },
+            testCodeAlert = { LiveAlerts.postTest(this, container.messageClassifier) },
+            rcsTopUps = { container.rcsTopUpsCaught() },
             dialerWidget = container.dialerWidgetPinner
         )
     }

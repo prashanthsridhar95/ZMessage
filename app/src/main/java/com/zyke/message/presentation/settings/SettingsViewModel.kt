@@ -57,6 +57,12 @@ class SettingsViewModel(
     /** What the WhatsApp dialer widget remembers (its country chip's default, the app chosen), and the pin-to-home-screen request. */
     private val dialerPreferences: com.zyke.message.domain.dialer.DialerPreferences = com.zyke.message.domain.dialer.NoDialerPreferences,
     private val dialerWidget: com.zyke.message.domain.dialer.DialerWidgetPinner = com.zyke.message.domain.dialer.NoDialerWidgetPinner,
+    /** Called when reading is carried on after a pause: look at what arrived meanwhile. */
+    private val onReadingResumed: () -> Unit = {},
+    /** Posts a made-up code alert; whether it could be posted. */
+    private val testCodeAlert: () -> Boolean = { false },
+    /** How many UPI Lite top-ups the RCS reader has caught from Google Pay. */
+    private val rcsTopUps: () -> Int = { 0 },
     /** Where limits and diagnostics are worked out; never the main thread outside tests. */
     private val deriveContext: kotlin.coroutines.CoroutineContext = kotlinx.coroutines.Dispatchers.Default
 ) : MviViewModel<State, Intent, Effect>(
@@ -234,6 +240,14 @@ class SettingsViewModel(
             }
             Intent.ShareDiagnostics -> shareDiagnostics()
             is Intent.SetReadingPaused -> settingsRepository.setReadingPaused(intent.paused)
+            Intent.ResumeReading -> {
+                settingsRepository.setReadingPaused(false)
+                onReadingResumed()
+            }
+            Intent.SendTestCodeAlert -> emitEffect(
+                Effect.ShowMessage(if (testCodeAlert()) "Test code sent: look in your notifications" else "Could not send: notifications are blocked")
+            )
+            Intent.RcsShown -> reduce { copy(rcsTopUps = rcsTopUps()) }
             Intent.ExportTransactions -> {
                 val csv = com.zyke.message.domain.export.Exports.transactionsCsv(inbox, clock.zone)
                 val stamp = LocalDateTime.now(clock).format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmm", Locale.ROOT))
@@ -362,7 +376,10 @@ class SettingsViewModel(
         private val setupExtras: () -> org.json.JSONObject = { org.json.JSONObject() },
         private val logoList: com.zyke.message.domain.repository.LogoListRepository = com.zyke.message.domain.repository.NoLogoList,
         private val dialerPreferences: com.zyke.message.domain.dialer.DialerPreferences = com.zyke.message.domain.dialer.NoDialerPreferences,
-        private val dialerWidget: com.zyke.message.domain.dialer.DialerWidgetPinner = com.zyke.message.domain.dialer.NoDialerWidgetPinner
+        private val dialerWidget: com.zyke.message.domain.dialer.DialerWidgetPinner = com.zyke.message.domain.dialer.NoDialerWidgetPinner,
+        private val onReadingResumed: () -> Unit = {},
+        private val testCodeAlert: () -> Boolean = { false },
+        private val rcsTopUps: () -> Int = { 0 }
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T =
@@ -370,7 +387,8 @@ class SettingsViewModel(
                 observeMessages, settingsRepository, userStateRepository, budgetRepository,
                 cardRepository = cardRepository, onLogosTurnedOff = onLogosTurnedOff, onDigestChanged = onDigestChanged,
                 onLiveAlertsChanged = onLiveAlertsChanged, onWeeklySummaryChanged = onWeeklySummaryChanged, planRepository = planRepository, hiddenAccounts = hiddenAccounts, accountOverrides = accountOverrides, setupExtras = setupExtras, logoList = logoList,
-                dialerPreferences = dialerPreferences, dialerWidget = dialerWidget
+                dialerPreferences = dialerPreferences, dialerWidget = dialerWidget,
+                onReadingResumed = onReadingResumed, testCodeAlert = testCodeAlert, rcsTopUps = rcsTopUps
             ) as T
     }
 }

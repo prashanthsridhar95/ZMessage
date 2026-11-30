@@ -128,4 +128,36 @@ class SettingsViewModelTest {
         vm.onIntent(Intent.ShareDiagnostics)
         assertEquals(null, vm.state.value.diagnostics)
     }
+
+    private fun vmWith(resumed: () -> Unit = {}, alert: () -> Boolean = { false }, topUps: () -> Int = { 0 }) = SettingsViewModel(
+        ObserveMessagesUseCase(FakeSms(flow { emit(inbox) }), MessageClassifier(), Dispatchers.Unconfined),
+        FakeSettings(), user, budgets, onReadingResumed = resumed, testCodeAlert = alert, rcsTopUps = topUps, deriveContext = Dispatchers.Unconfined
+    )
+
+    @Test
+    fun carryingOnReading_looksAtWhatArrivedMeanwhile() {
+        var looked = 0
+        val vm = vmWith(resumed = { looked += 1 })
+        vm.onIntent(Intent.ResumeReading)
+        assertEquals(1, looked)
+        assertFalse(vm.state.value.settings.readingPaused)
+    }
+
+    @Test
+    fun theTestCodeAlert_saysWhetherItCouldBePosted() = runTest {
+        val posted = vmWith(alert = { true })
+        posted.onIntent(Intent.SendTestCodeAlert)
+        assertEquals("Test code sent: look in your notifications", (posted.effects.first() as Effect.ShowMessage).text)
+        val blocked = vmWith(alert = { false })
+        blocked.onIntent(Intent.SendTestCodeAlert)
+        assertEquals("Could not send: notifications are blocked", (blocked.effects.first() as Effect.ShowMessage).text)
+    }
+
+    @Test
+    fun theRcsTopUpsAreCountedWhenTheSectionIsShown() {
+        val vm = vmWith(topUps = { 3 })
+        assertEquals(0, vm.state.value.rcsTopUps)
+        vm.onIntent(Intent.RcsShown)
+        assertEquals(3, vm.state.value.rcsTopUps)
+    }
 }
