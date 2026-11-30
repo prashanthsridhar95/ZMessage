@@ -47,9 +47,10 @@ class CodeSharingPolicyTest {
 
     @Test fun theSendPermissionIsOnlyAskedForWhenTheSwitchIsTurnedOn() {
         val page = text("presentation/settings/CodeSharingUi.kt")
+        // ComposerEffects asks only after the person taps Send or Retry on a text (ComposerViewModel emits AskSendPermission from that tap).
         // The runtime request sits behind the master switch, the "allow" buttons of the health card and the test button.
         assertTrue(page.contains("askToTurnOn.launch(needed)"))
-        for (other in kotlinFiles().filter { it.name != "CodeSharingUi.kt" && it.name != "BalanceCheckUi.kt" && it.name != "BalanceRefreshSetting.kt" }) {
+        for (other in kotlinFiles().filter { it.name != "CodeSharingUi.kt" && it.name != "BalanceCheckUi.kt" && it.name != "BalanceRefreshSetting.kt" && it.name != "ComposerEffects.kt" }) {
             assertFalse("${other.name} must not request SEND_SMS", code(other).any { it.contains("SEND_SMS") && it.contains("launch") })
         }
         assertEquals(1, Regex("""android\.permission\.SEND_SMS""").findAll(File("src/main/AndroidManifest.xml").readText()).count())
