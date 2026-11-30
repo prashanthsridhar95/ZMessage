@@ -8,12 +8,13 @@ import android.location.Location
 import android.location.LocationManager
 import android.os.Build
 import androidx.core.content.ContextCompat
-import com.zyke.message.di.AppContainer
 import com.zyke.message.domain.model.ClassifiedMessage
 import com.zyke.message.domain.places.CaptureDecision
 import com.zyke.message.domain.places.PlaceCapture
 import com.zyke.message.domain.places.PlaceKey
 import com.zyke.message.domain.places.SpendPlace
+import com.zyke.message.domain.places.SpendPlaceRepository
+import com.zyke.message.domain.repository.SettingsRepository
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
@@ -33,15 +34,15 @@ internal object PlaceCapturer {
     private const val FRESH_MS = 120_000L
 
     /** Does nothing unless the switch is on, a permission is held and this text is a purchase. Never throws. */
-    suspend fun onPurchaseText(context: Context, container: AppContainer, message: ClassifiedMessage) {
+    suspend fun onPurchaseText(context: Context, places: SpendPlaceRepository, app: SettingsRepository, message: ClassifiedMessage) {
         if (com.zyke.message.data.demo.DemoMode.active) return
-        runCatching { capture(context, container, message) }
+        runCatching { capture(context, places, app, message) }
             .onFailure { com.zyke.message.data.diag.DevLog.d("places") { "capture failed: ${it.javaClass.simpleName}" } }
     }
 
-    private suspend fun capture(context: Context, container: AppContainer, message: ClassifiedMessage) {
-        val settings = container.spendPlaces.state.value.settings
-        if (!settings.enabled || container.settings.settings.value.readingPaused) return
+    private suspend fun capture(context: Context, places: SpendPlaceRepository, app: SettingsRepository, message: ClassifiedMessage) {
+        val settings = places.state.value.settings
+        if (!settings.enabled || app.settings.value.readingPaused) return
         when (val decision = PlaceCapture.decide(message, settings)) {
             is CaptureDecision.Skip -> { com.zyke.message.data.diag.DevLog.d("places") { "no place: ${decision.reason}" }; return }
             CaptureDecision.Capture -> Unit
@@ -50,7 +51,7 @@ internal object PlaceCapturer {
         val fix = fix(context) ?: run { com.zyke.message.data.diag.DevLog.d("places") { "no place: no fix" }; return }
         val accuracy = if (fix.hasAccuracy()) fix.accuracy else null
         val place = SpendPlace.make(PlaceKey.of(message.message), fix.latitude, fix.longitude, accuracy, System.currentTimeMillis()) ?: return
-        container.spendPlaces.put(place)
+        places.put(place)
         com.zyke.message.data.diag.DevLog.d("places") { "place saved (${place.accuracy.name.lowercase()})" }
     }
 

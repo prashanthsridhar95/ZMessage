@@ -101,7 +101,7 @@ internal object IncomingTexts {
         if (alerts && settings.headsUp) HeadsUpNotifier.check(context, classified)
         // A purchase text gets one quick location fix (live message only, never a re-read of the inbox); the rule is domain, tested.
         if (places && com.zyke.message.domain.places.PlaceCapture.decide(classified, container.spendPlaces.state.value.settings) is com.zyke.message.domain.places.CaptureDecision.Capture) {
-            com.zyke.message.data.places.PlaceCapturer.onPurchaseText(context, container, classified)
+            com.zyke.message.data.places.PlaceCapturer.onPurchaseText(context, container.spendPlaces, container.settings, classified)
         }
     }
 }

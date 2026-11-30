@@ -123,7 +123,7 @@ class AppContainer(context: Context, val demo: Boolean = false) {
     /** The checks of Settings, Developer options (never in the demo): see [com.zyke.message.domain.diag.DeveloperChecks]. */
     val developerChecks: com.zyke.message.domain.diag.DeveloperChecks by lazy { com.zyke.message.data.diag.DevToolsChecks(this) }
     /** The parts of the person's own setup the Settings screen does not hold, for the export file. */
-    fun setupExport(): org.json.JSONObject = com.zyke.message.data.export.SetupExport.extras(this)
+    fun setupExport(): org.json.JSONObject = com.zyke.message.data.export.SetupExport.extras(goals, reminders, calendarEvents, manualEntries)
     /** How many UPI Lite top-ups the RCS reader caught from Google Pay, for Settings. */
     fun rcsTopUpsCaught(): Int = rcsStore.all().count { com.zyke.message.domain.classification.UpiLiteNotification.isFromNotification(it.sender) }
     /** Places older than the keep-for setting, and those of deleted messages, are dropped once per start (see PlaceRetention). */

@@ -2,7 +2,6 @@ package com.zyke.message.data.demo
 
 import android.app.NotificationManager
 import android.content.Context
-import com.zyke.message.presentation.RestartActivity
 
 /**
  * Turns Demo mode on or off. Both save the switch, clear the notifications the app has posted (so nothing real stays in
@@ -10,21 +9,23 @@ import com.zyke.message.presentation.RestartActivity
  *
  * Entering does not read or touch the person's data in any way: the real stores are simply never opened by the new
  * process. Leaving deletes the demo's scratch folder; the real data is exactly as it was, since nothing wrote to it.
+ *
+ * How the app is started again is the caller's (the `Application` passes the restart helper's own function), so `data` names no screen.
  */
 object DemoSwitch {
     fun isOn(context: Context): Boolean = DemoMode.isSaved(context)
 
-    fun enter(context: Context) {
+    fun enter(context: Context, restart: (Context) -> Unit) {
         if (!DemoMode.save(context, true)) return
         clearNotifications(context)
-        RestartActivity.restartApp(context)
+        restart(context)
     }
 
-    fun exit(context: Context) {
+    fun exit(context: Context, restart: (Context) -> Unit) {
         if (!DemoMode.save(context, false)) return
         DemoMode.cleanUp(context)
         clearNotifications(context)
-        RestartActivity.restartApp(context)
+        restart(context)
     }
 
     private fun clearNotifications(context: Context) {

@@ -20,7 +20,7 @@ class ZykeMessagesApplication : Application() {
         val log = com.zyke.message.data.diag.DevLogAdapter(this)
         com.zyke.message.domain.diag.AppLog.install(log)
         com.zyke.message.domain.diag.AppDeveloper.install(log)
-        com.zyke.message.domain.demo.AppDemo.install(com.zyke.message.data.demo.DemoModeAdapter(this))
+        com.zyke.message.domain.demo.AppDemo.install(com.zyke.message.data.demo.DemoModeAdapter(this, com.zyke.message.presentation.RestartActivity.Companion::restartApp))
         com.zyke.message.domain.device.AppTier.install(com.zyke.message.data.perf.DeviceTierAdapter())
         com.zyke.message.domain.trip.AppTripTracking.install(
             com.zyke.message.notifications.FlightTrackingAdapter(this),
@@ -28,7 +28,7 @@ class ZykeMessagesApplication : Application() {
             com.zyke.message.notifications.LiveUpdatesAdapter(this)
         )
         com.zyke.message.domain.places.AppPlaces.install(com.zyke.message.notifications.PlacesSystemAdapter(this))
-        com.zyke.message.domain.privacy.AppDataEraser.install(com.zyke.message.data.DataWipe.Eraser(this))
+        com.zyke.message.domain.privacy.AppDataEraser.install(com.zyke.message.notifications.DataEraserAdapter(this))
         com.zyke.message.domain.sharing.AppCodeSharingSystem.install(com.zyke.message.notifications.CodeSharer.Adapter(this))
         com.zyke.message.domain.balance.AppBalanceSender.install(com.zyke.message.notifications.BalanceRequester.Adapter(this))
         com.zyke.message.domain.device.AppCodeAlerts.install(com.zyke.message.notifications.CodeAlertsAdapter(this))

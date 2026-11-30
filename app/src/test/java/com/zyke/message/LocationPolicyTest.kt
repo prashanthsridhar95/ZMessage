@@ -49,7 +49,7 @@ class LocationPolicyTest {
         assertTrue("never in the demo", receiver.contains("DemoMode.active"))
         val capturer = text("data/places/PlaceCapturer.kt")
         assertTrue(capturer.substringAfter("suspend fun onPurchaseText").substringBefore("private suspend fun capture").contains("DemoMode.active) return"))
-        assertTrue(capturer.contains("!settings.enabled || container.settings.settings.value.readingPaused"))
+        assertTrue(capturer.contains("!settings.enabled || app.settings.value.readingPaused"))
         // The receiver is still off in the manifest until a switch turns it on, and the switch of places is one of them.
         assertTrue(File("src/main/AndroidManifest.xml").readText().substringAfter("notifications.SmsReceiver").substringBefore("</receiver>").contains("android:enabled=\"false\""))
         assertTrue(text("notifications/LiveAlerts.kt").contains("container.spendPlaces.state.value.settings.enabled"))
