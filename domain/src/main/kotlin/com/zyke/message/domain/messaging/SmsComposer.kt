@@ -43,7 +43,7 @@ object SmsComposer {
 
     /** Characters (GSM 7-bit: septets, an extension character such as € counts two; UCS-2: UTF-16 units) the text takes. */
     fun units(text: String): Int = when (encodingOf(text)) {
-        SmsEncoding.GSM7 -> text.sumOf { if (it in GSM_EXTENDED) 2 else 1 }
+        SmsEncoding.GSM7 -> text.fold(0) { total, c -> total + if (c in GSM_EXTENDED) 2 else 1 }
         SmsEncoding.UCS2 -> text.length
     }
 
