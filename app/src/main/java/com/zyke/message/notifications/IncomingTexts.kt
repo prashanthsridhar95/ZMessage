@@ -8,6 +8,7 @@ import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.data.demo.DemoMode
 import com.zyke.message.data.diag.DevLog
 import com.zyke.message.domain.conversation.SenderKey
+import com.zyke.message.domain.device.LiveReceiverPolicy
 import com.zyke.message.domain.diag.DiagLog
 import com.zyke.message.domain.messaging.IncomingSms
 import com.zyke.message.domain.messaging.RecentKeys
@@ -72,7 +73,7 @@ internal object IncomingTexts {
         // A time only, before anything else can return: it lets the sharing page show whether texts reach the receiver at all.
         if (sharing) runCatching { container.codeSharing.noteReceiverFired(now) }
         val places = container.spendPlaces.state.value.settings.enabled
-        val features = (alerts || sharing || places) && !settings.readingPaused
+        val features = LiveReceiverPolicy.wanted(liveAlerts = alerts, codeSharing = sharing, spendPlaces = places) && !settings.readingPaused
 
         if (delivered && !container.smsWriter.isDefault()) return
         // A live text has not been through the inbox pipeline: give it the person's nicknames, so every alert names its sender as the app does.
