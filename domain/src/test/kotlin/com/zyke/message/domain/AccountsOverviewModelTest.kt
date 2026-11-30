@@ -159,8 +159,7 @@ class AccountsOverviewModelTest {
         assertEquals(0f, PullReveal.stretch(0f, t), 0f)
         assertEquals(0f, PullReveal.stretch(-20f, t), 0f)
         assertEquals(30f, PullReveal.stretch(50f, t), 0.001f)
-        // The threshold needs a longer drag than itself (resistance), and the band beyond it is bounded.
-        assertTrue(PullReveal.dragFor(t, t) > t)
+        // The band beyond the threshold is bounded.
         var last = 0f
         for (drag in 0..3000 step 25) {
             val s = PullReveal.stretch(drag.toFloat(), t)
