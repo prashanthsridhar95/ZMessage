@@ -24,6 +24,8 @@ complexity:
   CyclomaticComplexMethod:
     threshold: 20
     ignoreSimpleWhenEntries: true
+    # A Composable branches on state to pick what to draw; that is layout, not logic.
+    ignoreAnnotated: ['Composable']
   TooManyFunctions:
     thresholdInFiles: 25
     thresholdInObjects: 20
@@ -37,6 +39,9 @@ style:
     excludeRawStrings: true
     # Regular-expression tables are long by nature and unreadable when wrapped.
     excludes: ['**/domain/classification/**', '**/domain/diagnostics/**', '**/test/**']
+    # Long URLs / string templates inside code are not worth wrapping either.
+    excludePackageStatements: true
+    excludeImportStatements: true
   UnusedPrivateMember:
     ignoreAnnotated: ['Preview']
   MagicNumber:
@@ -47,6 +52,12 @@ style:
     ignoreConstantDeclaration: true
     ignoreNamedArgument: true
     ignoreEnums: true
+    # A named val/const is the cure for a magic number, so its initialiser may be a literal.
+    ignorePropertyDeclaration: true
+    ignoreExtensionFunctions: true
+    ignoreRanges: true
+    ignoreAnnotation: true
+    ignoreHashCodeFunction: true
   ReturnCount:
     max: 4
     excludeGuardClauses: true

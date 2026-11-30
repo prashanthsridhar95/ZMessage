@@ -14,5 +14,9 @@ subprojects {
         buildUponDefaultConfig = true
         config.setFrom(rootProject.file("config/detekt/detekt.yml"))
         parallel = true
+        // Accepted legacy findings per module; regenerate only to SHRINK (docs/ARCHITECTURE_STANDARD.md, Static analysis).
+        // Absent file (before the first generation) means no baseline.
+        val baselineFile = file("detekt-baseline.xml")
+        if (baselineFile.exists()) baseline = baselineFile
     }
 }
