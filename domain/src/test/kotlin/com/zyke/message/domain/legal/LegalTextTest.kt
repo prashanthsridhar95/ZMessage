@@ -46,4 +46,14 @@ class LegalTextTest {
         // The page promises this; guard the wording against a careless edit that drops it.
         assertTrue("never sends message text" in text || "Message text is never sent" in text)
     }
+
+    @Test fun theWhatsAppDialerWidgetIsExplainedWithWhatIsAndIsNotSent() {
+        val leaves = LegalText.sections.first { it.id == "leaves" }.let { s -> s.items.joinToString(" ") { (it.heading ?: "") + " " + it.body } }
+        assertTrue("Chat on WhatsApp widget" in leaves)
+        assertTrue("launches WhatsApp with the number you typed and never sees your chats" in leaves)
+        assertTrue("never stores or logs the number" in leaves)
+        // The two package names are the ones the manifest lists, and no host was added for it.
+        assertTrue("those two package names only" in leaves)
+        assertFalse("wa.me" in LegalText.networkHosts)
+    }
 }

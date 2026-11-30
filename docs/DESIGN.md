@@ -573,6 +573,46 @@ whenever a setting is added (and its id to that test). `SettingsLayout` says whi
 - **Demo and developer.** Developer options are listed and searchable only while developer mode is on; settings that would act on the
   real phone in demo (app icon, backup, delete all, share logs) are neither listed nor found there.
 
+## Chat on WhatsApp (home-screen widget and number pad)
+
+A small, calm widget for one job: dial a number, land in its WhatsApp chat. It is the third widget the app has (after "Your day" and
+"Quick add") and is a plain `AppWidgetProvider` with `RemoteViews`, like them (`notifications/WhatsAppDialerWidget`); no new dependency.
+
+- **The tile.** The same surface as the other widgets (`widget_background`, 28 dp corners) with a 36 dp dial-pad glyph in the soft gold
+  disc (`widget_button`, `widget_gold`) and "WhatsApp a number" in `widget_text`, bold 14 sp, two lines at most. Default 2x1
+  (`targetCellWidth` 2, `minWidth` 110 dp), resizable down to 1x1 (`minResize` 40 dp, horizontal and vertical). At about a single
+  cell (under 90 dp wide) the widget swaps to the icon-only layout (`widget_whatsapp_dialer_compact`) in `onAppWidgetOptionsChanged`.
+  Colours come from the widget colour resources, which have night values; the tile has a spoken description ("Chat on WhatsApp. Opens a
+  number pad.") and its children are hidden from TalkBack. The glyph is a generic dial pad: WhatsApp's own mark is not used.
+- **The sheet.** Tapping it starts `DialerSheetActivity`: transparent (`Theme.ZykeMessage.DialerSheet`: translucent window, no window
+  animation, no dim of its own), edge to edge, `singleTask` with an empty task affinity (its own task, so the app is never brought
+  forward), out of Recents, not exported, ended by `onStop`. The only thing it draws is `AppBottomSheet` (Material's modal sheet in its
+  own window: bottom-anchored, drag handle, scrim, tap outside, swipe down and Back all dismiss, and dismissing finishes the activity, so
+  the person is back on the launcher). Opening the chat finishes it too.
+- **Layout, top to bottom.** A country chip (`IN  +91` and a chevron, 48 dp, one button) and a Paste text button; the number, 32 sp
+  semibold tabular digits, centred, no caret, an ellipsis at the start when it does not fit (measured with a `TextMeasurer`, so the digits
+  being typed stay visible), with the 48 dp backspace at its right (tap deletes one, long press clears); a 3 x 4 pad of keys at least
+  64 dp tall (the app's control corner, `onSurface` at 7 % fill, 12 dp gaps) with the letters under 2 to 9 and a `+` under 0 (long press
+  types a plus); one full-width primary "Open WhatsApp", enabled when the number is plausible (7 to 15 digits, international form). When
+  both WhatsApp apps are installed and none was chosen, a small "Open with" row of two tonal buttons appears above it and the choice is
+  remembered. At 320 dp three keys are 88 dp wide; the pad scrolls for large text and short screens.
+- **Country list.** A second sheet on top (so Back closes it first): "Country code", a search field (name, ISO code or calling code, with or
+  without a plus) and a list of 48 dp radio rows; the chosen one is bold on an accent wash.
+- **Feedback and motion.** Each key dips through `pressFeedback` and ticks through `Haptics` (a firmer buzz for the long presses);
+  there is no other motion of its own, and none that loops. Reduced motion and the haptics setting apply as everywhere else.
+- **Spoken.** Keys say their digit, the 0 says "zero, plus on long press", `*` and `#` say star and hash; the number is a polite live region
+  that reads digit by digit ("plus, 9, 1, 9, 8 ..."), not as a big number; the chip says "Country code: India, plus 91" and offers
+  "Change country code"; the primary button is disabled until the number is plausible.
+- **Settings.** Appearance holds a "WhatsApp dialer widget" card: what it does, the default country code (a button that opens the same
+  list), the app it opens when both are installed (with "Ask again"), "How to add" in words, and "Pin widget to home screen"
+  (`AppWidgetManager.requestPinAppWidget`, shown only where the launcher supports it). Three search entries: the widget, its country code, and
+  pinning. Demo mode keeps all of it (it is only a dialer) and stores nothing.
+
+The rules (what a typed number becomes, which app opens) are pure code in `:domain` (`DialNumber`, `CallingCodes`, `WhatsAppTarget`) and
+unit-tested; `WidgetPolicyTest` pins the privacy side. What is **not** verified: how the widget looks and resizes on a real launcher, the
+sheet over a real home screen (no flash, Back, the transparent window on every OEM), and how WhatsApp handles a `wa.me` link addressed to
+its package.
+
 ## Search (wave B5)
 
 `search/SearchPage.kt` moves between five states with one `CrossfadeContent` (the motion funnel): **idle** (recent searches,

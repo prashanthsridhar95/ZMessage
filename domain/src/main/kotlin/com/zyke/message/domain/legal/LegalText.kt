@@ -124,6 +124,10 @@ object LegalText {
                 "This app makes no request for it. The first time, Google's AI Core service on the phone, or Google Play services, may download the Gemini Nano model over the internet and update it later, on its own schedule and under Google's own terms. Your messages are not part of that download. Ask for it in Settings, On-device AI, on Wi-Fi if you can."
             ),
             LegalItem(
+                "Chat on WhatsApp widget (only when you tap Open WhatsApp)",
+                "The \"Chat on WhatsApp\" widget opens a number pad. When you tap Open WhatsApp, the app launches WhatsApp (or WhatsApp Business, or your browser if neither is installed) with the number you typed, as an ordinary wa.me link handed to the phone. Zyke launches WhatsApp with the number you typed and never sees your chats: the app makes no internet request of its own for it, and never stores or logs the number. After the hand-over, WhatsApp's own terms and privacy policy apply. To know which of the two WhatsApp apps are installed, the app asks the phone about those two package names only (the manifest's queries list); it reads no other list of apps. Only the country code you choose and, if both apps are installed, the app you choose are remembered, on the phone."
+            ),
+            LegalItem(
                 "Files and reports you share",
                 "Exports, backups and the parsing report go nowhere unless you pick an app in the share sheet. Check a file before you send it."
             )

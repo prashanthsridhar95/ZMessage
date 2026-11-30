@@ -20,7 +20,7 @@ class SettingsIndexTest {
      * loses one, this fails; adding a setting means adding its id to the index, and here.
      */
     private val before = listOf(
-        "appearance.theme", "appearance.colour", "appearance.icon", "appearance.haptics", "appearance.performance", "appearance.home",
+        "appearance.theme", "appearance.colour", "appearance.icon", "appearance.haptics", "appearance.performance", "appearance.home", "appearance.dialer", "appearance.dialer.country", "appearance.dialer.pin",
         "alerts.status", "alerts.morning", "alerts.buttons", "alerts.weekly", "alerts.headsup", "alerts.floor", "alerts.share", "alerts.widget",
         "money.salary", "money.savings", "money.fixed", "money.cycle",
         "budgets.categories", "budgets.suggestions", "budgets.move", "budgets.card",
@@ -99,6 +99,17 @@ class SettingsIndexTest {
         val backup = SettingsIndex.search("backup").map { it.entry.id }
         assertTrue(backup.indexOf("data.backup") < backup.indexOf("data.delete").let { if (it < 0) Int.MAX_VALUE else it })
         assertTrue("data.auto" in backup)
+    }
+
+    @Test
+    fun theWhatsAppDialerWidgetIsFoundByItsNamesAndAvailableInTheDemo() {
+        for (word in listOf("whatsapp", "dialer", "keypad", "wa.me", "pin widget")) {
+            assertTrue(word, SettingsIndex.search(word).any { it.entry.id == "appearance.dialer" || it.entry.id == "appearance.dialer.pin" })
+        }
+        assertTrue(SettingsIndex.search("calling code").any { it.entry.id == "appearance.dialer.country" })
+        // It is only a dialer: it works, and is searchable, in Demo mode too.
+        val demo = SettingsIndex.available(developer = false, demo = true)
+        assertTrue(listOf("appearance.dialer", "appearance.dialer.country", "appearance.dialer.pin").all { id -> demo.any { it.id == id } })
     }
 
     @Test

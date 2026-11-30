@@ -344,6 +344,27 @@ turns the incoming intent into an `EntryRequest` and Home takes it. Shared text 
 `QuickEntryParser` (`:domain`) into amount, title and income/expense, then pre-fills `ManualEntrySheet`; the person
 still confirms. Voice entry is the keyboard's own dictation into the sheet.
 
+## WhatsApp dialer (home-screen widget and number pad)
+
+A fourth door from outside the app, and the first with its own screen: the "Chat on WhatsApp" widget (`notifications/WhatsAppDialerWidget`,
+a `RemoteViews` provider that only starts an activity) opens `DialerSheetActivity`, a transparent, not-exported, `singleTask` activity in a
+task of its own that draws one bottom sheet and nothing else. Layers: the rules are pure `:domain` code in `domain/dialer`
+(`DialNumber` normalises, validates, groups and speaks a typed number; `CallingCodes` is the country table and the SIM/language default;
+`WhatsAppTarget` chooses between the installed app, asking, and the browser; `DialerPreferences` and `DialerWidgetPinner` are the ports, with
+`NoDialerPreferences`, `NoDialerWidgetPinner` and `InMemoryDialerPreferences` beside them), all unit-tested. `data/dialer` holds the two phone
+side classes (`DialerPreferencesImpl`, a small preference file of the country and the chosen app; `DialerWidgetPinnerImpl`,
+`AppWidgetManager.requestPinAppWidget`), built by `AppContainer` from its own `context`, so Demo mode (a `DemoContext`) keeps them in memory.
+Presentation is MVI: `DialerContract` (State: digits, country, display, canSubmit, the two open questions; Intent: Digit, Plus, Backspace, Clear,
+Paste, the country picker, Submit, ChooseApp, Dismiss; Effect: LaunchWhatsApp(uri, package), ShowMessage, Dismiss, and the pure reducers),
+`DialerViewModel` (holds no Android type; the installed-apps lookup, the SIM and language codes and the preferences come in through its
+`Factory`), and stateless composables (`DialerSheet`, `CountryPickerSheet`). The activity is the one place that reads the container, once, and
+carries out the effects with `WhatsAppLauncher` (an explicit `ACTION_VIEW` of `https://wa.me/<digits>` with `setPackage` to `com.whatsapp`, else
+`com.whatsapp.w4b`, else the plain link for the browser). The widget names the activity, and the pinner the widget, by class name, so the
+entry-point and data layers import nothing from presentation. Settings gets the card through `SettingsContract.State/Intent` and the existing
+`SettingsViewModel` (its two new constructor parameters default to the null objects). The privacy side is pinned by `WidgetPolicyTest` (no network
+class, no logging or storing of a number, clipboard read only on the Paste tap, `<queries>` for exactly the two WhatsApp packages) and
+`ManifestPolicyTest`, `DemoPolicyTest`, `AccessibilityPolicyTest`, `MotionPolicyTest`, `LegalPolicyTest`.
+
 ## Watch (Wear OS)
 
 `WatchSnapshot` (`:domain`, `domain/wear`) is the pure, unit-tested description of what the watch shows, built from what

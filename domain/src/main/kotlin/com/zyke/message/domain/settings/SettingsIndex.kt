@@ -106,6 +106,9 @@ object SettingsIndex {
         e("appearance.home", "Home layout", "Which sections Home shows, or the calm layout", SettingsGroupId.APPEARANCE, SettingsPageId.APPEARANCE, "customize home", "calm", "sections", "shortcuts", "goals", "quick adds", "market strip", "recent activity", "declutter", "layout"),
         e("appearance.haptics", "Haptic feedback", "A light tick on switches, a firmer one on deletes", SettingsGroupId.APPEARANCE, SettingsPageId.APPEARANCE, "vibration", "vibrate", "buzz", "touch"),
         e("appearance.performance", "Performance", "Smooth animations, or lite mode for a slow phone", SettingsGroupId.APPEARANCE, SettingsPageId.APPEARANCE, "lite", "animations", "motion", "battery", "slow"),
+        e("appearance.dialer", "WhatsApp dialer widget", "A home-screen tile that opens a number pad", SettingsGroupId.APPEARANCE, SettingsPageId.APPEARANCE, "whatsapp", "dial", "dialer", "keypad", "phone number", "chat", "wa.me", "widget", "home screen"),
+        e("appearance.dialer.country", "Dialer country code", "The code the WhatsApp number pad starts with", SettingsGroupId.APPEARANCE, SettingsPageId.APPEARANCE, "whatsapp", "country", "calling code", "isd", "+91", "dial code"),
+        e("appearance.dialer.pin", "Pin widget to home screen", "Add the WhatsApp dialer widget in one tap", SettingsGroupId.APPEARANCE, SettingsPageId.APPEARANCE, "whatsapp", "add widget", "pin", "home screen", "dialer"),
         // Notifications and alerts
         e("alerts.status", "Code alert status", "Whether a one-time code would be announced", SettingsGroupId.ALERTS, SettingsPageId.ALERTS, "otp", "test", "notification", "code"),
         e("alerts.morning", "Morning digest", "A short summary at about 8 AM", SettingsGroupId.ALERTS, SettingsPageId.ALERTS, "summary", "daily", "notification"),
