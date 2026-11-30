@@ -1,5 +1,6 @@
 package com.zyke.message.presentation.home
 
+import com.zyke.message.presentation.home.HomeSetupContract.Intent as SetupIntent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,7 +20,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -28,7 +28,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zyke.message.R
-import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.domain.accounts.AccountSummary
 import com.zyke.message.domain.cards.CardLimits
 import com.zyke.message.domain.cards.CardSpend
@@ -93,8 +92,8 @@ internal fun rememberCardTabModel(
     bill: com.zyke.message.domain.home.UpcomingItem?,
     markedPaid: Boolean
 ): CardTabModel {
-    val container = (LocalContext.current.applicationContext as ZykeMessagesApplication).container
-    val limits by container.cardLimits.limits.collectAsStateWithLifecycle()
+    val setup by LocalHomeSetup.current.state.collectAsStateWithLifecycle()
+    val limits = setup.cardLimits
     val statementDay = card.userCard?.statementDay ?: card.suggestedStatementDay
     val spend = remember(messages, card.last4, statementDay, today) { CardSpend.view(messages, card.last4, statementDay, today, zone) }
     return CardTabModel(card, spend, today, limits[card.key], bill, markedPaid)
@@ -289,7 +288,7 @@ private fun DetailLine(label: String, value: String) {
 /** "Monthly limit": the big amount, a slider, preset chips and a full-width Save. The limit is the person's own; nothing is sent anywhere. */
 @Composable
 internal fun CardLimitSheet(model: CardTabModel, onDismiss: () -> Unit) {
-    val container = (LocalContext.current.applicationContext as ZykeMessagesApplication).container
+    val setup = LocalHomeSetup.current
     val card = model.card
     var value by rememberSaveable { mutableLongStateOf(CardLimits.snap(model.limit ?: card.userCard?.creditLimit ?: 1_00_000L)) }
     val presets = remember(card.userCard?.creditLimit) { CardLimits.presets(card.userCard?.creditLimit) }
@@ -298,9 +297,9 @@ internal fun CardLimitSheet(model: CardTabModel, onDismiss: () -> Unit) {
     AdaptiveSheet(
         title = "Monthly limit", subtitle = "${card.title} · •••• ${card.last4}", onDismiss = onDismiss, contentSpacing = Spacing.lg,
         footer = {
-            AppButton("Save limit", { haptics.tick(); container.cardLimits.set(card.key, value); onDismiss() }, Modifier.fillMaxWidth())
+            AppButton("Save limit", { haptics.tick(); setup.onIntent(SetupIntent.SetCardLimit(card.key, value)); onDismiss() }, Modifier.fillMaxWidth())
             // Taking the limit away is the one destructive choice here: the firmer buzz.
-            if (model.limit != null) AppButton("Remove limit", { haptics.reject(); container.cardLimits.clear(card.key); onDismiss() }, Modifier.fillMaxWidth(), style = ButtonStyle.TEXT)
+            if (model.limit != null) AppButton("Remove limit", { haptics.reject(); setup.onIntent(SetupIntent.ClearCardLimit(card.key)); onDismiss() }, Modifier.fillMaxWidth(), style = ButtonStyle.TEXT)
         }
     ) {
         PrivateAmount(

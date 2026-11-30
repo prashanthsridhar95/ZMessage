@@ -1,5 +1,6 @@
 package com.zyke.message.presentation.home
 
+import com.zyke.message.presentation.home.HomeSetupContract.Intent as SetupIntent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,7 +19,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -26,7 +26,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.domain.triage.TriageMode
 import com.zyke.message.domain.triage.TriageSettings
 import com.zyke.message.domain.triage.TriageStackSpec
@@ -79,9 +78,9 @@ internal fun HomeDeckEntry() {
  */
 @Composable
 internal fun HomeDeckSettingsPage(onDismiss: () -> Unit) {
-    val container = (LocalContext.current.applicationContext as ZykeMessagesApplication).container
-    val repository = remember(container) { container.triage }
-    val saved by repository.settings.collectAsStateWithLifecycle()
+    val viewModel = LocalHomeSetup.current
+    val setup by viewModel.state.collectAsStateWithLifecycle()
+    val saved = setup.triage
     var draft by remember(saved) { mutableStateOf(saved) }
     val haptics = rememberHaptics()
     val changed = draft.normalized() != saved.normalized()
@@ -91,7 +90,7 @@ internal fun HomeDeckSettingsPage(onDismiss: () -> Unit) {
         footer = {
             ResponsiveRow(spacing = Spacing.sm) {
                 AppButton("Reset to defaults", { draft = TriageSettings() }, Modifier.cell(), style = ButtonStyle.OUTLINE, enabled = !draft.isDefault)
-                AppButton("Save", { repository.save(draft); haptics.tick(); onDismiss() }, Modifier.cell(), enabled = changed)
+                AppButton("Save", { viewModel.onIntent(SetupIntent.SaveTriage(draft)); haptics.tick(); onDismiss() }, Modifier.cell(), enabled = changed)
             }
         }
     ) {

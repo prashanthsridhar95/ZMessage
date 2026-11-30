@@ -3,7 +3,6 @@ package com.zyke.message.presentation.dashboard
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.platform.LocalContext
 import com.zyke.message.presentation.common.CardHeader
 import com.zyke.message.presentation.common.FintechCard
 import com.zyke.message.presentation.dashboard.components.Chevron
@@ -17,8 +16,8 @@ import com.zyke.message.presentation.places.SpendMapRequests
  */
 @Composable
 internal fun WhereYouSpendEntry() {
-    val container = (LocalContext.current.applicationContext as com.zyke.message.ZykeMessagesApplication).container
-    val state by container.spendPlaces.state.collectAsState()
+    val places by com.zyke.message.presentation.places.LocalPlaces.current.state.collectAsState()
+    val state = places.places
     FintechCard(onClick = { SpendMapRequests.show() }) {
         CardHeader("Where you spend", trailing = { Chevron() })
         Caption(

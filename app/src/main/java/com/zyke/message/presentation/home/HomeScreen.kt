@@ -1,5 +1,6 @@
 package com.zyke.message.presentation.home
 
+import com.zyke.message.presentation.home.HomeSetupContract.Intent as SetupIntent
 import com.zyke.message.domain.tour.TourAnchor
 import com.zyke.message.domain.bills.BillsMath
 import com.zyke.message.domain.home.FocusBill
@@ -277,8 +278,9 @@ private fun HomeContent(state: State, page: HomePage, onIntent: (Intent) -> Unit
     }
     if (reviewOpen) {
         val ledger = com.zyke.message.presentation.common.rememberLedgerActions()
-        val store = rememberLearnedTemplates()
-        val templates by store.templates.collectAsState()
+        val setup = LocalHomeSetup.current
+        val setupState by setup.state.collectAsState()
+        val templates = setupState.taughtFormats
         val taught = remember(templates, state.messages) {
             val counts = state.messages.groupingBy { it.learnedTemplateId }.eachCount()
             templates.map { TaughtFormat(it, counts[it.id] ?: 0) }
@@ -306,12 +308,12 @@ private fun HomeContent(state: State, page: HomePage, onIntent: (Intent) -> Unit
                 onIntent(Intent.RestoreAttention(bill.markedPaidKey))
                 onIntent(Intent.RestoreAttention(bill.attentionKey))
             },
-            onTeach = { store.add(it) },
+            onTeach = { setup.onIntent(SetupIntent.AddTaughtFormat(it)) },
             taught = taught,
             onDeleteTaught = { format ->
                 val index = templates.indexOfFirst { it.id == format.template.id }
-                store.remove(format.template.id)
-                ledger.withUndo("Taught format deleted") { store.add(format.template, index) }
+                setup.onIntent(SetupIntent.RemoveTaughtFormat(format.template.id))
+                ledger.withUndo("Taught format deleted") { setup.onIntent(SetupIntent.AddTaughtFormat(format.template, index)) }
             }
         )
     }
@@ -824,11 +826,11 @@ private fun AgendaRow(item: AgendaItem, today: LocalDate, onOpen: () -> Unit, mo
 internal fun rememberMarkPaid(onIntent: (Intent) -> Unit, tickOnPay: Boolean = true): (UpcomingItem) -> Unit {
     val snackbar = com.zyke.message.presentation.common.LocalAppSnackbar.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val paidBills = rememberPaidBills()
+    val setup = LocalHomeSetup.current
     val tick = com.zyke.message.presentation.common.rememberTick()
     return { item ->
         if (tickOnPay) tick()
-        paidBills.record(com.zyke.message.domain.home.PaidBill.from(item, LocalDate.now()))
+        setup.onIntent(SetupIntent.RecordPaidBill(com.zyke.message.domain.home.PaidBill.from(item, LocalDate.now())))
         onIntent(Intent.DismissAttention(item.markedPaidKey, forever = true))
         item.attentionKey?.let { onIntent(Intent.DismissAttention(it, forever = true)) }
         scope.launch {
@@ -837,7 +839,7 @@ internal fun rememberMarkPaid(onIntent: (Intent) -> Unit, tickOnPay: Boolean = t
                 tick()
                 onIntent(Intent.RestoreAttention(item.markedPaidKey))
                 item.attentionKey?.let { onIntent(Intent.RestoreAttention(it)) }
-                paidBills.remove(item.markedPaidKey)
+                setup.onIntent(SetupIntent.RemovePaidBill(item.markedPaidKey))
             }
         }
     }

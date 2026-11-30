@@ -12,7 +12,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -22,7 +21,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.domain.investments.HoldingValue
 import com.zyke.message.domain.investments.InvestmentKind
 import com.zyke.message.domain.investments.Maturity
@@ -156,8 +154,8 @@ internal fun rowSpeech(v: HoldingValue, today: LocalDate): String {
 /** The deposits maturing within two weeks on Home's Plans card, not dismissed or snoozed. */
 @Composable
 fun rememberMaturitiesAhead(hides: PlanActionState, today: LocalDate): List<Maturity> {
-    val container = (LocalContext.current.applicationContext as ZykeMessagesApplication).container
-    val state by container.investments.state.collectAsState()
+    val wealth by com.zyke.message.presentation.networth.LocalWealth.current.state.collectAsState()
+    val state = wealth.holdings
     return remember(state.holdings, hides, today) {
         PlanActions.visible(Portfolio.maturingSoon(state.holdings, today), hides, today) { PlanKeys.maturity(it) }
     }

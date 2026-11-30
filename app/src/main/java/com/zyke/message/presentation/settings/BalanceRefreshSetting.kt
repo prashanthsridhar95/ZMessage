@@ -1,5 +1,6 @@
 package com.zyke.message.presentation.settings
 
+import com.zyke.message.presentation.home.LocalHomeSetup
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -21,7 +22,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.domain.accounts.AccountSummary
 import com.zyke.message.domain.balance.BalanceRefresh
 import com.zyke.message.presentation.common.Text
@@ -41,8 +41,8 @@ import java.time.format.DateTimeFormatter
 @Composable
 internal fun BalanceRefreshSetting(enabled: Boolean, digestOn: Boolean, accounts: List<AccountSummary>, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val container = (context.applicationContext as ZykeMessagesApplication).container
-    val lastRun by container.balanceCheck.refreshRun.collectAsStateWithLifecycle()
+    val setup by LocalHomeSetup.current.state.collectAsStateWithLifecycle()
+    val lastRun = setup.balanceRefresh
     val tick = rememberTick()
     val asker = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> onChange(granted) }
     val on = enabled && digestOn

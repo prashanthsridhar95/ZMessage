@@ -1,5 +1,7 @@
 package com.zyke.message.presentation.investments
 
+import com.zyke.message.presentation.networth.WealthContract
+import com.zyke.message.presentation.networth.LocalWealth
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,13 +32,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.zyke.message.R
-import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.domain.investments.Holding
 import com.zyke.message.domain.investments.HoldingRepository
 import com.zyke.message.domain.investments.HoldingStatus
@@ -111,8 +111,8 @@ internal class InvestmentsModel(
 /** [providentFund]: the balance of the provident fund(s) read from messages, counted in the same total as net worth does. */
 @Composable
 internal fun rememberInvestmentsModel(providentFund: BigDecimal?, today: LocalDate): InvestmentsModel {
-    val container = (LocalContext.current.applicationContext as ZykeMessagesApplication).container
-    val repo = container.investments
+    val wealth = LocalWealth.current
+    val repo = wealth.holdings
     val state by repo.state.collectAsState()
     val ui = remember { InvestmentsUiState() }
     val snackbar = LocalAppSnackbar.current
@@ -134,11 +134,9 @@ internal fun rememberInvestmentsModel(providentFund: BigDecimal?, today: LocalDa
 /** Copies the net-worth entries of investment kinds into the tracker once, so each is counted in one place only. */
 @Composable
 internal fun MigrateNetWorthEntries() {
-    val container = (LocalContext.current.applicationContext as ZykeMessagesApplication).container
-    val items by container.netWorth.items.collectAsState()
-    LaunchedEffect(items) {
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { container.investments.migrate(items) }
-    }
+    val wealth = LocalWealth.current
+    val state by wealth.state.collectAsState()
+    LaunchedEffect(state.items) { wealth.onIntent(WealthContract.Intent.MigrateItems) }
 }
 
 /** A reminder notification, or a row on Home, asks for Investments (and maybe one holding): the tab is shown and the holding opened. */

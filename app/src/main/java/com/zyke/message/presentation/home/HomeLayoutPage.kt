@@ -1,5 +1,6 @@
 package com.zyke.message.presentation.home
 
+import com.zyke.message.presentation.home.HomeSetupContract.Intent as SetupIntent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,15 +9,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.domain.home.HomeLayout
 import com.zyke.message.domain.home.HomeSection
 import com.zyke.message.presentation.common.AppButton
@@ -34,9 +32,8 @@ import com.zyke.message.presentation.theme.Spacing
 /** The layout the person chose for Home; calm until they change it. */
 @Composable
 internal fun rememberHomeLayout(): HomeLayout {
-    val container = (LocalContext.current.applicationContext as ZykeMessagesApplication).container
-    val layout by container.homeLayout.layout.collectAsStateWithLifecycle()
-    return layout
+    val setup by LocalHomeSetup.current.state.collectAsStateWithLifecycle()
+    return setup.layout
 }
 
 /** The one row in Settings, Appearance and feel, that opens "Customize Home". */
@@ -67,15 +64,14 @@ internal fun HomeLayoutEntry() {
  */
 @Composable
 internal fun HomeLayoutPage(onDismiss: () -> Unit) {
-    val container = (LocalContext.current.applicationContext as ZykeMessagesApplication).container
-    val repository = remember(container) { container.homeLayout }
-    val layout by repository.layout.collectAsStateWithLifecycle()
-    val watch by container.watchlist.watch.collectAsStateWithLifecycle()
+    val viewModel = LocalHomeSetup.current
+    val setup by viewModel.state.collectAsStateWithLifecycle()
+    val layout = setup.layout
     AppPage(
         title = "Customize Home",
         onBack = onDismiss,
         footer = {
-            AppButton("Reset to calm layout", { repository.save(HomeLayout.CALM) }, Modifier.fillMaxWidth(), style = ButtonStyle.OUTLINE, enabled = !layout.isCalm)
+            AppButton("Reset to calm layout", { viewModel.onIntent(SetupIntent.SaveLayout(HomeLayout.CALM)) }, Modifier.fillMaxWidth(), style = ButtonStyle.OUTLINE, enabled = !layout.isCalm)
         }
     ) {
         Caption(
@@ -87,12 +83,12 @@ internal fun HomeLayoutPage(onDismiss: () -> Unit) {
             FintechCard {
                 HomeSection.entries.forEach { section ->
                     // The market strip also needs Market watch switched on in Settings; say so rather than hide the switch.
-                    val summary = if (section == HomeSection.MARKET && !watch.enabled) "Turn on Market watch in Settings first" else section.summary
+                    val summary = if (section == HomeSection.MARKET && !setup.marketWatchOn) "Turn on Market watch in Settings first" else section.summary
                     ToggleRow(
                         title = section.title,
                         description = summary,
                         checked = layout.shows(section),
-                        onCheckedChange = { on -> repository.save(layout.with(section, on)) }
+                        onCheckedChange = { on -> viewModel.onIntent(SetupIntent.SaveLayout(layout.with(section, on))) }
                     )
                 }
             }

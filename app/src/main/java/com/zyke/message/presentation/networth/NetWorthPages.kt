@@ -1,5 +1,6 @@
 package com.zyke.message.presentation.networth
 
+import com.zyke.message.presentation.networth.WealthContract.Intent
 import androidx.compose.foundation.layout.Arrangement
 import com.zyke.message.presentation.format.FormatCache
 import androidx.compose.foundation.layout.Column
@@ -22,13 +23,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.zyke.message.R
-import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.domain.accounts.AccountSummary
 import com.zyke.message.domain.loans.Loan
 import com.zyke.message.domain.loans.LoanKind
@@ -85,10 +84,10 @@ private fun sourceText(line: NetWorthLine): String {
 /** The net worth report for [accounts], from the same sources as [NetWorthPage], so the panel on Overview and the page always agree. */
 @Composable
 internal fun rememberNetWorthReport(accounts: List<AccountSummary>, messages: List<ClassifiedMessage>): com.zyke.message.domain.networth.NetWorthReport {
-    val container = (LocalContext.current.applicationContext as ZykeMessagesApplication).container
-    val items by container.netWorth.items.collectAsState()
-    val loans by container.loans.loans.collectAsState()
-    val invested by container.investments.state.collectAsState()
+    val wealth by LocalWealth.current.state.collectAsState()
+    val items = wealth.items
+    val loans = wealth.loans
+    val invested = wealth.holdings
     val today = remember { LocalDate.now() }
     val debits = remember(messages) { Loans.debitsFrom(messages, ZoneId.systemDefault()) }
     return remember(items, accounts, loans, debits, today, invested) {
@@ -153,10 +152,11 @@ private fun NetWorthPanelBody(
  */
 @Composable
 internal fun NetWorthPage(accounts: List<AccountSummary>, messages: List<ClassifiedMessage>, onBack: () -> Unit) {
-    val container = (LocalContext.current.applicationContext as ZykeMessagesApplication).container
-    val items by container.netWorth.items.collectAsState()
-    val invested by container.investments.state.collectAsState()
-    val loans by container.loans.loans.collectAsState()
+    val viewModel = LocalWealth.current
+    val wealth by viewModel.state.collectAsState()
+    val items = wealth.items
+    val invested = wealth.holdings
+    val loans = wealth.loans
     val today = remember { LocalDate.now() }
     val debits = remember(messages) { Loans.debitsFrom(messages, ZoneId.systemDefault()) }
     val statuses = remember(loans, debits, today) { Loans.statuses(loans, today, debits) }
@@ -169,7 +169,7 @@ internal fun NetWorthPage(accounts: List<AccountSummary>, messages: List<Classif
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             NetWorthContent(
                 report = report, loanStatuses = statuses, today = today,
-                onSave = { container.netWorth.save(it) }, onRemove = { container.netWorth.remove(it) },
+                onSave = { viewModel.onIntent(Intent.SaveItem(it)) }, onRemove = { viewModel.onIntent(Intent.RemoveItem(it)) },
                 onOpenLoans = { showLoans = true }, items = items,
                 // An investment opens on the Investments tab, where it is kept.
                 onOpenHolding = { id ->
@@ -182,7 +182,7 @@ internal fun NetWorthPage(accounts: List<AccountSummary>, messages: List<Classif
     if (showLoans) {
         LoansPage(
             statuses = statuses, today = today,
-            onSave = { container.loans.save(it) }, onRemove = { container.loans.remove(it) },
+            onSave = { viewModel.onIntent(Intent.SaveLoan(it)) }, onRemove = { viewModel.onIntent(Intent.RemoveLoan(it)) },
             onBack = { showLoans = false }
         )
     }

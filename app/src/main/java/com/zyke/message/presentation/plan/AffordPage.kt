@@ -1,5 +1,7 @@
 package com.zyke.message.presentation.plan
 
+import androidx.compose.runtime.collectAsState
+import com.zyke.message.presentation.home.LocalHomeSetup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,10 +19,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.domain.forecast.UpcomingOutflows
 import com.zyke.message.domain.goals.Goal
 import com.zyke.message.domain.insights.RecurringPayments
@@ -50,7 +50,7 @@ import kotlinx.coroutines.launch
 /** The "Can I afford it?" page, opened from the plan shortcuts on Home. */
 @Composable
 internal fun AffordPage(state: State, onIntent: (Intent) -> Unit, onBack: () -> Unit) {
-    val container = (LocalContext.current.applicationContext as ZykeMessagesApplication).container
+    val setup by LocalHomeSetup.current.state.collectAsState()
     val snackbar = LocalAppSnackbar.current
     val scope = rememberCoroutineScope()
     var amount by rememberSaveable { mutableStateOf("") }
@@ -59,7 +59,7 @@ internal fun AffordPage(state: State, onIntent: (Intent) -> Unit, onBack: () -> 
     val zone = ZoneId.systemDefault()
     val today = LocalDate.ofInstant(state.now, zone)
 
-    val verdict = remember(price, state.messages, state.plan, state.goalList, state.upcoming, state.loanList, state.reminderList, state.now) {
+    val verdict = remember(price, state.messages, state.plan, state.goalList, state.upcoming, state.loanList, state.reminderList, state.now, setup.lowBalanceFloor) {
         price?.let {
             val outflows = UpcomingOutflows.build(
                 from = today, days = state.cycle.daysLeft(today).toLong().coerceAtLeast(1), upcoming = state.upcoming,
@@ -68,7 +68,7 @@ internal fun AffordPage(state: State, onIntent: (Intent) -> Unit, onBack: () -> 
             )
             Affordability.check(
                 it, state.messages, state.plan, state.goalList, outflows, state.now, zone, state.cycle,
-                container.settings.settings.value.lowBalanceFloor
+                setup.lowBalanceFloor
             )
         }
     }

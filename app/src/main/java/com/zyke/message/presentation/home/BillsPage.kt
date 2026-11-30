@@ -1,5 +1,6 @@
 package com.zyke.message.presentation.home
 
+import com.zyke.message.presentation.home.HomeSetupContract.Intent as SetupIntent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -90,8 +91,9 @@ internal fun BillsPage(state: State, today: LocalDate, onIntent: (Intent) -> Uni
     val planHandler = rememberPlanActionHandler(onIntent)
     val merge = rememberMergeActions(state, onIntent)
     val group = rememberGroupActions(state, onIntent)
-    val paidRepository = rememberPaidBills()
-    val paidBills by paidRepository.bills.collectAsState()
+    val setup = LocalHomeSetup.current
+    val setupState by setup.state.collectAsState()
+    val paidBills = setupState.paidBills
     // Entries and groups, already arranged by the view model; a group only folds rows, each entry still counts on its own.
     val recurringArranged = state.recurringItems
     val billsList = rememberLazyListState()
@@ -134,7 +136,7 @@ internal fun BillsPage(state: State, today: LocalDate, onIntent: (Intent) -> Uni
     }
 
     val dayMonth = remember { FormatCache.pattern("d MMM", Locale.getDefault()) }
-    val paidLines = remember(paidToday, paidMarked, today, onIntent, paidRepository) {
+    val paidLines = remember(paidToday, paidMarked, today, onIntent, setup) {
         paidToday.map { PaidLine("today-${it.markedPaidKey}", it.title, "Paid today", it.paidAmount ?: it.amount, null) } +
             paidMarked.map { bill ->
                 PaidLine(
@@ -142,7 +144,7 @@ internal fun BillsPage(state: State, today: LocalDate, onIntent: (Intent) -> Uni
                     restore = {
                         onIntent(Intent.RestoreAttention(bill.key))
                         bill.attentionKey?.let { onIntent(Intent.RestoreAttention(it)) }
-                        paidRepository.remove(bill.key)
+                        setup.onIntent(SetupIntent.RemovePaidBill(bill.key))
                     }
                 )
             }

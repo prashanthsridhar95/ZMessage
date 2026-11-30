@@ -149,8 +149,8 @@ internal fun CalendarPage(
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val haptics = rememberHaptics()
 
-    val container = (androidx.compose.ui.platform.LocalContext.current.applicationContext as com.zyke.message.ZykeMessagesApplication).container
-    val holdings by container.investments.state.collectAsState()
+    val wealth by com.zyke.message.presentation.networth.LocalWealth.current.state.collectAsState()
+    val holdings = wealth.holdings
     // A month is built once per set of inputs; the page that is leaving keeps drawing the month it was made for.
     val monthCache = remember(messages, reminders, events, goals, plan, now, holdings) { HashMap<YearMonth, Map<LocalDate, List<CalendarEntry>>>() }
     val entriesFor: (YearMonth) -> Map<LocalDate, List<CalendarEntry>> = { m ->

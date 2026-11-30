@@ -15,13 +15,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.domain.model.ClassifiedMessage
 import com.zyke.message.domain.model.MessageCategory
-import com.zyke.message.domain.repository.LearnedTemplateRepository
 import com.zyke.message.domain.teach.LearnedTemplate
 import com.zyke.message.domain.teach.TeachPicks
 import com.zyke.message.domain.teach.TemplateLearner
@@ -42,12 +39,6 @@ import com.zyke.message.presentation.messages.components.RowTitle
 
 /** A taught format and how many messages it has read. */
 data class TaughtFormat(val template: LearnedTemplate, val recognised: Int)
-
-@Composable
-fun rememberLearnedTemplates(): LearnedTemplateRepository {
-    val container = (LocalContext.current.applicationContext as ZykeMessagesApplication).container
-    return remember(container) { container.learnedTemplates }
-}
 
 private enum class Role(val label: String) { AMOUNT("Amount"), PAYEE("Payee"), ACCOUNT("Account") }
 
