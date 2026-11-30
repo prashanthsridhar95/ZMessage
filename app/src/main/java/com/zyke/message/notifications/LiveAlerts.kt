@@ -68,6 +68,9 @@ internal object LiveAlerts {
         if (on != liveAlerts) setEnabled(context, liveAlerts)
     }
 
+    /** Takes away the message notification of a conversation that was opened in the app (see [MessageNotifier]). */
+    fun cancelMessageNotification(context: Context, address: String) = MessageNotifier.cancelFor(context, address)
+
     /** The channel code alerts are posted on, for opening its system settings page. */
     const val CODE_CHANNEL_ID = CODE_CHANNEL
 

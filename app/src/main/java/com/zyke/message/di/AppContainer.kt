@@ -80,7 +80,10 @@ class AppContainer(context: Context, val demo: Boolean = false) {
     val smsOutbox: com.zyke.message.domain.messaging.SmsOutbox by lazy { if (demo) com.zyke.message.domain.messaging.NoSmsOutbox else com.zyke.message.data.sms.SmsSender(context) }
     val defaultSmsRole: com.zyke.message.data.sms.DefaultSmsRole by lazy { com.zyke.message.data.sms.DefaultSmsRole(appContext) }
     val messagingSettings: com.zyke.message.domain.messaging.MessagingSettingsRepository by lazy { if (demo) com.zyke.message.domain.messaging.InMemoryMessagingSettings() else com.zyke.message.data.repository.MessagingSettingsRepositoryImpl(context) }
-    private val sendSmsUseCase by lazy { com.zyke.message.domain.messaging.SendSmsUseCase(smsWriter, smsOutbox, demo) }
+    val sendSmsUseCase by lazy { com.zyke.message.domain.messaging.SendSmsUseCase(smsWriter, smsOutbox, demo) }
+    val deleteMessagesUseCase by lazy { com.zyke.message.domain.messaging.DeleteMessagesUseCase(smsWriter) }
+    /** The texts this phone sent, for the conversation view only (never the inbox pipeline). None in Demo mode. */
+    val sentTexts: com.zyke.message.domain.messaging.SentTextsRepository by lazy { if (demo) com.zyke.message.domain.messaging.NoSentTexts else com.zyke.message.data.repository.SentTextsRepositoryImpl(context) }
     private val markThreadReadUseCase by lazy { com.zyke.message.domain.messaging.MarkThreadReadUseCase(smsWriter) }
     private val storeIncomingSmsUseCase by lazy { com.zyke.message.domain.messaging.StoreIncomingSmsUseCase(smsWriter) }
     /** Sends a text the person wrote (see [com.zyke.message.domain.messaging.SendSmsUseCase]); blocking, call it off the main thread. */

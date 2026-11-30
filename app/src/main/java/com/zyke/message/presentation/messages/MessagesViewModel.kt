@@ -31,7 +31,9 @@ import java.time.Clock
 import java.time.ZoneId
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 
@@ -43,6 +45,15 @@ class MessagesViewModel(
     private val mutedSenders: MutedSenderRepository = NoMutedSenders,
     private val nicknames: NicknameRepository = NoNicknames,
     private val merges: MergeRepository = NoMerges,
+    /** The texts this phone sent, for the open conversation. */
+    private val sentTexts: com.zyke.message.domain.messaging.SentTextsRepository = com.zyke.message.domain.messaging.NoSentTexts,
+    /** Whether Zyke is the default messaging app now (cheap; asked on every tick and when the screen comes back). */
+    private val defaultApp: () -> Boolean = { false },
+    /** Called off the main thread with the senders of an opened conversation that had unread texts (marks them read in the phone's store). */
+    private val onThreadOpened: (List<String>) -> Unit = {},
+    /** Removes texts from the phone's store; returns how many went. Off the main thread. */
+    private val deleter: (List<Long>) -> Int = { 0 },
+    private val io: kotlin.coroutines.CoroutineContext = kotlinx.coroutines.Dispatchers.IO,
     /** Where the feed is built; never the main thread outside tests. */
     private val deriveContext: kotlin.coroutines.CoroutineContext = kotlinx.coroutines.Dispatchers.Default
 ) : MviViewModel<State, Intent, Effect>(State(now = clock.instant(), userState = userStateRepository.state.value)) {
@@ -83,11 +94,27 @@ class MessagesViewModel(
         viewModelScope.launch {
             userStateRepository.state.collect { userState -> reduceFeed { copy(userState = userState) } }
         }
+        viewModelScope.launch {
+            sentTexts.observe().catch { }.collect { sent -> reduce { copy(sentTexts = sent) } }
+        }
+        // A conversation was opened: as the default app, its unread texts are marked read in the phone's store (the notification goes with them).
+        viewModelScope.launch {
+            state.map { it.thread?.conversation?.key }.distinctUntilChanged().collect { key ->
+                val conversation = currentState().thread?.conversation
+                if (key != null && conversation != null && currentState().isDefaultApp) {
+                    val unread = conversation.messages.filter { !it.message.isRead && !it.message.isRcs && !it.message.isEmail }.map { it.message.sender }.distinct()
+                    if (unread.isNotEmpty()) kotlinx.coroutines.withContext(io) { onThreadOpened(unread) }
+                }
+            }
+        }
     }
 
     override fun handleIntent(intent: Intent) {
         when (intent) {
-            is Intent.ScreenStarted -> onScreenStarted(intent.permissionGranted)
+            is Intent.ScreenStarted -> {
+                reduce { copy(isDefaultApp = defaultApp()) }
+                onScreenStarted(intent.permissionGranted)
+            }
             is Intent.PermissionResult -> onPermissionResult(intent.granted)
             Intent.RequestPermission -> emitEffect(Effect.LaunchPermissionRequest)
             Intent.Retry ->
@@ -97,7 +124,7 @@ class MessagesViewModel(
                 } else {
                     emitEffect(Effect.LaunchPermissionRequest)
                 }
-            Intent.Tick -> reduceFeed { copy(now = clock.instant()) }
+            Intent.Tick -> reduceFeed { copy(now = clock.instant(), isDefaultApp = defaultApp()) }
 
             is Intent.SetViewMode -> reduceFeed { copy(viewMode = intent.mode, openThreadKey = null, focusMessageId = null) }
             is Intent.OpenMessage -> openMessage(intent.messageId)
@@ -158,7 +185,24 @@ class MessagesViewModel(
             }
             is Intent.DismissAttention -> actions.dismissAttention(intent.key, intent.forever)
             is Intent.OpenLink -> emitEffect(Effect.OpenLink(intent.url))
+            is Intent.DeleteMessages -> hideForDelete(intent.ids)
+            Intent.DeleteThread -> {
+                val conversation = currentState().thread?.conversation
+                if (conversation != null) {
+                    hideForDelete(conversation.messages.filter { !it.message.isRcs && !it.message.isEmail && !it.message.isMms }.map { it.id })
+                    reduceFeed { copy(openThreadKey = null, focusMessageId = null) }
+                }
+            }
+            is Intent.CommitDelete -> viewModelScope.launch { kotlinx.coroutines.withContext(io) { deleter(intent.ids) } }
         }
+    }
+
+    /** Soft-hides the texts (the archive mark, which Undo takes back) and offers Undo; only the default app may delete. */
+    private fun hideForDelete(ids: List<Long>) {
+        if (!currentState().isDefaultApp || ids.isEmpty()) return
+        if (currentState().detailMessageId in ids) reduce { copy(detailMessageId = null) }
+        ids.forEach { userStateRepository.setArchived(it, true) }
+        emitEffect(Effect.DeleteScheduled(ids))
     }
 
     /**
@@ -290,12 +334,17 @@ class MessagesViewModel(
         private val categoryOverrides: CategoryOverrideRepository = NoCategoryOverrides,
         private val mutedSenders: MutedSenderRepository = NoMutedSenders,
         private val nicknames: NicknameRepository = NoNicknames,
-        private val merges: MergeRepository = NoMerges
+        private val merges: MergeRepository = NoMerges,
+        private val sentTexts: com.zyke.message.domain.messaging.SentTextsRepository = com.zyke.message.domain.messaging.NoSentTexts,
+        private val defaultApp: () -> Boolean = { false },
+        private val onThreadOpened: (List<String>) -> Unit = {},
+        private val deleter: (List<Long>) -> Int = { 0 }
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T =
             MessagesViewModel(
-                observeMessages, userStateRepository, categoryOverrides = categoryOverrides, mutedSenders = mutedSenders, nicknames = nicknames, merges = merges
+                observeMessages, userStateRepository, categoryOverrides = categoryOverrides, mutedSenders = mutedSenders, nicknames = nicknames, merges = merges,
+                sentTexts = sentTexts, defaultApp = defaultApp, onThreadOpened = onThreadOpened, deleter = deleter
             ) as T
     }
 }

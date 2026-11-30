@@ -101,7 +101,9 @@ internal fun MessageDetailSheet(
     /** Other messages that look like the same payment, offered for merging. */
     mergeCandidates: List<ClassifiedMessage> = emptyList(),
     /** The messages that repeat this payment (see PaymentGroups): the payment's row held them, here they are listed. */
-    related: List<ClassifiedMessage> = emptyList()
+    related: List<ClassifiedMessage> = emptyList(),
+    /** Zyke is the default messaging app and this is a plain text, so it can be deleted from the phone. */
+    canDelete: Boolean = false
 ) {
     val message = item.message
     val content = item.content
@@ -330,6 +332,7 @@ internal fun MessageDetailSheet(
                         }
                     }
                     SwitchRow("Mute $sender", item.isMuted) { actions.onToggleMute(item.id) }
+                    if (!message.isRcs && !message.isEmail) MessageTextActions(message.body, item.id, canDelete && !message.isMms, actions)
                 }
             }
 

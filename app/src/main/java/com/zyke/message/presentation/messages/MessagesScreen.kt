@@ -19,6 +19,15 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import com.zyke.message.presentation.common.Text
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import com.zyke.message.presentation.messaging.ComposerContract
+import com.zyke.message.presentation.messaging.ComposerEffects
+import com.zyke.message.presentation.messaging.ComposerViewModel
+import com.zyke.message.presentation.messaging.NewMessagePage
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -74,12 +83,24 @@ private const val TICK_MILLIS = 30_000L
 
 /** Stateful entry point: wires the [MessagesViewModel] to the stateless [MessagesScreen]. */
 @Composable
-fun MessagesRoute(viewModel: MessagesViewModel, modifier: Modifier = Modifier) {
+fun MessagesRoute(viewModel: MessagesViewModel, composerViewModel: ComposerViewModel, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val haptics = com.zyke.message.presentation.motion.rememberHaptics()
     val scope = rememberCoroutineScope()
     val snackbarHostState = com.zyke.message.presentation.common.LocalAppSnackbar.current
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val composer by composerViewModel.state.collectAsStateWithLifecycle()
+    ComposerEffects(composerViewModel)
+    // Coming back to the front: Zyke may have become (or stopped being) the default messaging app.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onIntent(Intent.Tick) }
+    // A link such as sms:98765... opened the compose screen with the number and text filled in; the person still has to press Send.
+    val draft = MessageRequests.pendingDraft.value
+    LaunchedEffect(draft) {
+        if (draft != null) {
+            composerViewModel.onIntent(ComposerContract.Intent.OpenNew(draft))
+            MessageRequests.pendingDraft.value = null
+        }
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -121,6 +142,16 @@ fun MessagesRoute(viewModel: MessagesViewModel, modifier: Modifier = Modifier) {
                     Toast.makeText(context, R.string.otp_copied, Toast.LENGTH_SHORT).show()
                 }
                 is Effect.OpenLink -> openLink(effect.url)
+                is Effect.DeleteScheduled -> scope.launch {
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    val result = snackbarHostState.showSnackbar(
+                        message = if (effect.ids.size == 1) "Message deleted" else "Deleted ${effect.ids.size} messages",
+                        actionLabel = context.getString(R.string.undo),
+                        duration = SnackbarDuration.Short
+                    )
+                    if (result == SnackbarResult.ActionPerformed) viewModel.onIntent(Intent.UnarchiveMany(effect.ids))
+                    else viewModel.onIntent(Intent.CommitDelete(effect.ids))
+                }
                 is Effect.ManyArchived -> scope.launch {
                     snackbarHostState.currentSnackbarData?.dismiss()
                     val result = snackbarHostState.showSnackbar(
@@ -168,6 +199,8 @@ fun MessagesRoute(viewModel: MessagesViewModel, modifier: Modifier = Modifier) {
     MessagesScreen(
         state = state,
         onIntent = viewModel::onIntent,
+        composer = composer,
+        onComposer = composerViewModel::onIntent,
         snackbarHostState = snackbarHostState,
         modifier = modifier
     )
@@ -177,10 +210,12 @@ fun MessagesRoute(viewModel: MessagesViewModel, modifier: Modifier = Modifier) {
 fun MessagesScreen(
     state: State,
     onIntent: (Intent) -> Unit,
+    composer: ComposerContract.State,
+    onComposer: (ComposerContract.Intent) -> Unit,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     modifier: Modifier = Modifier
 ) {
-    val actions = remember(onIntent) { onIntent.toFeedActions() }
+    val actions = remember(onIntent, onComposer) { onIntent.toFeedActions(onComposer) }
     // Above the loading state, so the first rows enter once when the inbox appears and never again (rotation, tab changes).
     val enterGate = rememberEnterGate()
 
@@ -272,7 +307,20 @@ fun MessagesScreen(
                 thread = thread,
                 state = state,
                 actions = actions,
+                composer = composer,
+                onComposer = onComposer,
                 onDismiss = { onIntent(Intent.CloseThread) }
+            )
+        }
+
+        if (composer.newMessageOpen) NewMessagePage(composer, onComposer)
+        // "New message": a small floating button, only where texts can be read at all, and not over an open conversation or the page itself.
+        if (state.permission == PermissionStatus.GRANTED && state.thread == null && !composer.newMessageOpen) {
+            ExtendedFloatingActionButton(
+                onClick = { onComposer(ComposerContract.Intent.OpenNew()) },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(Spacing.lg),
+                icon = { Icon(painterResource(R.drawable.ic_send_24), contentDescription = null) },
+                text = { Text("New message") }
             )
         }
 
@@ -298,6 +346,7 @@ fun MessagesScreen(
                 inConversation = state.thread != null,
                 actions = actions,
                 onMoreFromSender = { onIntent(Intent.OpenThreadFor(detail.id)) },
+                canDelete = state.isDefaultApp,
                 onDismiss = { onIntent(Intent.CloseDetail) },
                 mergeCandidates = remember(detail.id, state.messages) { com.zyke.message.domain.merge.MergeCandidates.find(detail, state.messages) },
                 related = remember(detail.id, state.messages) { com.zyke.message.domain.ledger.PaymentGroups.of(state.messages).followersOf(detail.id) }
@@ -324,7 +373,7 @@ fun MessagesScreen(
     }
 }
 
-private fun ((Intent) -> Unit).toFeedActions() = FeedActions(
+private fun ((Intent) -> Unit).toFeedActions(onComposer: (ComposerContract.Intent) -> Unit) = FeedActions(
     onOpenMessage = { this(Intent.OpenMessage(it)) },
     onToggleGroup = { this(Intent.ToggleGroup(it)) },
     onCopyOtp = { id, code -> this(Intent.CopyOtp(id, code)) },
@@ -341,7 +390,12 @@ private fun ((Intent) -> Unit).toFeedActions() = FeedActions(
     onToggleMute = { this(Intent.ToggleMute(it)) },
     onRequestMerge = { primary, duplicate -> this(Intent.RequestMerge(primary, duplicate)) },
     onUnmerge = { this(Intent.Unmerge(it)) },
-    onResetFilters = { this(Intent.ResetFilters) }
+    onResetFilters = { this(Intent.ResetFilters) },
+    onCopyText = { onComposer(ComposerContract.Intent.Copy(it)) },
+    onForwardText = { onComposer(ComposerContract.Intent.Forward(it)) },
+    onShareText = { onComposer(ComposerContract.Intent.Share(it)) },
+    onDeleteMessage = { this(Intent.DeleteMessages(listOf(it))) },
+    onDeleteThread = { this(Intent.DeleteThread) }
 )
 
 /** What the area under the bars shows; a change between two of them is a crossfade. */

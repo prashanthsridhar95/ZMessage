@@ -59,8 +59,17 @@ class MainActivity : ComponentActivity() {
 
     private val messagesViewModel: MessagesViewModel by viewModels {
         MessagesViewModel.Factory(
-            container.observeMessages, container.userMessageState, container.categoryOverrides, container.mutedSenders, container.nicknames, container.merges
+            container.observeMessages, container.userMessageState, container.categoryOverrides, container.mutedSenders, container.nicknames, container.merges,
+            sentTexts = container.sentTexts,
+            defaultApp = { container.defaultSmsRole.isDefault() },
+            // As the default app, an opened conversation is marked read in the phone's store and its notification goes.
+            onThreadOpened = { addresses -> addresses.forEach { container.markThreadRead(it); LiveAlerts.cancelMessageNotification(this, it) } },
+            deleter = { ids -> container.deleteMessagesUseCase.messages(ids) }
         )
+    }
+
+    private val composerViewModel: com.zyke.message.presentation.messaging.ComposerViewModel by viewModels {
+        com.zyke.message.presentation.messaging.ComposerViewModel.Factory(container.sendSmsUseCase, container.deleteMessagesUseCase, container.defaultSmsRole, container.demo)
     }
 
     private val dashboardViewModel: DashboardViewModel by viewModels {
@@ -583,7 +592,7 @@ class MainActivity : ComponentActivity() {
                             modifier = modifier,
                             page = HomePage.ACCOUNTS
                         )
-                        AppTab.INBOX -> MessagesRoute(messagesViewModel, modifier)
+                        AppTab.INBOX -> MessagesRoute(messagesViewModel, composerViewModel, modifier)
                     }
                 }
                 }

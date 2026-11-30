@@ -162,7 +162,7 @@ class ManifestPolicyTest {
     @Test
     fun onlyTheLauncherActivityIsExported_andTheOnlyServiceIsTheSystemBoundRcsListener() {
         val activities = manifest.getElementsByTagName("activity")
-        assertEquals(5, activities.length)
+        assertEquals(6, activities.length) // the launcher activity, three helpers, the WhatsApp widget sheet and the compose entry (SmsDefaultPolicyTest pins that one)
         val main = (0 until activities.length).map { activities.item(it) as Element }
             .single { it.getAttributeNS(android, "name") == ".presentation.MainActivity" }
         assertEquals("true", main.getAttributeNS(android, "exported"))
@@ -274,7 +274,7 @@ class ManifestPolicyTest {
         }
 
         val services = manifest.getElementsByTagName("service")
-        assertEquals(6, services.length)
+        assertEquals(7, services.length)
         // The scheduled backup job: only the system's job scheduler can start it.
         val backupJob = (0 until services.length).map { services.item(it) as Element }
             .single { it.getAttributeNS(android, "name") == ".data.backup.BackupJobService" }

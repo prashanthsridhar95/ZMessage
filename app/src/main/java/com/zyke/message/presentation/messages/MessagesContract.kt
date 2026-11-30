@@ -52,7 +52,11 @@ object MessagesContract {
         /** Senders list, built only while [viewMode] is [ViewMode.SENDERS]. */
         val conversations: List<Conversation> = emptyList(),
         /** The open conversation, if any. */
-        val thread: Thread? = null
+        val thread: Thread? = null,
+        /** The texts this phone sent, shown inside the conversation they belong to (never in the feed). */
+        val sentTexts: List<com.zyke.message.domain.messaging.SentText> = emptyList(),
+        /** Zyke is the phone's default messaging app: delete is offered and opened conversations are marked read in the phone's store. */
+        val isDefaultApp: Boolean = false
     ) {
 
         /** The message behind the open detail sheet, or null if none is open (or it has gone). */
@@ -125,6 +129,12 @@ object MessagesContract {
         data class SetCategory(val messageId: Long, val category: MessageCategory?, val announce: Boolean = true) : Intent
         data class DismissAttention(val key: String, val forever: Boolean = false) : Intent
         data class OpenLink(val url: String) : Intent
+        /** Delete these texts from the phone (default app only): they are hidden at once, and removed for good when [CommitDelete] follows. */
+        data class DeleteMessages(val ids: List<Long>) : Intent
+        /** The whole open conversation. */
+        data object DeleteThread : Intent
+        /** The Undo window passed: remove the hidden texts from the phone's store. */
+        data class CommitDelete(val ids: List<Long>) : Intent
     }
 
     sealed interface Effect {
@@ -136,6 +146,8 @@ object MessagesContract {
         /** Offer to take back a read / unread swipe: [ids] are the messages whose mark changed, [nowRead] what they were set to. */
         data class ReadChanged(val ids: List<Long>, val nowRead: Boolean) : Effect
         data class OpenLink(val url: String) : Effect
+        /** Texts were hidden; offer Undo, and send [Intent.CommitDelete] when the offer ends without it. */
+        data class DeleteScheduled(val ids: List<Long>) : Effect
         /** Say what changed and offer to take it back: [previous] is null if it was automatic before. */
         data class CategoryChanged(
             val messageId: Long,

@@ -43,7 +43,11 @@ class SmsDefaultPolicyTest {
         assertEquals(listOf("AppContainer.kt"), kotlinFiles().filter { "smsOutbox" in codeText(it) }.map { it.name })
         // A free-typed text is sent through the container's sendSms by these callers only: the notification's reply box, the composer and the quick reply.
         val callers = kotlinFiles().filter { f -> Regex("""\bsendSms\(""").containsMatchIn(codeText(f)) && f.name != "AppContainer.kt" }.map { it.name }.sorted()
-        assertEquals(listOf("MessageActionReceiver.kt"), callers)
+        assertEquals(listOf("MessageActionReceiver.kt", "RespondViaMessageService.kt"), callers)
+        // The composer's view model gets the use case from the container and is the one screen that sends a free-typed text.
+        val users = kotlinFiles().filter { "SendSmsUseCase" in codeText(it) }.map { it.name }.sorted()
+        assertEquals(listOf("AppContainer.kt", "ComposerViewModel.kt"), users)
+        assertEquals("a send happens only on Send, Retry or a granted permission after Send", 2, Regex("""\bsend\(""").findAll(codeText(File(main, "presentation/messaging/ComposerViewModel.kt"))).count())
         // The use case is the one door: it checks the draft, the default-app role and demo mode before the outbox is asked.
         val useCase = File("../domain/src/main/kotlin/com/zyke/message/domain/messaging/SmsUseCases.kt").readText()
         val send = useCase.substringAfter("class SendSmsUseCase").substringBefore("class MarkThreadReadUseCase")
@@ -86,7 +90,8 @@ class SmsDefaultPolicyTest {
         val required = mapOf(
             "android.provider.Telephony.SMS_DELIVER" to "android.permission.BROADCAST_SMS",
             "android.provider.Telephony.SMS_RECEIVED" to "android.permission.BROADCAST_SMS",
-            "android.provider.Telephony.WAP_PUSH_DELIVER" to "android.permission.BROADCAST_WAP_PUSH"
+            "android.provider.Telephony.WAP_PUSH_DELIVER" to "android.permission.BROADCAST_WAP_PUSH",
+            "android.intent.action.RESPOND_VIA_MESSAGE" to "android.permission.SEND_RESPOND_VIA_MESSAGE"
         )
         var seen = 0
         for (tag in listOf("receiver", "service")) {
@@ -102,7 +107,25 @@ class SmsDefaultPolicyTest {
                 }
             }
         }
-        assertEquals(3, seen)
+        assertEquals(4, seen)
+    }
+
+    @Test fun theComposeEntryHasTheStandardFilter_andOpensTheAppOnly() {
+        val list = manifest.getElementsByTagName("activity")
+        val compose = (0 until list.length).map { list.item(it) as Element }.single { it.getAttributeNS(android, "name") == ".presentation.ComposeActivity" }
+        assertEquals("true", compose.getAttributeNS(android, "exported"))
+        val filter = compose.getElementsByTagName("intent-filter").item(0) as Element
+        fun names(tag: String, attr: String) = filter.getElementsByTagName(tag).let { l -> (0 until l.length).map { (l.item(it) as Element).getAttributeNS(android, attr) } }
+        assertEquals(setOf("android.intent.action.SEND", "android.intent.action.SENDTO"), names("action", "name").toSet())
+        assertEquals(setOf("android.intent.category.DEFAULT", "android.intent.category.BROWSABLE"), names("category", "name").toSet())
+        assertEquals(setOf("sms", "smsto", "mms", "mmsto"), names("data", "scheme").toSet())
+        val source = codeText(File(main, "presentation/ComposeActivity.kt"))
+        assertTrue("SmsIntents.parse(" in source)
+        assertFalse("it never sends", Regex("""sendSms|SmsManager|AppContainer|container""").containsMatchIn(source))
+        // The quick reply sends to the number in the request's address only, with the request's text, through the send use case.
+        val service = codeText(File(main, "notifications/RespondViaMessageService.kt"))
+        assertTrue("substringBefore(',')" in service && "container.sendSms(number, text)" in service)
+        assertTrue("TelephonyManager.ACTION_RESPOND_VIA_MESSAGE" in service)
     }
 
     @Test fun theRoleIsOnlyRequestedByTheButton() {

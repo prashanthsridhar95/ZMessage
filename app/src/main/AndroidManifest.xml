@@ -262,6 +262,42 @@
             android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.ZykeMessage.DialerSheet" />
 
+        <!-- "Default messaging app" (opt-in): the compose entry. Other apps open it with sms:, smsto:, mms: and mmsto: links; it has no screen of its
+             own, it only opens Zyke's compose screen with the number and text from the link, which are checked first. Nothing is sent from it. -->
+        <activity
+            android:name=".presentation.ComposeActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SENDTO" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="sms" />
+                <data android:scheme="smsto" />
+                <data android:scheme="mms" />
+                <data android:scheme="mmsto" />
+            </intent-filter>
+        </activity>
+
+        <!-- "Reply by message" from the phone app's decline-with-a-message. Exported because the system must bind it; SEND_RESPOND_VIA_MESSAGE
+             lets nothing else start it. It sends the request's text to the request's one number, and only while Zyke is the default. -->
+        <service
+            android:name=".notifications.RespondViaMessageService"
+            android:exported="true"
+            android:permission="android.permission.SEND_RESPOND_VIA_MESSAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.RESPOND_VIA_MESSAGE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="sms" />
+                <data android:scheme="smsto" />
+                <data android:scheme="mms" />
+                <data android:scheme="mmsto" />
+            </intent-filter>
+        </service>
+
         <!-- Optional: reads incoming chat (RCS) messages from the messaging app's notifications, once the user allows it in system settings. -->
         <service
             android:name=".data.sms.RcsNotificationListener"

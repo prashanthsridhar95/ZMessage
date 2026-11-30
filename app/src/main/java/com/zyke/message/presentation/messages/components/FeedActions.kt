@@ -32,7 +32,15 @@ data class FeedActions(
     /** Clear every filter, so the messages they hide are shown again. */
     val onResetFilters: () -> Unit = {},
     /** Start splitting a payment with friends; null where splitting is not offered. */
-    val onSplit: ((messageId: Long) -> Unit)? = null
+    val onSplit: ((messageId: Long) -> Unit)? = null,
+    /** Copy, forward (open the composer with it) or share the words of a text. */
+    val onCopyText: (String) -> Unit = {},
+    val onForwardText: (String) -> Unit = {},
+    val onShareText: (String) -> Unit = {},
+    /** Delete one text (default app only; hidden at once, removed after the Undo offer). */
+    val onDeleteMessage: (messageId: Long) -> Unit = {},
+    /** Delete the whole open conversation. */
+    val onDeleteThread: () -> Unit = {}
 ) {
     companion object {
         val None = FeedActions(
