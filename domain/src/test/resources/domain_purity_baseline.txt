@@ -1,0 +1,2 @@
+# Existing violations of the :domain purity rules, tracked by DomainPurityTest. Format: rule|path|count (path under com/zyke/message/domain).
+# This file may only shrink: fix a violation, then lower its count or delete the line (see ARCHITECTURE_STANDARD.md, "Shrinking the baseline").
