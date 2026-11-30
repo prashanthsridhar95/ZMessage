@@ -65,6 +65,17 @@ What "presentation reaches data through domain interfaces" means in practice:
   implements them, `NoAiService` is the null object), the market prices (`MarketQuotes`, `MarketTicker`) and the map pictures
   (`MapTiles`/`MapTileProvider`, `TileSource`). What crosses a port is a domain value or plain bytes; a picture is the bytes of the image
   and the page decodes it for its canvas (`TileImageSource`), so `:domain` and the view models name no image class.
+- Backup and restore are one port, `BackupService` (`domain/backup`: the settings and the record of the last runs as `BackupView`, running a
+  backup, the PIN, restoring from this phone, Google Drive or a file; `NoBackupService` is the null object), implemented by `BackupHubService`
+  over the `BackupHub` and reached through `container.backupService` when a backup screen first opens (`container.welcomeBackupService` for
+  the Welcome step, which still works when the backup parts cannot be built). The value types (`BackupFailure`, `BackupMechanism`,
+  `BackupTrigger`, `BackupView`, `ChosenFile`, `PreparedRestore`) are `:domain`; Google's sign-in and the file and folder pickers stay on the
+  page, which answers the view model with an Intent (`SignInAnswered`, `FolderPicked`). The restore flow is a state machine in
+  `RestoreViewModel`; the automatic-backup card is `AutoBackupViewModel`; the Welcome step is `WelcomeBackViewModel`.
+- Pictures that screens draw cross as opaque values: the sender picture store is `SenderPictures<P>` (`:domain`, `P` is the picture type of
+  whoever draws, the Android `Bitmap` in the app; `ImageStore` implements `SenderPictures<Bitmap>`, `LocalImageStore` carries it), so the
+  synchronous in-memory lookups a list needs stay synchronous, and the pictures of a picture message are plain bytes through
+  `MmsPictureSource` (`MmsPictureReader` in `data`; `ChatSourceUi` decodes them, shrunk as `MmsMessages` says).
 - Phone-side actions a screen asks for are ports too, with the adapter in `notifications` or `data` and installed by the `Application`:
   `BalanceSender` ("Check balance by SMS": `AppBalanceSender`, adapter `BalanceRequester.Adapter`), `CodeSharingSystem` (what the phone
   allows for passing codes on, the test sends: `AppCodeSharingSystem`, adapter `CodeSharer.Adapter`) and `DataEraser` ("Delete all my
@@ -76,7 +87,8 @@ What "presentation reaches data through domain interfaces" means in practice:
   in `presentation/di/ScreenViewModels.kt`, the composition root that `MainActivity` calls once (`screenViewModels(this, container)`) and
   whose `locals` it provides: `LocalLedger` (what the person taught the app: names, categories, word rules, pictures, notes, the logo list;
   it also shows every Undo and the "also file these?" offers through `LedgerOffersHost`), `LocalGoalSavings`, `LocalHomeSetup`,
-  `LocalWealth` (net worth, loans, investments), `LocalDiagnostics`, `LocalBalanceCheck`, `LocalCodeSharing`. A file under
+  `LocalWealth` (net worth, loans, investments), `LocalDiagnostics`, `LocalBalanceCheck`, `LocalCodeSharing`, `LocalSearch`, `LocalYearReview`,
+  `LocalAutoBackup`, `LocalRestore`, `LocalWelcomeBack` (and `LocalMmsPictures`, a port rather than a view model). A file under
   `presentation/di/` is the one place besides the activities that may name the container (the ratchet exempts it from
   `presentation-no-container` and from `edge:presentation->di`). That is the one way a composable gets a view model today; a
   screen that is a page of its own and has one parent takes it as a `Route` parameter, as `MessagesRoute` does.

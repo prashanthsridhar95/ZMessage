@@ -331,17 +331,38 @@ baseline went from 187 lines in 90 entries to **72 in 38** (the AI, market and m
 
 Deferred, with the reason:
 
-- **`backup`** (13 baseline lines: `AutoBackupCard`, `RestoreFlow`, `WelcomeBack`, `BackupHost`, `BackupSection`): the screens drive the whole data-layer
-  object graph (`BackupHub`: prefs, engine, runner, folder store, key store, Drive client, restorer) and its value types (`BackupView`,
-  `BackupFailure`, `BackupMechanism`, `PreparedRestore`) live in `data.backup`, used by a dozen data files and the job service. A port needs those types
-  in `:domain` first and the restore flow (file, Drive, PIN, prepare, apply) as a state machine in a view model; that is its own session. The only change
-  now is that the hub reaches the screens through `LocalBackupHub`, so no composable reads the container.
-- **Pictures** (`ImageStoreLocal`, `ImageSearchSheet`, `ChatSourceUi` MMS pictures): they hand out `Bitmap`s from `ImageStore` and `MmsImages`; they need
-  the same bytes-through-a-port treatment the map tiles got.
+- **`backup`** and the pictures were deferred here and are done in phase 7 (below).
 - **`MainActivity`** (14 lines) and the three `notifications` imports (`ReadingNote`, `CodeSharingUi`, `SettingsScreen`) belong to phases 5 and 6; `LogShare`
   in `SettingsScreen` and `BlackBox` in `TourController` are the deliberately independent crash helpers.
-- **Pages with state but no Contract yet** (phase 7: search, review, the Bills / Subscriptions / Calendar pages inside `home`, the dashboard sections) do
-  not read the container any more; they still keep UI state in the composable. The god-file splits are phase 8.
+
+Phase 7 (pages that hold state) is done where a page owns business state, and the two phase-4 deferrals are closed; the baseline went from 23 lines
+in 13 entries (after phases 4-6 by the other agent) to **7 in 5** (all of them the crash helpers `BlackBox`/`LogShare`, `MainActivity`'s Drive sign-in
+result and two `data -> di` edges of the developer checks, which belong to phases 5-6):
+
+- **Search** (`SearchContract`, `SearchViewModel`, `LocalSearch`; 15 tests): query, scope, "see all" groups, recent searches, the debounced search off the main
+  thread (a newer keystroke cancels the older one, the skeleton only after a slow search), the five stages, the tag shortcut and the Ask row's hit. The grouping of
+  the list into rows is the pure `State.items()`; `SearchPage` only draws. The page asks for a fresh start each time it opens (`Intent.Opened`).
+- **Year in review** (`YearReviewContract`, `YearReviewViewModel`, `LocalYearReview`; 7 tests): the chosen year, the years that have data and the review
+  worked out off the main thread (the earlier year stays on show until the next is ready); the share is an `Effect` the page answers by drawing the PNG.
+- **Backup and restore** (13 baseline lines before, none now): see the port in the standard. `BackupFailure`, `BackupMechanism`, `BackupTrigger`, `BackupView` and
+  friends moved to `:domain` (`BackupModels.kt`), with `BackupService` and a null object; `RestoreViewModel` (13 tests) is the restore state machine
+  (Working, Choosing, EnterPin, Confirm, Restored, Failed: a wrong PIN stays on the sheet, an existing setup is never replaced without the confirmation);
+  `AutoBackupViewModel` (16 tests) owns the places, schedule, PIN gate (`Then`: what to carry on with once a PIN exists), the sign-in and folder answers and the
+  manual export of `BackupCard`; `WelcomeBackViewModel` (3 tests) the Welcome step. The PIN text and the picker launchers stay in the composables.
+- **Pictures** (5 baseline lines before, none now): `SenderPictures<P>` and `MmsPictureSource`, see the standard. This deliberately differs from the map tiles for the
+  sender pictures: a list draws many avatars and looks each up in memory at composition time (`peekChosen`, `peekLogo`), so the port hands out the opaque
+  picture type of the drawing layer instead of bytes that would be decoded on every frame; picture messages (loaded once when a message opens) do cross as bytes.
+  A picture over 10 MB in a picture message is no longer shown (the old reader streamed it down while decoding).
+- Policy tests updated on purpose, no rule dropped: `SettingsSearchOnboardingPolicyTest` (the stage enum and the slow-search delay now live in the search contract and
+  view model), `PicturePolicyTest` (the picker passes the address as text), `MmsRichPolicyTest` (the size cap in the reader, the shrinking decode in `ChatSourceUi`,
+  `MmsPictureReader` as the one caller), `DemoPolicyTest` is unchanged (the new adapters are not named `*Impl`).
+- **Deferred, with reasons.** The Bills, Subscriptions, Calendar, Budgets, Goals, Triage, Accounts, Cards, Loans, Investments and Net worth pages are fed by
+  `HomeViewModel`, `HomeSetupViewModel`, `GoalSavingsViewModel` and `WealthViewModel` already; what is left in their composables is UI state (the "settling" beat
+  of a bill marked paid, expanded flags, the paid group, snackbar scopes) or derivations that read the Home state and call the pure `BillsMath`-style domain
+  functions in `remember`. Moving those into a second view model would only duplicate Home's state; the useful step is phase 8 (splitting those god files) and
+  moving the `remember`ed derivations of `BillsPage` into `HomeDerivation`. `SpendMapPage`'s viewport clustering is tied to the map controller's pixel size and
+  stays with the page. `TourController` keeps `BlackBox` (phase 5/6, the independent crash recorder). `yearToReview` (the Insights entry card) still runs in
+  `DashboardList` and belongs with the dashboard view model.
 
 Each phase is meant for one agent in one bounded session, ends with a green CI and a smaller baseline (run the baseline update
 command from the standard in the same commit), and leaves the app working. Sizes are rough (files touched / lines moved).
@@ -375,6 +396,6 @@ Phases 3 and 6 can run in parallel agents if they touch different files (they sh
 6. `AppContainer` under 120 lines (modules hold the rest); `:domain` has no `Serializable` and no untested public type.
 7. CI runs `:domain:test`, `:app:testDebugUnitTest`, detekt and lint on every push to `master` and every pull request.
 
-The baseline today is 72 code lines in 38 file/rule entries (it was 336 in 141 before phase 1, 244 in 117 before phase 3 and 187 in 90 before phase 4). Phases 1-6 together should take it to about 20 entries (the remaining `->data` imports, the
+The baseline today is 7 code lines in 5 file/rule entries (it was 336 in 141 before phase 1, 244 in 117 before phase 3, 187 in 90 before phase 4 and 23 in 13 before phase 7). Phases 1-6 together should take it to about 20 entries (the remaining `->data` imports, the
 `data -> up` edges and the watch bridge); phases 7-9 are what bring it to zero and make the
 size rules true. Expect this to be several sessions of work; the ratchet means each one is measurable and nothing regresses meanwhile.
