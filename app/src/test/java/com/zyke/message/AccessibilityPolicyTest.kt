@@ -52,7 +52,8 @@ class AccessibilityPolicyTest {
         "messages/components/SpendSummaryRow.kt" to 1,     // chevron on a row that says what it opens
         "dashboard/components/DashboardSections.kt" to 2,  // chevrons on rows that say what they open
         "dashboard/components/ReportCardSection.kt" to 1,  // chevron on the report card row
-        "dashboard/components/InsightKit.kt" to 1          // the one Chevron of the Insights tab, at the end of a tile that says what it opens
+        "dashboard/components/InsightKit.kt" to 1,         // the one Chevron of the Insights tab, at the end of a tile that says what it opens
+        "dialer/DialerSheet.kt" to 2                       // the chevron of the country chip and the glyph of the backspace key: each is inside a button that speaks its own label
     )
 
     @Test
@@ -206,5 +207,24 @@ class AccessibilityPolicyTest {
         assertTrue("a wholly muted group says Muted in words", "Muted " in row)
         assertTrue("each message of a group carries its sender's header as text", "Caption(item.newest.message.sender" in thread)
         assertEquals("no unlabelled icon was added to the row or the thread", 0, Regex("contentDescription = null").findAll(row + thread).count())
+    }
+
+    @Test
+    fun theDialerKeysSpeakTheirLabelsAndAreBigEnough() {
+        val sheet = File(presentation, "dialer/DialerSheet.kt").readText()
+        // Keys have spoken labels, and the 0 says what a long press does.
+        assertTrue("\"zero, plus on long press\"" in sheet && "PadSpec('*', \"\", \"star\")" in sheet && "PadSpec('#', \"\", \"hash\")" in sheet)
+        assertTrue("contentDescription = spec.spoken" in sheet && "onLongClickLabel = spec.longPressLabel" in sheet && "Role.Button" in sheet)
+        assertTrue("backspace says what it does, and what a long press does", "contentDescription = \"Delete\"" in sheet && "onLongClickLabel = \"Clear the number\"" in sheet)
+        // The number is a polite live region that reads digit by digit.
+        assertTrue("liveRegion = LiveRegionMode.Polite" in sheet && "contentDescription = spoken" in sheet && "DialNumber.spoken(display)" in sheet)
+        // 64 dp keys, 48 dp targets everywhere else, and nothing fixed that large text could overflow (the pad scrolls).
+        assertTrue("private val KeyHeight = 64.dp" in sheet && "heightIn(min = KeyHeight)" in sheet && "private val TouchTarget = 48.dp" in sheet)
+        assertTrue("the sheet scrolls for large text and short screens", "verticalScroll(rememberScrollState())" in sheet)
+        assertTrue("the country chip is a button that says what it does", "onClickLabel = \"Change country code\"" in sheet)
+        val picker = File(presentation, "dialer/CountryPicker.kt").readText()
+        assertTrue("country rows are 48 dp radio buttons that say which is chosen", "heightIn(min = 48.dp)" in picker && "Role.RadioButton" in picker && "selected = isSelected" in picker && "heading()" in picker)
+        val settings = File(presentation, "settings/DialerSettingsSection.kt").readText()
+        assertEquals("no unlabelled icon in the settings section", 0, Regex("contentDescription = null").findAll(settings).count())
     }
 }

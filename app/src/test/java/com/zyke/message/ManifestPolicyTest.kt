@@ -162,7 +162,7 @@ class ManifestPolicyTest {
     @Test
     fun onlyTheLauncherActivityIsExported_andTheOnlyServiceIsTheSystemBoundRcsListener() {
         val activities = manifest.getElementsByTagName("activity")
-        assertEquals(4, activities.length)
+        assertEquals(5, activities.length)
         val main = (0 until activities.length).map { activities.item(it) as Element }
             .single { it.getAttributeNS(android, "name") == ".presentation.MainActivity" }
         assertEquals("true", main.getAttributeNS(android, "exported"))
@@ -182,6 +182,16 @@ class ManifestPolicyTest {
             assertEquals(name, "true", helper.getAttributeNS(android, "excludeFromRecents"))
             assertEquals(name, 0, helper.getElementsByTagName("intent-filter").length)
         }
+        // The "Chat on WhatsApp" widget's sheet: a transparent activity in a task of its own, out of Recents, not exported and with no intent
+        // filter (the widget starts it by class name), so no other app can open it.
+        val dialer = (0 until activities.length).map { activities.item(it) as Element }
+            .single { it.getAttributeNS(android, "name") == ".presentation.DialerSheetActivity" }
+        assertEquals("false", dialer.getAttributeNS(android, "exported"))
+        assertEquals("true", dialer.getAttributeNS(android, "excludeFromRecents"))
+        assertEquals("singleTask", dialer.getAttributeNS(android, "launchMode"))
+        assertTrue(dialer.hasAttributeNS(android, "taskAffinity") && dialer.getAttributeNS(android, "taskAffinity").isEmpty())
+        assertEquals("@style/Theme.ZykeMessage.DialerSheet", dialer.getAttributeNS(android, "theme"))
+        assertEquals(0, dialer.getElementsByTagName("intent-filter").length)
         assertEquals(":restart", (0 until activities.length).map { activities.item(it) as Element }
             .single { it.getAttributeNS(android, "name") == ".presentation.RestartActivity" }.getAttributeNS(android, "process"))
         // The launcher entry is an activity-alias per icon colour (see AppIconChoice); MainActivity itself has none.
@@ -237,7 +247,7 @@ class ManifestPolicyTest {
                 ".notifications.WeeklyReceiver", ".notifications.QuickAddWidget", ".notifications.MarketCloseReceiver",
                 ".notifications.CodeShareStatusReceiver", ".notifications.FlightAlarmReceiver", ".notifications.TrainAlarmReceiver",
                 ".notifications.BalanceRefreshReceiver", ".notifications.SmsDeliverReceiver", ".notifications.MmsDeliverReceiver",
-                ".notifications.MessageActionReceiver", ".notifications.SmsStatusReceiver"
+                ".notifications.MessageActionReceiver", ".notifications.SmsStatusReceiver", ".notifications.WhatsAppDialerWidget"
             ),
             receivers.names("name").toSet()
         )

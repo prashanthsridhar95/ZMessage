@@ -544,6 +544,7 @@ private fun GroupContent(
             )
         }
         PerformanceCard(state.settings.performanceMode) { onIntent(Intent.SetPerformanceMode(it)) }
+        DialerSettingsSection(state, onIntent)
         }
         SettingsGroup.HELP -> com.zyke.message.presentation.tour.TourHelpSection()
         SettingsGroup.DEMO -> com.zyke.message.presentation.demo.DemoModeSettings()

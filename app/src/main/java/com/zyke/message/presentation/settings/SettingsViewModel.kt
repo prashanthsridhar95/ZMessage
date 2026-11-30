@@ -54,10 +54,16 @@ class SettingsViewModel(
     private val setupExtras: () -> org.json.JSONObject = { org.json.JSONObject() },
     /** The person's own logo list, for "Export logo list". */
     private val logoList: com.zyke.message.domain.repository.LogoListRepository = com.zyke.message.domain.repository.NoLogoList,
+    /** What the WhatsApp dialer widget remembers (its country chip's default, the app chosen), and the pin-to-home-screen request. */
+    private val dialerPreferences: com.zyke.message.domain.dialer.DialerPreferences = com.zyke.message.domain.dialer.NoDialerPreferences,
+    private val dialerWidget: com.zyke.message.domain.dialer.DialerWidgetPinner = com.zyke.message.domain.dialer.NoDialerWidgetPinner,
     /** Where limits and diagnostics are worked out; never the main thread outside tests. */
     private val deriveContext: kotlin.coroutines.CoroutineContext = kotlinx.coroutines.Dispatchers.Default
 ) : MviViewModel<State, Intent, Effect>(
-    State(settings = settingsRepository.settings.value, cards = cardRepository.cards.value, plan = planRepository.plan.value)
+    State(
+        settings = settingsRepository.settings.value, cards = cardRepository.cards.value, plan = planRepository.plan.value,
+        dialerCountryIso = dialerPreferences.countryIso(), dialerApp = dialerPreferences.app(), dialerCanPin = dialerWidget.canPin()
+    )
 ) {
 
     private var observeJob: Job? = null
@@ -127,6 +133,20 @@ class SettingsViewModel(
                 onWeeklySummaryChanged(intent.enabled)
             }
             is Intent.SetHeadsUp -> settingsRepository.setHeadsUp(intent.enabled)
+            is Intent.SetDialerCountry -> {
+                dialerPreferences.setCountryIso(intent.iso)
+                reduce { copy(dialerCountryIso = intent.iso) }
+            }
+            Intent.ForgetDialerApp -> {
+                dialerPreferences.setApp(null)
+                reduce { copy(dialerApp = null) }
+            }
+            Intent.PinDialerWidget -> emitEffect(
+                Effect.ShowMessage(
+                    if (dialerWidget.requestPin()) "Your launcher will ask where to put the widget"
+                    else "This launcher cannot add it for you. Touch and hold the home screen and choose Widgets."
+                )
+            )
             is Intent.SetLowBalanceFloor -> settingsRepository.setLowBalanceFloor(amountOf(intent.text))
             is Intent.SaveCard -> {
                 val card = intent.card
@@ -340,14 +360,17 @@ class SettingsViewModel(
         private val hiddenAccounts: com.zyke.message.domain.repository.HiddenAccountRepository = com.zyke.message.domain.repository.NoHiddenAccounts,
         private val accountOverrides: com.zyke.message.domain.accounts.AccountOverrideRepository = com.zyke.message.domain.accounts.NoAccountOverrides,
         private val setupExtras: () -> org.json.JSONObject = { org.json.JSONObject() },
-        private val logoList: com.zyke.message.domain.repository.LogoListRepository = com.zyke.message.domain.repository.NoLogoList
+        private val logoList: com.zyke.message.domain.repository.LogoListRepository = com.zyke.message.domain.repository.NoLogoList,
+        private val dialerPreferences: com.zyke.message.domain.dialer.DialerPreferences = com.zyke.message.domain.dialer.NoDialerPreferences,
+        private val dialerWidget: com.zyke.message.domain.dialer.DialerWidgetPinner = com.zyke.message.domain.dialer.NoDialerWidgetPinner
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T =
             SettingsViewModel(
                 observeMessages, settingsRepository, userStateRepository, budgetRepository,
                 cardRepository = cardRepository, onLogosTurnedOff = onLogosTurnedOff, onDigestChanged = onDigestChanged,
-                onLiveAlertsChanged = onLiveAlertsChanged, onWeeklySummaryChanged = onWeeklySummaryChanged, planRepository = planRepository, hiddenAccounts = hiddenAccounts, accountOverrides = accountOverrides, setupExtras = setupExtras, logoList = logoList
+                onLiveAlertsChanged = onLiveAlertsChanged, onWeeklySummaryChanged = onWeeklySummaryChanged, planRepository = planRepository, hiddenAccounts = hiddenAccounts, accountOverrides = accountOverrides, setupExtras = setupExtras, logoList = logoList,
+                dialerPreferences = dialerPreferences, dialerWidget = dialerWidget
             ) as T
     }
 }

@@ -5,6 +5,17 @@
         <!-- No white (or black) flash before the first frame: the window is the theme's surface colour, per mode. -->
         <item name="android:windowBackground">@color/window_background</item>
     </style>
+    <!-- The transparent window of DialerSheetActivity: nothing is drawn but its bottom sheet, with no window animation, so the launcher
+         never flashes. Inherits Theme.ZykeMessage (including its Android 10 variant). -->
+    <style name="Theme.ZykeMessage.DialerSheet">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
     <!-- One of the four buttons of the Quick add widget; kept to attributes a RemoteViews TextView can take. -->
     <style name="QuickAddButton">
         <item name="android:layout_width">0dp</item>

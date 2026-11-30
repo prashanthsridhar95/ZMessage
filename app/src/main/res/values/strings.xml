@@ -28,6 +28,10 @@
     <string name="widget_empty_detail">Nothing due or on today</string>
     <string name="widget_needs_access_title">Allow SMS access</string>
     <string name="widget_needs_access_detail">Open Zyke Message to let it read your messages</string>
+    <string name="dialer_title">Chat on WhatsApp</string>
+    <string name="dialer_widget_description">Type a number on a keypad and open its WhatsApp chat</string>
+    <string name="dialer_tile_label">WhatsApp a number</string>
+    <string name="dialer_tile_description">Chat on WhatsApp. Opens a number pad.</string>
     <string name="quick_add_title">Quick add</string>
     <string name="quick_add_description">Log cash or an entry in two taps</string>
     <string name="quick_add_small">Cash\n₹100</string>

@@ -40,7 +40,11 @@ object SettingsContract {
         /** Credit card spending against the one limit set for all cards. */
         val cardSpend: com.zyke.message.domain.accounts.CardSpendLimitStatus? = null,
         /** The salary the messages show arriving each month, if there is one. It is used ahead of the entered amount. */
-        val spottedSalary: SalaryPattern? = null
+        val spottedSalary: SalaryPattern? = null,
+        /** The WhatsApp dialer widget: the country its chip starts on (null: from the SIM and the phone's language), the app chosen when two are installed, and whether the launcher can be asked to pin the widget. */
+        val dialerCountryIso: String? = null,
+        val dialerApp: com.zyke.message.domain.dialer.WhatsAppApp? = null,
+        val dialerCanPin: Boolean = false
     )
 
     sealed interface Intent {
@@ -100,6 +104,12 @@ object SettingsContract {
         data object ExportSetup : Intent
         /** The logo list (shop names and the web addresses of the pictures chosen from the web), as a file to hand on. */
         data object ExportLogoList : Intent
+        /** The country the WhatsApp dialer widget's chip starts on. */
+        data class SetDialerCountry(val iso: String) : Intent
+        /** Asks again which WhatsApp app to open when both are installed. */
+        data object ForgetDialerApp : Intent
+        /** Asks the launcher to add the WhatsApp dialer widget to the home screen. */
+        data object PinDialerWidget : Intent
     }
 
     sealed interface Effect {

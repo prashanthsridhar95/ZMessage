@@ -17,7 +17,9 @@ class SheetPolicyTest {
         "common/FilterSheet.kt" to "a partial-height list of choices",
         "common/PicturePicker.kt" to "two-way choice",
         "common/LinkSheet.kt" to "the in-app web view, which has its own full-height behaviour",
-        "home/HomeScreen.kt" to "BudgetSheet: one bar and a few lines"
+        "home/HomeScreen.kt" to "BudgetSheet: one bar and a few lines",
+        "dialer/DialerSheet.kt" to "the dial pad: the whole screen of its own transparent activity, a pad of fixed size that scrolls; there is no page to become",
+        "dialer/CountryPicker.kt" to "a short searchable list of calling codes in a list that scrolls inside the sheet"
     )
 
     private fun root(): File =

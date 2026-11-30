@@ -190,4 +190,23 @@ class DemoPolicyTest {
         assertTrue(ui.contains("DemoSwitch.enter(context)") && ui.contains("DemoSwitch.exit(context)"))
         assertTrue("leaving asks first", ui.contains("ExitDemoDialog"))
     }
+
+    /**
+     * The "Chat on WhatsApp" widget is only a dialer, so it works in Demo mode; what it remembers (the country chip's default and the chosen
+     * app) goes through the container's context, which is the demo's in-memory one, so nothing is stored. It holds no number anywhere.
+     */
+    @Test fun theWhatsAppDialerStoresNothingInTheDemo() {
+        val container = text("di/AppContainer.kt")
+        assertTrue(container.contains("com.zyke.message.data.dialer.DialerPreferencesImpl(context)"))
+        assertTrue(container.contains("com.zyke.message.data.dialer.DialerWidgetPinnerImpl(context)"))
+        val prefs = text("data/dialer/DialerPreferencesImpl.kt")
+        assertTrue("the demo's context answers for the application", prefs.contains("context.applicationContext.getSharedPreferences(NAME, Context.MODE_PRIVATE)"))
+        assertFalse(Regex("""DemoMode|baseContext|getBaseContext""").containsMatchIn(prefs))
+        val activity = text("presentation/DialerSheetActivity.kt")
+        assertTrue("the sheet reads and writes its preferences through the container only", activity.contains("container.dialerPreferences"))
+        assertFalse("the sheet opens no preference file of its own", activity.contains("getSharedPreferences"))
+        // The widget is a door: no stores, no data, nothing to hide.
+        val widget = text("notifications/WhatsAppDialerWidget.kt")
+        assertFalse(Regex("""container|SharedPreferences|ManualEntry|Repository""").containsMatchIn(widget.lines().filterNot { it.trim().startsWith("*") || it.trim().startsWith("/**") }.joinToString("\n")))
+    }
 }

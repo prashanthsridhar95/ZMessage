@@ -40,6 +40,13 @@
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <uses-feature android:name="android.hardware.location" android:required="false" />
 
+    <!-- Package visibility (Android 11 and later) for the "Chat on WhatsApp" widget, which opens the chat of a number the person
+         typed in WhatsApp or WhatsApp Business: only these two package names, and no intent queries. See WidgetPolicyTest. -->
+    <queries>
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+    </queries>
+
 
     <application
         android:name=".ZykeMessagesApplication"
@@ -242,6 +249,19 @@
             android:process=":restart"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
+        <!-- The screen behind the "Chat on WhatsApp" widget: a transparent activity that shows only a bottom sheet with a dial pad, in a
+             task of its own (so the rest of the app is never brought forward), out of Recents, not exported, no intent filter; the widget
+             starts it by class name. Nothing typed in it is stored or logged. -->
+        <activity
+            android:name=".presentation.DialerSheetActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:label="@string/dialer_title"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.ZykeMessage.DialerSheet" />
+
         <!-- Optional: reads incoming chat (RCS) messages from the messaging app's notifications, once the user allows it in system settings. -->
         <service
             android:name=".data.sms.RcsNotificationListener"
@@ -312,6 +332,17 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/quick_add_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".notifications.WhatsAppDialerWidget"
+            android:exported="false"
+            android:label="@string/dialer_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/whatsapp_dialer_widget_info" />
         </receiver>
         <receiver
             android:name=".notifications.DigestReceiver"

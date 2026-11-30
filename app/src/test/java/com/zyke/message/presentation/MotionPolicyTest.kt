@@ -300,4 +300,25 @@ class MotionPolicyTest {
         assertTrue("the list jumps instead of gliding when motion is reduced", "if (motion.reduced) listState.scrollToItem(target) else listState.animateScrollToItem(target)" in page)
         assertTrue("the page title row takes quiet actions", "entry.actions" in File(presentationRoot(), "common/PageHost.kt").readText())
     }
+
+    @Test
+    fun theWhatsAppDialerMovesOnlyThroughTheFunnelAndNeverLoops() {
+        val dialer = File(presentationRoot(), "dialer").walkTopDown().filter { it.isFile && it.extension == "kt" }.toList() +
+            File(presentationRoot(), "DialerSheetActivity.kt") + File(presentationRoot(), "settings/DialerSettingsSection.kt")
+        assertTrue("the dialer files exist", dialer.size >= 6 && dialer.all { it.isFile })
+        dialer.forEach { f ->
+            val text = code(f).joinToString("\n")
+            assertTrue("${f.name} loops", !loop.containsMatchIn(text))
+            assertTrue("${f.name} builds its own spec", !rawSpec.containsMatchIn(text))
+            assertTrue("${f.name} animates by itself", !animationApi.containsMatchIn(text))
+        }
+        val sheet = code(File(presentationRoot(), "dialer/DialerSheet.kt")).joinToString("\n")
+        // A key dips through the press-feedback funnel and ticks through the haptics funnel; the sheet's own slide is Material's.
+        assertTrue("keys use pressFeedback and Haptics", "pressFeedback(source, pressedScale = Motion.PRESSED_SCALE)" in sheet && "rememberHaptics()" in sheet && "haptics.tick()" in sheet && "haptics.longPress()" in sheet)
+        // The window has no animation of its own, so the launcher never flashes.
+        val activity = File(presentationRoot(), "DialerSheetActivity.kt").readText()
+        assertTrue("overridePendingTransition(0, 0)" in activity && "overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0)" in activity)
+        val theme = File(appRoot(), "src/main/res/values/themes.xml").readText()
+        assertTrue("<item name=\"android:windowAnimationStyle\">@null</item>" in theme && "windowIsTranslucent" in theme)
+    }
 }

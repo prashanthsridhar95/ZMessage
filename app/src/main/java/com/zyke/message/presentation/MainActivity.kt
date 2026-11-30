@@ -92,7 +92,9 @@ class MainActivity : ComponentActivity() {
             hiddenAccounts = container.hiddenAccounts,
             accountOverrides = container.accountOverrides,
             setupExtras = { com.zyke.message.data.export.SetupExport.extras(container) },
-            logoList = container.logoList
+            logoList = container.logoList,
+            dialerPreferences = container.dialerPreferences,
+            dialerWidget = container.dialerWidgetPinner
         )
     }
 

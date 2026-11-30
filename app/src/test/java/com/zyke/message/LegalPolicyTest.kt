@@ -127,4 +127,20 @@ class LegalPolicyTest {
         assertTrue("lawyer" in notes && "not legal advice" in notes)
         assertTrue("restricted" in notes && "send_sms" in notes)
     }
+
+    @Test
+    fun theWhatsAppDialerIsExplainedOnThePageAndInThePrivacyNotes() {
+        val page = LegalText.fullText()
+        val notes = File(repoRoot(), "docs/PRIVACY.md").readText()
+        for ((name, body) in listOf("the page" to page, "PRIVACY.md" to notes)) {
+            assertTrue("$name must say what is launched", "launches WhatsApp with the number you typed" in body)
+            assertTrue("$name must say chats are never seen", "never sees your chats" in body)
+            assertTrue("$name must name the link", "wa.me" in body)
+            assertTrue("$name must say why the two package names are asked about", "package names" in body)
+        }
+        // It is explained as what it is: no permission was added for it and no host (the link is handed to the phone, not requested by the app).
+        assertFalse(LegalText.permissions.any { "QUERY_ALL_PACKAGES" in it })
+        assertFalse(LegalText.networkHosts.any { "wa.me" in it })
+        assertTrue("com.whatsapp.w4b" in notes && "com.whatsapp" in notes)
+    }
 }
