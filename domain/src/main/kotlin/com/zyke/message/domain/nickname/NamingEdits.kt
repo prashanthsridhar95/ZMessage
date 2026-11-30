@@ -1,5 +1,6 @@
 package com.zyke.message.domain.nickname
 
+import com.zyke.message.domain.conversation.SenderGroups
 import com.zyke.message.domain.diag.DiagLog
 import com.zyke.message.domain.model.ClassifiedMessage
 import com.zyke.message.domain.repository.CategoryOverrideRepository
@@ -59,7 +60,9 @@ class NamingEdits(
         /** Picture source to copy to each target that has none: pairs of source key to target key. */
         val pictureCopies: List<Pair<String, String>>,
         /** Payments the name's category was taken from. */
-        val sourcePayments: Int
+        val sourcePayments: Int,
+        /** The sender alias group a sender just named joined ("Grouped with 2 other senders under Airtel"), or null: see [SenderGroups.joined]. */
+        val joined: SenderGroups.Joined? = null
     ) {
         val changedAnything: Boolean get() = renamed > 0 || refiled > 0
     }
@@ -76,6 +79,8 @@ class NamingEdits(
             KeyState(names[key], if (customId != null) CategoryChoice.custom(customId) else built[key]?.let { CategoryChoice.of(it) } ?: CategoryChoice.NONE)
         }
     }
+
+    private fun choiceOfLocked(key: String): CategoryChoice = snapshotLocked(listOf(key)).getValue(key).category
 
     /** The category [key] is filed under by the person, if they filed it. */
     fun choiceOf(key: String): CategoryChoice = snapshot(listOf(key)).getValue(key).category
@@ -107,9 +112,18 @@ class NamingEdits(
             overrides.setAll(refile.associateWith { filing.category })
             customs.assignAll(refile.associateWith { filing.customId })
         }
+        // A sender that now has the same name and the same category as another sender is one sender with it (SenderGroups): it shows
+        // the group's picture without a copy of the bytes being made. Only small edits are checked; a bulk edit keeps copying.
+        val joins = HashMap<String, SenderGroups.Joined>()
+        if (!name.isNullOrEmpty() && keys.size <= MAX_GROUP_CHECK) {
+            for (key in keys) {
+                val final = filing ?: before.getValue(key).category
+                SenderGroups.joined(name, final, setOf(key), messages, nicknames.nicknames.value, ::choiceOfLocked)?.let { joins[key] = it }
+            }
+        }
         val pictureSource = profile?.imageKey
         val copies = if (pictureSource == null || name.isNullOrEmpty()) emptyList()
-        else keys.filter { it !in pictureKeys && it != pictureSource }.map { pictureSource to it }
+        else keys.filter { it !in pictureKeys && it != pictureSource && it !in joins }.map { pictureSource to it }
 
         DiagLog.d("ledger") {
             "naming: targets=${keys.size} renamed=${nameChanges.size} refiled=${refile.size} chosen=${chosen != null} " +
@@ -117,8 +131,13 @@ class NamingEdits(
         }
         Outcome(
             Receipt(before), nameChanges.size, refile.size, inherited, if (inherited != null) profile?.nickname else null,
-            replaced, copies, profile?.transactions ?: 0
+            replaced, copies, profile?.transactions ?: 0, joins.values.firstOrNull()
         )
+    }
+
+    private companion object {
+        /** Naming more targets than this at once (a bulk edit) is not checked for a sender alias group. */
+        const val MAX_GROUP_CHECK = 8
     }
 
     /** Puts every key of the [receipt] back as it was: its name and its category, built-in or the person's own. */

@@ -235,6 +235,11 @@ class ObserveMessagesUseCase(
                 }
                 if (nicknames.isEmpty()) classified else classified.map { message -> com.zyke.message.domain.nickname.NicknameStage.apply(message, nicknames) }
             }
+            .combine(senderImages.chosenAt) { classified, chosenAt ->
+                // Senders the person gave one name and one category are one sender: they share one picture (see SenderGroups).
+                // Placed here because the names and categories that make a group are on the messages only after the stages above.
+                com.zyke.message.domain.conversation.SenderGroups.shareImages(classified, chosenAt)
+            }
             .combine(cardBills.state) { classified, decisions ->
                 // A payment of a card's bill moves the person's own money: the swipes were counted when they were made.
                 cardBillMemo.run(classified, decisions) { com.zyke.message.domain.ledger.CardBillPayments.apply(it, decisions, ZoneId.systemDefault()) }

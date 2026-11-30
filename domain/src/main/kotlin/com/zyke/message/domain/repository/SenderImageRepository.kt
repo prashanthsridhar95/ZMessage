@@ -8,10 +8,22 @@ interface SenderImageRepository {
     val keysWithImage: StateFlow<Set<String>>
 
     /**
+     * When each chosen picture was last chosen (epoch millis, by key); empty where unknown. Published again when a picture is
+     * replaced, which does not change [keysWithImage]. It decides which picture a sender alias group shows
+     * ([com.zyke.message.domain.conversation.SenderGroups.shareImages]): the most recently chosen.
+     */
+    val chosenAt: StateFlow<Map<String, Long>> get() = NoChosenTimes.state
+
+    /**
      * Renames the chosen pictures kept under the first key of each pair to the second ([com.zyke.message.domain.categories.LegacyKeyMigration]): the file moves,
      * the key list follows, one published change. Where the second key already has a picture it stays and the first is dropped.
      */
     fun moveKeys(moves: Map<String, String>) = Unit
+}
+
+/** The empty [SenderImageRepository.chosenAt], shared. */
+object NoChosenTimes {
+    val state: StateFlow<Map<String, Long>> = MutableStateFlow(emptyMap())
 }
 
 object NoSenderImages : SenderImageRepository {

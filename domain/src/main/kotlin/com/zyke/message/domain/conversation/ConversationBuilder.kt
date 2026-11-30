@@ -25,15 +25,43 @@ class ConversationBuilder(private val merchants: MerchantResolver = MerchantReso
         val live = messages.filter { it.id !in userState.archivedIds }
         val needle = query.trim()
 
-        return live.groupBy { senderKey(it) }
-            .map { (key, group) -> build(key, group, userState) }
+        val index = groups(messages)
+        // Senders of one alias group are one bucket, under the group's key; every other sender is its own, as it always was.
+        val buckets = LinkedHashMap<String, ArrayList<ClassifiedMessage>>()
+        val groupOf = HashMap<String, String>()
+        for (m in live) {
+            val sender = senderKey(m)
+            val group = index.ofSender(sender)
+            val key = group?.conversationKey ?: sender
+            if (group != null) groupOf[key] = group.key
+            buckets.getOrPut(key) { ArrayList() }.add(m)
+        }
+        return buckets.map { (key, group) -> build(key, group, userState, groupOf[key]) }
             .filter { needle.isEmpty() || matches(it, needle) }
             .sortedByDescending { it.lastEpochMillis }
     }
 
-    /** The conversation with [key], as day sections, newest first. */
+    /** The alias groups of [messages], worked out once per list (the open thread and the sender list ask for the same one). */
+    private fun groups(messages: List<ClassifiedMessage>): SenderGroups.Index {
+        val last = memo
+        if (last != null && last.first === messages) return last.second
+        return SenderGroups.index(messages).also { memo = messages to it }
+    }
+
+    @Volatile private var memo: Pair<List<ClassifiedMessage>, SenderGroups.Index>? = null
+
+    /**
+     * The conversation with [key], as day sections, newest first. [key] is a raw sender key or a group's conversation key; a raw
+     * sender key that belongs to an alias group opens the group (so "More from Airtel" on any member lists all of them).
+     */
     fun thread(messages: List<ClassifiedMessage>, key: String, userState: UserMessageState, zone: ZoneId): Thread? {
-        val group = messages.filter { it.id !in userState.archivedIds && senderKey(it) == key }
+        val index = groups(messages)
+        val wanted = SenderGroups.groupKeyOf(key)
+        val alias = if (wanted != null) index.ofKey(wanted) ?: return null else index.ofSender(key)
+        val members = alias?.members?.mapTo(HashSet()) { it.senderKey }
+        val group = messages.filter { m ->
+            m.id !in userState.archivedIds && (if (members != null) senderKey(m) in members else senderKey(m) == key)
+        }
         if (group.isEmpty()) return null
 
         // A payment's row carries the messages that repeat it, here and in the timeline alike. A repeat that came from another
@@ -43,12 +71,12 @@ class ConversationBuilder(private val merchants: MerchantResolver = MerchantReso
         val rows = if (inThread == null) group else group.filter { m -> groups.anchorOf(m.id)?.let { it in inThread } != true }
         val sections = rows.groupBy { LocalDate.ofInstant(Instant.ofEpochMilli(it.message.date), zone) }
             .map { (date, items) -> FeedSection(SectionId.Day(date), items.map { FeedItem.Single(it, groups.followersOf(it.id)) }) }
-        return Thread(build(key, group, userState), sections)
+        return Thread(build(alias?.conversationKey ?: key, group, userState, alias?.key), sections)
     }
 
     fun senderKey(message: ClassifiedMessage): String = SenderKey.of(message.message.sender)
 
-    private fun build(key: String, group: List<ClassifiedMessage>, userState: UserMessageState): Conversation {
+    private fun build(key: String, group: List<ClassifiedMessage>, userState: UserMessageState, groupKey: String? = null): Conversation {
         val sorted = group.sortedByDescending { it.message.date }
         val address = SenderKey.displayAddress(sorted.first().message.sender)
         // A name or picture given to the sender itself (a phone number, say) is on its messages; the conversation shows it too.
@@ -66,7 +94,11 @@ class ConversationBuilder(private val merchants: MerchantResolver = MerchantReso
                 imageKey = pictured?.merchant?.imageKey ?: resolved.imageKey
             ),
             messages = sorted,
-            unreadCount = sorted.count { !it.message.isRead && it.id !in userState.readIds }
+            unreadCount = sorted.count { !it.message.isRead && it.id !in userState.readIds },
+            groupKey = groupKey,
+            memberSenders = if (groupKey == null) emptyList() else sorted.mapTo(LinkedHashSet()) { it.message.sender }.toList(),
+            isMuted = sorted.all { it.isMuted },
+            hasPinned = sorted.any { it.id in userState.pinnedIds }
         )
     }
 
@@ -76,6 +108,7 @@ class ConversationBuilder(private val merchants: MerchantResolver = MerchantReso
     private fun matches(conversation: Conversation, needle: String) =
         conversation.address.contains(needle, ignoreCase = true) ||
             conversation.merchant.name.contains(needle, ignoreCase = true) ||
+            conversation.memberSenders.any { it.contains(needle, ignoreCase = true) } ||
             conversation.messages.any { FeedBuilder.matches(it, needle) }
 }
 
