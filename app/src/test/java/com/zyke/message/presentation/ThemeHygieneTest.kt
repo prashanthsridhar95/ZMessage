@@ -65,8 +65,8 @@ class ThemeHygieneTest {
         val name = Regex("""<color name="([^"]+)">""")
         val day = name.findAll(File(res, "values/colors.xml").readText()).map { it.groupValues[1] }.toSet()
         val night = name.findAll(File(res, "values-night/colors.xml").readText()).map { it.groupValues[1] }.toSet()
-        // Palette entries that are fixed on purpose (brand accent, plain black/white, legacy names).
-        val fixed = setOf("purple_200", "purple_500", "purple_700", "teal_200", "teal_700", "black", "white", "zyke_accent")
+        // Palette entries that are fixed on purpose (the brand accent).
+        val fixed = setOf("zyke_accent")
         val missing = day.filter { it !in night && it !in fixed }
         assertTrue("colours without a values-night value: $missing", missing.isEmpty())
     }
