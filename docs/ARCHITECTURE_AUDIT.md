@@ -307,6 +307,42 @@ Phase 3b closed the three things phase 3 deferred; the baseline went from 187 li
   unchanged, and `LocationPolicyTest` now pins that the data layer builds the source only through the provider and that no file of
   `presentation/places` names `data.maps`. The image decode in `TileImageSource` is Android code and is not unit tested on the JVM.
 
+Phase 4 (container out of the big areas) is done for the container rule: `presentation-no-container` has **no entry left** (it was 54 files). The
+baseline went from 187 lines in 90 entries to **72 in 38** (the AI, market and map work of phase 3b is in its own paragraph above). What moved:
+
+- **`LedgerViewModel`** (`presentation/ledger`; 12 tests): the person's names, category choices, own categories, word rules, picture keys, payment
+  notes and the web logo list, with the Intents that change them (`Clear` with its Undo, `AssignCustom`, `SetWordRule`, `ForgetWordRule`,
+  `CopyPicture`, `RecordLogo`, `SaveCategory`, `AddTag`, ...). The message detail sheet, the rules, tags and categories sections, bulk edit, merge, group,
+  the picture picker, the logo list and the code-sharing sender picker read it through `LocalLedger`. The "also file the others alike?" suggestion that
+  lived in a composable (`LearningOffers`) is the domain function `FilingOffers.detect` (tested) run by the view model, and every Undo and every offer is
+  an `Effect.Offer` shown once by `LedgerOffersHost` in the app shell. `NamingEdits.clear` (a rule forgotten, a category or nickname reset, with the
+  receipt its Undo needs) and `SenderImageRepository.copyChosen/removeChosen` are new in `:domain`.
+- **`GoalSavingsViewModel`** (replaces `rememberGoalSavings`), **`HomeSetupViewModel`** (Home layout, deck order, card limits, bills marked paid,
+  taught formats, balance floor and refresh result; replaces `rememberHomeLayout`, `rememberPaidBills`, `rememberLearnedTemplates`),
+  **`WealthViewModel`** (net-worth entries, loans, investments; the holding commands stay the repository's own because each returns its Undo token),
+  **`DiagnosticsViewModel`** (developer checks, inbox audit, live status test, through the `DeveloperChecks` port), **`BalanceCheckViewModel`**
+  (through the `BalanceSender` port) and **`CodeSharingViewModel`** (through `CodeSharingSystem`). Settings' group summaries read the Markets, Places,
+  Flights, Trains, AI and Email view models; resuming reading, the test code alert, the RCS count and "Delete all my data" (`DataEraser`, then an
+  effect that closes the app) are `SettingsViewModel` intents. The activity's export extras come from `container.setupExport()`.
+- **`HomeViewModel`** went from 726 to 447 lines: its 230-line derivation (the deck, the Today card, the cards tab, plan ahead, subscriptions and the
+  review queue) is `HomeDerivation`, a pure function of the state with its own memo. The intents and the repository follow-ups stay in the view model.
+- The developer text shares (live status reply, inbox audit, message structure) use `ReportSharing`; `LogShare` keeps only the log bundle, which must
+  work when the app cannot start.
+
+Deferred, with the reason:
+
+- **`backup`** (13 baseline lines: `AutoBackupCard`, `RestoreFlow`, `WelcomeBack`, `BackupHost`, `BackupSection`): the screens drive the whole data-layer
+  object graph (`BackupHub`: prefs, engine, runner, folder store, key store, Drive client, restorer) and its value types (`BackupView`,
+  `BackupFailure`, `BackupMechanism`, `PreparedRestore`) live in `data.backup`, used by a dozen data files and the job service. A port needs those types
+  in `:domain` first and the restore flow (file, Drive, PIN, prepare, apply) as a state machine in a view model; that is its own session. The only change
+  now is that the hub reaches the screens through `LocalBackupHub`, so no composable reads the container.
+- **Pictures** (`ImageStoreLocal`, `ImageSearchSheet`, `ChatSourceUi` MMS pictures): they hand out `Bitmap`s from `ImageStore` and `MmsImages`; they need
+  the same bytes-through-a-port treatment the map tiles got.
+- **`MainActivity`** (14 lines) and the three `notifications` imports (`ReadingNote`, `CodeSharingUi`, `SettingsScreen`) belong to phases 5 and 6; `LogShare`
+  in `SettingsScreen` and `BlackBox` in `TourController` are the deliberately independent crash helpers.
+- **Pages with state but no Contract yet** (phase 7: search, review, the Bills / Subscriptions / Calendar pages inside `home`, the dashboard sections) do
+  not read the container any more; they still keep UI state in the composable. The god-file splits are phase 8.
+
 Each phase is meant for one agent in one bounded session, ends with a green CI and a smaller baseline (run the baseline update
 command from the standard in the same commit), and leaves the app working. Sizes are rough (files touched / lines moved).
 
@@ -339,6 +375,6 @@ Phases 3 and 6 can run in parallel agents if they touch different files (they sh
 6. `AppContainer` under 120 lines (modules hold the rest); `:domain` has no `Serializable` and no untested public type.
 7. CI runs `:domain:test`, `:app:testDebugUnitTest`, detekt and lint on every push to `master` and every pull request.
 
-The baseline today is 187 code lines in 90 file/rule entries (it was 336 in 141 before phase 1, and 244 in 117 before phase 3). Phases 1-6 together should take it to about 20 entries (the remaining `->data` imports, the
+The baseline today is 72 code lines in 38 file/rule entries (it was 336 in 141 before phase 1, 244 in 117 before phase 3 and 187 in 90 before phase 4). Phases 1-6 together should take it to about 20 entries (the remaining `->data` imports, the
 `data -> up` edges and the watch bridge); phases 7-9 are what bring it to zero and make the
 size rules true. Expect this to be several sessions of work; the ratchet means each one is measurable and nothing regresses meanwhile.

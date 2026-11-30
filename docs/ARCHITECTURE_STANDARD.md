@@ -65,9 +65,20 @@ What "presentation reaches data through domain interfaces" means in practice:
   implements them, `NoAiService` is the null object), the market prices (`MarketQuotes`, `MarketTicker`) and the map pictures
   (`MapTiles`/`MapTileProvider`, `TileSource`). What crosses a port is a domain value or plain bytes; a picture is the bytes of the image
   and the page decodes it for its canvas (`TileImageSource`), so `:domain` and the view models name no image class.
+- Phone-side actions a screen asks for are ports too, with the adapter in `notifications` or `data` and installed by the `Application`:
+  `BalanceSender` ("Check balance by SMS": `AppBalanceSender`, adapter `BalanceRequester.Adapter`), `CodeSharingSystem` (what the phone
+  allows for passing codes on, the test sends: `AppCodeSharingSystem`, adapter `CodeSharer.Adapter`) and `DataEraser` ("Delete all my
+  data": `AppDataEraser`, adapter `DataWipe.Eraser`). The developer checks are `DeveloperChecks` (`DevToolsChecks` in `data`, reached
+  through `container.developerChecks`).
 - A feature's view model reaches the screens through a `CompositionLocal` that `MainActivity` provides (`LocalDefaultSms`,
   `LocalFlights`, `LocalTrains`, `LocalEmail`, `LocalMarkets`, `LocalMarketList`, `LocalPlaces`, `LocalAi`, `LocalAskChat`): the activity builds it with `by viewModels { Factory(...) }`
-  from the container, and the composables that need it read the local. That is the one way a composable gets a view model today; a
+  from the container, and the composables that need it read the local. The view models that several screens share are built together
+  in `presentation/di/ScreenViewModels.kt`, the composition root that `MainActivity` calls once (`screenViewModels(this, container)`) and
+  whose `locals` it provides: `LocalLedger` (what the person taught the app: names, categories, word rules, pictures, notes, the logo list;
+  it also shows every Undo and the "also file these?" offers through `LedgerOffersHost`), `LocalGoalSavings`, `LocalHomeSetup`,
+  `LocalWealth` (net worth, loans, investments), `LocalDiagnostics`, `LocalBalanceCheck`, `LocalCodeSharing`. A file under
+  `presentation/di/` is the one place besides the activities that may name the container (the ratchet exempts it from
+  `presentation-no-container` and from `edge:presentation->di`). That is the one way a composable gets a view model today; a
   screen that is a page of its own and has one parent takes it as a `Route` parameter, as `MessagesRoute` does.
 
 ### 1.1 Domain
@@ -146,8 +157,8 @@ XxxScreen.kt     @Composable fun XxxRoute(viewModel)   // thin stateful host
 `presentation/messages` is the model to copy: `MessagesContract` (immutable `State`, sealed `Intent` and `Effect`),
 `MessagesViewModel` (interfaces with `NoXxx` defaults, an injectable `deriveContext`, a `Factory`, 22 behavioural tests in
 `MessagesViewModelTest`), `MessagesRoute` collecting `state` with `collectAsStateWithLifecycle` and `effects` once, and
-`MessagesScreen` as the stateless drawing. `dashboard` is the second reference. (`MessageDetailSheet` and `GoalLinkRow` in the
-same package still read the container; they are baselined and are the first thing to fix there.)
+`MessagesScreen` as the stateless drawing. `dashboard` is the second reference. (`MessageDetailSheet` and `GoalLinkRow` read
+what the person taught the app from `LocalLedger` and `LocalGoalSavings`, not the container.)
 
 ### File layout per feature
 
@@ -197,7 +208,7 @@ string literals removed). They enforce, for every file:
 |---|---|
 | `domain-no-android`, `domain-no-app`, `domain-no-ui`, `domain-no-java-io` | `:domain` purity (section 1) |
 | `edge:presentation->data` / `->di` / `->notifications` / `->wear` | presentation imports no other app layer |
-| `presentation-no-container` | no `AppContainer`, `ZykeMessagesApplication` or `.container` in presentation (Activities are entry points and exempt) |
+| `presentation-no-container` | no `AppContainer`, `ZykeMessagesApplication` or `.container` in presentation (Activities are entry points and exempt, and so is `presentation/di/`, the composition root of the screen view models) |
 | `viewmodel-no-android-context` | a ViewModel declares no `Context`, `Resources`, `SharedPreferences`, `Application` |
 | `viewmodel-no-impl` | a ViewModel names no `*RepositoryImpl` or `SmsDataSource` |
 | `edge:notifications->presentation` | entry points do not use UI code |
