@@ -2,22 +2,19 @@ package com.zyke.message.presentation
 
 import com.zyke.message.presentation.common.ReadingNote
 import kotlinx.coroutines.flow.first
-import com.zyke.message.notifications.BackfillService
+import com.zyke.message.domain.scheduling.AppSystemSchedules
+import com.zyke.message.domain.scheduling.BackgroundReading
 import android.Manifest
 import android.app.KeyguardManager
 import android.os.Bundle
 import android.os.SystemClock
 import androidx.compose.runtime.mutableStateOf
-import com.zyke.message.notifications.DaysAheadWidget
-import com.zyke.message.notifications.DigestScheduler
-import com.zyke.message.notifications.LiveAlerts
-import com.zyke.message.notifications.WeeklyScheduler
+import com.zyke.message.domain.device.AppCodeAlerts
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalView
@@ -36,19 +33,14 @@ import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.domain.model.ThemeMode
 import com.zyke.message.presentation.dashboard.DashboardContract
 import com.zyke.message.presentation.dashboard.DashboardRoute
-import com.zyke.message.presentation.dashboard.DashboardViewModel
 import com.zyke.message.presentation.home.HomeContract
 import com.zyke.message.presentation.home.HomePage
 import com.zyke.message.presentation.home.HomeRoute
-import com.zyke.message.presentation.home.HomeViewModel
 import com.zyke.message.presentation.messages.MessagesContract
 import com.zyke.message.presentation.messages.MessagesRoute
-import com.zyke.message.presentation.messages.MessagesViewModel
 import com.zyke.message.presentation.settings.SettingsRoute
-import com.zyke.message.presentation.settings.SettingsViewModel
 import com.zyke.message.presentation.theme.ZykeMessageTheme
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -57,133 +49,21 @@ class MainActivity : ComponentActivity() {
 
     private val container get() = (application as ZykeMessagesApplication).container
 
-    private val messagesViewModel: MessagesViewModel by viewModels {
-        MessagesViewModel.Factory(
-            container.observeMessages, container.userMessageState, container.categoryOverrides, container.mutedSenders, container.nicknames, container.merges,
-            sentTexts = container.sentTexts,
-            defaultApp = { container.defaultSmsRole.isDefault() },
-            // As the default app, an opened conversation is marked read in the phone's store and its notification goes.
-            onThreadOpened = { addresses -> addresses.forEach { container.markThreadRead(it); LiveAlerts.cancelMessageNotification(this, it) } },
-            deleter = { ids -> container.deleteMessagesUseCase.messages(ids) }
-        )
-    }
-
-    private val defaultSmsViewModel: com.zyke.message.presentation.messaging.DefaultSmsViewModel by viewModels {
-        com.zyke.message.presentation.messaging.DefaultSmsViewModel.Factory(container.defaultSmsRole, container.messagingSettings, container.demo)
-    }
-
-    private val composerViewModel: com.zyke.message.presentation.messaging.ComposerViewModel by viewModels {
-        com.zyke.message.presentation.messaging.ComposerViewModel.Factory(container.sendSmsUseCase, container.deleteMessagesUseCase, container.defaultSmsRole, container.demo)
-    }
-
-    private val flightsViewModel: com.zyke.message.presentation.flights.FlightsViewModel by viewModels {
-        com.zyke.message.presentation.flights.FlightsViewModel.Factory(
-            container.flights, container.manualFlights, com.zyke.message.domain.trip.AppTripTracking.flights, container.demo
-        )
-    }
-
-    private val trainsViewModel: com.zyke.message.presentation.trains.TrainsViewModel by viewModels {
-        com.zyke.message.presentation.trains.TrainsViewModel.Factory(
-            container.trains, container.manualTrains, com.zyke.message.domain.trip.AppTripTracking.trains, container.demo
-        )
-    }
-
-    private val aiViewModel: com.zyke.message.presentation.ai.AiViewModel by viewModels {
-        com.zyke.message.presentation.ai.AiViewModel.Factory(
-            container.ai,
-            com.zyke.message.presentation.ai.AiInputs(
-                messages = { container.observeMessages().first() },
-                unclear = { messages, zone -> com.zyke.message.domain.ledger.ReviewQueues.build(messages, container.setAsides.state.value, zone).unclear },
-                digestFacts = { morning, zone ->
-                    if (!container.settings.settings.value.morningDigest) null
-                    else com.zyke.message.domain.ai.AiDigest.facts(
-                        com.zyke.message.domain.insights.DailyDigest.build(
-                            container.observeMessages().first(), container.userMessageState.state.value, morning, zone,
-                            container.reminders.reminders.value, container.calendarEvents.events.value
-                        )
-                    )
-                }
-            )
-        )
-    }
-
-    private val askChatViewModel: com.zyke.message.presentation.ai.AskChatViewModel by viewModels {
-        com.zyke.message.presentation.ai.AskChatViewModel.Factory(container.ai)
-    }
-
-    private val marketsViewModel: com.zyke.message.presentation.markets.MarketsViewModel by viewModels {
-        com.zyke.message.presentation.markets.MarketsViewModel.Factory(container.watchlist)
-    }
-
-    private val marketListViewModel: com.zyke.message.presentation.markets.MarketListViewModel by viewModels {
-        com.zyke.message.presentation.markets.MarketListViewModel.Factory(container.markets)
-    }
-
-    private val placesViewModel: com.zyke.message.presentation.places.PlacesViewModel by viewModels {
-        com.zyke.message.presentation.places.PlacesViewModel.Factory(
-            container.spendPlaces,
-            readingPaused = container.settings.settings.map { it.readingPaused }.distinctUntilChanged(),
-            readingPausedNow = container.settings.settings.value.readingPaused,
-            resumeReading = { container.settings.setReadingPaused(false); container.smsRepository.refreshRecent() },
-            messages = container.observeMessages.calm(2_000L),
-            system = com.zyke.message.domain.places.AppPlaces.system
-        )
-    }
-
-    private val emailViewModel: com.zyke.message.presentation.email.EmailViewModel by viewModels {
-        com.zyke.message.presentation.email.EmailViewModel.Factory(container.emailAlerts, container.emailSync)
-    }
-
     /** The view models more than one screen reads (what the person taught the app, goal savings); see presentation/di. */
     private val screens by lazy { com.zyke.message.presentation.di.screenViewModels(this, container) }
 
-    private val dashboardViewModel: DashboardViewModel by viewModels {
-        DashboardViewModel.Factory(
-            container.observeMessages, container.budgets, container.cards, container.userMessageState, container.moneyPlan,
-            container.hiddenAccounts, container.providentFundAccounts, container.insightsFilter, container.accountOverrides
-        )
-    }
-
-    private val homeViewModel: HomeViewModel by viewModels {
-        HomeViewModel.Factory(
-            container.observeMessages, container.userMessageState, container.budgets, container.categoryOverrides, container.mutedSenders,
-            container.wishlist, container.splits, container.nicknames, container.moneyPlan, container.cards,
-            container.goals, container.reminders, container.hiddenAccounts, container.providentFundAccounts,
-            container.calendarEvents, container.setAsides, container.manualEntries, container.merges, container.recurringPayments, container.loans, container.planActions, container.dailyBudgetOverride,
-            container.cancelledSubscriptions, container.accountOverrides, container.recurringMerges, container.recurringGroups,
-            container.receivedRefunds, container.triage, container.ai.summaries
-        )
-    }
-
-    private val settingsViewModel: SettingsViewModel by viewModels {
-        SettingsViewModel.Factory(
-            container.observeMessages, container.settings, container.userMessageState, container.budgets, container.cards,
-            onLogosTurnedOff = container.imageStore::clearLogos,
-            onDigestChanged = { DigestScheduler(this).apply(it) },
-            onLiveAlertsChanged = { LiveAlerts.refreshReceiver(this) },
-            onWeeklySummaryChanged = { WeeklyScheduler(this).apply(it) },
-            planRepository = container.moneyPlan,
-            hiddenAccounts = container.hiddenAccounts,
-            accountOverrides = container.accountOverrides,
-            setupExtras = { container.setupExport() },
-            logoList = container.logoList,
-            dialerPreferences = container.dialerPreferences,
-            onReadingResumed = { container.smsRepository.refreshRecent() },
-            testCodeAlert = { LiveAlerts.postTest(this, container.messageClassifier) },
-            rcsTopUps = { container.rcsTopUpsCaught() },
-            dialerWidget = container.dialerWidgetPinner
-        )
-    }
+    /** The shell's own view models (tabs, settings, messaging, feature pages); built on first use from the container, see presentation/di. */
+    private val shell by lazy { com.zyke.message.presentation.di.ShellViewModels(this, container) }
 
     /** One permission prompt for the whole app; every tab is told the answer. */
     private val smsPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         com.zyke.message.domain.diag.AppLog.d("permission") { "SMS permission result: granted=$granted" }
-        messagesViewModel.onIntent(MessagesContract.Intent.PermissionResult(granted))
+        shell.messages.onIntent(MessagesContract.Intent.PermissionResult(granted))
         if (granted) {
             // Anything that tried to read before the permission was granted found nothing: ask for a full look now.
             runCatching { container.smsRepository.refresh() }
-            homeViewModel.onIntent(HomeContract.Intent.ScreenStarted(true))
-            dashboardViewModel.onIntent(DashboardContract.Intent.ScreenStarted(true))
+            shell.home.onIntent(HomeContract.Intent.ScreenStarted(true))
+            shell.dashboard.onIntent(DashboardContract.Intent.ScreenStarted(true))
         }
         askNextPermission()
     }
@@ -256,7 +136,7 @@ class MainActivity : ComponentActivity() {
                 com.zyke.message.domain.tour.TourPage.REMINDERS -> HomeContract.Intent.OpenReminders
                 else -> null
             }
-            if (intent != null) homeViewModel.onIntent(intent)
+            if (intent != null) shell.home.onIntent(intent)
         }
         override fun close(page: com.zyke.message.domain.tour.TourPage) {
             val intent = when (page) {
@@ -265,7 +145,7 @@ class MainActivity : ComponentActivity() {
                 com.zyke.message.domain.tour.TourPage.REMINDERS -> HomeContract.Intent.CloseReminders
                 else -> null
             }
-            if (intent != null) homeViewModel.onIntent(intent)
+            if (intent != null) shell.home.onIntent(intent)
         }
     }
 
@@ -345,18 +225,17 @@ class MainActivity : ComponentActivity() {
         observeScreenProtection()
         // The receiver that hears new texts follows the saved switch, even after a restore or an update.
         // It is also wanted while "Share codes with trusted people" is on.
-        val alertsOn = LiveAlerts.wanted(container)
-        Thread({ runCatching { LiveAlerts.reconcile(appContext, alertsOn); LiveAlerts.ensureChannels(appContext) } }, "live-alerts-reconcile").start()
+        Thread({ runCatching { AppCodeAlerts.refreshReceiver(); AppCodeAlerts.ensureChannels() } }, "live-alerts-reconcile").start()
         // Places older than the keep-for setting, and those of deleted messages, are dropped once per start.
-        com.zyke.message.data.places.PlaceRetention.start(lifecycleScope, container)
+        container.startPlaceRetention(lifecycleScope)
         // The alarm for the next timed reminder follows whatever reminders there are.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 container.reminders.reminders.collect {
                     // Alarm and widget bookkeeping, off the main thread so it never lands in a frame.
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-                        com.zyke.message.notifications.ReminderAlarms.schedule(this@MainActivity)
-                        DaysAheadWidget.refresh(this@MainActivity)
+                        AppSystemSchedules.scheduleReminders()
+                        AppSystemSchedules.refreshDaysAheadWidget()
                     }
                 }
             }
@@ -365,7 +244,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.Default) {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 container.watchlist.watch.map { it.closeSchedule }.distinctUntilChanged().collect {
-                    com.zyke.message.notifications.MarketCloseScheduler(this@MainActivity).apply(container.watchlist.watch.value)
+                    AppSystemSchedules.scheduleMarketClose(container.watchlist.watch.value)
                 }
             }
         }
@@ -373,31 +252,27 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.Default) {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 container.investments.state.collect {
-                    com.zyke.message.notifications.ReminderAlarms.schedule(this@MainActivity)
+                    AppSystemSchedules.scheduleReminders()
                 }
             }
         }
         // The paired watch (if any) gets a small snapshot when the app comes to the front and whenever what it shows changes.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                kotlinx.coroutines.flow.combine(homeViewModel.state, container.settings.settings) { home, settings ->
-                    com.zyke.message.wear.WatchSnapshots.from(home, settings.hideAmounts)
-                }.flowOn(kotlinx.coroutines.Dispatchers.Default).collect { snapshot ->
-                    if (snapshot != null) container.wearSync.offer(snapshot)
-                }
+                shell.keepWatchInSync()
             }
         }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 container.calendarEvents.events.collect {
-                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { DaysAheadWidget.refresh(this@MainActivity) }
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { AppSystemSchedules.refreshDaysAheadWidget() }
                 }
             }
         }
         // The "Your day" widget shows dots for amounts while they are hidden, so it is redrawn when that changes.
         lifecycleScope.launch {
             container.settings.settings.map { it.hideAmounts }.distinctUntilChanged().drop(1).collect {
-                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { DaysAheadWidget.refresh(this@MainActivity) }
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { AppSystemSchedules.refreshDaysAheadWidget() }
             }
         }
         // Locked from the very first frame, so the inbox never flashes before the lock screen.
@@ -450,16 +325,16 @@ class MainActivity : ComponentActivity() {
                 LocalImageStore provides container.imageStore,
                 com.zyke.message.presentation.backup.LocalBackupHost provides backupHost,
                 com.zyke.message.presentation.backup.LocalBackupHub provides { container.backup },
-                com.zyke.message.presentation.messaging.LocalDefaultSms provides defaultSmsViewModel,
-                com.zyke.message.presentation.flights.LocalFlights provides flightsViewModel,
-                com.zyke.message.presentation.trains.LocalTrains provides trainsViewModel,
-                com.zyke.message.presentation.email.LocalEmail provides emailViewModel,
-                com.zyke.message.presentation.places.LocalPlaces provides placesViewModel,
+                com.zyke.message.presentation.messaging.LocalDefaultSms provides shell.defaultSms,
+                com.zyke.message.presentation.flights.LocalFlights provides shell.flights,
+                com.zyke.message.presentation.trains.LocalTrains provides shell.trains,
+                com.zyke.message.presentation.email.LocalEmail provides shell.email,
+                com.zyke.message.presentation.places.LocalPlaces provides shell.places,
                 com.zyke.message.presentation.places.LocalMapTiles provides container.mapTiles,
-                com.zyke.message.presentation.markets.LocalMarkets provides marketsViewModel,
-                com.zyke.message.presentation.markets.LocalMarketList provides marketListViewModel,
-                com.zyke.message.presentation.ai.LocalAi provides aiViewModel,
-                com.zyke.message.presentation.ai.LocalAskChat provides askChatViewModel,
+                com.zyke.message.presentation.markets.LocalMarkets provides shell.markets,
+                com.zyke.message.presentation.markets.LocalMarketList provides shell.marketList,
+                com.zyke.message.presentation.ai.LocalAi provides shell.ai,
+                com.zyke.message.presentation.ai.LocalAskChat provides shell.askChat,
                 *screens.locals,
                 com.zyke.message.presentation.common.LocalAmountReveal provides amountReveal,
                 // Hidden = the setting is on and no reveal window is open. The eye turns hiding on at once, and shows
@@ -539,23 +414,23 @@ class MainActivity : ComponentActivity() {
                 } else {
                 // Only the few fields the shell shows are watched, and the flows are built once: watching a whole screen
                 // state here would redraw the toolbar and the bottom bar on every change to the lists beneath them.
-                val unread by remember { homeViewModel.state.map { it.unreadCount }.distinctUntilChanged() }
+                val unread by remember { shell.home.state.map { it.unreadCount }.distinctUntilChanged() }
                     .collectAsStateWithLifecycle(0)
                 val inbox by remember {
-                    messagesViewModel.state.map { it.toToolbarState() }.distinctUntilChanged()
+                    shell.messages.state.map { it.toToolbarState() }.distinctUntilChanged()
                 }.collectAsStateWithLifecycle(InboxToolbarState())
                 val money by remember {
-                    dashboardViewModel.state
+                    shell.dashboard.state
                         .map { MoneyToolbarState(it.dashboard != null && !it.permissionMissing && !it.hasError, it.activeFilterCount) }
                         .distinctUntilChanged()
                 }.collectAsStateWithLifecycle(MoneyToolbarState())
 
                 val toolbarCallbacks = remember {
                     ToolbarCallbacks(
-                        onToggleSearch = { messagesViewModel.onIntent(MessagesContract.Intent.ToggleSearch) },
-                        onQueryChange = { messagesViewModel.onIntent(MessagesContract.Intent.SetQuery(it)) },
-                        onInboxFilters = { messagesViewModel.onIntent(MessagesContract.Intent.OpenFilters) },
-                        onMoneyFilters = { dashboardViewModel.onIntent(DashboardContract.Intent.OpenFilters) }
+                        onToggleSearch = { shell.messages.onIntent(MessagesContract.Intent.ToggleSearch) },
+                        onQueryChange = { shell.messages.onIntent(MessagesContract.Intent.SetQuery(it)) },
+                        onInboxFilters = { shell.messages.onIntent(MessagesContract.Intent.OpenFilters) },
+                        onMoneyFilters = { shell.dashboard.onIntent(DashboardContract.Intent.OpenFilters) }
                     )
                 }
 
@@ -564,7 +439,7 @@ class MainActivity : ComponentActivity() {
                 // Prepares the morning digest's opening line while the app is open, when the person switched that on (On-device AI).
                 com.zyke.message.presentation.ai.AiDigestPrep()
                 // The person's accounts, so every payment row can say whether its number is a credit card, a debit card or a bank account.
-                val paymentAccounts by remember { homeViewModel.state.map { it.accounts.accounts }.distinctUntilChanged() }
+                val paymentAccounts by remember { shell.home.state.map { it.accounts.accounts }.distinctUntilChanged() }
                     .collectAsStateWithLifecycle(emptyList())
                 val paymentInstruments = remember(paymentAccounts) { com.zyke.message.domain.accounts.PaymentInstruments.Lookup.of(paymentAccounts) }
                 AppRoot(
@@ -585,16 +460,16 @@ class MainActivity : ComponentActivity() {
                         )
                     },
                     settings = { onDismiss ->
-                        SettingsRoute(settingsViewModel, versionName, onDismiss)
+                        SettingsRoute(shell.settings, versionName, onDismiss)
                     },
                     tour = tourController,
                     tourHome = tourHome,
-                    onOpenMessage = { homeViewModel.onIntent(HomeContract.Intent.OpenMessage(it)) },
-                    onOpenSubscriptions = { homeViewModel.onIntent(HomeContract.Intent.OpenSubscriptions) },
+                    onOpenMessage = { shell.home.onIntent(HomeContract.Intent.OpenMessage(it)) },
+                    onOpenSubscriptions = { shell.home.onIntent(HomeContract.Intent.OpenSubscriptions) },
                     search = { onDismiss, navigate ->
                         val openSettings = com.zyke.message.presentation.common.LocalOpenSettings.current
                         com.zyke.message.presentation.search.SearchRoute(
-                            home = homeViewModel.state,
+                            home = shell.home.state,
                             watchlist = container.watchlist,
                             onOpen = { hit ->
                                 val kind = hit.kind
@@ -602,7 +477,7 @@ class MainActivity : ComponentActivity() {
                                 fun home(intent: HomeContract.Intent?) {
                                     onDismiss()
                                     navigate(AppTab.HOME)
-                                    if (intent != null) homeViewModel.onIntent(intent)
+                                    if (intent != null) shell.home.onIntent(intent)
                                 }
                                 when (kind) {
                                     com.zyke.message.domain.search.SearchKind.MESSAGE,
@@ -647,31 +522,31 @@ class MainActivity : ComponentActivity() {
                     androidx.compose.runtime.LaunchedEffect(requestedThread) { if (requestedThread != null) navigate(AppTab.INBOX) }
                     when (tab) {
                         AppTab.HOME -> HomeRoute(
-                            viewModel = homeViewModel,
+                            viewModel = shell.home,
                             onNavigate = navigate,
                             onRequestPermission = { smsPermission.launch(Manifest.permission.READ_SMS) },
                             modifier = modifier
                         )
                         AppTab.MONEY -> DashboardRoute(
-                            viewModel = dashboardViewModel,
+                            viewModel = shell.dashboard,
                             onRequestPermission = { smsPermission.launch(Manifest.permission.READ_SMS) },
                             modifier = modifier
                         )
                         AppTab.BILLS -> HomeRoute(
-                            viewModel = homeViewModel,
+                            viewModel = shell.home,
                             onNavigate = navigate,
                             onRequestPermission = { smsPermission.launch(Manifest.permission.READ_SMS) },
                             modifier = modifier,
                             page = HomePage.BILLS
                         )
                         AppTab.ACCOUNTS -> HomeRoute(
-                            viewModel = homeViewModel,
+                            viewModel = shell.home,
                             onNavigate = navigate,
                             onRequestPermission = { smsPermission.launch(Manifest.permission.READ_SMS) },
                             modifier = modifier,
                             page = HomePage.ACCOUNTS
                         )
-                        AppTab.INBOX -> MessagesRoute(messagesViewModel, composerViewModel, modifier)
+                        AppTab.INBOX -> MessagesRoute(shell.messages, shell.composer, modifier)
                     }
                 }
                 }
@@ -755,18 +630,14 @@ class MainActivity : ComponentActivity() {
         keepReadingInBackground()
         // After an update the phone can leave the notification reader unconnected until it is asked to reconnect.
         if (!com.zyke.message.domain.demo.AppDemo.active && hasNotificationAccess()) {
-            runCatching {
-                android.service.notification.NotificationListenerService.requestRebind(
-                    android.content.ComponentName(this, com.zyke.message.data.sms.RcsNotificationListener::class.java)
-                )
-            }
+            runCatching { container.requestNotificationReaderRebind() }
         }
         // Alarms and the widget do not need to be ready for the first frame.
         val current = container.settings.settings.value
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.Default) {
-            DigestScheduler(this@MainActivity).apply(current.morningDigest)
-            WeeklyScheduler(this@MainActivity).apply(current.weeklySummary)
-            DaysAheadWidget.refresh(this@MainActivity)
+            AppSystemSchedules.setMorningDigest(current.morningDigest)
+            AppSystemSchedules.setWeeklySummary(current.weeklySummary)
+            AppSystemSchedules.refreshDaysAheadWidget()
             // Backups: queue what is missing, and refresh the Auto Backup file if its time has passed (no network needed).
             runCatching {
                 container.backup.scheduler.ensureScheduled()
@@ -786,8 +657,8 @@ class MainActivity : ComponentActivity() {
             val seen = progress.first { it.monthsTotal > 0 || !it.isDone }
             // The first full read of an inbox has to finish even if the app is left, so it gets a service whatever its size;
             // so does a large inbox, and a visit with a lot of new messages waiting.
-            if (seen.isWorking && (seen.isFirstSync || seen.messagesTotal >= BackfillService.BIG_INBOX || seen.pending >= BackfillService.MANY_NEW)) {
-                runCatching { BackfillService.start(this@MainActivity) }
+            if (BackgroundReading.needsService(seen)) {
+                runCatching { AppSystemSchedules.startBackgroundReading() }
             }
         }
     }

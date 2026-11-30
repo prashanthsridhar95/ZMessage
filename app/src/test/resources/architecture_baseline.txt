@@ -5,10 +5,9 @@ edge:data->di|data/diag/DevTools.kt|1
 edge:data->di|data/diag/InboxAuditRunner.kt|1
 edge:data->di|data/export/SetupExport.kt|1
 edge:data->di|data/places/PlaceCapturer.kt|1
-edge:data->di|data/places/PlaceRetention.kt|1
 edge:data->notifications|data/DataWipe.kt|4
 edge:data->presentation|data/demo/DemoSwitch.kt|1
-edge:presentation->data|presentation/MainActivity.kt|5
+edge:presentation->data|presentation/MainActivity.kt|3
 edge:presentation->data|presentation/ShareLogsActivity.kt|1
 edge:presentation->data|presentation/backup/AutoBackupCard.kt|3
 edge:presentation->data|presentation/backup/BackupHost.kt|1
@@ -19,6 +18,3 @@ edge:presentation->data|presentation/common/ImageStoreLocal.kt|1
 edge:presentation->data|presentation/messages/components/ChatSourceUi.kt|2
 edge:presentation->data|presentation/settings/BackupSection.kt|1
 edge:presentation->data|presentation/tour/TourController.kt|1
-edge:presentation->notifications|presentation/MainActivity.kt|8
-edge:presentation->wear|presentation/MainActivity.kt|1
-edge:wear->presentation|wear/WatchSnapshots.kt|1

@@ -126,6 +126,13 @@ class AppContainer(context: Context, val demo: Boolean = false) {
     fun setupExport(): org.json.JSONObject = com.zyke.message.data.export.SetupExport.extras(this)
     /** How many UPI Lite top-ups the RCS reader caught from Google Pay, for Settings. */
     fun rcsTopUpsCaught(): Int = rcsStore.all().count { com.zyke.message.domain.classification.UpiLiteNotification.isFromNotification(it.sender) }
+    /** Places older than the keep-for setting, and those of deleted messages, are dropped once per start (see PlaceRetention). */
+    fun startPlaceRetention(scope: CoroutineScope) =
+        com.zyke.message.data.places.PlaceRetention.start(scope, spendPlaces, settings, observeMessages)
+    /** After an update the phone can leave the notification reader unconnected until it is asked to reconnect. */
+    fun requestNotificationReaderRebind() = android.service.notification.NotificationListenerService.requestRebind(
+        android.content.ComponentName(appContext, com.zyke.message.data.sms.RcsNotificationListener::class.java)
+    )
     val mutedSenders: MutedSenderRepository by lazy { MutedSenderRepositoryImpl(context) }
     /** Who login codes are passed on to. Nothing in Demo mode: nothing is stored, nothing can be sent. */
     val codeSharing: com.zyke.message.domain.sharing.CodeSharingRepository by lazy { if (demo) com.zyke.message.domain.sharing.NoCodeSharing else com.zyke.message.data.repository.CodeSharingRepositoryImpl(context) }

@@ -1,5 +1,6 @@
 package com.zyke.message.domain.device
 
+import com.zyke.message.domain.classification.MessageClassifier
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -25,6 +26,7 @@ class CodeAlertsSystemTest {
         assertEquals(CodeAlertProblem.CANNOT_HEAR_TEXTS, CodeAlertHealth.problem(facts))
         NoCodeAlertsSystem.refreshReceiver()
         NoCodeAlertsSystem.ensureChannels()
+        assertFalse(NoCodeAlertsSystem.postTest(MessageClassifier()))
     }
 
     @Test
@@ -35,6 +37,7 @@ class CodeAlertsSystemTest {
                 CodeAlertFacts(switchedOn, readingPaused, canHearTexts = true, notificationsAllowed = true, channelOff = false)
             override fun refreshReceiver() { calls += "refresh" }
             override fun ensureChannels() { calls += "channels" }
+            override fun postTest(classifier: MessageClassifier): Boolean = true
         }
         AppCodeAlerts.install(fake)
         try {

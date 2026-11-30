@@ -1,5 +1,7 @@
 package com.zyke.message.domain.device
 
+import com.zyke.message.domain.classification.MessageClassifier
+
 /**
  * When the live text receiver has to be on. It is off in the manifest and switched on only while something needs to hear a new text:
  * the one-time-code and card-bill buttons, passing codes on to trusted people, or remembering where purchases happen.
@@ -27,6 +29,9 @@ interface CodeAlertsSystem {
 
     /** The alert channels exist (harmless to repeat; the person's own choices for them are kept). */
     fun ensureChannels()
+
+    /** A made-up code through the path a real one takes; false when nothing could be posted (notifications blocked, or Demo mode). */
+    fun postTest(classifier: MessageClassifier): Boolean
 }
 
 object NoCodeAlertsSystem : CodeAlertsSystem {
@@ -34,6 +39,7 @@ object NoCodeAlertsSystem : CodeAlertsSystem {
         CodeAlertFacts(switchedOn, readingPaused, canHearTexts = false, notificationsAllowed = false, channelOff = false)
     override fun refreshReceiver() = Unit
     override fun ensureChannels() = Unit
+    override fun postTest(classifier: MessageClassifier): Boolean = false
 }
 
 /** The installed [CodeAlertsSystem]; [NoCodeAlertsSystem] until the `Application` installs one. */
@@ -45,4 +51,5 @@ object AppCodeAlerts : CodeAlertsSystem {
     override fun facts(switchedOn: Boolean, readingPaused: Boolean): CodeAlertFacts = installed.facts(switchedOn, readingPaused)
     override fun refreshReceiver() = installed.refreshReceiver()
     override fun ensureChannels() = installed.ensureChannels()
+    override fun postTest(classifier: MessageClassifier): Boolean = installed.postTest(classifier)
 }

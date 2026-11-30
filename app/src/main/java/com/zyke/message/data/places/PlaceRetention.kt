@@ -1,7 +1,9 @@
 package com.zyke.message.data.places
 
-import com.zyke.message.di.AppContainer
 import com.zyke.message.domain.places.PlaceKey
+import com.zyke.message.domain.places.SpendPlaceRepository
+import com.zyke.message.domain.repository.SettingsRepository
+import com.zyke.message.domain.usecase.ObserveMessagesUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -14,18 +16,17 @@ import kotlinx.coroutines.withContext
  * a deleted one; the lists of keys are built in memory and dropped.
  */
 internal object PlaceRetention {
-    fun start(scope: CoroutineScope, container: AppContainer) {
+    fun start(scope: CoroutineScope, places: SpendPlaceRepository, settings: SettingsRepository, inbox: ObserveMessagesUseCase) {
         if (com.zyke.message.data.demo.DemoMode.active) return
-        scope.launch(Dispatchers.Default) { runCatching { tidy(container) } }
+        scope.launch(Dispatchers.Default) { runCatching { tidy(places, settings, inbox) } }
     }
 
-    private suspend fun tidy(container: AppContainer) {
-        val repo = container.spendPlaces
+    private suspend fun tidy(repo: SpendPlaceRepository, settings: SettingsRepository, inbox: ObserveMessagesUseCase) {
         if (repo.state.value.places.isNotEmpty()) {
             repo.prune(System.currentTimeMillis())
-            if (!container.settings.settings.value.readingPaused) {
-                container.observeMessages.progress.first { it.isDone }
-                val messages = container.observeMessages().first()
+            if (!settings.settings.value.readingPaused) {
+                inbox.progress.first { it.isDone }
+                val messages = inbox().first()
                 val live = withContext(Dispatchers.Default) {
                     val keys = HashSet<String>(messages.size * 3)
                     for (m in messages) {

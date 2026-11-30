@@ -88,12 +88,6 @@ class BackfillService : Service() {
         private const val CHANNEL = "backfill"
         private const val ID = 4107
         private const val NOTHING_TO_READ_MS = 30_000L
-        /** A phone with fewer messages than this reads them in moments, so no service is needed. */
-        const val BIG_INBOX = 20_000
-
-        /** A visit that finds this many new messages waiting reads them in the background too. */
-        const val MANY_NEW = 300
-
         fun start(context: Context) {
             context.startForegroundService(Intent(context, BackfillService::class.java))
         }

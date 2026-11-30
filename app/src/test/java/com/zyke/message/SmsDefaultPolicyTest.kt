@@ -146,7 +146,7 @@ class SmsDefaultPolicyTest {
         val activity = codeText(File(main, "presentation/MainActivity.kt"))
         assertFalse("MainActivity must not request the role", "DefaultSmsRequest" in activity || "createRequestRoleIntent" in activity)
         val onboarding = kotlinFiles().filter { "DefaultSmsViewModel" in codeText(it) || "LocalDefaultSms" in codeText(it) }.map { it.name }.sorted()
-        assertEquals(listOf("DefaultSmsPage.kt", "DefaultSmsViewModel.kt", "MainActivity.kt"), onboarding)
+        assertEquals(listOf("DefaultSmsPage.kt", "DefaultSmsViewModel.kt", "MainActivity.kt", "ShellViewModels.kt"), onboarding)
         // The page says the honest things before the buttons.
         val copy = File("../domain/src/main/kotlin/com/zyke/message/domain/messaging/DefaultAppCopy.kt").readText()
         for (needle in listOf("RCS", "MMS", "mostly use SMS", "switch back", "Google Messages")) assertTrue(needle, needle.lowercase() in copy.lowercase())
