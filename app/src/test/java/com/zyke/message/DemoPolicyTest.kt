@@ -82,7 +82,7 @@ class DemoPolicyTest {
         assertTrue("a balance request stops in the demo", requester.substringAfter("fun send(").take(200).contains("DemoMode.active"))
         // The sheet answers a Send in the demo with a labelled stand-in, before anything is handed to the requester.
         val checkUi = text("presentation/home/BalanceCheckUi.kt")
-        assertTrue(checkUi.indexOf("Demo: balance updated") in 0 until checkUi.indexOf("BalanceRequester.send("))
+        assertTrue(checkUi.indexOf("Demo: balance updated") in 0 until checkUi.indexOf("viewModel.send("))
         val sharer = text("notifications/CodeSharer.kt")
         for (door in listOf("fun onLiveMessage(", "fun sendTest(", "fun sendPlain(")) {
             assertTrue("$door must stop in the demo", sharer.substringAfter(door).take(300).contains("DemoMode.active"))

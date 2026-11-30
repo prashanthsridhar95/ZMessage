@@ -42,7 +42,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.zyke.message.ZykeMessagesApplication
+import com.zyke.message.domain.balance.BalanceSendResult
+import com.zyke.message.presentation.home.BalanceCheckContract.Intent as BalanceIntent
 import com.zyke.message.domain.demo.AppDemo
 import com.zyke.message.domain.balance.BalanceCheckFlow
 import com.zyke.message.domain.balance.BalanceEnquiry
@@ -57,7 +58,6 @@ import com.zyke.message.domain.balance.RequestPhase
 import com.zyke.message.domain.balance.RequestStatus
 import com.zyke.message.domain.balance.Uan
 import com.zyke.message.domain.model.BankName
-import com.zyke.message.notifications.BalanceRequester
 import com.zyke.message.presentation.common.AdaptiveSheet
 import com.zyke.message.presentation.motion.CrossfadeContent
 import com.zyke.message.presentation.theme.Spacing
@@ -73,10 +73,8 @@ import com.zyke.message.presentation.common.ResponsiveRow
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.messages.components.Caption
 import com.zyke.message.presentation.messages.components.RowTitle
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /** Who a balance request is for: a bank account (by its key) or the provident fund. */
 internal data class BalanceTarget(
@@ -89,14 +87,11 @@ internal data class BalanceTarget(
     val subtitle: String get() = if (isProvidentFund) "EPFO provident fund" else "$bankLabel •••• $last4"
 }
 
-private fun balanceCheck(context: android.content.Context) =
-    (context.applicationContext as ZykeMessagesApplication).container.balanceCheck
-
 /** Where a request stands for one tile, re-read every second while a progress or "Updated just now" is showing. */
 @Composable
 internal fun rememberCheckState(requestKey: String, balanceAt: Long): Pair<CheckState, Float> {
-    val repository = balanceCheck(LocalContext.current)
-    val requests by repository.requests.collectAsStateWithLifecycle()
+    val check by LocalBalanceCheck.current.state.collectAsStateWithLifecycle()
+    val requests = check.requests
     val request = requests[requestKey]
     var now by remember(request) { mutableLongStateOf(System.currentTimeMillis()) }
     val state = BalanceCheckFlow.state(request, balanceAt, now)
@@ -126,10 +121,10 @@ private fun confirmKey(target: BalanceTarget): String =
 @Composable
 internal fun rememberCheckTap(target: BalanceTarget, openSheet: () -> Unit): () -> Unit {
     val context = LocalContext.current
-    val container = (context.applicationContext as ZykeMessagesApplication).container
-    val repository = container.balanceCheck
-    val setup by repository.setup.collectAsStateWithLifecycle()
-    val skip by repository.skipConfirm.collectAsStateWithLifecycle()
+    val viewModel = LocalBalanceCheck.current
+    val check by viewModel.state.collectAsStateWithLifecycle()
+    val setup = check.setup
+    val skip = check.skipConfirm
     val snackbar = LocalAppSnackbar.current
     val scope = rememberCoroutineScope()
     var pending by remember { mutableStateOf<EnquiryPlan.Ready?>(null) }
@@ -140,11 +135,11 @@ internal fun rememberCheckTap(target: BalanceTarget, openSheet: () -> Unit): () 
             return
         }
         scope.launch {
-            val result = withContext(Dispatchers.Default) { dispatchRequest(context, container, target.requestKey, ready) }
+            val result = viewModel.send(target.requestKey, ready.number, ready.text)
             when (result) {
-                BalanceRequester.Result.NO_PERMISSION -> openSheet()
-                BalanceRequester.Result.TOO_SOON -> snackbar.showSnackbar("One request per account every 2 minutes", duration = SnackbarDuration.Short)
-                BalanceRequester.Result.QUEUED, BalanceRequester.Result.FAILED -> Unit
+                BalanceSendResult.NO_PERMISSION -> openSheet()
+                BalanceSendResult.TOO_SOON -> snackbar.showSnackbar("One request per account every 2 minutes", duration = SnackbarDuration.Short)
+                BalanceSendResult.QUEUED, BalanceSendResult.FAILED -> Unit
             }
         }
     }
@@ -239,12 +234,12 @@ internal fun RichReplyHint(text: String) {
 @Composable
 internal fun CheckBalanceSheet(target: BalanceTarget, balanceAt: Long, onDismiss: () -> Unit, settingsOnly: Boolean = false) {
     val context = LocalContext.current
-    val container = (context.applicationContext as ZykeMessagesApplication).container
-    val repository = container.balanceCheck
-    val setup by repository.setup.collectAsStateWithLifecycle()
-    val savedUan by repository.uan.collectAsStateWithLifecycle()
-    val requests by repository.requests.collectAsStateWithLifecycle()
-    val skipped by repository.skipConfirm.collectAsStateWithLifecycle()
+    val viewModel = LocalBalanceCheck.current
+    val check by viewModel.state.collectAsStateWithLifecycle()
+    val setup = check.setup
+    val savedUan = check.uan
+    val requests = check.requests
+    val skipped = check.skipConfirm
     val now by rememberNowState()
     val snackbar = LocalAppSnackbar.current
     val scope = rememberCoroutineScope()
@@ -274,7 +269,7 @@ internal fun CheckBalanceSheet(target: BalanceTarget, balanceAt: Long, onDismiss
         is EnquiryPlan.Unsupported -> null
     }
     // What the last "Refresh balances before my digest" did for this account, e.g. "Asked 8:55 AM \u00b7 reply 8:56 AM".
-    val refreshRun by repository.refreshRun.collectAsStateWithLifecycle()
+    val refreshRun = check.refreshRun
     val refreshLine = refreshRun?.entries?.firstOrNull { it.key == target.requestKey }?.let { entry ->
         BalanceRefresh.logLine(entry, BalanceRefresh.outcome(entry, balanceAt, now), balanceAt, java.time.ZoneId.systemDefault())
     }
@@ -298,22 +293,22 @@ internal fun CheckBalanceSheet(target: BalanceTarget, balanceAt: Long, onDismiss
         if (AppDemo.active) {
             // Demo mode sends nothing and changes nothing: a clearly labelled stand-in.
             say("Demo: balance updated. Nothing was sent.")
-            if (!target.isProvidentFund) repository.setSkipConfirm(key, alwaysSend)
+            if (!target.isProvidentFund) viewModel.onIntent(BalanceIntent.SetSkipConfirm(key, alwaysSend))
             onDismiss()
             return
         }
-        if (target.isProvidentFund && Uan.isValid(uan)) repository.saveUan(uan)
+        if (target.isProvidentFund && Uan.isValid(uan)) viewModel.onIntent(BalanceIntent.SaveUan(uan))
         scope.launch {
-            val result = withContext(Dispatchers.Default) { dispatchRequest(context, container, target.requestKey, ready) }
+            val result = viewModel.send(target.requestKey, ready.number, ready.text)
             when (result) {
-                BalanceRequester.Result.QUEUED -> {
+                BalanceSendResult.QUEUED -> {
                     // The text is on its way: the tile now shows the progress in the button's place, so the sheet closes.
-                    if (!target.isProvidentFund) repository.setSkipConfirm(key, alwaysSend)
+                    if (!target.isProvidentFund) viewModel.onIntent(BalanceIntent.SetSkipConfirm(key, alwaysSend))
                     onDismiss()
                 }
-                BalanceRequester.Result.FAILED -> { denied = false; justSent = true }
-                BalanceRequester.Result.NO_PERMISSION -> denied = true
-                BalanceRequester.Result.TOO_SOON -> say("One request per account every 2 minutes")
+                BalanceSendResult.FAILED -> { denied = false; justSent = true }
+                BalanceSendResult.NO_PERMISSION -> denied = true
+                BalanceSendResult.TOO_SOON -> say("One request per account every 2 minutes")
             }
         }
     }
@@ -331,7 +326,7 @@ internal fun CheckBalanceSheet(target: BalanceTarget, balanceAt: Long, onDismiss
         val started = runCatching {
             context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + ready.number)).putExtra("sms_body", ready.text).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }.isSuccess
-        if (started && !AppDemo.active) repository.record(BalanceRequest(target.requestKey, System.currentTimeMillis(), RequestStatus.SENT))
+        if (started && !AppDemo.active) viewModel.onIntent(BalanceIntent.RecordRequest(BalanceRequest(target.requestKey, System.currentTimeMillis(), RequestStatus.SENT)))
         if (started) onDismiss()
     }
 
@@ -360,8 +355,8 @@ internal fun CheckBalanceSheet(target: BalanceTarget, balanceAt: Long, onDismiss
                     AppButton("Save", {
                         val number = (numberDraft ?: service?.number.orEmpty()).trim()
                         val text = (textDraft ?: service?.template.orEmpty()).trim()
-                        if (preset != null && preset.blockedReason == null && BalanceEnquiry.sameAs(number, preset.number) && BalanceEnquiry.sameAs(text, preset.template)) repository.clearEdit(key)
-                        else repository.saveEdit(key, EnquiryEdit(number, text, target.bankLabel))
+                        if (preset != null && preset.blockedReason == null && BalanceEnquiry.sameAs(number, preset.number) && BalanceEnquiry.sameAs(text, preset.template)) viewModel.onIntent(BalanceIntent.ClearEdit(key))
+                        else viewModel.onIntent(BalanceIntent.SaveEdit(key, EnquiryEdit(number, text, target.bankLabel)))
                         changing = false; numberDraft = null; textDraft = null
                     }, Modifier.cell(), enabled = canSave)
                 }
@@ -405,7 +400,7 @@ internal fun CheckBalanceSheet(target: BalanceTarget, balanceAt: Long, onDismiss
                 Chips(alternatives.map { ChipOption(it.first, false) }, { alternatives[it].second() })
             }
             if (service?.isEdited == true) {
-                AppButton("Go back to the listed number", { repository.clearEdit(key); changing = false; numberDraft = null; textDraft = null }, Modifier.fillMaxWidth(), style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)
+                AppButton("Go back to the listed number", { viewModel.onIntent(BalanceIntent.ClearEdit(key)); changing = false; numberDraft = null; textDraft = null }, Modifier.fillMaxWidth(), style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)
             }
             return@AdaptiveSheet
         }
@@ -428,7 +423,7 @@ internal fun CheckBalanceSheet(target: BalanceTarget, balanceAt: Long, onDismiss
                 Caption("Then Zyke shows the exact text before it sends anything.", maxLines = 2)
             }
             is EnquiryPlan.Ready -> if (settingsOnly) SettingsState(
-                plan, askFirst = key !in skipped, refreshLine = refreshLine, onAskFirst = { repository.setSkipConfirm(key, !it) }, onChange = { changing = true }
+                plan, askFirst = key !in skipped, refreshLine = refreshLine, onAskFirst = { viewModel.onIntent(BalanceIntent.SetSkipConfirm(key, !it)) }, onChange = { changing = true }
             ) else ReadyState(
                 plan, target, phase, waitLeft, denied, dualSim, uan, alwaysSend, { alwaysSend = it },
                 onChange = { changing = true }, onSettings = ::openAppSettings, onMessages = { openMessagesApp(plan) }
@@ -543,10 +538,3 @@ private fun SettingsState(plan: EnquiryPlan.Ready, askFirst: Boolean, refreshLin
     Caption("${BalanceEnquiry.NOTE_RATES} ${BalanceEnquiry.NOTE_UNVERIFIED}", maxLines = 4)
     com.zyke.message.presentation.settings.SeeWhatIsSentLink()
 }
-
-/**
- * The one place a balance request text is handed to the requester. Both doors come here: the Send button of the confirm sheet and a
- * tap on a bank the person already confirmed.
- */
-internal fun dispatchRequest(context: android.content.Context, container: com.zyke.message.di.AppContainer, requestKey: String, ready: EnquiryPlan.Ready): BalanceRequester.Result =
-    BalanceRequester.send(context, container, requestKey, ready.number, ready.text)

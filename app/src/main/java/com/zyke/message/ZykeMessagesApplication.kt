@@ -28,6 +28,8 @@ class ZykeMessagesApplication : Application() {
             com.zyke.message.notifications.LiveUpdatesAdapter(this)
         )
         com.zyke.message.domain.places.AppPlaces.install(com.zyke.message.notifications.PlacesSystemAdapter(this))
+        com.zyke.message.domain.sharing.AppCodeSharingSystem.install(com.zyke.message.notifications.CodeSharer.Adapter(this))
+        com.zyke.message.domain.balance.AppBalanceSender.install(com.zyke.message.notifications.BalanceRequester.Adapter(this))
     }
 
     override fun onTrimMemory(level: Int) {

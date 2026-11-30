@@ -8,6 +8,8 @@ import com.zyke.message.data.demo.DemoMode
 import com.zyke.message.di.AppContainer
 import com.zyke.message.domain.balance.BalanceRequest
 import com.zyke.message.domain.balance.BalanceRequests
+import com.zyke.message.domain.balance.BalanceSendResult
+import com.zyke.message.domain.balance.BalanceSender
 import com.zyke.message.domain.balance.RequestStatus
 
 /**
@@ -42,6 +44,19 @@ internal object BalanceRequester {
         val queued = CodeSharer.sendPlain(context, number, text, report)
         if (!queued) repository.updateStatus(requestKey, now, RequestStatus.FAILED)
         return if (queued) Result.QUEUED else Result.FAILED
+    }
+
+    /** The port the screens use: hands the text to [send] and says what happened in domain words. */
+    class Adapter(private val context: Context) : BalanceSender {
+        override fun send(requestKey: String, number: String, text: String): BalanceSendResult {
+            val container = (context.applicationContext as ZykeMessagesApplication).container
+            return when (BalanceRequester.send(context, container, requestKey, number, text)) {
+                Result.QUEUED -> BalanceSendResult.QUEUED
+                Result.NO_PERMISSION -> BalanceSendResult.NO_PERMISSION
+                Result.TOO_SOON -> BalanceSendResult.TOO_SOON
+                Result.FAILED -> BalanceSendResult.FAILED
+            }
+        }
     }
 
     /** The phone's report: the text left the phone, or it did not. Called by [CodeShareStatusReceiver]. */

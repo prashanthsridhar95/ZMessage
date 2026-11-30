@@ -35,15 +35,9 @@ edge:presentation->data|presentation/settings/InboxAuditCard.kt|1
 edge:presentation->data|presentation/settings/LiveStatusChecks.kt|1
 edge:presentation->data|presentation/settings/SettingsScreen.kt|5
 edge:presentation->data|presentation/tour/TourController.kt|1
-edge:presentation->di|presentation/home/BalanceCheckUi.kt|1
 edge:presentation->notifications|presentation/MainActivity.kt|8
 edge:presentation->notifications|presentation/common/ReadingNote.kt|1
-edge:presentation->notifications|presentation/home/BalanceCheckUi.kt|1
-edge:presentation->notifications|presentation/settings/CodeSharingUi.kt|2
+edge:presentation->notifications|presentation/settings/CodeSharingUi.kt|1
 edge:presentation->notifications|presentation/settings/SettingsScreen.kt|1
 edge:presentation->wear|presentation/MainActivity.kt|1
 edge:wear->presentation|wear/WatchSnapshots.kt|1
-presentation-no-container|presentation/backup/BackupHost.kt|2
-presentation-no-container|presentation/backup/WelcomeBack.kt|2
-presentation-no-container|presentation/home/BalanceCheckUi.kt|5
-presentation-no-container|presentation/settings/CodeSharingUi.kt|3

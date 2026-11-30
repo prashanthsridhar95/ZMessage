@@ -47,7 +47,9 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.zyke.message.ZykeMessagesApplication
+import com.zyke.message.domain.sharing.ShareTestResult
+import com.zyke.message.notifications.LiveAlerts
+import com.zyke.message.presentation.settings.CodeSharingContract.Intent as CodeIntent
 import com.zyke.message.domain.demo.AppDemo
 import com.zyke.message.domain.device.CodeSharingProblem
 import com.zyke.message.domain.sharing.CodeSharing
@@ -63,8 +65,6 @@ import com.zyke.message.domain.sharing.ShareStatus
 import com.zyke.message.domain.sharing.ShareWindow
 import com.zyke.message.domain.sharing.TrustedContact
 import com.zyke.message.domain.sharing.TrustedContacts
-import com.zyke.message.notifications.CodeSharer
-import com.zyke.message.notifications.LiveAlerts
 import com.zyke.message.presentation.common.AppButton
 import com.zyke.message.presentation.common.AppPage
 import com.zyke.message.presentation.common.ButtonSize
@@ -87,7 +87,6 @@ import com.zyke.message.presentation.messages.components.Caption
 import com.zyke.message.presentation.messages.components.RowTitle
 import com.zyke.message.presentation.messages.components.mutedColor
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalTime
@@ -97,8 +96,8 @@ import java.util.UUID
 @Composable
 internal fun CodeSharingEntry() {
     var open by rememberSaveable { mutableStateOf(false) }
-    val container = (LocalContext.current.applicationContext as ZykeMessagesApplication).container
-    val rules by container.codeSharing.rules.collectAsStateWithLifecycle()
+    val shared by LocalCodeSharing.current.state.collectAsStateWithLifecycle()
+    val rules = shared.rules
     SectionCard("Share codes with trusted people") {
         Row(
             Modifier.fillMaxWidth().fullWidthClickable(role = Role.Button, onClickLabel = "Open share codes with trusted people") { open = true },
@@ -136,13 +135,12 @@ internal fun CodeSharingPage(onDismiss: () -> Unit) {
 @Composable
 private fun CodeSharingContent() {
     val context = LocalContext.current
-    val container = (context.applicationContext as ZykeMessagesApplication).container
-    val repository = container.codeSharing
-    val rules by repository.rules.collectAsStateWithLifecycle()
-    val log by repository.log.collectAsStateWithLifecycle()
-    val seen by repository.seen.collectAsStateWithLifecycle()
-    val lastReceiverAt by repository.lastReceiverAt.collectAsStateWithLifecycle()
-    val settings by container.settings.settings.collectAsStateWithLifecycle()
+    val viewModel = LocalCodeSharing.current
+    val shared by viewModel.state.collectAsStateWithLifecycle()
+    val rules = shared.rules
+    val log = shared.log
+    val seen = shared.seen
+    val lastReceiverAt = shared.lastReceiverAt
     val snackbar = LocalAppSnackbar.current
     val scope = rememberCoroutineScope()
 
@@ -196,9 +194,7 @@ private fun CodeSharingContent() {
     }
     fun granted(permission: String) = ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
     fun turnOn() {
-        repository.setEnabled(true)
-        LiveAlerts.refreshReceiver(context)
-        CodeSharer.ensureChannel(context)
+        viewModel.onIntent(CodeIntent.SetEnabled(true))
     }
     fun say(text: String) {
         scope.launch { snackbar.showSnackbar(text, duration = SnackbarDuration.Short) }
@@ -266,7 +262,7 @@ private fun CodeSharingContent() {
             onCheckedChange = { wanted ->
                 when {
                     !wanted -> {
-                        repository.setEnabled(false)
+                        viewModel.onIntent(CodeIntent.SetEnabled(false))
                         LiveAlerts.refreshReceiver(context)
                     }
                     granted(Manifest.permission.RECEIVE_SMS) && granted(Manifest.permission.SEND_SMS) -> turnOn()
@@ -278,7 +274,7 @@ private fun CodeSharingContent() {
 
     // ---- is it going to work?
     if (rules.enabled) {
-        val facts = remember(rules, settings.readingPaused, recheck, now) { CodeSharer.facts(context, container, now) }
+        val facts = remember(rules, shared.readingPaused, recheck, now) { viewModel.facts(now) }
         val problem = com.zyke.message.domain.device.CodeSharingHealth.problem(facts)
         val title: String
         val detail: String
@@ -294,11 +290,11 @@ private fun CodeSharingContent() {
             CodeSharingProblem.NOBODY_ADDED -> { title = "Add someone"; detail = "Nothing is sent until you add at least one person."; action = null; run = {} }
             CodeSharingProblem.READING_PAUSED -> {
                 title = "Paused: reading is paused"; detail = "Reading messages is paused in Privacy and security, so new codes are not seen."
-                action = "Resume reading"; run = { container.settings.setReadingPaused(false); container.smsRepository.refreshRecent() }
+                action = "Resume reading"; run = { viewModel.onIntent(CodeIntent.ResumeReading) }
             }
             CodeSharingProblem.PAUSED -> {
                 title = "Off for now"; detail = "Paused until ${DisplayFormatters.time(rules.pausedUntil)}."
-                action = "Resume sharing"; run = { repository.setPausedUntil(0L) }
+                action = "Resume sharing"; run = { viewModel.onIntent(CodeIntent.SetPausedUntil(0L)) }
             }
             CodeSharingProblem.CANNOT_HEAR_TEXTS -> {
                 title = "Cannot hear new texts"; detail = "Allow SMS access so a code can be seen the moment it arrives."
@@ -340,7 +336,7 @@ private fun CodeSharingContent() {
                     title = person.name,
                     description = PhoneNumbers.mask(person.number) + if (person.enabled) "" else " · off",
                     checked = person.enabled,
-                    onCheckedChange = { repository.setContactEnabled(person.id, it) }
+                    onCheckedChange = { viewModel.onIntent(CodeIntent.SetContactEnabled(person.id, it)) }
                 )
                 val labels = ShareSources.all(rules.sources).filter { it.id in person.services }.map { it.label }
                 val perRow = evenRowSize(labels.size)
@@ -433,7 +429,7 @@ private fun CodeSharingContent() {
                     (if (paused) listOf(ChipOption("Resume now", false)) else emptyList()),
                 onSelect = { index ->
                     val hours = CodeSharing.pauseHours.getOrNull(index)
-                    if (hours != null) repository.setPausedUntil(CodeSharing.pausedUntil(System.currentTimeMillis(), hours)) else repository.setPausedUntil(0L)
+                    if (hours != null) viewModel.onIntent(CodeIntent.SetPausedUntil(CodeSharing.pausedUntil(System.currentTimeMillis(), hours))) else viewModel.onIntent(CodeIntent.SetPausedUntil(0L))
                     now = System.currentTimeMillis()
                 },
                 modifier = Modifier.padding(top = 12.dp)
@@ -445,15 +441,15 @@ private fun CodeSharingContent() {
                 title = "Only at certain hours",
                 description = if (window == null) "Any time of day" else "Only from ${window.label()}",
                 checked = window != null,
-                onCheckedChange = { on -> repository.setWindow(if (on) ShareWindow(22 * 60, 8 * 60) else null) }
+                onCheckedChange = { on -> viewModel.onIntent(CodeIntent.SetWindow(if (on) ShareWindow(22 * 60, 8 * 60) else null)) }
             )
             if (window != null) {
                 ResponsiveRow(Modifier.fillMaxWidth().padding(top = 12.dp), spacing = 12.dp) {
                     TimeField("From", LocalTime.of(window.startMinute / 60, window.startMinute % 60), { picked ->
-                        if (picked != null) repository.setWindow(ShareWindow(picked.hour * 60 + picked.minute, window.endMinute))
+                        if (picked != null) viewModel.onIntent(CodeIntent.SetWindow(ShareWindow(picked.hour * 60 + picked.minute, window.endMinute)))
                     }, Modifier.cell())
                     TimeField("Until", LocalTime.of(window.endMinute / 60, window.endMinute % 60), { picked ->
-                        if (picked != null) repository.setWindow(ShareWindow(window.startMinute, picked.hour * 60 + picked.minute))
+                        if (picked != null) viewModel.onIntent(CodeIntent.SetWindow(ShareWindow(window.startMinute, picked.hour * 60 + picked.minute)))
                     }, Modifier.cell())
                 }
                 Caption("A window can run past midnight, like 10:00 PM to 8:00 AM.", Modifier.padding(top = 8.dp), maxLines = 2)
@@ -462,7 +458,7 @@ private fun CodeSharingContent() {
         FintechCard {
             var name by rememberSaveable { mutableStateOf(rules.senderName) }
             FormField(
-                "Your name in the message", name, { name = it; repository.setSenderName(it) },
+                "Your name in the message", name, { name = it; viewModel.onIntent(CodeIntent.SetSenderName(it)) },
                 placeholder = "Zyke",
                 supporting = "They see: “" + sampleText(name) + "”",
                 capitalization = KeyboardCapitalization.Words
@@ -550,7 +546,7 @@ private fun CodeSharingContent() {
             body = if (seenList) "The senders listed here are forgotten, and with them the one-tap way to share one. Senders you already chose stay."
             else "Every line of what was passed on, to whom and when, is removed. Nothing is sent again.",
             confirmLabel = "Clear",
-            onConfirm = { if (seenList) repository.clearSeen() else repository.clearLog(); clearing = 0 },
+            onConfirm = { if (seenList) viewModel.onIntent(CodeIntent.ClearSeen) else viewModel.onIntent(CodeIntent.ClearLog); clearing = 0 },
             onDismiss = { clearing = 0 }
         )
     }
@@ -564,15 +560,15 @@ private fun CodeSharingContent() {
                 now = now,
                 onDismiss = { editing = null },
                 onSave = { contact, created ->
-                    created.forEach { repository.addSource(it) }
-                    repository.saveContact(contact)
+                    created.forEach { viewModel.onIntent(CodeIntent.AddSource(it)) }
+                    viewModel.onIntent(CodeIntent.SaveContact(contact))
                     editing = null
                 },
                 onRemove = if (initial == null) null else {
                     {
-                        repository.removeContact(initial.id)
+                        viewModel.onIntent(CodeIntent.RemoveContact(initial.id))
                         editing = null
-                        undoRemove(scope, snackbar, initial) { repository.saveContact(initial) }
+                        undoRemove(scope, snackbar, initial) { viewModel.onIntent(CodeIntent.SaveContact(initial)) }
                     }
                 }
             )
@@ -609,8 +605,8 @@ private fun CodeSharingContent() {
                 confirmButton = {
                     AppButton("Share with ${chosen.size}", {
                         if (problem == null && chosen.isNotEmpty()) {
-                            repository.addSource(candidate)
-                            chosen.forEach { repository.saveContact(it.copy(services = it.services + candidate.id)) }
+                            viewModel.onIntent(CodeIntent.AddSource(candidate))
+                            chosen.forEach { viewModel.onIntent(CodeIntent.SaveContact(it.copy(services = it.services + candidate.id))) }
                             say("${candidate.label} codes will go to ${chosen.joinToString { it.name }}")
                         }
                         sharing = null
@@ -634,7 +630,7 @@ private fun CodeSharingContent() {
                     )
                 },
                 confirmButton = {
-                    AppButton("Save", { repository.renameSource(id, renameText); renaming = null }, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT, enabled = ShareSources.cleanLabel(renameText).isNotEmpty())
+                    AppButton("Save", { viewModel.onIntent(CodeIntent.RenameSource(id, renameText)); renaming = null }, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT, enabled = ShareSources.cleanLabel(renameText).isNotEmpty())
                 },
                 dismissButton = { AppButton("Cancel", { renaming = null }, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT) }
             )
@@ -649,7 +645,7 @@ private fun CodeSharingContent() {
                 body = if (people == 0) "It leaves your list of senders. Nothing is sent for it."
                 else "It stops being sent to $people ${if (people == 1) "person" else "people"}. Their other senders stay.",
                 confirmLabel = "Remove",
-                onConfirm = { haptics.reject(); repository.removeSource(id); removing = null },
+                onConfirm = { haptics.reject(); viewModel.onIntent(CodeIntent.RemoveSource(id)); removing = null },
                 onDismiss = { removing = null }
             )
         }
@@ -667,8 +663,8 @@ private fun CodeSharingContent() {
                 onToggle = { sender, on ->
                     val source = ReceivedCodeSenders.sourceFor(sender, rules.sources)
                     if (source != null) {
-                        if (on) repository.addSource(source)
-                        repository.saveContact(person.copy(services = if (on) person.services + source.id else person.services - source.id))
+                        if (on) viewModel.onIntent(CodeIntent.AddSource(source))
+                        viewModel.onIntent(CodeIntent.SaveContact(person.copy(services = if (on) person.services + source.id else person.services - source.id)))
                     }
                 },
                 onDismiss = { picking = false },
@@ -703,7 +699,7 @@ private fun CodeSharingContent() {
                         val service = chosen
                         codeTesting = null
                         if (service != null) {
-                            scope.launch(Dispatchers.Default) { say(CodeSharer.sendTestCode(context, container, person, service)) }
+                            scope.launch { say(viewModel.sendTestCode(person, service)) }
                         }
                     }, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT, enabled = chosen != null)
                 },
@@ -726,14 +722,14 @@ private fun CodeSharingContent() {
                 confirmButton = {
                     AppButton("Send test", {
                         testing = null
-                        scope.launch(Dispatchers.Default) {
-                            val result = CodeSharer.sendTest(context, container, person)
+                        scope.launch {
+                            val result = viewModel.sendTest(person)
                             say(
                                 when (result) {
-                                    CodeSharer.TestResult.QUEUED -> "Test message sent to ${person.name}"
-                                    CodeSharer.TestResult.TOO_SOON -> "A test was just sent: wait a minute"
-                                    CodeSharer.TestResult.NO_PERMISSION -> "Allow sending texts first"
-                                    CodeSharer.TestResult.FAILED -> "Couldn't send the test message"
+                                    ShareTestResult.QUEUED -> "Test message sent to ${person.name}"
+                                    ShareTestResult.TOO_SOON -> "A test was just sent: wait a minute"
+                                    ShareTestResult.NO_PERMISSION -> "Allow sending texts first"
+                                    ShareTestResult.FAILED -> "Couldn't send the test message"
                                 }
                             )
                         }

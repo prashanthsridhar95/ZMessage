@@ -5,14 +5,20 @@ import androidx.compose.runtime.ProvidedValue
 import androidx.lifecycle.ViewModelProvider
 import com.zyke.message.di.AppContainer
 import com.zyke.message.presentation.goals.GoalSavingsViewModel
+import com.zyke.message.domain.balance.AppBalanceSender
+import com.zyke.message.presentation.home.BalanceCheckViewModel
 import com.zyke.message.presentation.home.HomeSetupViewModel
+import com.zyke.message.presentation.home.LocalBalanceCheck
 import com.zyke.message.presentation.home.LocalHomeSetup
 import com.zyke.message.presentation.goals.LocalGoalSavings
 import com.zyke.message.presentation.ledger.LedgerViewModel
 import com.zyke.message.presentation.ledger.LocalLedger
 import com.zyke.message.presentation.networth.LocalWealth
 import com.zyke.message.presentation.networth.WealthViewModel
+import com.zyke.message.domain.sharing.AppCodeSharingSystem
+import com.zyke.message.presentation.settings.CodeSharingViewModel
 import com.zyke.message.presentation.settings.DiagnosticsViewModel
+import com.zyke.message.presentation.settings.LocalCodeSharing
 import com.zyke.message.presentation.settings.LocalDiagnostics
 
 /**
@@ -25,11 +31,13 @@ class ScreenViewModels internal constructor(
     val goalSavings: GoalSavingsViewModel,
     val homeSetup: HomeSetupViewModel,
     val wealth: WealthViewModel,
-    val diagnostics: DiagnosticsViewModel
+    val diagnostics: DiagnosticsViewModel,
+    val balanceCheck: BalanceCheckViewModel,
+    val codeSharing: CodeSharingViewModel
 ) {
     /** What the app shell provides to every composable. */
     val locals: Array<ProvidedValue<*>>
-        get() = arrayOf(LocalLedger provides ledger, LocalGoalSavings provides goalSavings, LocalHomeSetup provides homeSetup, LocalWealth provides wealth, LocalDiagnostics provides diagnostics)
+        get() = arrayOf(LocalLedger provides ledger, LocalGoalSavings provides goalSavings, LocalHomeSetup provides homeSetup, LocalWealth provides wealth, LocalDiagnostics provides diagnostics, LocalBalanceCheck provides balanceCheck, LocalCodeSharing provides codeSharing)
 }
 
 /** Builds the view models for [activity] (kept across rotation, like `by viewModels`) from [container]. */
@@ -58,6 +66,11 @@ fun screenViewModels(activity: ComponentActivity, container: AppContainer): Scre
             )
         ),
         wealth = of(WealthViewModel::class.java, WealthViewModel.Factory(container.netWorth, container.loans, container.investments)),
-        diagnostics = of(DiagnosticsViewModel::class.java, DiagnosticsViewModel.Factory(container.developerChecks))
+        diagnostics = of(DiagnosticsViewModel::class.java, DiagnosticsViewModel.Factory(container.developerChecks)),
+        balanceCheck = of(BalanceCheckViewModel::class.java, BalanceCheckViewModel.Factory(container.balanceCheck, AppBalanceSender)),
+        codeSharing = of(
+            CodeSharingViewModel::class.java,
+            CodeSharingViewModel.Factory(container.codeSharing, container.settings, AppCodeSharingSystem) { container.smsRepository.refreshRecent() }
+        )
     )
 }

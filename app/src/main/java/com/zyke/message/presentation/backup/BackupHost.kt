@@ -2,8 +2,6 @@ package com.zyke.message.presentation.backup
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.platform.LocalContext
-import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.data.backup.BackupHub
 
 /**
@@ -14,8 +12,11 @@ class BackupHost(val signIn: (onToken: (String?) -> Unit) -> Unit)
 
 val LocalBackupHost = staticCompositionLocalOf<BackupHost?> { null }
 
+/** Builds the backup parts when asked (they are made on first use); provided once by MainActivity so no composable reaches the container. */
+val LocalBackupHub = staticCompositionLocalOf<() -> BackupHub> { error("MainActivity provides the backup hub") }
+
 @Composable
 internal fun rememberBackupHub(): BackupHub {
-    val context = LocalContext.current
-    return androidx.compose.runtime.remember { (context.applicationContext as ZykeMessagesApplication).container.backup }
+    val source = LocalBackupHub.current
+    return androidx.compose.runtime.remember(source) { source() }
 }

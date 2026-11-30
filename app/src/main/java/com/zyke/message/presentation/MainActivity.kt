@@ -449,6 +449,7 @@ class MainActivity : ComponentActivity() {
                 com.zyke.message.presentation.motion.LocalHapticsEnabled provides appSettings.hapticFeedback,
                 LocalImageStore provides container.imageStore,
                 com.zyke.message.presentation.backup.LocalBackupHost provides backupHost,
+                com.zyke.message.presentation.backup.LocalBackupHub provides { container.backup },
                 com.zyke.message.presentation.messaging.LocalDefaultSms provides defaultSmsViewModel,
                 com.zyke.message.presentation.flights.LocalFlights provides flightsViewModel,
                 com.zyke.message.presentation.trains.LocalTrains provides trainsViewModel,

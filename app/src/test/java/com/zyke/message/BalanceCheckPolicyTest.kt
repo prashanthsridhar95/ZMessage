@@ -29,9 +29,10 @@ class BalanceCheckPolicyTest {
     @Test fun aRequestIsSentOnlyFromTheSendButton_orATapOnAnAlreadyConfirmedBank() {
         val callers = kotlinFiles().filter { f -> code(f).any { it.contains("BalanceRequester.send(") } }.map { it.name }
         // The second caller is the refresh before the digest (see theRefreshBeforeTheDigest...).
-        assertEquals(listOf("BalanceCheckUi.kt", "BalanceRefresher.kt"), callers.sorted())
+        // The sheet and the tap reach it through the balance check view model and the BalanceSender port (its adapter is in BalanceRequester.kt).
+        assertEquals(listOf("BalanceRefresher.kt", "BalanceRequester.kt"), callers.sorted())
         val page = text(ui)
-        assertEquals(1, Regex("""BalanceRequester\.send\(""").findAll(page).count())
+        assertFalse("the page never names the requester", page.contains("BalanceRequester"))
         // One Send button; it reaches the requester only through onSend, which asks for permission first if it has none.
         assertEquals(1, Regex("""AppButton\("Send", \{ onSend\(plan\) \}""").findAll(page).count())
         assertEquals(1, Regex("""\bonSend\(""").findAll(page.replace("fun onSend(", "")).count())
@@ -39,15 +40,15 @@ class BalanceCheckPolicyTest {
         assertTrue(page.contains("Text(plan.number,") && page.contains("Text(plan.text,"))
         assertTrue(page.contains("send(ready)") && page.contains("ready.number, ready.text"))
         // Both doors reach the requester through one function.
-        assertEquals(2, Regex("""dispatchRequest\(context, container, target\.requestKey, ready\)""").findAll(page).count())
+        assertEquals(2, Regex("""viewModel\.send\(target\.requestKey, ready\.number, ready\.text\)""").findAll(page).count())
         // The second door, a tap, sends at once only when the flow says so: the bank was confirmed before and the plan is complete.
         val tap = page.substringAfter("fun rememberCheckTap(").substringBefore("fun CheckBalanceRow")
         assertTrue(tap.contains("BalanceCheckFlow.onTap(confirmKey(target) in skip, plan) == TapAction.CONFIRM_FIRST) openSheet()"))
         assertTrue("a provident fund always shows the sheet", tap.contains("target.isProvidentFund ||"))
         // "Skip the sheet" is written only from the sheet, which shows the checkbox (ticked by default) and the settings switch.
         assertTrue(page.contains("var alwaysSend by rememberSaveable { mutableStateOf(true) }"))
-        assertEquals(3, Regex("""setSkipConfirm\(""").findAll(page).count())
-        for (f in kotlinFiles().filter { it.name != "BalanceCheckUi.kt" && it.name != "BalanceCheckRepositoryImpl.kt" }) assertFalse(f.name, f.readText().contains("setSkipConfirm("))
+        assertEquals(3, Regex("""BalanceIntent\.SetSkipConfirm\(""").findAll(page).count())
+        for (f in kotlinFiles().filter { it.name != "BalanceCheckUi.kt" && it.name != "BalanceCheckRepositoryImpl.kt" && it.name != "BalanceCheckViewModel.kt" }) assertFalse(f.name, f.readText().contains("setSkipConfirm("))
         // Demo sends nothing from either door.
         assertTrue(tap.contains("if (AppDemo.active)"))
         // The confirm: equal-width Cancel and Send in a ResponsiveRow, the rates note and the published-list note.

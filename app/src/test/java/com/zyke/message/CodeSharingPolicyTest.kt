@@ -23,7 +23,7 @@ class CodeSharingPolicyTest {
         assertEquals(listOf("CodeSharer.kt"), decide)
         // The test code is started from the page but takes the very same path (CodeSharer.handle), nothing of its own.
         val testCallers = kotlinFiles().filter { f -> code(f).any { it.contains("sendTestCode(") } && f.name != "CodeSharer.kt" }.map { it.name }
-        assertEquals(listOf("CodeSharingUi.kt"), testCallers)
+        assertEquals(listOf("CodeSharingUi.kt", "CodeSharingViewModel.kt"), testCallers.sorted())
         val sharer = text("notifications/CodeSharer.kt")
         assertTrue(sharer.substringAfter("fun sendTestCode").substringBefore("fun sendPlain").contains("handle(context, container, fake, rules, test = contact)"))
         assertEquals(2, Regex("""\bhandle\(context, container""").findAll(code(File(main, "notifications/CodeSharer.kt")).joinToString("\n")).count())
@@ -121,7 +121,7 @@ class CodeSharingPolicyTest {
         val dialog = page.substringAfter("sharing?.let").substringBefore("renaming?.let")
         assertTrue(dialog.contains("will be texted to the people you tick"))
         assertTrue(dialog.contains("ShareSources.problem("))
-        assertTrue(dialog.indexOf("ShareSources.problem(") < dialog.indexOf("repository.addSource("))
+        assertTrue(dialog.indexOf("ShareSources.problem(") < dialog.indexOf("CodeIntent.AddSource("))
         assertTrue(page.contains("Share this sender's codes"))
         assertFalse("the old teaching flow is gone", page.contains("learnHeader") || page.contains("ShareLearning") || page.contains("Treat \${"))
         assertFalse(page.contains("developerMode"))

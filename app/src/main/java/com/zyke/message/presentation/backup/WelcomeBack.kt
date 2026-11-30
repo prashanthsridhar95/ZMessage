@@ -18,7 +18,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
-import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.data.backup.FirstRun
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
@@ -48,8 +47,9 @@ import kotlinx.coroutines.withContext
 internal fun WelcomeBack(onFinished: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val hubSource = LocalBackupHub.current
     // If the backup parts cannot be built for any reason, Welcome still works: it offers "Start fresh" only.
-    val hub = remember { FirstRun.step<com.zyke.message.data.backup.BackupHub?>("welcome hub", null) { (context.applicationContext as ZykeMessagesApplication).container.backup } }
+    val hub = remember { FirstRun.step<com.zyke.message.data.backup.BackupHub?>("welcome hub", null) { hubSource() } }
     androidx.compose.runtime.DisposableEffect(Unit) {
         FirstRun.welcomeOnScreen = true
         onDispose { FirstRun.welcomeOnScreen = false }

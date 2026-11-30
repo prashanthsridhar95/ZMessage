@@ -269,6 +269,27 @@ internal object CodeSharer {
         }
     }
 
+    /** The port the code-sharing screen uses: the same checks and test sends, in domain words. */
+    class Adapter(private val context: Context) : com.zyke.message.domain.sharing.CodeSharingSystem {
+        private val container get() = (context.applicationContext as com.zyke.message.ZykeMessagesApplication).container
+
+        override fun facts(now: Long): CodeSharingFacts = CodeSharer.facts(context, container, now)
+
+        override fun prepareToShare() {
+            LiveAlerts.refreshReceiver(context)
+            CodeSharer.ensureChannel(context)
+        }
+
+        override fun sendTest(contact: TrustedContact): com.zyke.message.domain.sharing.ShareTestResult = when (CodeSharer.sendTest(context, container, contact)) {
+            TestResult.QUEUED -> com.zyke.message.domain.sharing.ShareTestResult.QUEUED
+            TestResult.NO_PERMISSION -> com.zyke.message.domain.sharing.ShareTestResult.NO_PERMISSION
+            TestResult.TOO_SOON -> com.zyke.message.domain.sharing.ShareTestResult.TOO_SOON
+            TestResult.FAILED -> com.zyke.message.domain.sharing.ShareTestResult.FAILED
+        }
+
+        override fun sendTestCode(contact: TrustedContact, serviceId: String): String = CodeSharer.sendTestCode(context, container, contact, serviceId)
+    }
+
     fun ensureChannel(context: Context) {
         if (DemoMode.active || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
