@@ -50,13 +50,11 @@ class LowEndPolicyTest {
         assertTrue("Looping animations must be gated:\n" + offenders.joinToString("\n"), offenders.isEmpty())
     }
 
-    /** The market ticker's marquee never stops; in lite mode it is static (the first items that fit). */
+    /** Home's market row is static mini cards: nothing in the app uses a marquee, so there is nothing to gate. */
     @Test
-    fun marqueeIsGated() {
-        val offenders = presentation().filter { (_, f) -> codeLines(f).any { it.contains("basicMarquee(") && !it.trimStart().startsWith("import ") } }
-            .filter { (rel, f) -> rel != "markets/MarketUi.kt" || f.readText().let { "rememberReduceMotion()" !in it || "if (still)" !in it } }
-            .map { it.first }
-        assertTrue("basicMarquee must only be used in MarketUi, behind rememberReduceMotion:\n" + offenders.joinToString("\n"), offenders.isEmpty())
+    fun noMarquee() {
+        val offenders = presentation().filter { (_, f) -> codeLines(f).any { it.contains("basicMarquee(") && !it.trimStart().startsWith("import ") } }.map { it.first }
+        assertTrue("basicMarquee is not used (the market strip no longer scrolls by itself):\n" + offenders.joinToString("\n"), offenders.isEmpty())
     }
 
     /** Blur and render effects are far too heavy for a weak GPU. */

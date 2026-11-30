@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Market watch: a slim scrolling ticker as Home's first item, and a Kite-style watchlist on its own page.
+ * Market watch: a row of mini market cards as Home's first item, and a Kite-style watchlist on its own page.
  * These guard the shape of both.
  */
 class MarketWatchPolicyTest {
@@ -18,21 +18,25 @@ class MarketWatchPolicyTest {
     private val page get() = ui.substringAfter("fun MarketPage")
 
     @Test
-    fun homeShowsOnlyASlimTickerLine_noRowsNoChevronNoOverview() {
-        assertTrue("the ticker band is one slim line", "STRIP_HEIGHT = 40.dp" in ui && ".height(STRIP_HEIGHT)" in strip)
-        assertTrue("items are NAME, price, arrow and move", "fun TickerItem(" in ui && "▲ " in ui && "▼ " in ui)
-        assertTrue("a tap opens the Market watch page", "onClick = onOpen" in strip && "Open market watch" in strip)
+    fun homeShowsAScrollableRowOfMiniCards_noRowsNoChevronNoOverview() {
+        assertTrue("one mini card per item, capped at eight", "fun MiniMarketCard(" in ui && "MINI_MAX = 8" in ui && "miniCardRows(state.rows)" in strip)
+        assertTrue("NIFTY 50 and SENSEX first", "MarketSymbols.NIFTY, MarketSymbols.SENSEX" in ui)
+        assertTrue("cards are 168 dp, 148 dp when narrow, hairline outlined, 16 dp radius", "MINI_WIDTH = 168.dp" in ui && "MINI_WIDTH_NARROW = 148.dp" in ui && "AppShapes.control" in ui && "Dp.Hairline" in ui)
+        assertTrue("name and percent on a line, the level in titleLarge with tabular figures", "labelMedium" in ui && "titleLarge.copy(fontFeatureSettings = TABULAR)" in ui)
+        assertTrue("the badge says up or down by shape, not only colour", "fun MoveBadge(" in ui && "\"▲\"" in ui && "\"▼\"" in ui)
+        assertTrue("12 dp between cards, a horizontal scroll", "horizontalScroll(" in strip && "Arrangement.spacedBy(Spacing.md)" in strip)
+        assertTrue("a tap opens the Market watch page", "onClick = onOpen" in ui && "Open market watch" in ui)
+        assertTrue("two static skeleton cards while loading, one slim caption offline", "MiniSkeleton(width)" in strip && "Can't reach the price service" in strip)
         assertFalse("no stock rows on Home", "WatchRow(" in strip || "StockSheet(" in strip)
-        for (gone in listOf("ChevronTurn", "IndexOverview", "IndexHeader", "AppearVisibility", "overviewOpen", "OverviewCell", "YearLine", "HOME_ROWS", "See all")) {
+        for (gone in listOf("ChevronTurn", "IndexOverview", "IndexHeader", "AppearVisibility", "overviewOpen", "OverviewCell", "YearLine", "HOME_ROWS", "See all", "TickerItem", "WholeItemsRow")) {
             assertFalse("$gone is gone: no expand or collapse anywhere", gone in ui)
         }
     }
 
     @Test
-    fun theTickerScrollsOnlyBehindReduceMotion_andIsStaticOtherwise() {
-        assertTrue("the marquee is the system one, drawn once", "basicMarquee(" in strip)
-        assertTrue("gated by reduce motion / Lite", "rememberReduceMotion()" in strip && "if (still)" in strip)
-        assertTrue("still: only the items that fit whole", "WholeItemsRow(" in strip)
+    fun nothingScrollsByItself_soReducedMotionLooksTheSame() {
+        assertFalse("no marquee", "basicMarquee" in ui || "marquee" in ui.lowercase())
+        assertFalse("no reduce-motion branch needed", "rememberReduceMotion" in ui)
         assertFalse("no frame loop of our own", "withFrameNanos" in ui || "rememberInfiniteTransition" in ui)
     }
 
@@ -56,7 +60,7 @@ class MarketWatchPolicyTest {
         assertTrue("a fixed index line whose cells open the sheet", "fun IndexLine(" in ui && "IndexCell(" in ui && "IndexLine(indices)" in page)
         assertTrue("Search & add with the real limit", "Search & add" in ui && "MarketSymbols.MAX_WATCH" in ui && "SearchAddBar(watch.symbols.size)" in page)
         assertTrue("56 dp rows with tabular figures", "ROW_HEIGHT = 56.dp" in ui && "heightIn(min = ROW_HEIGHT)" in ui && "TABULAR = \"tnum\"" in ui)
-        assertTrue("a row opens the sheet; long press edits", "combinedClickable(" in ui && "onLongClick = onEdit" in ui && "WatchRow(row, onOpen" in page)
+        assertTrue("a row opens the sheet; long press edits", "combinedClickable(" in ui && "onLongClick = onEdit" in ui && "WatchRow(row, onOpen" in ui && "CardRows(" in page)
         assertTrue("price coloured, change muted beneath", "color = moveColor(row)" in ui && "moveLine(row)" in ui)
         assertTrue("refresh, delayed notice, offline and loading kept", "\"Refresh\"" in page && "up to 15 minutes" in page && "Offline · showing the last prices" in page && "WatchSkeleton(" in page)
         assertTrue("skeleton while loading, retry offline", "fun WatchSkeleton" in ui && "Can't reach the price service" in ui && "Try again" in ui)
@@ -64,7 +68,7 @@ class MarketWatchPolicyTest {
 
     @Test
     fun noLabelledReturnsInsideComposableLambdas() {
-        val composable = ui.substringAfter("fun TickerItem")
+        val composable = ui.substringAfter("fun MiniMarketCard")
         assertFalse("D8 rejects a labelled return in a composable lambda", Regex("""return@(?!LaunchedEffect)\w+""").containsMatchIn(composable))
     }
 
@@ -75,11 +79,14 @@ class MarketWatchPolicyTest {
         assertTrue("the chip shows only when the list spans more than one market", "MarketGrouping.offered(state.rows)" in page && "FilterChip(" in page)
         assertTrue("the choice is kept, default decided by the list", "MarketGrouping.shown(watch.groupByMarket, state.rows)" in page && "ticker.setGroupByMarket(" in page)
         assertTrue("rows are grouped from the same rows, indices heading their group", "MarketGrouping.group(list, indexSource = state.rows)" in page)
+        assertTrue("one card per market: header, hairline, rows, 24 dp card radius, 16 dp apart", "fun MarketCard(" in ui && "clip(AppShapes.card)" in ui && "if (group.rows.isNotEmpty()) WatchDivider()" in page && "MarketCard {" in page && "Arrangement.spacedBy(Spacing.lg)" in page)
+        assertTrue("hairlines between rows only", "if (i < rows.lastIndex) WatchDivider()" in ui)
+        assertTrue("long names are shortened, then cut at the end on one line", "StockNames.short(" in ui && "maxLines = 1, overflow = TextOverflow.Ellipsis" in ui)
         val header = ui.substringAfter("private fun MarketHeader(").substringBefore("/** Placeholder rows")
         assertTrue("flag, country name, hours hint and the index move", "market.flag" in header && "market.title" in header && "MarketCalendar.hint(" in header && "indexText" in header)
         assertTrue("one heading for a screen reader, flag emoji not read out", "heading()" in header && "clearAndSetSemantics" in header)
         assertTrue("index moves under the name at 320 dp and large text", "homeStacked()" in header)
-        assertTrue("rows keep tap, long press, hide, loading and offline", "WatchRow(row, onOpen" in page && "onEdit = { editing = true }" in page && "WatchSkeleton(" in page && "WatchEmpty(" in page)
+        assertTrue("rows keep tap, long press, hide, loading and offline", "WatchRow(row, onOpen" in ui && "onEdit = onEdit" in ui && "{ editing = true }" in page && "WatchSkeleton(" in page && "WatchEmpty(" in page)
     }
 
     @Test

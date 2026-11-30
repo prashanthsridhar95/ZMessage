@@ -2,14 +2,15 @@ package com.zyke.message.presentation.markets
 
 import android.content.Context
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.MarqueeSpacing
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +19,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -36,7 +39,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -49,7 +51,6 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -67,12 +68,12 @@ import com.zyke.message.domain.markets.MarketGroup
 import com.zyke.message.domain.markets.MarketKind
 import com.zyke.message.domain.markets.MarketRow
 import com.zyke.message.domain.markets.MarketSymbols
+import com.zyke.message.domain.markets.StockNames
 import com.zyke.message.presentation.common.AppButton
 import com.zyke.message.presentation.common.AppPage
 import com.zyke.message.presentation.common.ButtonSize
 import com.zyke.message.presentation.common.ButtonStyle
 import com.zyke.message.presentation.common.FormSheet
-import com.zyke.message.presentation.common.rememberReduceMotion
 import com.zyke.message.presentation.format.FormatCache
 import com.zyke.message.presentation.home.Danger
 import com.zyke.message.presentation.home.Good
@@ -166,8 +167,10 @@ private fun moveColor(row: MarketRow): Color = when {
 
 private const val TABULAR = "tnum"
 private val ROW_HEIGHT = 56.dp
-private val STRIP_HEIGHT = 40.dp
-private const val SCROLL_DP_PER_SECOND = 36f
+private val MINI_WIDTH = 168.dp
+private val MINI_WIDTH_NARROW = 148.dp
+private val MINI_BADGE = 28.dp
+private const val MINI_MAX = 8
 
 @Composable
 private fun WatchDivider() = HorizontalDivider(thickness = Dp.Hairline, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))
@@ -201,61 +204,6 @@ private fun statusText(state: MarketState, pattern: String): String {
         at != null -> "Updated $at"
         state.loading -> "Updating…"
         else -> ""
-    }
-}
-
-/** "▲ 2.70 (1.04%)": the arrow carries the direction without the colour. Blank when the service gave no previous close. */
-private fun tickerMove(row: MarketRow): String {
-    val arrow = when {
-        row.isUp -> "▲ "
-        row.isDown -> "▼ "
-        else -> ""
-    }
-    val amount = row.change?.let { changeAmount(row, it.abs()) }
-    val percent = row.changePercent?.let { "(" + it.abs().toPlainString() + "%)" }
-    val text = listOfNotNull(amount, percent).joinToString(" ")
-    return if (text.isEmpty()) "" else arrow + text
-}
-
-/** One ticker item: NAME, price, arrow and move. The move is the only coloured part. */
-@Composable
-private fun TickerItem(row: MarketRow) {
-    Row(Modifier.padding(horizontal = Spacing.md), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            row.label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface, maxLines = 1, softWrap = false
-        )
-        Spacer(Modifier.width(Spacing.sm))
-        Text(
-            priceText(row), style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = TABULAR),
-            color = MaterialTheme.colorScheme.onSurface, maxLines = 1, softWrap = false
-        )
-        tickerMove(row).takeIf { it.isNotEmpty() }?.let {
-            Spacer(Modifier.width(6.dp))
-            Text(
-                it, style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = TABULAR), fontWeight = FontWeight.Bold,
-                color = moveColor(row), maxLines = 1, softWrap = false
-            )
-        }
-    }
-}
-
-/** Lays out the items in a row and places only the ones that fit whole: the still strip never shows a half-cut name. */
-@Composable
-private fun WholeItemsRow(modifier: Modifier, content: @Composable () -> Unit) {
-    Layout(content = content, modifier = modifier) { measurables, constraints ->
-        val loose = constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity)
-        val placeables = measurables.map { it.measure(loose) }
-        var used = 0
-        val shown = placeables.takeWhile { p -> (used + p.width <= constraints.maxWidth).also { fits -> if (fits) used += p.width } }
-        val height = (shown.maxOfOrNull { it.height } ?: 0).coerceIn(constraints.minHeight, constraints.maxHeight)
-        layout(constraints.maxWidth.coerceAtLeast(0), height) {
-            var x = 0
-            shown.forEach { p ->
-                p.placeRelative(x, (height - p.height) / 2)
-                x += p.width
-            }
-        }
     }
 }
 
@@ -339,7 +287,7 @@ private fun SearchAddBar(count: Int, onActivate: () -> Unit) {
 
 /**
  * One line of the list, Kite-style: name and exchange on the left, price (green or red) with its move in muted grey beneath on the
- * right, no card, one 56 dp height. A tap opens the sheet; a long press (page only) opens the watch list editor.
+ * right, one 56 dp height, drawn inside its market's card (see [MarketCard]). A tap opens the sheet; a long press (page only) opens the watch list editor.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -364,12 +312,12 @@ private fun WatchRow(row: MarketRow, onOpen: (() -> Unit)?, onEdit: (() -> Unit)
                     onLongClickLabel = if (onEdit != null) "Edit the watch list" else null, onLongClick = onEdit
                 ) else Modifier
             )
-            .padding(vertical = Spacing.sm),
+            .padding(horizontal = Spacing.md, vertical = Spacing.sm),
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text(row.label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(remember(row.label) { StockNames.short(row.label) }, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             subLine(row).takeIf { it.isNotEmpty() }?.let {
                 Text(it, style = MaterialTheme.typography.labelMedium, color = mutedColor(), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -386,8 +334,23 @@ private fun WatchRow(row: MarketRow, onOpen: (() -> Unit)?, onEdit: (() -> Unit)
     }
 }
 
+/** One card for a market (or for the whole ungrouped list): header segment, hairline, body segment, all in one tonal container. */
+@Composable
+private fun MarketCard(content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth().clip(AppShapes.card).background(tonalFill(Tonal.Quiet)), content = content)
+}
+
+/** The rows of a card with a hairline between each (none above the first or below the last). */
+@Composable
+private fun CardRows(rows: List<MarketRow>, onOpen: (MarketRow) -> Unit, onEdit: () -> Unit) {
+    rows.forEachIndexed { i, row ->
+        WatchRow(row, onOpen = if (row.symbol.isNotEmpty()) ({ onOpen(row) }) else null, onEdit = onEdit)
+        if (i < rows.lastIndex) WatchDivider()
+    }
+}
+
 /**
- * The line above a market's rows: its flag (two regional-indicator letters, drawn by the phone's emoji font; a phone without
+ * The top segment of a market's card: its flag (two regional-indicator letters, drawn by the phone's emoji font; a phone without
  * one shows the two letters, which still read as the country), the country name, whether its regular session is open (a hint: holidays
  * are not modelled) and the market's index with today's move when it is on the list. Read as one heading by a screen reader.
  */
@@ -402,9 +365,6 @@ private fun MarketHeader(group: MarketGroup, now: Instant) {
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(top = Spacing.md)
-            .clip(AppShapes.control)
-            .background(tonalFill(Tonal.Quiet))
             .heightIn(min = 48.dp)
             .padding(horizontal = Spacing.md, vertical = Spacing.sm)
             .clearAndSetSemantics {
@@ -440,7 +400,7 @@ private fun WatchSkeleton(count: Int = 3) {
     val bar = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
     Column(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = "Loading prices" }) {
         repeat(count) { i ->
-            Row(Modifier.fillMaxWidth().height(ROW_HEIGHT), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(ROW_HEIGHT).padding(horizontal = Spacing.md), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     Box(Modifier.width(88.dp).height(12.dp).clip(RoundedCornerShape(6.dp)).background(bar))
                     Box(Modifier.width(36.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(bar))
@@ -471,45 +431,128 @@ private fun WatchEmpty(offline: Boolean, loading: Boolean, onRetry: () -> Unit) 
     }
 }
 
+/** The cards Home shows: NIFTY 50 and SENSEX first, then the other watched items in list order, each once, at most [MINI_MAX]. */
+internal fun miniCardRows(rows: List<MarketRow>): List<MarketRow> {
+    val first = listOf(MarketSymbols.NIFTY, MarketSymbols.SENSEX).mapNotNull { symbol -> rows.firstOrNull { it.symbol == symbol } }
+    return (first + rows.filter { it !in first }).take(MINI_MAX)
+}
+
+/** The round badge at a mini card's right: an up or down triangle, so direction never depends on the colour. A dash when unchanged. */
+@Composable
+private fun MoveBadge(row: MarketRow) {
+    val color = moveColor(row)
+    Box(Modifier.size(MINI_BADGE).clip(CircleShape).background(color.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
+        Text(
+            when {
+                row.isUp -> "▲"
+                row.isDown -> "▼"
+                else -> "–"
+            },
+            style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1, softWrap = false
+        )
+    }
+}
+
+/** One mini market card: name and change percent on a line, the level beneath, the badge at the right. Opens Market watch. */
+@Composable
+private fun MiniMarketCard(row: MarketRow, width: Dp, onOpen: () -> Unit) {
+    val percent = signedPercent(row, brackets = false)
+    Column(
+        Modifier
+            .width(width)
+            .heightIn(min = 84.dp)
+            .clip(AppShapes.control)
+            .background(tonalFill(Tonal.Quiet))
+            .border(Dp.Hairline, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f), AppShapes.control)
+            .clearAndSetSemantics {
+                contentDescription = spoken(row)
+                role = Role.Button
+                onClick(label = "Open market watch") { onOpen(); true }
+            }
+            .clickable(role = Role.Button, onClickLabel = "Open market watch", onClick = onOpen)
+            .padding(horizontal = Spacing.md, vertical = Spacing.md),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    StockNames.short(row.label), Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelMedium,
+                    color = mutedColor(), maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+                if (percent != null) {
+                    Text(
+                        percent, style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = TABULAR), fontWeight = FontWeight.SemiBold,
+                        color = moveColor(row), maxLines = 1, softWrap = false
+                    )
+                }
+            }
+            MoveBadge(row)
+        }
+        Text(
+            priceText(row), style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = TABULAR),
+            color = MaterialTheme.colorScheme.onSurface, maxLines = 1, softWrap = false
+        )
+    }
+}
+
+/** A mini card with nothing in it yet: static bars, no shimmer. */
+@Composable
+private fun MiniSkeleton(width: Dp) {
+    val bar = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+    Column(
+        Modifier
+            .width(width)
+            .heightIn(min = 84.dp)
+            .clip(AppShapes.control)
+            .background(tonalFill(Tonal.Quiet))
+            .border(Dp.Hairline, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f), AppShapes.control)
+            .padding(Spacing.md),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+    ) {
+        Box(Modifier.width(88.dp).height(12.dp).clip(RoundedCornerShape(6.dp)).background(bar))
+        Box(Modifier.width(96.dp).height(20.dp).clip(RoundedCornerShape(6.dp)).background(bar))
+    }
+}
+
 /**
- * Home's first item: a slim single-line ticker. "NAME price ▲ move (pct)" items scroll past; a tap opens the Market watch page.
- * The band says what it holds to a screen reader in one sentence, and its text carries an arrow, not only a colour. Under
- * reduced motion or Lite nothing scrolls: the first items that fit whole are shown. Public quotes, so Hide amounts does not apply.
+ * Home's first item: a horizontally scrollable row of mini market cards (NIFTY 50 and SENSEX first, then other watched items, at
+ * most eight). Each card is name and change percent, the level beneath and a round up or down badge; a tap opens the Market watch
+ * page. Nothing moves on its own, so reduced motion and Lite look the same. Loading is two static skeleton cards, offline with no
+ * prices one slim caption card. Public quotes, so Hide amounts does not apply.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MarketStrip(onOpen: () -> Unit) {
     val ticker = LocalContext.current.marketTicker()
     val state by ticker.state.collectAsStateWithLifecycle()
-    val still = rememberReduceMotion()
-    val rows = state.rows
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .height(STRIP_HEIGHT)
-            .clip(AppShapes.control)
-            .background(tonalFill(Tonal.Quiet))
-            .clickable(role = Role.Button, onClickLabel = "Open market watch", onClick = onOpen),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (rows.isEmpty()) {
-            Caption(
-                if (state.offline) "Can't reach the price service · tap for details" else "Loading prices…",
-                Modifier.padding(horizontal = Spacing.lg)
-            )
-        } else {
-            val spokenAll = "Market watch. " + rows.joinToString(". ") { spoken(it) }
-            if (still) {
-                WholeItemsRow(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = spokenAll }) { rows.forEach { TickerItem(it) } }
-            } else {
-                // One row of everything, drawn once, with the system's own marquee moving it: no frame loop of ours.
+    val cards = miniCardRows(state.rows)
+    val width = if (homeStacked()) MINI_WIDTH_NARROW else MINI_WIDTH
+    if (cards.isEmpty() && state.offline) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clip(AppShapes.control)
+                .background(tonalFill(Tonal.Quiet))
+                .border(Dp.Hairline, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f), AppShapes.control)
+                .clickable(role = Role.Button, onClickLabel = "Open market watch", onClick = onOpen)
+                .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+            contentAlignment = Alignment.CenterStart
+        ) { Caption("Can't reach the price service · tap for details", maxLines = 2) }
+    } else {
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md)
+        ) {
+            if (cards.isEmpty()) {
                 Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clearAndSetSemantics { contentDescription = spokenAll }
-                        .basicMarquee(iterations = Int.MAX_VALUE, repeatDelayMillis = 0, spacing = MarqueeSpacing(24.dp), velocity = SCROLL_DP_PER_SECOND.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) { rows.forEach { TickerItem(it) } }
+                    Modifier.clearAndSetSemantics { contentDescription = "Loading prices" },
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.md)
+                ) {
+                    MiniSkeleton(width)
+                    MiniSkeleton(width)
+                }
+            } else {
+                cards.forEach { row -> MiniMarketCard(row, width, onOpen) }
             }
         }
     }
@@ -517,7 +560,7 @@ fun MarketStrip(onOpen: () -> Unit) {
 
 /**
  * The watchlist, like Zerodha Kite: the two indices on a fixed line (a tap opens that index's sheet), the "Search & add" bar with
- * its count, then dense 56 dp rows: name and exchange left, price and move right, a hairline between each. A row opens its sheet;
+ * its count, then dense 56 dp rows inside one card: name and exchange left, price and move right, a hairline between each. A row opens its sheet;
  * long press, or the bar, opens the editor.
  */
 @Composable
@@ -544,8 +587,8 @@ fun MarketPage(onBack: () -> Unit) {
             }
             if (state.offline && state.rows.isNotEmpty()) StatusPill("Offline · showing the last prices", Tone.WARN)
 
-            // One dense list in the order the person set: no card per row, a hairline between them. With "Group by market" the
-            // same rows sit under a header per market (the chip shows only when the list spans more than one).
+            // One dense list in the order the person set, in one card with a hairline between rows. With "Group by market" the
+            // same rows sit in a card per market, its header on top (the chip shows only when the list spans more than one).
             val list = state.rows.filter { it !in indices }
             val offered = MarketGrouping.offered(state.rows)
             val grouped = MarketGrouping.shown(watch.groupByMarket, state.rows)
@@ -556,26 +599,23 @@ fun MarketPage(onBack: () -> Unit) {
                     label = { Text("Group by market", maxLines = 1) }
                 )
             }
-            Column(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
                 if (state.rows.isEmpty()) {
                     if (state.offline || state.updatedAt != null) WatchEmpty(state.offline, state.loading) { scope.launch { ticker.refresh() } }
-                    else WatchSkeleton(6)
+                    else MarketCard { WatchSkeleton(6) }
                 }
+                val open: (MarketRow) -> Unit = { chartSymbol = it.symbol }
                 if (grouped) {
                     val now = remember(state.updatedAt) { Instant.now() }
                     MarketGrouping.group(list, indexSource = state.rows).forEach { group ->
-                        MarketHeader(group, now)
-                        group.rows.forEach { row ->
-                            WatchRow(row, onOpen = if (row.symbol.isNotEmpty()) ({ chartSymbol = row.symbol }) else null, onEdit = { editing = true })
-                            WatchDivider()
+                        MarketCard {
+                            MarketHeader(group, now)
+                            if (group.rows.isNotEmpty()) WatchDivider()
+                            CardRows(group.rows, open) { editing = true }
                         }
                     }
-                } else {
-                    WatchDivider()
-                    list.forEach { row ->
-                        WatchRow(row, onOpen = if (row.symbol.isNotEmpty()) ({ chartSymbol = row.symbol }) else null, onEdit = { editing = true })
-                        WatchDivider()
-                    }
+                } else if (list.isNotEmpty()) {
+                    MarketCard { CardRows(list, open) { editing = true } }
                 }
             }
             Caption("Refreshes every 20 seconds while this is open. Prices can be delayed by up to 15 minutes.", maxLines = 3)
