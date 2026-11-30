@@ -51,6 +51,10 @@ jobs:
       - name: Domain tests
         run: ./gradlew :domain:test --stacktrace
 
+      # The app's unit tests include the architecture ratchet (ArchitectureTest) and the privacy and accessibility policy tests.
+      - name: App unit tests
+        run: ./gradlew :app:testDebugUnitTest --stacktrace
+
       - name: Build Debug APK
         run: ./gradlew :app:assembleDebug --stacktrace
 
