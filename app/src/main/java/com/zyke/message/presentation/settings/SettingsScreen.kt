@@ -108,7 +108,8 @@ internal enum class SettingsGroup(val title: String, val icon: Int) {
     LICENCES("Open-source licences", R.drawable.baseline_list_24),
     DEVELOPER("Developer options", R.drawable.ic_info_24),
     AI("On-device AI", R.drawable.baseline_message_24),
-    EMAIL("Email alerts", R.drawable.baseline_message_24)
+    EMAIL("Email alerts", R.drawable.baseline_message_24),
+    DEFAULT_SMS("Default messaging app", R.drawable.baseline_message_24)
 }
 
 /**
@@ -167,6 +168,7 @@ fun SettingsPage(
             SettingsGroup.LICENCES -> "Libraries, font and icons we use"
             SettingsGroup.DEVELOPER -> if (logging) "Writing a log file" else "Log is off"
             SettingsGroup.AI -> when { demoOn -> "Not used in the demo"; aiSettings.master && aiSettings.explained -> "On \u00B7 " + com.zyke.message.presentation.ai.availabilityLabel(aiAvailability); else -> "Off" }
+            SettingsGroup.DEFAULT_SMS -> if (demoOn) "Not used in the demo" else "Choose Zyke for your texts, or keep your current app"
             SettingsGroup.EMAIL -> when { demoOn -> "Not used in the demo"; emailState.settings.enabled && emailState.settings.connected -> "On \u00B7 " + com.zyke.message.presentation.format.DisplayFormatters.count(emailState.understood, "alert", "alerts"); emailState.settings.enabled -> "On, not connected"; else -> "Off" }
         }
     }
@@ -409,6 +411,7 @@ private fun GroupContent(
         SettingsGroup.PLACES -> com.zyke.message.presentation.places.PlacesSettingsContent()
         SettingsGroup.AI -> com.zyke.message.presentation.ai.AiSettingsContent()
         SettingsGroup.EMAIL -> com.zyke.message.presentation.email.EmailSettingsContent()
+        SettingsGroup.DEFAULT_SMS -> com.zyke.message.presentation.messaging.DefaultSmsContent()
         SettingsGroup.FLIGHTS -> {
             com.zyke.message.presentation.flights.FlightSettingsSection()
             com.zyke.message.presentation.trains.TrainSettingsSection()

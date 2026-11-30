@@ -20,8 +20,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import com.zyke.message.presentation.common.Text
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.zyke.message.presentation.messaging.ComposerContract
@@ -319,8 +317,8 @@ fun MessagesScreen(
             ExtendedFloatingActionButton(
                 onClick = { onComposer(ComposerContract.Intent.OpenNew()) },
                 modifier = Modifier.align(Alignment.BottomEnd).padding(Spacing.lg),
-                icon = { Icon(painterResource(R.drawable.ic_send_24), contentDescription = null) },
-                text = { Text("New message") }
+                text = { Text("New message") },
+                icon = {}
             )
         }
 

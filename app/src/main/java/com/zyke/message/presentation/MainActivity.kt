@@ -68,6 +68,10 @@ class MainActivity : ComponentActivity() {
         )
     }
 
+    private val defaultSmsViewModel: com.zyke.message.presentation.messaging.DefaultSmsViewModel by viewModels {
+        com.zyke.message.presentation.messaging.DefaultSmsViewModel.Factory(container.defaultSmsRole, container.messagingSettings, container.demo)
+    }
+
     private val composerViewModel: com.zyke.message.presentation.messaging.ComposerViewModel by viewModels {
         com.zyke.message.presentation.messaging.ComposerViewModel.Factory(container.sendSmsUseCase, container.deleteMessagesUseCase, container.defaultSmsRole, container.demo)
     }
@@ -381,6 +385,7 @@ class MainActivity : ComponentActivity() {
                 com.zyke.message.presentation.motion.LocalHapticsEnabled provides appSettings.hapticFeedback,
                 LocalImageStore provides container.imageStore,
                 com.zyke.message.presentation.backup.LocalBackupHost provides backupHost,
+                com.zyke.message.presentation.messaging.LocalDefaultSms provides defaultSmsViewModel,
                 com.zyke.message.presentation.common.LocalAmountReveal provides amountReveal,
                 // Hidden = the setting is on and no reveal window is open. The eye turns hiding on at once, and shows
                 // amounts (after the screen lock) only for a window; leaving hiding off for good is a setting.

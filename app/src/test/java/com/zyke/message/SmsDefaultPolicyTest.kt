@@ -133,6 +133,26 @@ class SmsDefaultPolicyTest {
         assertEquals(listOf("DefaultSmsRequest.kt"), requesters)
     }
 
+    @Test fun theDefaultAppIsNeverRequestedWithoutATap_andNeverNagged() {
+        // The request is an effect of one intent, sent by the button only.
+        val model = codeText(File(main, "presentation/messaging/DefaultSmsViewModel.kt"))
+        assertEquals(1, Regex("""Effect\.LaunchRequest""").findAll(model).count())
+        assertTrue("Intent.MakeDefault ->" in model)
+        val page = codeText(File(main, "presentation/messaging/DefaultSmsPage.kt"))
+        assertEquals("the request is made only from the effect", 1, Regex("""launcher\.launch\(""").findAll(page).count())
+        assertTrue("Effect.LaunchRequest ->" in page)
+        assertTrue("Intent.MakeDefault" in page && "Intent.NotNow" in page && "Modifier.cell()" in page)
+        // No screen other than the page and the composer's own "set up" button talks about it, and nothing asks at start-up.
+        val activity = codeText(File(main, "presentation/MainActivity.kt"))
+        assertFalse("MainActivity must not request the role", "DefaultSmsRequest" in activity || "createRequestRoleIntent" in activity)
+        val onboarding = kotlinFiles().filter { "DefaultSmsViewModel" in codeText(it) || "LocalDefaultSms" in codeText(it) }.map { it.name }.sorted()
+        assertEquals(listOf("DefaultSmsPage.kt", "DefaultSmsViewModel.kt", "MainActivity.kt"), onboarding)
+        // The page says the honest things before the buttons.
+        val copy = File("../domain/src/main/kotlin/com/zyke/message/domain/messaging/DefaultAppCopy.kt").readText()
+        for (needle in listOf("RCS", "MMS", "mostly use SMS", "switch back", "Google Messages")) assertTrue(needle, needle.lowercase() in copy.lowercase())
+        assertTrue(page.indexOf("WHAT_YOU_LOSE") in 0 until page.indexOf("DefaultAppCopy.MAKE"))
+    }
+
     @Test fun noMessageBodyOrNumberIsLogged() {
         val files = listOf(
             "data/sms/SmsProviderWriterImpl.kt", "data/sms/SmsSender.kt", "data/sms/DefaultSmsRole.kt", "notifications/IncomingTexts.kt", "notifications/MessageNotifier.kt",
