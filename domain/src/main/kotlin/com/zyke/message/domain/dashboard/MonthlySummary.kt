@@ -103,8 +103,6 @@ data class MonthlySummary(
     /** (income - spent) / income as a whole percent; null ("Not available") when nothing came in. */
     val savingsRatePercent: Int? get() = ratePercent(income, spent)
 
-    val previousSavingsRatePercent: Int? get() = ratePercent(previousIncome, previousSpent)
-
     /** Plain-language sentences for income, spending, net and savings rate. */
     val lines: List<String>
         get() {

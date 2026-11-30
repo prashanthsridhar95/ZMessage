@@ -22,8 +22,6 @@ data class CardDue(
 ) {
     val total: BigDecimal get() = billed + unbilled
 
-    /** Nothing is owed, billed or not. */
-    val isClear: Boolean get() = billed.signum() <= 0 && unbilled.signum() <= 0
 }
 
 /** The bill that falls due first: [overdue] when its date has passed and it is still owed. */

@@ -131,7 +131,6 @@ private fun AttentionRow(item: AttentionItem, today: LocalDate, actions: FeedAct
             }
         }
 
-        val payLink = (item as? AttentionItem.BillDue)?.paymentLink
         when {
             item is AttentionItem.FreshOtp ->
                 AppButton("Copy", { actions.onCopyOtp(item.message.id, item.code) }, size = ButtonSize.COMPACT)

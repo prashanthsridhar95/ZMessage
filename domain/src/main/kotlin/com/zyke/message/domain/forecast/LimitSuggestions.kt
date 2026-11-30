@@ -44,7 +44,7 @@ object LimitSuggestions {
         val ranges = (1..HISTORY_CYCLES).map { cycle.shifted(today, -it) }
 
         val spends = messages.mapNotNull { message ->
-            val tx = message.content as? MessageContent.Transaction ?: return@mapNotNull null
+            if (message.content !is MessageContent.Transaction) return@mapNotNull null
             if (message.category !in SpendForecasts.FLEXIBLE) return@mapNotNull null
             val amount = Counting.spend(message) ?: return@mapNotNull null
             Triple(message.category, LocalDate.ofInstant(Instant.ofEpochMilli(message.message.date), zone), amount)

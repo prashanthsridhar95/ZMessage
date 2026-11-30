@@ -84,7 +84,6 @@ import com.zyke.message.domain.model.MessageContent
 import com.zyke.message.presentation.AppTab
 import com.zyke.message.presentation.common.ErrorState
 import com.zyke.message.presentation.common.PermissionGate
-import com.zyke.message.presentation.dashboard.components.ChartColors
 import com.zyke.message.presentation.dashboard.components.ShareBar
 import com.zyke.message.presentation.format.DisplayFormatters
 import com.zyke.message.presentation.format.displayName
@@ -862,36 +861,6 @@ internal fun rememberMarkOverduePaid(onIntent: (Intent) -> Unit): (com.zyke.mess
                 onIntent(Intent.RestoreAttention(bill.attentionKey))
             }
         }
-    }
-}
-
-@Composable
-private fun BudgetLine(item: CategoryTotal, onOpen: () -> Unit) {
-    val budget = item.budget ?: return
-    val used = item.usedFraction ?: 0.0
-    val over = used > 1.0
-    val color = when {
-        over -> MaterialTheme.colorScheme.error
-        used >= 0.8 -> ChartColors.warning
-        else -> MaterialTheme.colorScheme.primary
-    }
-    val remaining = item.remaining ?: budget
-
-    Column(Modifier.fillMaxWidth().fullWidthClickable(onClickLabel = "Open details", onClick = onOpen).padding(vertical = 10.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            RowTitle(item.category.displayString, Modifier.weight(1f), color = MaterialTheme.colorScheme.secondary)
-            Text(
-                "${DisplayFormatters.rupees(item.total)} of ${DisplayFormatters.rupees(budget)}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.secondary
-            )
-        }
-        ShareBar(used.toFloat(), color = color)
-        Caption(
-            if (over) "${DisplayFormatters.rupees(remaining.negate())} over budget" else "${DisplayFormatters.rupees(remaining)} left",
-            Modifier.padding(top = 4.dp),
-            color = if (over) MaterialTheme.colorScheme.error else mutedColor()
-        )
     }
 }
 

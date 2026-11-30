@@ -39,8 +39,6 @@ import java.time.LocalDate
 import java.util.Locale
 import java.util.UUID
 
-private val DayFormat = FormatCache.pattern("d MMM yyyy", Locale.getDefault())
-
 @Composable
 internal fun GoalDialog(goal: Goal?, onSave: (Goal) -> Unit, onRemove: (() -> Unit)?, onDismiss: () -> Unit) {
     val today = LocalDate.now()

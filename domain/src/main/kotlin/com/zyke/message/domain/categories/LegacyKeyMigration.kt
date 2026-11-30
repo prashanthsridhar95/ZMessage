@@ -17,16 +17,6 @@ import com.zyke.message.domain.repository.SenderImageRepository
  */
 object LegacyKeys {
 
-    /** The distinct payee texts of [messages] (a few hundred, however many messages). */
-    fun payeesOf(messages: List<ClassifiedMessage>): Set<String> {
-        val out = HashSet<String>()
-        for (m in messages) {
-            val payee = CategoryKey.payeeOf(m)
-            if (payee.isNotBlank()) out.add(payee)
-        }
-        return out
-    }
-
     /** Old key to new key for each of [payees] whose key changed. A key that is itself some other payee's old key is left out, so nothing moves twice. */
     fun mapping(payees: Collection<String>): Map<String, String> {
         val out = LinkedHashMap<String, String>()

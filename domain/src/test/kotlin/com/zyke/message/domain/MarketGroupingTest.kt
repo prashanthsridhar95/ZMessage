@@ -15,7 +15,6 @@ import com.zyke.message.domain.markets.WatchSettings
 import com.zyke.message.domain.markets.WatchSymbol
 import java.math.BigDecimal
 import java.time.Instant
-import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -102,7 +101,6 @@ class MarketGroupingTest {
 
     // ---- close summary for several markets ----
 
-    private val friday = LocalDate.of(2026, 11, 6)
     private fun q(symbol: String, price: String, before: String?, currency: String, tradedAt: Instant?) =
         Quote(symbol, BigDecimal(price), before?.let { BigDecimal(it) }, currency, tradedAt?.epochSecond)
 

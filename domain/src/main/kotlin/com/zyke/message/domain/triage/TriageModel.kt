@@ -66,8 +66,6 @@ data class TriageDeck(
     /** The stacks that have something to go through, in the person's order: the tiles on Home. */
     val tiles: List<TriageStack> get() = stacks.filter { it.mode == TriageMode.KEEP && it.items.isNotEmpty() }
 
-    val quietStacks: List<TriageStack> get() = stacks.filter { it.isQuiet && it.items.isNotEmpty() }
-
     /** The cards of the Fresh (KEEP) or Quiet side, optionally of one stack. */
     fun cards(quiet: Boolean, stackId: String? = null): List<TriageCard> =
         stacks.filter { it.isQuiet == quiet && (stackId == null || it.id == stackId) }.flatMap { it.items }

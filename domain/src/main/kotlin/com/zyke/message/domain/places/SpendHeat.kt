@@ -46,6 +46,4 @@ object SpendHeat {
         }.sortedBy { it.intensity }
     }
 
-    /** Blob colour stops from cool to warm; the app maps these positions to theme colours. */
-    val RAMP_STOPS = floatArrayOf(0.0f, 0.25f, 0.5f, 0.75f, 1.0f)
 }

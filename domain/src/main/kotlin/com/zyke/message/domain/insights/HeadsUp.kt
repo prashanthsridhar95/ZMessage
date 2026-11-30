@@ -44,7 +44,7 @@ object HeadsUps {
 
         // The person's usual: debits in the last 90 days, not counting this one (it may already be in the inbox).
         val usual = history.mapNotNull { m ->
-            val t = m.content as? MessageContent.Transaction ?: return@mapNotNull null
+            if (m.content !is MessageContent.Transaction) return@mapNotNull null
             if (m.isPromotional || m.isMuted || ManualEntries.isManual(m)) return@mapNotNull null
             if (m.message.body == message.message.body) return@mapNotNull null
             if (m.message.date < nowMs - UnusualSpend.HISTORY_DAYS * DAY_MS || m.message.date > nowMs) return@mapNotNull null

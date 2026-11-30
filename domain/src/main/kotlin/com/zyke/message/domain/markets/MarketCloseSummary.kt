@@ -45,9 +45,6 @@ object MarketCloseSummary {
     /** The markets that have a close summary switch. */
     val MARKETS: List<Market> = listOf(Market.INDIA, Market.UNITED_STATES)
 
-    /** India's indices, kept for callers that only know India. */
-    val INDICES: List<Pair<String, String>> = Market.INDIA.indices
-
     fun symbols(market: Market = Market.INDIA): List<String> = market.indices.map { it.first }
 
     /** The watched stocks that belong to [market]: stocks only, never an index, a currency or a commodity. */

@@ -44,8 +44,6 @@ object BillPayments {
     private val facts = BodyMemo { body -> Facts(body) }
     private val cardMentions = ConcurrentHashMap<String, Regex>()
 
-    internal val factComputations: Long get() = facts.computations
-
     /** For tests: how many bodies have been read so far. */
     fun factComputationsForTest(): Long = facts.computations
 

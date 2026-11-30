@@ -74,14 +74,8 @@ object ReviewQueues {
     /** A bill overdue for longer than this is left alone: too old to be a useful question. */
     const val OVERDUE_BILL_MAX_DAYS = 60L
 
-    /** A debit this many times the median is unusual. */
-    const val UNUSUAL_FACTOR = UnusualSpend.FACTOR
-
     /** The median is taken over debits in this many days. */
     const val UNUSUAL_HISTORY_DAYS = UnusualSpend.HISTORY_DAYS
-
-    /** Fewer debits than this and there is no telling what is usual. */
-    const val UNUSUAL_MIN_DEBITS = UnusualSpend.MIN_DEBITS
 
     /** Only debits this recent are asked about. */
     const val UNUSUAL_ASK_DAYS = 30L

@@ -117,9 +117,6 @@ object SpendForecasts {
 
         val previous = (1..HISTORY_CYCLES).map { cycle.shifted(today, -it) }.map { r -> spends.filter { it.date in r.start..r.endInclusive } }
             .filter { it.isNotEmpty() }
-        val previousPerDay = previous.firstOrNull()?.let { list ->
-            list.fold(BigDecimal.ZERO) { sum, s -> sum + s.amount }.divide(BigDecimal(cycleLength), 2, RoundingMode.HALF_UP)
-        }
 
         fun perDay(list: List<Spend>, previousList: List<Spend>?): BigDecimal {
             val sofar = list.fold(BigDecimal.ZERO) { sum, s -> sum + s.amount }.divide(BigDecimal(elapsed), 2, RoundingMode.HALF_UP)

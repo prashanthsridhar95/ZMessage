@@ -40,7 +40,6 @@ enum class Market(
     val flag: String
         get() = country.map { String(Character.toChars(0x1F1E6 + (it - 'A'))) }.joinToString("")
 
-    val hasSession: Boolean get() = zone != null && opens != null && closes != null
 }
 
 /** Whether a market's regular session is running, and when it next changes. */
