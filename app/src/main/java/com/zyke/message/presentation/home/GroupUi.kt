@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -68,13 +67,11 @@ import com.zyke.message.presentation.common.FormSheet
 import com.zyke.message.presentation.common.SuggestionRow
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.common.privateSpeech
-import com.zyke.message.presentation.common.rememberReduceMotion
 import com.zyke.message.presentation.format.DisplayFormatters
 import com.zyke.message.presentation.format.FormatCache
 import com.zyke.message.presentation.home.HomeContract.Intent
 import com.zyke.message.presentation.home.HomeContract.State
 import com.zyke.message.presentation.messages.components.Caption
-import com.zyke.message.presentation.messages.components.mutedColor
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.ZoneId

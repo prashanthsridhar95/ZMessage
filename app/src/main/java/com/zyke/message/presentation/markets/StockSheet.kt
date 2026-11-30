@@ -40,7 +40,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -54,7 +53,6 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -79,7 +77,6 @@ import com.zyke.message.domain.markets.MarketRow
 import com.zyke.message.domain.markets.MarketSymbols
 import com.zyke.message.domain.markets.PriceHistories
 import com.zyke.message.domain.markets.PriceHistory
-import com.zyke.message.domain.markets.PricePoint
 import com.zyke.message.domain.markets.VolumeText
 import com.zyke.message.data.markets.HistoryOutcome
 import com.zyke.message.presentation.common.AdaptiveSheet
@@ -93,7 +90,6 @@ import com.zyke.message.presentation.messages.components.mutedColor
 import java.math.BigDecimal
 import java.util.Locale
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
 /* Public market prices, not the person's money: like the rest of the market screens this uses Material's Text on purpose
  * (AmountPrivacyTest lists the file), so a price is never dotted out while amounts are hidden. */

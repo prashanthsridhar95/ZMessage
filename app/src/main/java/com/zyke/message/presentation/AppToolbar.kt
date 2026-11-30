@@ -1,8 +1,6 @@
 package com.zyke.message.presentation
 
 import com.zyke.message.domain.tour.TourAnchor
-import com.zyke.message.domain.tour.TourTab
-import com.zyke.message.presentation.tour.TourScroll
 import com.zyke.message.presentation.tour.tourAnchor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier

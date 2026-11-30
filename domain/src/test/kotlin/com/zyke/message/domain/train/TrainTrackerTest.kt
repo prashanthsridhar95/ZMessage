@@ -1,7 +1,6 @@
 package com.zyke.message.domain.train
 
 import com.zyke.message.domain.flight.Place
-import com.zyke.message.domain.flight.some
 import com.zyke.message.domain.train.TrainFixtures.DOJ
 import com.zyke.message.domain.train.TrainFixtures.ist
 import java.time.Instant

@@ -5,7 +5,6 @@ import com.zyke.message.domain.categories.CustomCategoryState
 import com.zyke.message.domain.categories.LegacyKeyMigration
 import com.zyke.message.domain.categories.LegacyKeys
 import com.zyke.message.domain.classification.MessageClassifier
-import com.zyke.message.domain.model.ClassifiedMessage
 import com.zyke.message.domain.model.CustomCategory
 import com.zyke.message.domain.model.MessageCategory
 import com.zyke.message.domain.model.MessageContent

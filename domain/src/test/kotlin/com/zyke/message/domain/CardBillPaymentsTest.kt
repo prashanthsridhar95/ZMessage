@@ -23,7 +23,6 @@ import com.zyke.message.domain.ledger.MemoryCardBills
 import com.zyke.message.domain.ledger.ReviewQueues
 import com.zyke.message.domain.ledger.SetAsides
 import com.zyke.message.domain.model.ClassifiedMessage
-import com.zyke.message.domain.model.MessageCategory
 import com.zyke.message.domain.model.MessageContent
 import com.zyke.message.domain.model.SmsMessage
 import com.zyke.message.domain.plan.MoneyPlan

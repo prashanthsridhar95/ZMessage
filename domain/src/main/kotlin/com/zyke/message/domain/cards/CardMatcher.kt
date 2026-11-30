@@ -1,6 +1,5 @@
 package com.zyke.message.domain.cards
 
-import com.zyke.message.domain.model.CardType
 import com.zyke.message.domain.model.ClassifiedMessage
 import com.zyke.message.domain.model.MessageContent
 import com.zyke.message.domain.model.UserCard

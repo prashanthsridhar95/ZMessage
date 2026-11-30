@@ -12,7 +12,6 @@ import com.zyke.message.domain.markets.Quote
 import com.zyke.message.domain.markets.QuoteParser
 import com.zyke.message.domain.markets.StockSuggestion
 import com.zyke.message.domain.markets.YahooSearchParser
-import com.zyke.message.domain.markets.WatchSymbol
 import com.zyke.message.domain.markets.WatchlistRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

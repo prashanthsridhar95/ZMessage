@@ -4,7 +4,6 @@ import com.zyke.message.presentation.common.ButtonSize
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas

@@ -6,8 +6,6 @@ import com.zyke.message.presentation.common.AdaptiveSheet
 import com.zyke.message.presentation.common.CardHeader
 import com.zyke.message.presentation.motion.pressFeedback
 import com.zyke.message.presentation.theme.Spacing
-import com.zyke.message.presentation.common.heading
-import com.zyke.message.presentation.common.AppBottomSheet
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.border
@@ -33,11 +31,9 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -53,7 +49,6 @@ import com.zyke.message.presentation.common.FormSheet
 import com.zyke.message.presentation.format.DateFormatters
 import com.zyke.message.presentation.format.DisplayFormatters
 import com.zyke.message.presentation.format.displayName
-import java.math.BigDecimal
 
 /**
  * Where a drag of one payment onto another is: which one is held, where the finger is, and which one it is over. The

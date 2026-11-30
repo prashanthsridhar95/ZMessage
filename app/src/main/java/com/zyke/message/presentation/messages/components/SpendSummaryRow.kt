@@ -1,10 +1,7 @@
 package com.zyke.message.presentation.messages.components
 
 import com.zyke.message.presentation.common.AdaptiveSheet
-import com.zyke.message.presentation.common.AppBottomSheet
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawBehind
 import com.zyke.message.presentation.common.rememberAnimatedRupees
 import com.zyke.message.presentation.common.rememberGrowingState
@@ -19,9 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import com.zyke.message.presentation.common.Text
 import androidx.compose.runtime.Composable

@@ -1,9 +1,5 @@
 package com.zyke.message.presentation.home
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -11,24 +7,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.domain.home.PaidBill
 import com.zyke.message.domain.home.PaidBillRepository
-import com.zyke.message.presentation.common.AppButton
-import com.zyke.message.presentation.common.ButtonSize
-import com.zyke.message.presentation.common.ButtonStyle
 import com.zyke.message.presentation.common.EmptyState
 import com.zyke.message.presentation.common.FintechCard
 import com.zyke.message.presentation.common.LinkButton
 import com.zyke.message.presentation.format.DisplayFormatters
 import com.zyke.message.presentation.home.HomeContract.Intent
-import com.zyke.message.presentation.messages.components.AmountText
-import com.zyke.message.presentation.messages.components.Caption
-import com.zyke.message.presentation.messages.components.RowTitle
 
 @Composable
 internal fun rememberPaidBills(): PaidBillRepository {

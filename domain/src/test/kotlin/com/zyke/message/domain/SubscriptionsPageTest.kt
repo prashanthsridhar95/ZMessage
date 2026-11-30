@@ -10,7 +10,6 @@ import com.zyke.message.domain.insights.HintKind
 import com.zyke.message.domain.insights.PaymentChannel
 import com.zyke.message.domain.insights.PaymentChannels
 import com.zyke.message.domain.insights.RecurringPayments
-import com.zyke.message.domain.insights.Subscription
 import com.zyke.message.domain.insights.SubscriptionOverview
 import com.zyke.message.domain.insights.SubscriptionSort
 import com.zyke.message.domain.insights.SubscriptionState

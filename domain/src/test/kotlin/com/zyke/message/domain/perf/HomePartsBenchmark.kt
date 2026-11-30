@@ -1,7 +1,6 @@
 package com.zyke.message.domain.perf
 
 import com.zyke.message.domain.accounts.Accounts
-import com.zyke.message.domain.budget.DailyBudgets
 import com.zyke.message.domain.cycle.CycleRule
 import com.zyke.message.domain.dashboard.DashboardBuilder
 import com.zyke.message.domain.dashboard.DashboardQuery
@@ -10,7 +9,6 @@ import com.zyke.message.domain.feed.AttentionBuilder
 import com.zyke.message.domain.home.UpcomingBuilder
 import com.zyke.message.domain.insights.BalanceReader
 import com.zyke.message.domain.insights.LowBalance
-import com.zyke.message.domain.insights.PaceNudges
 import com.zyke.message.domain.insights.RefundTracker
 import com.zyke.message.domain.insights.SpendAlerts
 import com.zyke.message.domain.insights.Subscriptions

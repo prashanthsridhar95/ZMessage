@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -15,11 +14,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -45,15 +42,10 @@ import androidx.compose.ui.unit.Dp
 import com.zyke.message.presentation.common.AppButton
 import com.zyke.message.presentation.common.ButtonSize
 import com.zyke.message.presentation.common.ButtonStyle
-import com.zyke.message.presentation.common.CardHeader
 import com.zyke.message.presentation.common.FintechCard
 import com.zyke.message.presentation.common.LinkButton
-import com.zyke.message.presentation.common.LocalResponsive
 import com.zyke.message.presentation.common.ResponsiveRow
 import com.zyke.message.presentation.common.Text
-import com.zyke.message.presentation.common.heading
-import com.zyke.message.presentation.common.tappable
-import com.zyke.message.presentation.dashboard.components.ShareBar
 import com.zyke.message.presentation.flights.FlightCard
 import com.zyke.message.presentation.flights.FlightsToday
 import com.zyke.message.presentation.format.DisplayFormatters
@@ -61,7 +53,6 @@ import com.zyke.message.presentation.format.displayName
 import com.zyke.message.presentation.messages.components.Caption
 import com.zyke.message.presentation.messages.components.MerchantChip
 import com.zyke.message.presentation.messages.components.RowAmount
-import com.zyke.message.presentation.messages.components.RowTitle
 import com.zyke.message.presentation.messages.components.RowTile
 import com.zyke.message.presentation.messages.components.mutedColor
 import com.zyke.message.presentation.motion.AnimatedAmount

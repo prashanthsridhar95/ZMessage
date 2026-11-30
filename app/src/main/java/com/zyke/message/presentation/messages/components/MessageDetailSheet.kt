@@ -15,7 +15,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.AlertDialog
 import com.zyke.message.presentation.common.fullWidthClickable
 import androidx.compose.ui.draw.clip
@@ -24,15 +23,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import com.zyke.message.presentation.common.heading
 import com.zyke.message.presentation.common.ChipOption
 import com.zyke.message.presentation.common.Chips
 import com.zyke.message.presentation.common.FormGroup
 import com.zyke.message.presentation.common.rememberPicturePicker
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import com.zyke.message.presentation.common.LocalImageStore
@@ -42,7 +37,6 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import com.zyke.message.domain.accounts.PaymentInstrument
 import kotlinx.coroutines.launch
-import com.zyke.message.presentation.common.AppBottomSheet
 import com.zyke.message.presentation.common.addToCalendar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -53,13 +47,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import com.zyke.message.presentation.common.Text
@@ -89,11 +78,9 @@ import com.zyke.message.domain.model.ClassifiedMessage
 import com.zyke.message.domain.model.MerchantLogo
 import com.zyke.message.domain.model.MessageContent
 import com.zyke.message.presentation.common.AppButton
-import com.zyke.message.presentation.common.ButtonSize
 import com.zyke.message.presentation.common.ButtonStyle
 import com.zyke.message.presentation.common.LinkButton
 import com.zyke.message.presentation.format.DateFormatters
-import com.zyke.message.presentation.format.DisplayFormatters
 import com.zyke.message.presentation.format.detailFacts
 import com.zyke.message.presentation.format.displayName
 

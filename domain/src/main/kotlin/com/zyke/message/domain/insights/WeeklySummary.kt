@@ -2,7 +2,6 @@ package com.zyke.message.domain.insights
 
 import com.zyke.message.domain.conversation.DisplayNames
 import com.zyke.message.domain.ledger.Counting
-import com.zyke.message.domain.util.toBigDecimalOrNull
 import com.zyke.message.domain.forecast.UpcomingOutflow
 import com.zyke.message.domain.model.ClassifiedMessage
 import com.zyke.message.domain.model.MessageCategory

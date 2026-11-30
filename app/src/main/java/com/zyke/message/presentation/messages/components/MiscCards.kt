@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zyke.message.domain.model.ClassifiedMessage
 import com.zyke.message.domain.model.CourierStatus
-import com.zyke.message.domain.model.MessageCategory
 import com.zyke.message.domain.model.MessageContent
 import com.zyke.message.presentation.common.SenderTitle
 import com.zyke.message.presentation.common.rememberSenderLabel

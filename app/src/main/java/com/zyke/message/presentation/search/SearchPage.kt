@@ -1,8 +1,6 @@
 package com.zyke.message.presentation.search
 
 import com.zyke.message.domain.tour.TourAnchor
-import com.zyke.message.domain.tour.TourTab
-import com.zyke.message.presentation.tour.TourScroll
 import com.zyke.message.presentation.tour.tourAnchor
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background

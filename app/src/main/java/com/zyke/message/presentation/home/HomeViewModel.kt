@@ -44,9 +44,7 @@ import com.zyke.message.domain.repository.WishlistRepository
 import com.zyke.message.domain.split.SplitInsights
 import com.zyke.message.domain.life.LifeAgenda
 import com.zyke.message.domain.model.MessageContent
-import com.zyke.message.domain.categories.CategoryKey
 import com.zyke.message.domain.repository.BudgetRepository
-import com.zyke.message.domain.conversation.SenderKey
 import com.zyke.message.domain.repository.CategoryOverrideRepository
 import com.zyke.message.domain.repository.MutedSenderRepository
 import com.zyke.message.domain.repository.NoMutedSenders

@@ -35,7 +35,6 @@ import com.zyke.message.domain.settings.SettingsGroupId
 import com.zyke.message.domain.settings.SettingsIndex
 import com.zyke.message.domain.settings.SettingsLayout
 import com.zyke.message.domain.settings.SettingsMatch
-import com.zyke.message.presentation.common.AppButton
 import com.zyke.message.presentation.common.CardHeader
 import com.zyke.message.presentation.common.EmptyState
 import com.zyke.message.presentation.common.FintechCard
@@ -43,7 +42,6 @@ import com.zyke.message.presentation.common.SearchField
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.common.tappable
 import com.zyke.message.presentation.messages.components.Caption
-import com.zyke.message.presentation.messages.components.RowTitle
 import com.zyke.message.presentation.messages.components.mutedColor
 import com.zyke.message.presentation.motion.CrossfadeContent
 import com.zyke.message.presentation.motion.EnterGate

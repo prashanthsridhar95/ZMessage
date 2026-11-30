@@ -70,7 +70,6 @@ import com.zyke.message.presentation.format.FormatCache
 import com.zyke.message.presentation.home.HomeContract.Intent
 import com.zyke.message.presentation.home.HomeContract.State
 import com.zyke.message.presentation.messages.components.Caption
-import com.zyke.message.presentation.messages.components.mutedColor
 import java.util.Locale
 
 private val DayMonth = FormatCache.pattern("d MMM", Locale.getDefault())

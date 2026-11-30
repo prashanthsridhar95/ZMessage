@@ -1,7 +1,6 @@
 package com.zyke.message.presentation.investments
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarResult
@@ -33,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -66,10 +63,8 @@ import com.zyke.message.presentation.common.ButtonSize
 import com.zyke.message.presentation.common.ButtonStyle
 import com.zyke.message.presentation.common.FintechCard
 import com.zyke.message.presentation.common.LocalAppSnackbar
-import com.zyke.message.presentation.common.PrivateAmount
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.common.privateSpeech
-import com.zyke.message.presentation.format.DisplayFormatters
 import com.zyke.message.presentation.format.FormatCache
 import com.zyke.message.presentation.home.SectionHeader
 import com.zyke.message.presentation.home.StatusPill

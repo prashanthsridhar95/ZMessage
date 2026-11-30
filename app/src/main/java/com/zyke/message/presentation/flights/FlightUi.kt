@@ -4,7 +4,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,7 +21,6 @@ import com.zyke.message.domain.flight.FlightCardModel
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -30,7 +28,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -42,11 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -63,7 +55,6 @@ import com.zyke.message.data.flights.FlightLive
 import com.zyke.message.data.flights.FlightService
 import com.zyke.message.domain.flight.BookedFlight
 import com.zyke.message.domain.flight.FlightSnapshot
-import com.zyke.message.domain.flight.FlightStatusKind
 import com.zyke.message.domain.flight.FlightText
 import com.zyke.message.domain.flight.FlightTracker
 import com.zyke.message.domain.flight.ManualFlights
@@ -75,12 +66,8 @@ import com.zyke.message.presentation.common.ButtonSize
 import com.zyke.message.presentation.common.ButtonStyle
 import com.zyke.message.presentation.common.ResponsiveRow
 import com.zyke.message.presentation.common.Text
-import com.zyke.message.presentation.common.fullWidthClickable
-import com.zyke.message.presentation.common.heading
 import com.zyke.message.presentation.messages.components.AirlineLogo
 import com.zyke.message.presentation.messages.components.Caption
-import com.zyke.message.presentation.messages.components.mutedColor
-import com.zyke.message.presentation.theme.AppColors
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.delay

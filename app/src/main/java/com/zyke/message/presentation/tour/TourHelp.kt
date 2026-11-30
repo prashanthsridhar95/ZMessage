@@ -15,7 +15,6 @@ import androidx.compose.ui.unit.dp
 import com.zyke.message.domain.tour.Tours
 import com.zyke.message.presentation.common.AppButton
 import com.zyke.message.presentation.common.ButtonStyle
-import com.zyke.message.presentation.common.FintechCard
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.common.fullWidthClickable
 import com.zyke.message.presentation.dashboard.components.SectionCard

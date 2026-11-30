@@ -43,11 +43,9 @@ import com.zyke.message.presentation.common.drawScrubDot
 import com.zyke.message.presentation.common.drawScrubLine
 import com.zyke.message.presentation.common.rememberScrubState
 import com.zyke.message.presentation.common.scrubLineColor
-import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight

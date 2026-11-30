@@ -1,7 +1,6 @@
 package com.zyke.message.domain.diagnostics
 
 import com.zyke.message.domain.conversation.SenderDisplay
-import com.zyke.message.domain.feed.Feed
 import com.zyke.message.domain.feed.FeedBuilder
 import com.zyke.message.domain.feed.FeedItem
 import com.zyke.message.domain.feed.MessageFilter

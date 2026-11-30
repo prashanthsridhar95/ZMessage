@@ -32,7 +32,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import com.zyke.message.presentation.messages.components.Caption
 import kotlinx.coroutines.flow.first

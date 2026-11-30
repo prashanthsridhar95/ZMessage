@@ -17,7 +17,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import com.zyke.message.domain.investments.Compounding
 import com.zyke.message.domain.investments.Holding
 import com.zyke.message.domain.investments.HoldingStatus
@@ -32,7 +31,6 @@ import com.zyke.message.presentation.common.ButtonStyle
 import com.zyke.message.presentation.common.DateField
 import com.zyke.message.presentation.common.FintechCard
 import com.zyke.message.presentation.common.FormSheet
-import com.zyke.message.presentation.common.PrivateAmount
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.motion.AnimatedAmount
 import com.zyke.message.presentation.motion.rememberHaptics
@@ -40,7 +38,6 @@ import com.zyke.message.presentation.theme.Spacing
 import com.zyke.message.presentation.common.CardHeader
 import com.zyke.message.presentation.dashboard.components.LineTrend
 import com.zyke.message.presentation.format.FormatCache
-import com.zyke.message.presentation.home.SectionHeader
 import com.zyke.message.presentation.home.StatusPill
 import com.zyke.message.presentation.home.Tone
 import com.zyke.message.presentation.messages.components.Caption

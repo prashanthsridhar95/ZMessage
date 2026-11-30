@@ -3,7 +3,6 @@ package com.zyke.message.domain
 import com.zyke.message.domain.budget.DailyBasis
 import com.zyke.message.domain.budget.DailyBudgets
 import com.zyke.message.domain.classification.MessageClassifier
-import com.zyke.message.domain.cycle.CycleRule
 import com.zyke.message.domain.ledger.SetAside
 import com.zyke.message.domain.model.ClassifiedMessage
 import com.zyke.message.domain.model.MessageCategory

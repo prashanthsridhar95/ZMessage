@@ -55,7 +55,6 @@ import com.zyke.message.domain.train.BookedTrain
 import com.zyke.message.domain.train.ManualTrains
 import com.zyke.message.domain.train.TrainCardModel
 import com.zyke.message.domain.train.TrainSnapshot
-import com.zyke.message.domain.train.TrainStatusKind
 import com.zyke.message.domain.train.TrainStop
 import com.zyke.message.domain.train.TrainText
 import com.zyke.message.domain.train.TrainTracker

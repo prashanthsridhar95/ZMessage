@@ -1,9 +1,7 @@
 package com.zyke.message.domain.notes
 
 import com.zyke.message.domain.ledger.Counting
-import com.zyke.message.domain.util.toBigDecimalOrNull
 import com.zyke.message.domain.model.ClassifiedMessage
-import com.zyke.message.domain.model.MessageContent
 import java.math.BigDecimal
 
 /** One tag with how many payments carry it and what was spent on them. */

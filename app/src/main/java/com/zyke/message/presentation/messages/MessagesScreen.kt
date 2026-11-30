@@ -1,11 +1,7 @@
 package com.zyke.message.presentation.messages
 
 import com.zyke.message.domain.tour.TourAnchor
-import com.zyke.message.domain.tour.TourTab
-import com.zyke.message.presentation.tour.TourScroll
 import com.zyke.message.presentation.tour.tourAnchor
-import androidx.compose.foundation.clickable
-import com.zyke.message.presentation.common.LocalOpenSettings
 import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -14,15 +10,12 @@ import android.content.pm.PackageManager
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import com.zyke.message.presentation.common.Text
@@ -33,20 +26,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zyke.message.R
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import com.zyke.message.domain.feed.Cleanup
-import com.zyke.message.domain.feed.MessageFilter
 import com.zyke.message.domain.feed.SmartFilter
 import com.zyke.message.presentation.common.AppButton
 import com.zyke.message.presentation.common.ButtonSize
@@ -72,7 +60,6 @@ import com.zyke.message.presentation.messages.components.MessagesFilterSheet
 import com.zyke.message.presentation.messages.components.QuickFilterTabs
 import com.zyke.message.presentation.messages.components.extrasSummary
 import com.zyke.message.presentation.messages.components.FeedActions
-import com.zyke.message.presentation.messages.components.mutedColor
 import com.zyke.message.presentation.messages.components.MessageList
 import com.zyke.message.presentation.messages.components.MessageListSkeleton
 import com.zyke.message.presentation.common.EmptyState

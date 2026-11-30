@@ -1,15 +1,9 @@
 package com.zyke.message.presentation.settings
 
 import com.zyke.message.domain.tour.TourAnchor
-import com.zyke.message.domain.tour.TourTab
-import com.zyke.message.presentation.tour.TourScroll
 import com.zyke.message.presentation.tour.tourAnchor
-import androidx.compose.ui.text.font.FontWeight
-import com.zyke.message.presentation.dashboard.components.LocalSectionsAsSheets
 import androidx.compose.runtime.CompositionLocalProvider
 import com.zyke.message.presentation.common.fullWidthClickable
-import com.zyke.message.presentation.common.heading
-import com.zyke.message.presentation.common.AppBottomSheet
 import com.zyke.message.presentation.common.AppButton
 import com.zyke.message.presentation.common.ButtonSize
 import com.zyke.message.presentation.common.ButtonStyle
@@ -19,7 +13,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.content.pm.PackageManager
 import android.widget.Toast
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,13 +23,8 @@ import androidx.compose.foundation.layout.heightIn
 import com.zyke.message.presentation.theme.Spacing
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.common.runWhenRevealed

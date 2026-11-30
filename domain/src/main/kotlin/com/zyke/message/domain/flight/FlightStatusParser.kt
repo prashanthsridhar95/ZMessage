@@ -3,7 +3,6 @@ package com.zyke.message.domain.flight
 import com.zyke.message.domain.backup.MiniJson
 import java.time.Duration
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
 
