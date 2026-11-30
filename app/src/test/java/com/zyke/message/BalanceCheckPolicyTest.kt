@@ -97,7 +97,7 @@ class BalanceCheckPolicyTest {
         val risky = Regex("""\.number|\.text\b|\.template|\buan\b|\bUan\b|\bplan\b|\bready\b|\bnumber\b|\btext\b|\.body\b""")
         for (name in ours + "notifications/CodeSharer.kt") {
             for (line in code(File(main, name))) {
-                if (Regex("""DevLog\.|Log\.[dievw]\(|println|BlackBox|NotificationCompat|notify\(""").containsMatchIn(line) && !line.contains("fun sendPlain")) {
+                if (Regex("""(?:DevLog|AppLog)\.|Log\.[dievw]\(|println|BlackBox|NotificationCompat|notify\(""").containsMatchIn(line) && !line.contains("fun sendPlain")) {
                     assertFalse("$name logs or posts something that may hold a number, words or a UAN: ${line.trim()}", risky.containsMatchIn(line))
                 }
             }

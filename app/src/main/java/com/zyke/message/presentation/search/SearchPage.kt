@@ -115,7 +115,7 @@ fun SearchRoute(
 ) {
     val state by home.collectAsStateWithLifecycle()
     val watch by watchlist.watch.collectAsStateWithLifecycle()
-    val developer by com.zyke.message.data.diag.DevLog.developerMode.collectAsStateWithLifecycle()
+    val developer by com.zyke.message.domain.diag.AppDeveloper.developerMode.collectAsStateWithLifecycle()
     val demo = com.zyke.message.data.demo.DemoMode.active
     val sources = remember(state.messages, state.goalList, state.reminderList, state.events, state.accounts, watch, developer, demo) {
         SearchSources(

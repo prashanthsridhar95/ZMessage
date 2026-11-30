@@ -280,8 +280,8 @@ class DashboardViewModel(
             ready
         }
         val total = (System.nanoTime() - started) / 1_000_000
-        com.zyke.message.data.diag.DevLog.d("dashboard") { "figures rebuilt in $total ms (${messages.size} messages, ${memos.recomputed} of ${memos.size} parts recomputed)" }
-        if (total > SLOW_REBUILD_MS) com.zyke.message.data.diag.DevLog.d("dashboard") { "slowest parts: " + memos.slowest(SLOWEST_PARTS_LOGGED) }
+        com.zyke.message.domain.diag.AppLog.d("dashboard") { "figures rebuilt in $total ms (${messages.size} messages, ${memos.recomputed} of ${memos.size} parts recomputed)" }
+        if (total > SLOW_REBUILD_MS) com.zyke.message.domain.diag.AppLog.d("dashboard") { "slowest parts: " + memos.slowest(SLOWEST_PARTS_LOGGED) }
         return {
             copy(
                 cycle = cycle, categoryDetail = built.categoryDetail, dashboard = built.dashboard,

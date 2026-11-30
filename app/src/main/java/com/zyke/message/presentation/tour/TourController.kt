@@ -8,7 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.geometry.Rect
 import com.zyke.message.data.diag.BlackBox
-import com.zyke.message.data.diag.DevLog
+import com.zyke.message.domain.diag.AppLog
 import com.zyke.message.domain.tour.TourAnchor
 import com.zyke.message.domain.tour.TourGroup
 import com.zyke.message.domain.tour.TourPage
@@ -203,7 +203,7 @@ class TourController(
             nav?.open(null)
             origin?.let { if (nav?.currentTab() != it) nav?.showTab(it) }
         } catch (e: Throwable) {
-            DevLog.always(TAG, "closing the tour scene failed", e)
+            AppLog.always(TAG, "closing the tour scene failed", e)
         }
     }
 
@@ -214,7 +214,7 @@ class TourController(
 
     /** The tour closes itself and is marked as left, so it can neither crash-loop nor resume. */
     internal fun fail(what: String, e: Throwable) {
-        DevLog.always(TAG, "tour step failed: $what", e)
+        AppLog.always(TAG, "tour step failed: $what", e)
         runCatching { BlackBox.mark(TAG, "$what | ${e.javaClass.simpleName}") }
         progress = null
         runCatching { closeScene() }

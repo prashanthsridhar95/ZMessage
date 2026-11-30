@@ -65,7 +65,7 @@ class MessageActions(
     }
 
     fun setMessageCategory(messageId: Long, category: MessageCategory?) {
-        com.zyke.message.data.diag.DevLog.d("category") { "$screen: this transaction id=$messageId -> $category" }
+        com.zyke.message.domain.diag.AppLog.d("category") { "$screen: this transaction id=$messageId -> $category" }
         val key = CategoryKey.messageKey(messageId)
         showCategoryNow(key, category)
         write { categoryOverrides.set(key, category) }
@@ -78,7 +78,7 @@ class MessageActions(
     fun setCategory(messageId: Long, category: MessageCategory?, onFiled: (ClassifiedMessage, MessageCategory?) -> Unit = { _, _ -> }) {
         val message = messages().firstOrNull { it.id == messageId }
         val key = message?.let(CategoryKey::of)
-        com.zyke.message.data.diag.DevLog.d("category") {
+        com.zyke.message.domain.diag.AppLog.d("category") {
             "$screen: sender/receiver id=$messageId -> $category messageFound=${message != null} key=${com.zyke.message.domain.diag.DiagLog.key(key)} messagesInState=${messages().size}"
         }
         if (message == null || key == null) return

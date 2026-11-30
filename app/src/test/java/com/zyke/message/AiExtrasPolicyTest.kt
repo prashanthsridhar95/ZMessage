@@ -97,7 +97,7 @@ class AiExtrasPolicyTest {
             val c = code(f)
             assertFalse("${f.name} imports ML Kit", "com.google.mlkit" in c)
             assertFalse("${f.name} touches the network", Regex("""java\.net|HttpURLConnection|okhttp|https?://|URL\(|WebView""").containsMatchIn(c))
-            assertFalse("${f.name} logs or toasts", Regex("""\b(Log\.[dviwe]\(|DevLog|DiagLog|BlackBox|println\(|Timber|printStackTrace|Toast)""").containsMatchIn(c))
+            assertFalse("${f.name} logs or toasts", Regex("""\b(Log\.[dviwe]\(|DevLog|AppLog|DiagLog|BlackBox|println\(|Timber|printStackTrace|Toast)""").containsMatchIn(c))
         }
     }
 

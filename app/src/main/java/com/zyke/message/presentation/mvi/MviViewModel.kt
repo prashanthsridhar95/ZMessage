@@ -26,11 +26,11 @@ abstract class MviViewModel<S, I, E>(initialState: S) : ViewModel() {
     val effects: Flow<E> = _effects.receiveAsFlow()
 
     fun onIntent(intent: I) {
-        com.zyke.message.data.diag.DevLog.d("intent") { "${this::class.java.simpleName} <- ${intent!!::class.java.simpleName}" }
+        com.zyke.message.domain.diag.AppLog.d("intent") { "${this::class.java.simpleName} <- ${intent!!::class.java.simpleName}" }
         try {
             handleIntent(intent)
         } catch (error: Throwable) {
-            com.zyke.message.data.diag.DevLog.e("intent", "${this::class.java.simpleName} failed on ${intent!!::class.java.simpleName}", error)
+            com.zyke.message.domain.diag.AppLog.e("intent", "${this::class.java.simpleName} failed on ${intent!!::class.java.simpleName}", error)
             throw error
         }
     }
@@ -61,12 +61,12 @@ abstract class MviViewModel<S, I, E>(initialState: S) : ViewModel() {
                 } catch (error: kotlinx.coroutines.CancellationException) {
                     throw error
                 } catch (error: Throwable) {
-                    com.zyke.message.data.diag.DevLog.e("derive", "$name failed", error)
+                    com.zyke.message.domain.diag.AppLog.e("derive", "$name failed", error)
                     continue
                 }
                 _state.update { it.patch() }
                 val ms = (System.nanoTime() - started) / 1_000_000
-                if (ms > SLOW_STAGE_MS) com.zyke.message.data.diag.DevLog.d("slow") { "$name pipeline took $ms ms on ${Thread.currentThread().name}" }
+                if (ms > SLOW_STAGE_MS) com.zyke.message.domain.diag.AppLog.d("slow") { "$name pipeline took $ms ms on ${Thread.currentThread().name}" }
             }
         }
     }

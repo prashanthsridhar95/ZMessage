@@ -41,7 +41,7 @@ class LedgerActions(
      */
     fun toggleExcluded(id: Long): Boolean {
         val excluded = asides.toggleExcluded(id)
-        com.zyke.message.data.diag.DevLog.d("ledger") { "toggle: id=$id leftOut=$excluded storedKind=${asides.state.value.kindOf(id)}" }
+        com.zyke.message.domain.diag.AppLog.d("ledger") { "toggle: id=$id leftOut=$excluded storedKind=${asides.state.value.kindOf(id)}" }
         offerUndo(if (excluded) "Left out of totals" else "Counted in totals again") { asides.exclude(id, !excluded) }
         return excluded
     }
@@ -63,13 +63,13 @@ class LedgerActions(
         if (!on) {
             val previous = asides.state.value.transfers.firstOrNull { it.outId == message.id || it.inId == message.id }
             asides.unlink(message.id)
-            com.zyke.message.data.diag.DevLog.d("ledger") { "not a transfer: id=${message.id} hadLink=${previous != null} storedKind=${asides.state.value.kindOf(message.id)}" }
+            com.zyke.message.domain.diag.AppLog.d("ledger") { "not a transfer: id=${message.id} hadLink=${previous != null} storedKind=${asides.state.value.kindOf(message.id)}" }
             offerUndo("Not a transfer") { previous?.let { asides.link(it.outId, it.inId) } }
             return
         }
         val received = (message.content as? MessageContent.Transaction)?.isReceived == true
         asides.link(outId = if (received) null else message.id, inId = if (received) message.id else null)
-        com.zyke.message.data.diag.DevLog.d("ledger") { "mark transfer: id=${message.id} received=$received storedKind=${asides.state.value.kindOf(message.id)}" }
+        com.zyke.message.domain.diag.AppLog.d("ledger") { "mark transfer: id=${message.id} received=$received storedKind=${asides.state.value.kindOf(message.id)}" }
         offerUndo("Marked as a transfer") { asides.unlink(message.id) }
     }
 
@@ -90,7 +90,7 @@ class LedgerActions(
         val edits = naming ?: return null
         val outcome = edits.apply(request, messages, pictureKeys)
         outcome.pictureCopies.forEach { (from, to) -> copyPicture(from, to) }
-        com.zyke.message.data.diag.DevLog.d("ledger") {
+        com.zyke.message.domain.diag.AppLog.d("ledger") {
             "edit: targets=${outcome.receipt.keys} renamed=${outcome.renamed} refiled=${outcome.refiled} inherited=${outcome.inherited != null} replacedOlder=${outcome.replacedOlder} pictures=${outcome.pictureCopies.size}"
         }
         val inherited = outcome.inherited

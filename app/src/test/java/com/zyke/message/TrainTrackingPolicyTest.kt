@@ -102,7 +102,7 @@ class TrainTrackingPolicyTest {
             service, control, notifier, baseService, baseControl, baseNotifier, text("data/trains/TrainService.kt"), text("presentation/trains/ManualTrainUi.kt"), text("presentation/trains/TrainUi.kt"),
             text("data/repository/ManualTrainRepositoryImpl.kt"), text("data/trains/TrainPlanStore.kt"), text("data/markets/TrainFetcher.kt")
         )
-        val logged = files.flatMap { f -> f.lines().filter { "DevLog." in it || "Log." in it || "println(" in it } }
+        val logged = files.flatMap { f -> f.lines().filter { ("DevLog." in it || "AppLog." in it) || "Log." in it || "println(" in it } }
         assertTrue(logged.isNotEmpty())
         // Counts, switches and exception class names only: no key, number, station, route, title, text, PNR or status.
         val forbidden = Regex("\\.key|\\.train|snapshot|notice|pnr|number|title|\\.code|route|station|origin|destination|status\\b|\\.text")
@@ -178,7 +178,7 @@ class TrainTrackingPolicyTest {
     @Test fun theKeyIsNeverLoggedShownInANotificationOrKeptInSavedState() {
         val notificationAndLogFiles = listOf(service, control, notifier, baseService, baseControl, baseNotifier, text("data/trains/TrainService.kt"), keyStore, keyUi, text("data/markets/TrainFetcher.kt"))
         for (f in notificationAndLogFiles) {
-            for (line in f.lines().filter { "DevLog." in it || "Log." in it || "println(" in it || "BlackBox" in it }) {
+            for (line in f.lines().filter { ("DevLog." in it || "AppLog." in it) || "Log." in it || "println(" in it || "BlackBox" in it }) {
                 assertFalse("a log line may carry the key: $line", Regex("(?i)\\bkey\\(|\\bsafeKey\\b|\\bapi_?key\\b|\\bdraft\\b").containsMatchIn(line.substringAfter("{", "")))
             }
         }

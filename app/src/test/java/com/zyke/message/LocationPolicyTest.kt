@@ -63,7 +63,7 @@ class LocationPolicyTest {
         val builders = kotlinFiles().filter { f -> code(f).any { Regex("""(?<![\w.])SpendPlace\(""").containsMatchIn(it) } }.map { it.name }.sorted()
         assertEquals(listOf("SpendPlaceRepositoryImpl.kt"), builders)
         val risky = Regex("""\blat\b|\blon\b|latitude|longitude|coordinates|\.lat\b|\.lon\b|amount|payee|\.body\b|\.address\b""", RegexOption.IGNORE_CASE)
-        val logging = Regex("""DevLog\.|Log\.[dievw]\(|println|BlackBox|Timber""")
+        val logging = Regex("""(?:DevLog|AppLog)\.|Log\.[dievw]\(|println|BlackBox|Timber""")
         val files = listOf("data/places/PlaceCapturer.kt", "data/places/PlaceNamer.kt", "data/places/PlaceRetention.kt", "data/maps/TileFetcher.kt", "data/maps/TileSource.kt", "data/maps/TileCache.kt",
             "data/repository/SpendPlaceRepositoryImpl.kt", "presentation/places/PlaceWhere.kt", "presentation/places/SpendMapPage.kt", "presentation/places/SlippyMap.kt", "presentation/places/PlacesSettings.kt")
         for (name in files) for (line in code(File(main, name))) {

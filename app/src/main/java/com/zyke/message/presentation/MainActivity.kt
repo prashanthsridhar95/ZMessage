@@ -113,7 +113,7 @@ class MainActivity : ComponentActivity() {
 
     /** One permission prompt for the whole app; every tab is told the answer. */
     private val smsPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        com.zyke.message.data.diag.DevLog.d("permission") { "SMS permission result: granted=$granted" }
+        com.zyke.message.domain.diag.AppLog.d("permission") { "SMS permission result: granted=$granted" }
         messagesViewModel.onIntent(MessagesContract.Intent.PermissionResult(granted))
         if (granted) {
             // Anything that tried to read before the permission was granted found nothing: ask for a full look now.
@@ -363,8 +363,8 @@ class MainActivity : ComponentActivity() {
             val lowEnd by com.zyke.message.data.perf.LowEnd.detected.collectAsStateWithLifecycle()
             val lite = com.zyke.message.domain.model.LiteMode.resolve(appSettings.performanceMode, lowEnd)
             // The developer's pretend phone counts only while developer options are on.
-            val developer by com.zyke.message.data.diag.DevLog.developerMode.collectAsStateWithLifecycle()
-            val pretend by com.zyke.message.data.diag.DevLog.deviceProfile.collectAsStateWithLifecycle()
+            val developer by com.zyke.message.domain.diag.AppDeveloper.developerMode.collectAsStateWithLifecycle()
+            val pretend by com.zyke.message.domain.diag.AppDeveloper.deviceProfile.collectAsStateWithLifecycle()
             val profile = if (developer) pretend else com.zyke.message.domain.device.DeviceProfile.OFF
             val darkTheme = when (appSettings.themeMode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
@@ -406,7 +406,7 @@ class MainActivity : ComponentActivity() {
             ZykeMessageTheme(darkTheme = darkTheme, trueBlack = appSettings.themeMode == ThemeMode.BLACK, accent = appSettings.accent, customAccent = appSettings.customAccent) {
             com.zyke.message.presentation.common.SimulatedDevice(
                 profile = profile,
-                onReset = { com.zyke.message.data.diag.DevLog.setDeviceProfile(com.zyke.message.domain.device.DeviceProfile.OFF) }
+                onReset = { com.zyke.message.domain.diag.AppDeveloper.setDeviceProfile(com.zyke.message.domain.device.DeviceProfile.OFF) }
             ) {
             com.zyke.message.presentation.common.ProvideResponsive(isLowEnd = lowEnd) {
                 val locked by lockedState
@@ -673,7 +673,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        com.zyke.message.data.diag.DevLog.d("lifecycle") { "MainActivity started (SMS permission=${has(Manifest.permission.READ_SMS)}, notification access=${hasNotificationAccess()}, paused=${container.settings.settings.value.readingPaused})" }
+        com.zyke.message.domain.diag.AppLog.d("lifecycle") { "MainActivity started (SMS permission=${has(Manifest.permission.READ_SMS)}, notification access=${hasNotificationAccess()}, paused=${container.settings.settings.value.readingPaused})" }
         lockIfAway()
         // Whatever was deleted or read in the messaging app while this app was away shows up now. A fresh start already
         // reads everything, and a very large inbox is not read again for a quick switch between apps.
@@ -720,7 +720,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
-        com.zyke.message.data.diag.DevLog.d("lifecycle") { "MainActivity stopped" }
+        com.zyke.message.domain.diag.AppLog.d("lifecycle") { "MainActivity stopped" }
         // Leaving the app hides the amounts again at once, unless the person chose to keep them shown until they hide them.
         if (!container.settings.settings.value.revealDuration.staysAfterLeaving) amountReveal.hideNow()
         leftAt = SystemClock.elapsedRealtime()

@@ -543,7 +543,7 @@ internal fun CategorySheet(
         if (forTransaction) actions.onSetMessageCategory(item.id, category) else actions.onSetCategory(item.id, category)
     }
     fun chooseCustom(category: CustomCategory) {
-        com.zyke.message.data.diag.DevLog.d("category") { "category sheet: chose custom ${category.id} id=${item.id} forTransaction=$forTransaction alreadyChosen=${customHere == category.id}" }
+        com.zyke.message.domain.diag.AppLog.d("category") { "category sheet: chose custom ${category.id} id=${item.id} forTransaction=$forTransaction alreadyChosen=${customHere == category.id}" }
         val key = fileKey ?: return
         if (customHere == category.id) {
             container.customCategories.assign(key, null)
@@ -561,7 +561,7 @@ internal fun CategorySheet(
     val customMatches = customs.filter { it.name.contains(query.trim(), ignoreCase = true) }
 
     fun choose(category: MessageCategory) {
-        com.zyke.message.data.diag.DevLog.d("ui") { "category sheet: chose $category id=${item.id} forTransaction=$forTransaction alreadyChosen=${chosenHere && item.category == category}" }
+        com.zyke.message.domain.diag.AppLog.d("ui") { "category sheet: chose $category id=${item.id} forTransaction=$forTransaction alreadyChosen=${chosenHere && item.category == category}" }
         // Choosing the one already chosen takes the choice away.
         val removing = chosenHere && customHere == null && item.category == category
         val before = fileKey?.let { container.categoryOverrides.overrides.value[it] }
@@ -721,7 +721,7 @@ private fun NicknameSheet(
         primaryLabel = "Save",
         primaryEnabled = name.isNotBlank(),
         onPrimary = {
-            com.zyke.message.data.diag.DevLog.d("ui") { "name sheet: save id=${item.id} forTransaction=$forTransaction nameLength=${name.length} inherits=${profile != null && !keepCategory}" }
+            com.zyke.message.domain.diag.AppLog.d("ui") { "name sheet: save id=${item.id} forTransaction=$forTransaction nameLength=${name.length} inherits=${profile != null && !keepCategory}" }
             if (targetKey != null) {
                 ledger.edit(
                     com.zyke.message.domain.nickname.NamingEdits.Request(
@@ -738,7 +738,7 @@ private fun NicknameSheet(
         },
         secondaryLabel = if (named) "Remove this name" else null,
         onSecondary = {
-            com.zyke.message.data.diag.DevLog.d("ui") { "name sheet: remove id=${item.id} forTransaction=$forTransaction" }
+            com.zyke.message.domain.diag.AppLog.d("ui") { "name sheet: remove id=${item.id} forTransaction=$forTransaction" }
             if (targetKey != null) {
                 ledger.edit(
                     com.zyke.message.domain.nickname.NamingEdits.Request(

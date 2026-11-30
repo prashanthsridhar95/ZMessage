@@ -105,13 +105,13 @@ class TripTrackingPolicyTest {
     }
 
     @Test fun logLinesCarryCountsSwitchesAndClassNamesOnly() {
-        val logged = everything().flatMap { f -> f.lines().filter { "DevLog." in it || "Log." in it || "println(" in it } }
+        val logged = everything().flatMap { f -> f.lines().filter { ("DevLog." in it || "AppLog." in it) || "Log." in it || "println(" in it } }
         assertTrue(logged.size >= 5)
         val forbidden = Regex("\\.key|\\bkey\\b|\\.flight|\\.train|snapshot|notice|pnr|number|title|\\.code|route|origin|destination|station|status\\b|\\.text")
         val offenders = logged.filter { forbidden.containsMatchIn(it.substringAfter("{", "")) }
         assertTrue("log lines must not carry flight or train details:\n" + offenders.joinToString("\n"), offenders.isEmpty())
         // The tag is the only thing a kind adds to a line.
-        assertTrue(logged.filter { "DevLog." in it }.all { "DevLog.d(control.logTag)" in it || "DevLog.d(logTag)" in it })
+        assertTrue(logged.filter { ("DevLog." in it || "AppLog." in it) }.all { "DevLog.d(control.logTag)" in it || "DevLog.d(logTag)" in it })
     }
 
     @Test fun theSharedTripPiecesOfTheScreensGetNoMotion_andAreDefinedOnce() {

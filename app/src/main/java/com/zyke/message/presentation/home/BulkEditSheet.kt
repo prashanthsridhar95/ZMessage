@@ -121,7 +121,7 @@ internal fun BulkEditSheet(
         primaryEnabled = ready,
         hint = if (mode == BulkMode.BOTH) "Give a name and choose a category" else null,
         onPrimary = {
-            com.zyke.message.data.diag.DevLog.d("ledger") {
+            com.zyke.message.domain.diag.AppLog.d("ledger") {
                 "bulk edit: mode=$mode payments=${picked.size} targets=${targets.size} wholePayee=$wholePayee name=${newName.isNotEmpty()} category=${chosen != null}"
             }
             ledger.edit(

@@ -161,7 +161,7 @@ class SmsDefaultPolicyTest {
         for (name in files) {
             val source = codeText(File(main, name))
             assertFalse("$name must not use the platform log", "android.util.Log" in source || Regex("""\bLog\.[a-z]\(""").containsMatchIn(source) || "println(" in source)
-            for (line in source.lines().filter { "DevLog." in it }) {
+            for (line in source.lines().filter { ("DevLog." in it || "AppLog." in it) }) {
                 val rest = line.replace(Regex("""DiagLog\.key\([^)]*\)"""), "").replace(Regex("""\w+\.length"""), "").replace(Regex("""javaClass\.simpleName"""), "")
                 assertFalse("$name logs a value that could be a number or a text: ${line.trim()}", Regex("""\$\{?\s*\w*(body|address|number|text|sender|sms|reply)\b""", RegexOption.IGNORE_CASE).containsMatchIn(rest))
             }

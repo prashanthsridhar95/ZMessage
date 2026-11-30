@@ -26,7 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.zyke.message.data.backup.BackupFailureException
 import com.zyke.message.data.backup.ChosenFile
-import com.zyke.message.data.diag.DevLog
+import com.zyke.message.domain.diag.AppLog
 import com.zyke.message.data.backup.PreparedRestore
 import com.zyke.message.data.backup.PrefsBackup
 import com.zyke.message.domain.backup.BackupException
@@ -138,7 +138,7 @@ internal fun RestoreFlow(source: RestoreSource, onClose: () -> Unit, fileUri: an
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
-            DevLog.d("backup") { "restore step failed class=${e.javaClass.simpleName}" }
+            AppLog.d("backup") { "restore step failed class=${e.javaClass.simpleName}" }
             fail("The backup could not be opened.")
         }
     }
@@ -222,7 +222,7 @@ internal fun RestoreFlow(source: RestoreSource, onClose: () -> Unit, fileUri: an
                     } catch (e: kotlinx.coroutines.CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        DevLog.d("backup") { "restore open failed class=${e.javaClass.simpleName}" }
+                        AppLog.d("backup") { "restore open failed class=${e.javaClass.simpleName}" }
                         error = "That backup could not be opened."
                     } finally {
                         secret.fill(' ')

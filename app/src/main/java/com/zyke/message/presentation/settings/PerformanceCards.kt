@@ -9,7 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.zyke.message.data.diag.DevLog
+import com.zyke.message.domain.diag.AppDeveloper
 import com.zyke.message.data.perf.LowEnd
 import com.zyke.message.domain.device.DeviceProfile
 import com.zyke.message.domain.model.LiteMode
@@ -51,7 +51,7 @@ internal fun PerformanceCard(selected: PerformanceMode, onSelect: (PerformanceMo
  */
 @Composable
 internal fun SimulatorCard() {
-    val profile by DevLog.deviceProfile.collectAsStateWithLifecycle()
+    val profile by AppDeveloper.deviceProfile.collectAsStateWithLifecycle()
     val choices = listOf(DeviceProfile.OFF) + DeviceProfile.PRESETS
     val chosen = choices.firstOrNull { it.id == profile.id } ?: DeviceProfile.OFF
     SectionCard("Simulate a small phone", subtitle = if (profile.isIdentity) "Off" else "On: " + profile.summary()) {
@@ -59,7 +59,7 @@ internal fun SimulatorCard() {
         ChoiceCards(
             choices = choices.map { Choice(it.id, if (it.isIdentity) "Off (this phone as it is)" else it.label) },
             selected = if (profile.id == "custom") "" else chosen.id,
-            onSelect = { id -> DevLog.setDeviceProfile(choices.first { it.id == id }) },
+            onSelect = { id -> AppDeveloper.setDeviceProfile(choices.first { it.id == id }) },
             modifier = Modifier.padding(top = 8.dp)
         )
         Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
@@ -67,14 +67,14 @@ internal fun SimulatorCard() {
             SegmentedTabs(
                 labels = DeviceProfile.DENSITY_SCALES.map { "×" + it },
                 selected = DeviceProfile.DENSITY_SCALES.indexOf(profile.densityScale).coerceAtLeast(0),
-                onSelect = { DevLog.setDeviceProfile(profile.withScales(density = DeviceProfile.DENSITY_SCALES[it])) },
+                onSelect = { AppDeveloper.setDeviceProfile(profile.withScales(density = DeviceProfile.DENSITY_SCALES[it])) },
                 modifier = Modifier.padding(top = 6.dp)
             )
             Caption("FONT SCALE", Modifier.padding(top = 12.dp))
             SegmentedTabs(
                 labels = DeviceProfile.FONT_SCALES.map { "×" + it },
                 selected = DeviceProfile.FONT_SCALES.indexOf(profile.fontScale).coerceAtLeast(0),
-                onSelect = { DevLog.setDeviceProfile(profile.withScales(font = DeviceProfile.FONT_SCALES[it])) },
+                onSelect = { AppDeveloper.setDeviceProfile(profile.withScales(font = DeviceProfile.FONT_SCALES[it])) },
                 modifier = Modifier.padding(top = 6.dp)
             )
         }
@@ -82,7 +82,7 @@ internal fun SimulatorCard() {
             "Density and font scale multiply the phone's own; the window size keeps the preset's.",
             Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary
         )
-        AppButton("Reset", { DevLog.setDeviceProfile(DeviceProfile.OFF) }, Modifier.fillMaxWidth().padding(top = 12.dp), style = ButtonStyle.OUTLINE, enabled = !profile.isIdentity)
+        AppButton("Reset", { AppDeveloper.setDeviceProfile(DeviceProfile.OFF) }, Modifier.fillMaxWidth().padding(top = 12.dp), style = ButtonStyle.OUTLINE, enabled = !profile.isIdentity)
     }
 }
 

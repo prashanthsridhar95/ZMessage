@@ -308,7 +308,7 @@ class MessagesViewModel(
             Triple(feedWork.await(), conversationWork.await(), threadWork.await())
         }
         val key = updated.openThreadKey
-        com.zyke.message.data.diag.DevLog.d("feed") { "feed rebuilt in ${(System.nanoTime() - started) / 1_000_000} ms (${updated.messages.size} messages)" }
+        com.zyke.message.domain.diag.AppLog.d("feed") { "feed rebuilt in ${(System.nanoTime() - started) / 1_000_000} ms (${updated.messages.size} messages)" }
         return {
             // Messages that changed while this was being built (a category just chosen) are shown as they are now, not as they were.
             val newer = if (messages === updated.messages) emptyMap() else com.zyke.message.domain.feed.FeedPatch.changed(updated.messages, messages)

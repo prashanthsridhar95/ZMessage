@@ -40,7 +40,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.zyke.message.data.diag.DevLog
+import com.zyke.message.domain.diag.AppLog
 import com.zyke.message.domain.model.ClassifiedMessage
 import com.zyke.message.domain.review.YearInReview
 import com.zyke.message.presentation.common.AppButton
@@ -148,7 +148,7 @@ private fun YearStory(review: YearInReview, today: LocalDate) {
     val money: (BigDecimal) -> String = { if (hidden) HIDDEN_AMOUNT else DisplayFormatters.rupees(it) }
 
     Hero(review, onShare = {
-        DevLog.d("YearPage") { "sharing year card" }
+        AppLog.d("YearPage") { "sharing year card" }
         val png = YearCardImage.png(review, today)
         ReportSharing.sharePng(context, "zyke-your-${review.year}.png", png, "Your ${review.year}")
     })

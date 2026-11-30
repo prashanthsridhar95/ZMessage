@@ -163,13 +163,13 @@ class EmailPolicyTest {
             File(appRoot(), "src/main/java/com/zyke/message/data/repository/EmailAlertRepositoryImpl.kt")
         for (file in files) {
             val text = code(file.readText())
-            assertFalse("${file.name} logs", Regex("\\bLog\\.|println\\(|printStackTrace|Timber|DevLog\\.e\\(|BlackBox").containsMatchIn(text))
-            for (call in Regex("DevLog\\.d\\(\"email\"\\) \\{ (\".*?\") \\}").findAll(text)) {
+            assertFalse("${file.name} logs", Regex("\\bLog\\.|println\\(|printStackTrace|Timber|(?:DevLog|AppLog)\\.e\\(|BlackBox").containsMatchIn(text))
+            for (call in Regex("(?:DevLog|AppLog)\\.d\\(\"email\"\\) \\{ (\".*?\") \\}").findAll(text)) {
                 val body = call.groupValues[1].trim()
                 assertTrue("${file.name}: a log line may hold only a fixed word, a problem name or a class name: $body", body in listOf("\"ImapClient: \${e.problem}\"", "\"ImapClient: \${e.javaClass.simpleName}\"", "\"ImapClient: timeout\""))
             }
         }
-        for (file in emailDomainFiles()) assertFalse(file.name, Regex("DiagLog|DevLog|println\\(|\\bLog\\.").containsMatchIn(code(file.readText())))
+        for (file in emailDomainFiles()) assertFalse(file.name, Regex("DiagLog|DevLog|AppLog|println\\(|\\bLog\\.").containsMatchIn(code(file.readText())))
         // The log writers also strip an address or a login that someone passes by mistake.
         assertTrue("LogScrub.scrub(message)" in main("data/diag/DevLog.kt") && "LogScrub.scrub(" in main("data/diag/BlackBox.kt"))
         // Nothing about a command, a login or a reply gets into an error: no message, no cause.

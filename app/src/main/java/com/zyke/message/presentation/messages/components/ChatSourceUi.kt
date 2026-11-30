@@ -105,7 +105,7 @@ internal fun MmsPictures(messageId: Long) {
  */
 @Composable
 internal fun MmsStructureShare(messageId: Long) {
-    val developer by com.zyke.message.data.diag.DevLog.developerMode.collectAsStateWithLifecycle()
+    val developer by com.zyke.message.domain.diag.AppDeveloper.developerMode.collectAsStateWithLifecycle()
     if (!developer || com.zyke.message.data.demo.DemoMode.active) return
     val context = LocalContext.current
     val scope = rememberCoroutineScope()

@@ -96,7 +96,7 @@ class AiPolicyTest {
     fun noPromptOrAnswerIsLogged() {
         val offenders = aiFiles.flatMap { f ->
             code(f).lines().mapIndexedNotNull { i, line ->
-                if (Regex("""\b(Log\.[dviwe]\(|DevLog|DiagLog|BlackBox|println\(|Timber|printStackTrace|Toast)""").containsMatchIn(line)) "${f.name}:${i + 1}: ${line.trim()}" else null
+                if (Regex("""\b(Log\.[dviwe]\(|DevLog|AppLog|DiagLog|BlackBox|println\(|Timber|printStackTrace|Toast)""").containsMatchIn(line)) "${f.name}:${i + 1}: ${line.trim()}" else null
             }
         }
         assertEquals("no logging, toasts or traces in the AI code:\n" + offenders.joinToString("\n"), emptyList<String>(), offenders)

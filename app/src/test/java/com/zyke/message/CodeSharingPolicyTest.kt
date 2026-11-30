@@ -61,7 +61,7 @@ class CodeSharingPolicyTest {
         val risky = Regex("""\.number|\.text\b|codeKey|\.body\b|\.code\b|\$\{?(code|number|text|body)\b""")
         for (name in files) {
             for (line in code(File(main, name))) {
-                if (Regex("""DevLog\.|Log\.[dievw]\(|println|BlackBox""").containsMatchIn(line)) {
+                if (Regex("""(?:DevLog|AppLog)\.|Log\.[dievw]\(|println|BlackBox""").containsMatchIn(line)) {
                     assertFalse("$name logs something that may hold a code, number or text: ${line.trim()}", risky.containsMatchIn(line))
                 }
             }

@@ -126,7 +126,7 @@ class FlightTrackingPolicyTest {
 
     @Test fun nothingAboutAFlightIsEverWrittenToTheLog() {
         val files = listOf(service, control, notifier, baseService, baseControl, baseNotifier, text("data/flights/FlightService.kt"), text("presentation/flights/ManualFlightUi.kt"), text("data/repository/ManualFlightRepositoryImpl.kt"), text("data/flights/FlightPlanStore.kt"))
-        val logged = files.flatMap { f -> f.lines().filter { "DevLog." in it || "Log." in it || "println(" in it } }
+        val logged = files.flatMap { f -> f.lines().filter { ("DevLog." in it || "AppLog." in it) || "Log." in it || "println(" in it } }
         assertTrue(logged.isNotEmpty())
         // Counts, switches and exception class names only: no key, number, route, title, text, PNR or status.
         val forbidden = Regex("\\.key|\\.flight|snapshot|notice|pnr|number|title|\\.code|route|origin|destination|status\\b|\\.text")

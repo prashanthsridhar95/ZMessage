@@ -136,8 +136,8 @@ fun SettingsPage(
     val placesState by container.spendPlaces.state.collectAsStateWithLifecycle()
     val flightsOn by container.flights.liveEnabled.collectAsStateWithLifecycle()
     val trainsOn by container.trains.liveEnabled.collectAsStateWithLifecycle()
-    val developer by com.zyke.message.data.diag.DevLog.developerMode.collectAsStateWithLifecycle()
-    val logging by com.zyke.message.data.diag.DevLog.logging.collectAsStateWithLifecycle()
+    val developer by com.zyke.message.domain.diag.AppDeveloper.developerMode.collectAsStateWithLifecycle()
+    val logging by com.zyke.message.domain.diag.AppDeveloper.logging.collectAsStateWithLifecycle()
     val aiSettings by container.ai.settings.collectAsStateWithLifecycle()
     val aiAvailability by container.ai.availability.collectAsStateWithLifecycle()
     val emailState by container.emailAlerts.state.collectAsStateWithLifecycle()
@@ -415,7 +415,7 @@ private fun GroupContent(
         SettingsGroup.FLIGHTS -> {
             com.zyke.message.presentation.flights.FlightSettingsSection()
             com.zyke.message.presentation.trains.TrainSettingsSection()
-            val developerOn by com.zyke.message.data.diag.DevLog.developerMode.collectAsStateWithLifecycle()
+            val developerOn by com.zyke.message.domain.diag.AppDeveloper.developerMode.collectAsStateWithLifecycle()
             if (developerOn) LiveStatusChecks()
         }
         SettingsGroup.PRIVACY -> SectionCard("Privacy") {
@@ -964,7 +964,7 @@ private fun ShareLogsLink() {
 private fun VersionRow(versionName: String) {
     val context = LocalContext.current
     var taps by remember { mutableStateOf(0) }
-    val developer by com.zyke.message.data.diag.DevLog.developerMode.collectAsStateWithLifecycle()
+    val developer by com.zyke.message.domain.diag.AppDeveloper.developerMode.collectAsStateWithLifecycle()
     Column(
         Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Version") {
             if (developer) {
@@ -973,7 +973,7 @@ private fun VersionRow(versionName: String) {
                 taps += 1
                 when {
                     taps >= TAPS_TO_UNLOCK -> {
-                        com.zyke.message.data.diag.DevLog.setDeveloperMode(context, true)
+                        com.zyke.message.domain.diag.AppDeveloper.setDeveloperMode(true)
                         Toast.makeText(context, "Developer options are on", Toast.LENGTH_LONG).show()
                         taps = 0
                     }
@@ -997,12 +997,12 @@ private fun DeveloperContent() {
     val context = LocalContext.current
     val container = (context.applicationContext as com.zyke.message.ZykeMessagesApplication).container
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val logging by com.zyke.message.data.diag.DevLog.logging.collectAsStateWithLifecycle()
+    val logging by com.zyke.message.domain.diag.AppDeveloper.logging.collectAsStateWithLifecycle()
     var refresh by remember { mutableStateOf(0) }
     var results by remember { mutableStateOf<List<String>>(emptyList()) }
     var running by remember { mutableStateOf(false) }
-    val sizeKb = remember(refresh, logging) { com.zyke.message.data.diag.DevLog.sizeBytes() / 1024 }
-    val tail = remember(refresh, logging) { com.zyke.message.data.diag.DevLog.tail() }
+    val sizeKb = remember(refresh, logging) { com.zyke.message.domain.diag.AppDeveloper.sizeBytes() / 1024 }
+    val tail = remember(refresh, logging) { com.zyke.message.domain.diag.AppDeveloper.tail() }
 
     SectionCard("Log file") {
         ToggleRow(
@@ -1010,7 +1010,7 @@ private fun DeveloperContent() {
             description = "Counts and ids only, never message text",
             learnMore = "Records what the app does while you use it: when things happen, counts and ids. Never message text, amounts, account numbers or names.",
             checked = logging,
-            onCheckedChange = { com.zyke.message.data.diag.DevLog.setLogging(context, it); refresh += 1 }
+            onCheckedChange = { com.zyke.message.domain.diag.AppDeveloper.setLogging(it); refresh += 1 }
         )
         Caption("Log size: $sizeKb KB", Modifier.padding(top = Spacing.sm))
         AppButton(
@@ -1020,7 +1020,7 @@ private fun DeveloperContent() {
         )
         Row(Modifier.fillMaxWidth().padding(top = Spacing.xs), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             AppButton("Refresh", { refresh += 1 }, Modifier.weight(1f), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)
-            AppButton("Clear", { com.zyke.message.data.diag.DevLog.clear(); refresh += 1 }, Modifier.weight(1f), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)
+            AppButton("Clear", { com.zyke.message.domain.diag.AppDeveloper.clear(); refresh += 1 }, Modifier.weight(1f), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)
         }
     }
 
@@ -1068,7 +1068,7 @@ private fun DeveloperContent() {
     SectionCard("Developer mode") {
         AppButton(
             "Turn developer options off",
-            { com.zyke.message.data.diag.DevLog.setDeveloperMode(context, false) },
+            { com.zyke.message.domain.diag.AppDeveloper.setDeveloperMode(false) },
             Modifier.fillMaxWidth(), style = ButtonStyle.OUTLINE
         )
         Caption("Stops the log and hides this page. Tap the version seven times to bring it back.", Modifier.padding(top = Spacing.sm), maxLines = 2)

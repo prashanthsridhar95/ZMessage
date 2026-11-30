@@ -19,7 +19,7 @@ class LiveStatusCheckPolicyTest {
     @Test fun theToolsAreOnlyForDevelopersAndNeverInTheDemo() {
         val screen = text("presentation/settings/SettingsScreen.kt")
         assertTrue("if (developerOn) LiveStatusChecks()" in screen)
-        assertTrue("DevLog.developerMode.collectAsStateWithLifecycle()" in screen.substringBefore("if (developerOn) LiveStatusChecks()").takeLast(300))
+        assertTrue("AppDeveloper.developerMode.collectAsStateWithLifecycle()" in screen.substringBefore("if (developerOn) LiveStatusChecks()").takeLast(300))
         assertTrue("if (container.demo) return" in tools)
         for (service in listOf("data/trains/TrainService.kt", "data/flights/FlightService.kt")) {
             val diagnose = text(service).substringAfter("suspend fun diagnose(").substringBefore("withContext")
@@ -41,7 +41,7 @@ class LiveStatusCheckPolicyTest {
         assertTrue("@Volatile" in memo)
         // Nothing in the services or the tools logs or stores a reply or its body.
         for (f in listOf(tools, text("data/trains/TrainService.kt"), text("data/flights/FlightService.kt"))) {
-            val logged = f.lines().filter { "DevLog." in it }
+            val logged = f.lines().filter { ("DevLog." in it || "AppLog." in it) }
             assertFalse(logged.any { Regex("body|report|raw", RegexOption.IGNORE_CASE).containsMatchIn(it.substringAfter("{", "")) })
         }
     }
@@ -104,7 +104,7 @@ class LiveStatusCheckPolicyTest {
     @Test fun theTrainFetcherNeverLogsTheKeyNorPutsItInAnException() {
         val fetcher = text("data/markets/TrainFetcher.kt")
         val code = fetcher.lines().filterNot { it.trim().startsWith("*") || it.trim().startsWith("//") || it.trim().startsWith("/**") }
-        val logged = code.filter { "DevLog." in it || "Log." in it || "println(" in it }
+        val logged = code.filter { ("DevLog." in it || "AppLog." in it) || "Log." in it || "println(" in it }
         assertTrue(logged.isNotEmpty())
         // Status codes and exception class names only: no address, no key, no message text.
         for (line in logged) {

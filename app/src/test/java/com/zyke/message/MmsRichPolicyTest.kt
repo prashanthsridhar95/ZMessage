@@ -90,8 +90,8 @@ class MmsRichPolicyTest {
     @Test fun theStructureDumpIsDeveloperOnly_inMemory_andNeverLogged() {
         val ui = text("presentation/messages/components/ChatSourceUi.kt")
         val share = ui.substringAfter("fun MmsStructureShare(").substringBefore("fun ChatNote(")
-        assertTrue(share.contains("DevLog.developerMode") && share.contains("DemoMode.active") && share.contains("LogShare.shareText("))
-        assertFalse("the dump is never logged", Regex("""DevLog\.d\(|DiagLog|\bLog\.""").containsMatchIn(share))
+        assertTrue(share.contains("AppDeveloper.developerMode") && share.contains("DemoMode.active") && share.contains("LogShare.shareText("))
+        assertFalse("the dump is never logged", Regex("""(?:DevLog|AppLog)\.d\(|DiagLog|\bLog\.""").containsMatchIn(share))
         assertTrue(text("presentation/messages/components/MessageDetailSheet.kt").contains("MmsStructureShare(item.id)"))
         val dump = code("data/sms/MmsDataSource.kt").substringAfter("fun structureDump(").substringBefore("private fun measure(")
         assertFalse("no picture bytes in the dump", dump.contains("decodeStream") || dump.contains("BitmapFactory"))

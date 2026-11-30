@@ -152,7 +152,7 @@ class HomeViewModel(
         }
         viewModelScope.launch(deriveContext) {
             for (write in writes) {
-                runCatching { write() }.onFailure { com.zyke.message.data.diag.DevLog.e("write", "a saved choice could not be written", it) }
+                runCatching { write() }.onFailure { com.zyke.message.domain.diag.AppLog.e("write", "a saved choice could not be written", it) }
             }
         }
         viewModelScope.launch {
@@ -370,7 +370,7 @@ class HomeViewModel(
         }
         val chosen = com.zyke.message.domain.accounts.AccountOverride(bank = bank, kind = kind, manual = manual, network = edit.network)
         if (chosen.isEmpty) accountOverrides.clear(edit.key) else accountOverrides.set(edit.key, chosen)
-        com.zyke.message.data.diag.DevLog.d("accounts") {
+        com.zyke.message.domain.diag.AppLog.d("accounts") {
             "edit account key=${com.zyke.message.domain.diag.DiagLog.key(edit.key)} bankChosen=${bank.isNotEmpty()} kindChosen=${kind != null} networkChosen=${edit.network != null} balanceSet=${manual != null} nameLength=${edit.name.trim().length}"
         }
         val existing = account.userCard
@@ -425,10 +425,10 @@ class HomeViewModel(
         memos.begin()
         val patch = deriveNow(updated)
         val total = (System.nanoTime() - started) / 1_000_000
-        com.zyke.message.data.diag.DevLog.d("home") { "state rebuilt in $total ms (${updated.messages.size} messages, ${memos.recomputed} of ${memos.size} parts recomputed)" }
+        com.zyke.message.domain.diag.AppLog.d("home") { "state rebuilt in $total ms (${updated.messages.size} messages, ${memos.recomputed} of ${memos.size} parts recomputed)" }
         if (total > SLOW_REBUILD_MS) {
             // Names and times only, never any message text.
-            com.zyke.message.data.diag.DevLog.d("home") {
+            com.zyke.message.domain.diag.AppLog.d("home") {
                 "slowest parts: " + memos.slowest(SLOWEST_PARTS_LOGGED)
             }
         }
@@ -575,12 +575,12 @@ class HomeViewModel(
                 }
             }
             if (daily == null) {
-                com.zyke.message.data.diag.DevLog.d("home") {
+                com.zyke.message.domain.diag.AppLog.d("home") {
                     "no daily budget: custom=${dailyCustom != null}, plan insights=${if (insights == null) "none" else "spendable " + insights.spendable.signum()}, " +
                         "trend=none (too little finished spending), income source=${insights?.incomeSource}, salary entered=${updated.plan.salary != null}, outflows=${updated.plan.outflows.size}"
                 }
             } else {
-                com.zyke.message.data.diag.DevLog.d("home") { "daily budget basis=${daily.basis} cycles=${daily.cyclesUsed}" }
+                com.zyke.message.domain.diag.AppLog.d("home") { "daily budget basis=${daily.basis} cycles=${daily.cyclesUsed}" }
             }
             val nudges = memo("nudges", limits, now, cycle, live, balances) {
                 (PaceNudges.build(limits, emptyList(), now, zone, cycle) + LowBalance.warnings(live, balances, today)).take(MAX_NUDGES)

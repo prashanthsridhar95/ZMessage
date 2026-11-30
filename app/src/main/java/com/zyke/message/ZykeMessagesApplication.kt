@@ -15,6 +15,13 @@ class ZykeMessagesApplication : Application() {
         if (com.zyke.message.data.demo.DemoMode.active) AppContainer(com.zyke.message.data.demo.DemoContext(this), demo = true) else AppContainer(this)
     }
 
+    /** Connects the `:domain` ports to their data implementations; cheap, and safe before anything else is started. */
+    private fun installPorts() {
+        val log = com.zyke.message.data.diag.DevLogAdapter(this)
+        com.zyke.message.domain.diag.AppLog.install(log)
+        com.zyke.message.domain.diag.AppDeveloper.install(log)
+    }
+
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         com.zyke.message.data.diag.DevLog.trimMemory(level)
@@ -29,6 +36,8 @@ class ZykeMessagesApplication : Application() {
         super.onCreate()
         // Before anything else, so even a crash while the rest starts is recorded (black box; independent of developer mode).
         BlackBox.install(this)
+        // The ports the screens and view models see these through (`:domain` interfaces; the data classes do the work).
+        installPorts()
         // The tiny restart helper (RestartActivity, its own process) only starts the app again; it needs none of the rest.
         if (com.zyke.message.presentation.RestartActivity.isRestartProcess()) return
         // Then: is this the demo? Everything below, and every receiver that wakes this process, goes by the answer.

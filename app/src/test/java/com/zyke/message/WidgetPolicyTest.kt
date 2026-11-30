@@ -59,7 +59,7 @@ class WidgetPolicyTest {
 
     @Test
     fun aNumberIsNeverLoggedStoredOrPutInAMessage() {
-        val logging = Regex("\\bLog\\.|\\bDevLog\\b|\\bTimber\\b|\\bLogger\\b|println\\(|printStackTrace|Crashlytics")
+        val logging = Regex("\\bLog\\.|\\b(?:DevLog|AppLog)\\b|\\bTimber\\b|\\bLogger\\b|println\\(|printStackTrace|Crashlytics")
         dialerFiles().forEach { assertFalse("${it.name} logs", logging.containsMatchIn(codeOnly(it))) }
         // The only things written to the preference file are the country and the app; nothing in the dialer writes a file or a database.
         val prefs = text("data/dialer/DialerPreferencesImpl.kt")
