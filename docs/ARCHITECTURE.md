@@ -660,6 +660,16 @@ shows the number and words, Change, and an "Ask before sending" switch. There is
   then posts, with the line "Balances refreshed for N of M accounts" last in its expanded text when texts went out for it. The log
   ("Asked 8:55 AM · reply 8:56 AM", "Skipped · already checked today") is under the switch and in each bank's Balance check settings.
   Tested: `BalanceRefreshTest` (`:domain`), `BalanceCheckPolicyTest`, `ManifestPolicyTest`, `CodeSharingPolicyTest`, `DemoPolicyTest`.
+* **Names in notifications (`DisplayNames` in `:domain`).** Every notification, widget and digest line that names a sender or payee asks
+  `DisplayNames` (`nickname`, `sender`, `named`, `cardLabel`), which resolves as the screens do: the person's nickname (on the message as
+  `Merchant.name` with `renamed` once `NicknameStage` has run; keys and `LegacyKeyMigration` are the pipeline's), else a name the
+  message gives, else `SenderDisplay.of` (registered brand, the brand the text spells out, the raw number or header). A parsed
+  title that is only the sender's own id (a number, a short code) is replaced by the sender's display name. `DailyDigest` uses it for
+  bills (the card's digits are kept: "Office card •• 8065"), auto-debits, subscription and order lines and the one-payment spend
+  line ("Swiggy ₹52.88 yesterday", only when yesterday had one payment to a known payee), and drops identical lines (kind, name,
+  detail, amount); `WeeklySummary` (biggest payee) and `HeadsUps` use it too. A live text is given the nicknames in `SmsReceiver`
+  before `LiveAlerts` posts (it has not been through the inbox pipeline). Rules only: no model is asked for a name here
+  (`DisplayNamesPolicyTest`, `DigestNamesTest`).
 * **Demo mode.** `AppContainer` uses `InMemoryBalanceCheck`; Send in the sheet shows "Demo: balance updated. Nothing was sent." and
   never reaches the requester.
 

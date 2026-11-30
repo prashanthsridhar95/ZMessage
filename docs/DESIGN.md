@@ -216,6 +216,8 @@ reply 8:56 AM", "Asked 8:55 AM · no reply", "Asked … · waiting for the reply
 today" (also shown as "Before the digest: …" in the bank's Balance check settings). The digest's expanded text ends with "Balances refreshed
 for 1 of 2 accounts" when texts went out for it. Mock checked at 360 and 320 dp, light and dark, before building.
 
+**Names in the morning digest and other notifications.** A line names its sender or payee as the app's lists do: the person's nickname first, then a registered brand name, then the brand the text spells out, then the raw number or header ("57575625" only when nothing better is known). A card bill keeps its digits ("Office card •• 8065"). Identical lines (same name, kind, day and amount) appear once. "You spent · ₹52.88 · yesterday" becomes "Swiggy · ₹52.88 · yesterday" only when yesterday held one payment and its payee is known.
+
 ## Accounts (Overview, Accounts, Cards, Investments)
 
 The Accounts tab has four sub-tabs, each with one hero: the **Overview** (the total balance, alone), the **bank total** with its
