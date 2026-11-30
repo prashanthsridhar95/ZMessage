@@ -54,7 +54,6 @@ object MessagesContract {
         /** The open conversation, if any. */
         val thread: Thread? = null
     ) {
-        val selectedCategory: MessageCategory? get() = filter.category
 
         /** The message behind the open detail sheet, or null if none is open (or it has gone). */
         val detail: ClassifiedMessage? get() = detailMessageId?.let { id -> messages.firstOrNull { it.id == id } }

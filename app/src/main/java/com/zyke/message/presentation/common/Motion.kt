@@ -45,12 +45,8 @@ import java.math.BigDecimal
 @Composable
 fun rememberAnimatedRupees(target: BigDecimal): String = rememberCountUpText(target)
 
-/** [target] approached from zero when first shown, then eased to any new value; for bars that grow into place. */
-@Composable
-fun rememberGrowingFraction(target: Float): Float = rememberProgressReveal(target).value
-
 /**
- * [rememberGrowingFraction] as a [State]. Read it only while drawing (inside drawBehind, graphicsLayer or a Canvas),
+ * A growing fraction (a bar easing into place) as a [State]. Read it only while drawing (inside drawBehind, graphicsLayer or a Canvas),
  * so each animation frame repaints a bar instead of recomposing and re-measuring it and everything beside it.
  */
 @Composable

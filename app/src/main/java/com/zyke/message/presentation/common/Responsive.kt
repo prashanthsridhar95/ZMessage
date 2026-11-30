@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -116,9 +115,6 @@ fun CapFontScale(max: Float, content: @Composable () -> Unit) {
         CompositionLocalProvider(LocalDensity provides Density(density.density, max), content = content)
     }
 }
-
-/** At most [max] wide, but never wider than the room there is: a fixed 360.dp would overflow a 320 dp phone. */
-fun Modifier.fitWidthMax(max: Dp): Modifier = this.widthIn(max = max).fillMaxWidth()
 
 /** What a cell of a [ResponsiveRow] asks for: a share of the row, or the full width once stacked. */
 interface ResponsiveRowScope {

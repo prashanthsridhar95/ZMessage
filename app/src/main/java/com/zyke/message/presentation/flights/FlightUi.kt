@@ -75,7 +75,6 @@ import kotlinx.coroutines.launch
 
 /** How often the open sheet asks again, while it is showing. Nothing runs when it is closed or the app is in the background. */
 private const val SHEET_REFRESH_MS = 30_000L
-private const val MAX_CARDS = 2
 /** Home looks again at whether a flight is due for tracking this often (it also looks whenever flights or switches change). */
 private const val FOREGROUND_CHECK_MS = 60_000L
 

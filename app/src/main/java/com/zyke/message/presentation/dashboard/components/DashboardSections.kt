@@ -612,54 +612,6 @@ internal fun SourceRow(item: SourceTotal, total: BigDecimal, direction: FlowDire
     }
 }
 
-/** One credit card: its latest statement. Tapping it opens the card's sheet with the usage trend. */
-@Composable
-internal fun CardBillRow(
-    bills: CardBills,
-    today: LocalDate,
-    onOpen: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val latest = bills.latest
-    val due = latest.dueDate
-    val passed = due != null && due.isBefore(today)
-    val urgent = due != null && !passed && DisplayFormatters.isUrgent(due, today)
-    val dayFmt = FormatCache.pattern("dd MMM", Locale.getDefault())
-    val status = when {
-        due == null -> "Statement · ${dayFmt.format(statementDate(latest))}"
-        passed -> "Due date passed · ${dayFmt.format(due)}"
-        else -> DisplayFormatters.dueLabel(due, today)
-    }
-
-    Row(
-        modifier
-            .fillMaxWidth()
-            .fullWidthClickable(onClickLabel = "Open ${bills.label}", onClick = onOpen)
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.Top
-    ) {
-        Column(Modifier.weight(1f)) {
-            RowTitle(bills.label)
-            Caption(status, color = if (urgent) MaterialTheme.colorScheme.error else mutedColor())
-            latest.minimumDue?.let { Caption("Minimum ${DisplayFormatters.rupees(it)}") }
-        }
-        Spacer(Modifier.width(12.dp))
-        Text(
-            DisplayFormatters.rupees(latest.amount),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary,
-            maxLines = 1
-        )
-        // A signifier: the row opens something.
-        Image(
-            modifier = Modifier.size(24.dp),
-            painter = painterResource(R.drawable.baseline_chevron_right_24),
-            colorFilter = ColorFilter.tint(mutedColor()),
-            contentDescription = null
-        )
-    }
-}
-
 /** How a card has been used: a bar per statement, oldest to newest, the bill to pay, and every statement listed. */
 @Composable
 internal fun CardBillSheet(
@@ -855,51 +807,6 @@ private fun EarlierBill(bill: BillEntry, dayFmt: DateTimeFormatter) {
 
 private fun statementDate(bill: BillEntry): LocalDate =
     Instant.ofEpochMilli(bill.epochMillis).atZone(ZoneId.systemDefault()).toLocalDate()
-
-/** Each card or account as a row with this cycle's spending; tapping one opens its trend, as the card bills do. */
-@Composable
-internal fun CardCyclesSection(cards: List<CardCycles>, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
-    InsightCard(
-        title = "Cards & accounts",
-        modifier = modifier,
-        summary = DisplayFormatters.count(cards.size, "card or account", "cards and accounts")
-    ) {
-        cards.forEachIndexed { index, entry ->
-            if (index > 0) HorizontalDivider()
-            CardCycleRow(entry) { onOpen(entry.card.id) }
-        }
-    }
-}
-
-@Composable
-private fun CardCycleRow(entry: CardCycles, onOpen: () -> Unit) {
-    val current = entry.cycles.firstOrNull { it.isCurrent } ?: entry.cycles.firstOrNull()
-    Row(
-        Modifier.fillMaxWidth().fullWidthClickable(onClickLabel = "Open ${entry.card.label}", onClick = onOpen).padding(vertical = 10.dp),
-        verticalAlignment = Alignment.Top
-    ) {
-        Column(Modifier.weight(1f)) {
-            RowTitle(entry.card.label)
-            Caption(
-                current?.let { "This cycle · ${plural(it.spendCount, "payment", "payments")}" }
-                    ?: (entry.card.statementDay?.let { "Statement on day $it" } ?: "Calendar months")
-            )
-        }
-        Spacer(Modifier.width(12.dp))
-        Text(
-            DisplayFormatters.rupees(current?.spent ?: BigDecimal.ZERO),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary,
-            maxLines = 1
-        )
-        Image(
-            modifier = Modifier.size(24.dp),
-            painter = painterResource(R.drawable.baseline_chevron_right_24),
-            colorFilter = ColorFilter.tint(mutedColor()),
-            contentDescription = null
-        )
-    }
-}
 
 /** One card or account: what this cycle has cost against the one before, the trend over the cycles, and each cycle. */
 @Composable

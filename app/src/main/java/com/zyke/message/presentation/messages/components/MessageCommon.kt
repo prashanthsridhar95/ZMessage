@@ -9,11 +9,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.zyke.message.presentation.motion.pressFeedback
 import com.zyke.message.presentation.theme.Spacing
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -322,31 +320,6 @@ internal fun AmountText(text: String, color: Color, modifier: Modifier = Modifie
 /** The end of a message row: the figure on one line, shrinking to fit its half of the row instead of wrapping or cutting off. */
 @Composable
 internal fun RowAmount(text: String, color: Color, modifier: Modifier = Modifier) = AmountText(text, color, modifier, fit = true)
-
-/** Small right-aligned "icon + caption" line (balance, card number, account). */
-@Composable
-internal fun IconCaption(@DrawableRes icon: Int, text: String, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.End,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Image(
-            modifier = Modifier.size(18.dp),
-            painter = painterResource(icon),
-            contentDescription = null,
-            colorFilter = ColorFilter.tint(mutedColor())
-        )
-        Spacer(Modifier.width(4.dp))
-        Text(
-            text = text,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.End,
-            color = mutedColor()
-        )
-    }
-}
 
 
 /** The person's chosen picture, else a cached brand logo for a well-known name, else null (the built-in icon). */

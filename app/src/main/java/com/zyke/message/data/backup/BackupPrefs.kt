@@ -167,11 +167,6 @@ class BackupPrefs(context: Context, keyReady: () -> Boolean) {
         refresh()
     }
 
-    /** Set once the first-launch "Welcome" step has been answered, or the install already had a setup. Never backed up. */
-    var welcomeDone: Boolean
-        get() = state.getBoolean("welcome_done", false)
-        set(value) { state.edit().putBoolean("welcome_done", value).apply() }
-
     companion object {
         /**
          * True on a fresh install with nothing set up yet, until the Welcome step has been answered. Run once, first

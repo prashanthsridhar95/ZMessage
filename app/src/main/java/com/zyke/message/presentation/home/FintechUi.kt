@@ -208,10 +208,6 @@ internal fun AccountsPage(state: HomeContract.State, onIntent: (HomeContract.Int
     var settingsKey by rememberSaveable { mutableStateOf<String?>(null) }
     val zone = remember { ZoneId.systemDefault() }
     val today = deckToday
-    // Recent balance readings per account, for the trend line: worked out once per change of messages, not per frame.
-    val series = remember(state.messages) {
-        BalanceReader.history(state.messages, zone).mapValues { (_, list) -> com.zyke.message.domain.accounts.AccountInsights.balanceSeries(list) }
-    }
     val openSettings = com.zyke.message.presentation.common.LocalOpenSettings.current
     val markPaidBill = rememberMarkPaid(onIntent)
     if (showNetWorth) {

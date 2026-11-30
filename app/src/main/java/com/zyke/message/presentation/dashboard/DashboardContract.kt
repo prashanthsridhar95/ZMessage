@@ -17,7 +17,6 @@ import java.math.BigDecimal
 import java.time.Instant
 
 object DashboardContract {
-    const val CARDS_TIP = "tip-cards"
 
     data class State(
         val isLoading: Boolean = true,
@@ -84,8 +83,6 @@ object DashboardContract {
         /** Tips the person has waved away. */
         val dismissedTips: Set<String> = emptySet()
     ) {
-        /** Nudge towards Settings until they add a card or say not now. */
-        val showCardsPrompt: Boolean get() = hasLoaded && cards.isEmpty() && CARDS_TIP !in dismissedTips
 
         val query get() = DashboardQuery(period, direction, category, customRange)
 

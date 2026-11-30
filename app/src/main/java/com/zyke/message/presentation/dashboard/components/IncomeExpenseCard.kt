@@ -96,7 +96,6 @@ internal fun IncomeExpenseCard(
     val receivedByDate = income.associate { it.start to it.amount }
     val spent = dates.map { spentByDate[it] ?: BigDecimal.ZERO }
     val received = dates.map { receivedByDate[it] ?: BigDecimal.ZERO }
-    val monthFmt = FormatCache.pattern("MMMM", Locale.getDefault())
     val caption = when (period) {
         DashboardPeriod.THIS_MONTH, DashboardPeriod.LAST_MONTH, DashboardPeriod.CUSTOM -> periodName(dashboard.range)
         DashboardPeriod.LAST_3_MONTHS -> "Last 3 months"

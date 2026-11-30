@@ -100,7 +100,6 @@ import java.time.ZoneId
 private enum class Stage { PERMISSION, ERROR, LOADING, CONTENT }
 
 private const val COLLAPSED_VENDORS = 5
-private val COLLAPSE_AT = 24.dp
 
 @Composable
 fun DashboardRoute(viewModel: DashboardViewModel, onRequestPermission: () -> Unit, modifier: Modifier = Modifier) {

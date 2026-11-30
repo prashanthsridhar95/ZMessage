@@ -788,15 +788,7 @@ private fun BudgetSheet(item: CategoryTotal, onOpenMoney: () -> Unit, onDismiss:
     }
 }
 
-private const val BUDGET_WARNING = 0.8
-private const val MAX_BUDGETS = 3
-
-private const val MAX_RECENT = 3
-internal const val SECONDS_PER_MINUTE = 60
-internal const val CODE_WARN_FRACTION = 0.2f
-internal val CODE_GROUPABLE = 4..10 step 2
 private const val MAX_PLANS = 4
-private const val REMINDER_SOON_DAYS = 7L
 private const val MAX_RECENT_ACTIVITY = 3
 
 /** One thing ahead: an order on its way, a trip, an appointment or a renewal. Tap for the message. */
