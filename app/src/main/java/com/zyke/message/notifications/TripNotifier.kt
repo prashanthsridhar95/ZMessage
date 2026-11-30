@@ -10,7 +10,6 @@ import androidx.core.app.NotificationCompat
 import com.zyke.message.R
 import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.domain.flight.FlightNotice
-import com.zyke.message.presentation.MainActivity
 
 /**
  * Everything that differs between the flight and the train notifications: channel ids and names, the icon, the id range,
@@ -108,7 +107,7 @@ abstract class TripNotifier {
     }
 
     private fun open(context: Context, key: String?, requestCode: Int): PendingIntent {
-        val intent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val intent = AppLaunch.main(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         if (key != null) intent.setAction(look.openAction).putExtra(look.openExtra, key)
         return PendingIntent.getActivity(context, requestCode, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }

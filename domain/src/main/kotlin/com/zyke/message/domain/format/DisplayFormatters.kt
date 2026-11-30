@@ -1,4 +1,4 @@
-package com.zyke.message.presentation.format
+package com.zyke.message.domain.format
 
 import java.math.BigDecimal
 import java.time.Instant
@@ -7,7 +7,7 @@ import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 
-/** Small string helpers shared by the message cards. */
+/** Small string helpers shared by the message cards and the notifications: amounts, counts, due dates and times as the app words them. */
 object DisplayFormatters {
     private val INDIA: Locale = Locale.forLanguageTag("en-IN")
 

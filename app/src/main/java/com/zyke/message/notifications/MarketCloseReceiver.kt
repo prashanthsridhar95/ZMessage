@@ -15,8 +15,7 @@ import com.zyke.message.domain.markets.CloseDecision
 import com.zyke.message.domain.markets.CloseSummaryText
 import com.zyke.message.domain.markets.Market
 import com.zyke.message.domain.markets.MarketCloseSummary
-import com.zyke.message.presentation.MainActivity
-import com.zyke.message.presentation.markets.MarketRequests
+import com.zyke.message.domain.launch.LaunchActions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -91,7 +90,7 @@ object MarketCloseNotifier {
         )
         val open = PendingIntent.getActivity(
             context, notificationId(market),
-            Intent(context, MainActivity::class.java).setAction(MarketRequests.ACTION_OPEN)
+            AppLaunch.main(context).setAction(LaunchActions.OPEN_MARKET_WATCH)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )

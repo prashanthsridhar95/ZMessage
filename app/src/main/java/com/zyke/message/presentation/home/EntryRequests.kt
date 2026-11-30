@@ -2,6 +2,7 @@ package com.zyke.message.presentation.home
 
 import android.content.Intent
 import androidx.compose.runtime.mutableStateOf
+import com.zyke.message.domain.launch.LaunchActions
 import com.zyke.message.domain.ledger.ManualKind
 import com.zyke.message.domain.ledger.QuickEntryParser
 import java.math.BigDecimal
@@ -15,8 +16,8 @@ data class EntryRequest(val kind: ManualKind = ManualKind.EXPENSE, val amount: B
  * and never stored or logged.
  */
 object EntryRequests {
-    const val ACTION_ADD_ENTRY = "com.zyke.message.action.ADD_ENTRY"
-    const val EXTRA_KIND = "com.zyke.message.extra.KIND"
+    const val ACTION_ADD_ENTRY = LaunchActions.ADD_ENTRY
+    const val EXTRA_KIND = LaunchActions.EXTRA_KIND
 
     val pending = mutableStateOf<EntryRequest?>(null)
 

@@ -18,8 +18,7 @@ import com.zyke.message.domain.home.UpcomingBuilder
 import com.zyke.message.domain.insights.RecurringPayments
 import com.zyke.message.domain.insights.Subscriptions
 import com.zyke.message.domain.insights.WeeklySummary
-import com.zyke.message.presentation.MainActivity
-import com.zyke.message.presentation.format.DisplayFormatters
+import com.zyke.message.domain.format.DisplayFormatters
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -88,7 +87,7 @@ internal object WeeklyNotifier {
             }
         )
         val open = PendingIntent.getActivity(
-            context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            context, 0, AppLaunch.main(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val change = week.changePercent?.let { if (it >= 0) "$it% more than last week" else "${-it}% less than last week" }

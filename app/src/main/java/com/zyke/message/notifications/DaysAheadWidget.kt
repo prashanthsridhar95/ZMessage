@@ -16,8 +16,7 @@ import com.zyke.message.R
 import com.zyke.message.domain.insights.DigestItem
 import com.zyke.message.domain.insights.DigestKind
 import com.zyke.message.domain.insights.DigestSummary
-import com.zyke.message.presentation.MainActivity
-import com.zyke.message.presentation.format.DisplayFormatters
+import com.zyke.message.domain.format.DisplayFormatters
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -62,7 +61,7 @@ class DaysAheadWidget : AppWidgetProvider() {
         setOnClickPendingIntent(
             R.id.widget_root,
             PendingIntent.getActivity(
-                context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                context, 0, AppLaunch.main(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
         )
@@ -117,7 +116,7 @@ class DaysAheadWidget : AppWidgetProvider() {
         if (hidden > 0) views.setTextViewText(R.id.widget_more, "+$hidden more in the app")
 
         val open = PendingIntent.getActivity(
-            context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            context, 0, AppLaunch.main(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         views.setOnClickPendingIntent(R.id.widget_root, open)

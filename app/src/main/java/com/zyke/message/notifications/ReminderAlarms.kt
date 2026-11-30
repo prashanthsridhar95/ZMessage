@@ -9,14 +9,14 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import com.zyke.message.R
+import com.zyke.message.domain.launch.LaunchActions
 import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.domain.investments.InvestmentReminders
 import com.zyke.message.domain.investments.ManagedReminder
 import com.zyke.message.domain.reminders.Reminder
 import com.zyke.message.domain.reminders.ReminderAlarm
 import com.zyke.message.domain.reminders.Reminders
-import com.zyke.message.presentation.MainActivity
-import com.zyke.message.presentation.format.DisplayFormatters
+import com.zyke.message.domain.format.DisplayFormatters
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -86,11 +86,11 @@ object ReminderAlarms {
         )
         val reminder = alarm.reminder
         val managed = ManagedReminder.isManaged(reminder.id)
-        val launch = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val launch = AppLaunch.main(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         // A deposit's reminder opens the Investments tab, on that deposit.
         if (managed) {
-            launch.setAction(com.zyke.message.presentation.investments.InvestmentRequests.ACTION_OPEN)
-                .putExtra(com.zyke.message.presentation.investments.InvestmentRequests.EXTRA_HOLDING, ManagedReminder.holdingIdOf(reminder.id))
+            launch.setAction(LaunchActions.OPEN_INVESTMENTS)
+                .putExtra(LaunchActions.EXTRA_HOLDING, ManagedReminder.holdingIdOf(reminder.id))
         }
         val open = PendingIntent.getActivity(
             context, if (managed) alarm.key.hashCode() else 0, launch,

@@ -4,7 +4,7 @@ import android.Manifest
 import java.util.Locale
 import java.time.format.DateTimeFormatter
 import java.time.LocalDate
-import com.zyke.message.presentation.format.DisplayFormatters
+import com.zyke.message.domain.format.DisplayFormatters
 import com.zyke.message.domain.insights.DigestItem
 import android.text.style.StyleSpan
 import android.text.SpannableString
@@ -22,7 +22,6 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.zyke.message.R
 import com.zyke.message.domain.insights.DigestSummary
-import com.zyke.message.presentation.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -77,7 +76,7 @@ object DigestNotifier {
             }
         )
         val open = PendingIntent.getActivity(
-            context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            context, 0, AppLaunch.main(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val day = DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault()).format(LocalDate.now())

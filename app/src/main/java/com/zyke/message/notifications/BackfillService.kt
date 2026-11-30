@@ -14,7 +14,6 @@ import androidx.core.app.NotificationCompat
 import com.zyke.message.R
 import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.domain.usecase.LoadProgress
-import com.zyke.message.presentation.MainActivity
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -110,7 +109,7 @@ class BackfillService : Service() {
                 }
             )
             val open = PendingIntent.getActivity(
-                context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                context, 0, AppLaunch.main(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             return NotificationCompat.Builder(context, CHANNEL)

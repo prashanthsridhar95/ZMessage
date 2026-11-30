@@ -12,7 +12,6 @@ import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.domain.insights.HeadsUp
 import com.zyke.message.domain.insights.HeadsUps
 import com.zyke.message.domain.model.ClassifiedMessage
-import com.zyke.message.presentation.MainActivity
 import java.time.ZoneId
 import kotlinx.coroutines.flow.first
 
@@ -44,7 +43,7 @@ internal object HeadsUpNotifier {
         )
         val id = (message.message.date xor headsUp.kind.ordinal.toLong() xor message.message.body.hashCode().toLong()).toInt() and Int.MAX_VALUE
         val open = PendingIntent.getActivity(
-            context, id, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            context, id, AppLaunch.main(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val accent = ContextCompat.getColor(context, R.color.zyke_accent)

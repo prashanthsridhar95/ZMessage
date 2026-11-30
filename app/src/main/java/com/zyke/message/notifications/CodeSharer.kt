@@ -29,7 +29,6 @@ import com.zyke.message.domain.sharing.ShareLog
 import com.zyke.message.domain.sharing.ShareLogEntry
 import com.zyke.message.domain.sharing.ShareStatus
 import com.zyke.message.domain.sharing.TrustedContact
-import com.zyke.message.presentation.MainActivity
 import java.util.UUID
 
 /**
@@ -243,7 +242,7 @@ internal object CodeSharer {
             val accent = ContextCompat.getColor(context, R.color.zyke_accent)
             val failed = entry.status == ShareStatus.FAILED
             val open = PendingIntent.getActivity(
-                context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                context, 0, AppLaunch.main(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             manager.notify(

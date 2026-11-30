@@ -99,7 +99,7 @@ class MarketWatchPolicyTest {
         assertTrue("an alarm per market, India keeps its old request codes", "811" in scheduler && "814" in scheduler && "EXTRA_MARKET" in scheduler)
         val receiver = main("com/zyke/message/notifications/MarketCloseReceiver.kt")
         assertTrue("never in the demo, and only while that market's switch is on", "DemoMode.active" in receiver && "settings.closeActive(market)" in receiver)
-        assertTrue("BigTextStyle, zyke_icon, silent, opens Market watch", "BigTextStyle()" in receiver && "R.drawable.zyke_icon" in receiver && "setSilent(true)" in receiver && "MarketRequests.ACTION_OPEN" in receiver)
+        assertTrue("BigTextStyle, zyke_icon, silent, opens Market watch", "BigTextStyle()" in receiver && "R.drawable.zyke_icon" in receiver && "setSilent(true)" in receiver && "LaunchActions.OPEN_MARKET_WATCH" in receiver)
         assertTrue("one notification id per market so one never replaces the other", "NOTIFICATION_ID_INDIA" in receiver && "NOTIFICATION_ID_US" in receiver)
         assertTrue("an alarm from before the update means India", "getOrDefault(Market.INDIA)" in receiver)
         assertTrue("Home opens the page when asked", "MarketRequests.pending" in main("com/zyke/message/presentation/home/HomeScreen.kt") && "MarketRequests.fromIntent" in main("com/zyke/message/presentation/MainActivity.kt"))

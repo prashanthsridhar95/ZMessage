@@ -2,7 +2,7 @@ package com.zyke.message.notifications
 
 import com.zyke.message.R
 import com.zyke.message.domain.train.TrainNotificationText
-import com.zyke.message.presentation.trains.TrainRequests
+import com.zyke.message.domain.launch.LaunchActions
 
 /**
  * The train notifications: the shared [TripNotifier] dressed with the train's own channels ("Train tracking", "Train reminders"),
@@ -30,8 +30,8 @@ object TrainNotifier : TripNotifier() {
         pausedPublicTitle = "Train update",
         placeholderTitle = "Train tracking",
         placeholderText = "Checking your train",
-        openAction = TrainRequests.ACTION_OPEN,
-        openExtra = TrainRequests.EXTRA_KEY,
+        openAction = LaunchActions.OPEN_TRAIN,
+        openExtra = LaunchActions.EXTRA_TRAIN_KEY,
         serviceClass = TrainTrackingService::class.java,
         stopAction = TrainTrackingService.ACTION_STOP,
         stopExtra = TrainTrackingService.EXTRA_KEY,

@@ -2,7 +2,7 @@ package com.zyke.message.notifications
 
 import com.zyke.message.R
 import com.zyke.message.domain.flight.FlightNotificationText
-import com.zyke.message.presentation.flights.FlightRequests
+import com.zyke.message.domain.launch.LaunchActions
 
 /**
  * The flight notifications: the shared [TripNotifier] dressed with the flight's channels ("Flight tracking", "Flight reminders"),
@@ -29,8 +29,8 @@ object FlightNotifier : TripNotifier() {
         pausedPublicTitle = "Flight update",
         placeholderTitle = "Flight tracking",
         placeholderText = "Checking your flight",
-        openAction = FlightRequests.ACTION_OPEN,
-        openExtra = FlightRequests.EXTRA_KEY,
+        openAction = LaunchActions.OPEN_FLIGHT,
+        openExtra = LaunchActions.EXTRA_FLIGHT_KEY,
         serviceClass = FlightTrackingService::class.java,
         stopAction = FlightTrackingService.ACTION_STOP,
         stopExtra = FlightTrackingService.EXTRA_KEY,

@@ -15,8 +15,7 @@ import androidx.core.content.ContextCompat
 import com.zyke.message.R
 import com.zyke.message.domain.model.ClassifiedMessage
 import com.zyke.message.domain.model.MessageContent
-import com.zyke.message.presentation.MainActivity
-import com.zyke.message.presentation.format.DisplayFormatters
+import com.zyke.message.domain.format.DisplayFormatters
 
 /**
  * One-tap notifications for the two kinds of message worth acting on the moment they arrive: a one-time
@@ -146,7 +145,7 @@ internal object LiveAlerts {
         val link = content.paymentLink
         val due = content.dueDate?.let { DisplayFormatters.dueLabel(it).lowercase() }
         val open = PendingIntent.getActivity(
-            context, id, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            context, id, AppLaunch.main(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val pay = link?.let {

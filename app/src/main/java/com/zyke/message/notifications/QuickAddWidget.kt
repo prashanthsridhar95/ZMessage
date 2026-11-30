@@ -12,8 +12,7 @@ import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.domain.ledger.ManualEntry
 import com.zyke.message.domain.ledger.ManualKind
 import com.zyke.message.domain.model.MessageCategory
-import com.zyke.message.presentation.MainActivity
-import com.zyke.message.presentation.home.EntryRequests
+import com.zyke.message.domain.launch.LaunchActions
 import java.math.BigDecimal
 import java.time.LocalDate
 
@@ -70,8 +69,8 @@ class QuickAddWidget : AppWidgetProvider() {
 
         /** The deep link that opens the entry sheet on Home; shared with the quick-settings tile. */
         fun addEntryIntent(context: Context, kind: ManualKind = ManualKind.EXPENSE): Intent =
-            Intent(context, MainActivity::class.java).setAction(EntryRequests.ACTION_ADD_ENTRY)
-                .putExtra(EntryRequests.EXTRA_KIND, kind.name)
+            AppLaunch.main(context).setAction(LaunchActions.ADD_ENTRY)
+                .putExtra(LaunchActions.EXTRA_KIND, kind.name)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
     }
 }

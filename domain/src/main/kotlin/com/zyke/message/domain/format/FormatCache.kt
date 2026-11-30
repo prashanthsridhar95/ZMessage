@@ -1,4 +1,4 @@
-package com.zyke.message.presentation.format
+package com.zyke.message.domain.format
 
 import java.text.NumberFormat
 import java.time.format.DateTimeFormatter
