@@ -41,7 +41,7 @@ class MessageActionReceiver : BroadcastReceiver() {
                 thread(name = "notification-reply") {
                     try {
                         val result = container.sendSms(address, text)
-                        MessageNotifier.noteReply(context, id, text, result is SendResult.Queued)
+                        MessageNotifier.noteReply(context, container, id, address, text, result is SendResult.Queued)
                     } finally {
                         pending.finish()
                     }

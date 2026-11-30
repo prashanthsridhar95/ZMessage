@@ -58,36 +58,44 @@ internal object MessageNotifier {
             val style = NotificationCompat.MessagingStyle(me)
             kept.forEach { style.addMessage(it) }
             style.addMessage(shown, whenMillis, sender)
-            val showText = container.messagingSettings.settings.value.showTextOnLockScreen
-            val accent = ContextCompat.getColor(context, R.color.zyke_accent)
             val code = (classified?.content as? MessageContent.Otp)?.code?.takeIf { it.isNotEmpty() }
-
-            val builder = NotificationCompat.Builder(context, CHANNEL)
-                .setSmallIcon(R.drawable.zyke_icon)
-                .setColor(accent)
-                .setContentTitle(name)
-                .setContentText(shown)
-                .setStyle(style)
-                .setWhen(whenMillis)
-                .setShowWhen(true)
-                .setCategory(NotificationCompat.CATEGORY_MESSAGE)
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setAutoCancel(true)
-                .setGroup(GROUP)
-                .setContentIntent(open(context, id, address))
-                .addAction(replyAction(context, id, address))
-                .addAction(0, "Mark as read", broadcast(context, id, Intent(context, MessageActionReceiver::class.java).setAction(ACTION_MARK_READ).putExtra(EXTRA_ADDRESS, address).putExtra(EXTRA_NOTIFICATION_ID, id)))
-            if (code != null) {
-                builder.addAction(0, "Copy code", broadcast(context, id, Intent(context, CopyCodeReceiver::class.java).setAction(LiveAlerts.ACTION_COPY).putExtra(LiveAlerts.EXTRA_CODE, code).putExtra(LiveAlerts.EXTRA_NOTIFICATION_ID, id)))
-            }
-            if (showText) {
-                builder.setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            } else {
-                builder.setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPublicVersion(publicVersion(context, accent, "New message", "Unlock to read it"))
-            }
-            manager.notify(id, builder.build())
+            val accent = ContextCompat.getColor(context, R.color.zyke_accent)
+            manager.notify(id, build(context, container, id, address, name, shown, whenMillis, style, code, quiet = false))
             postSummary(context, manager, accent)
         }.onFailure { com.zyke.message.data.diag.DevLog.d("messages") { "notification not posted: ${it.javaClass.simpleName}" } }
+    }
+
+    private fun build(
+        context: Context, container: AppContainer, id: Int, address: String, name: String, shown: String, whenMillis: Long,
+        style: NotificationCompat.MessagingStyle, code: String?, quiet: Boolean
+    ): Notification {
+        val showText = container.messagingSettings.settings.value.showTextOnLockScreen
+        val accent = ContextCompat.getColor(context, R.color.zyke_accent)
+        val builder = NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.zyke_icon)
+            .setColor(accent)
+            .setContentTitle(name)
+            .setContentText(shown)
+            .setStyle(style)
+            .setWhen(whenMillis)
+            .setShowWhen(true)
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(quiet)
+            .setGroup(GROUP)
+            .setContentIntent(open(context, id, address))
+            .addAction(replyAction(context, id, address))
+            .addAction(0, "Mark as read", broadcast(context, id, Intent(context, MessageActionReceiver::class.java).setAction(ACTION_MARK_READ).putExtra(EXTRA_ADDRESS, address).putExtra(EXTRA_NOTIFICATION_ID, id)))
+        if (code != null) {
+            builder.addAction(0, "Copy code", broadcast(context, id, Intent(context, CopyCodeReceiver::class.java).setAction(LiveAlerts.ACTION_COPY).putExtra(LiveAlerts.EXTRA_CODE, code).putExtra(LiveAlerts.EXTRA_NOTIFICATION_ID, id)))
+        }
+        if (showText) {
+            builder.setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+        } else {
+            builder.setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPublicVersion(publicVersion(context, accent, "New message", "Unlock to read it"))
+        }
+        return builder.build()
     }
 
     /** A picture or group message (MMS) arrived and Zyke cannot open it yet: say so once, quietly, and open the app on tap. */
@@ -116,15 +124,18 @@ internal object MessageNotifier {
     }
 
     /** The inline reply was sent (or not): puts the person's own line in the notification so its spinner stops. */
-    fun noteReply(context: Context, id: Int, text: String, sent: Boolean) {
+    fun noteReply(context: Context, container: AppContainer, id: Int, address: String, text: String, sent: Boolean) {
         runCatching {
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             val active = manager.activeNotifications.firstOrNull { it.id == id && it.packageName == context.packageName }?.notification ?: return
             val old = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(active) ?: return
             val style = NotificationCompat.MessagingStyle(old.user)
             old.messages.takeLast(KEPT_LINES).forEach { style.addMessage(it) }
-            style.addMessage(if (sent) text else "Not sent. Open Zyke to try again.", System.currentTimeMillis(), old.user)
-            manager.notify(id, NotificationCompat.Builder.recoverBuilder(context, active).setStyle(style).setOnlyAlertOnce(true).build())
+            val now = System.currentTimeMillis()
+            val line = if (sent) text else "Not sent. Open Zyke to try again."
+            style.addMessage(line, now, old.user)
+            val name = active.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: address
+            manager.notify(id, build(context, container, id, address, name, line, now, style, code = null, quiet = true))
         }
     }
 
