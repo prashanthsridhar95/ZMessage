@@ -249,6 +249,6 @@ class AiPolicyTest {
         assertTrue("the suggestions wrap or scroll above the box, and the empty state shrinks while the keyboard is up", "FlowRow(" in page && "horizontalScroll(" in page && "WindowInsets.ime.getBottom(" in page)
         assertTrue("the page applies the keyboard inset once: no second ime or navigation padding in the chat", "imePadding" !in page + files.getValue("AskBubbles.kt") && "navigationBarsPadding" !in page)
         assertTrue("the calm title is the ordinary text colour", "calm = true" in page)
-        assertTrue("the activity resizes for the keyboard explicitly, so the system never pans on top of imePadding", "android:windowSoftInputMode=\"adjustResize\"" in File(main, "../AndroidManifest.xml").readText())
+        assertTrue("the activity resizes for the keyboard explicitly, so the system never pans on top of imePadding", "android:windowSoftInputMode=\"adjustResize\"" in File(appRoot(), "src/main/AndroidManifest.xml").readText())
     }
 }
