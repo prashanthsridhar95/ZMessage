@@ -418,6 +418,7 @@ private fun CoachStepText(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CoachControls(
     controller: TourController,
