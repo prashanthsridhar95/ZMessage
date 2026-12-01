@@ -40,7 +40,7 @@
     <ID>ComplexCondition:SalaryTiming.kt$SalaryTiming$agreeing.size &gt; best.size || (agreeing.size == best.size &amp;&amp; agreeing.size &gt; 0 &amp;&amp; newer(agreeing, best))</ID>
     <ID>ComplexCondition:SamePayment.kt$SamePayment$followers.isEmpty() &amp;&amp; bookings.isEmpty() &amp;&amp; anchors.size &lt; 2 &amp;&amp; credits.size &lt; 2</ID>
     <ID>ComplexCondition:SamePayment.kt$SamePayment$m.setAside == null &amp;&amp; !(c.isCardPayment &amp;&amp; c.isReceived) &amp;&amp; (!c.isReceived || body.confirms)</ID>
-    <ID>ComplexCondition:SamePayment.kt$SamePayment$top.rank == RANK_NAME &amp;&amp; list.any { it !== top &amp;&amp; it.rank == RANK_NAME &amp;&amp; it.anchor.id != top.anchor.id &amp;&amp; it.gap - top.gap &lt; BOOKING_AMBIGUOUS_MS }</ID>
+    <ID>ComplexCondition:SamePaymentBookings.kt$SamePaymentBookings$top.rank == RANK_NAME &amp;&amp; list.any { it !== top &amp;&amp; it.rank == RANK_NAME &amp;&amp; it.anchor.id != top.anchor.id &amp;&amp; it.gap - top.gap &lt; BOOKING_AMBIGUOUS_MS }</ID>
     <ID>ComplexCondition:SearchQueryParser.kt$SearchQueryParser$t.isEmpty() || !t.all { it.isDigit() || it == '.' } || t.count { it == '.' } &gt; 1 || t.none { it.isDigit() }</ID>
     <ID>ComplexCondition:SenderBank.kt$SenderBank$header.isEmpty() || header.any { it.isDigit() } &amp;&amp; header.all { it.isDigit() || it == '+' }</ID>
     <ID>ComplexCondition:SenderDisplay.kt$SenderDisplay$s != s.uppercase() || s.length !in 5..MAX_GLUED || !s.all { it.isLetter() } || s.last() !in "STPG"</ID>
@@ -83,11 +83,11 @@
     <ID>CyclomaticComplexMethod:Refunds.kt$RefundTracker$fun build(messages: List&lt;ClassifiedMessage&gt;, now: Instant, zone: ZoneId, received: Map&lt;String, LocalDate&gt; = emptyMap()): List&lt;RefundItem&gt;</ID>
     <ID>CyclomaticComplexMethod:SalaryTiming.kt$SalaryTiming$fun detect(messages: List&lt;ClassifiedMessage&gt;, now: Instant, zone: ZoneId): SalaryPattern?</ID>
     <ID>CyclomaticComplexMethod:SamePayment.kt$SamePayment$fun detect(messages: List&lt;ClassifiedMessage&gt;, decisions: SamePaymentDecisions, @Suppress("UNUSED_PARAMETER") zone: ZoneId): Map&lt;Long, SamePaymentLink&gt;</ID>
-    <ID>CyclomaticComplexMethod:SamePayment.kt$SamePayment$private fun matchBookings(anchors: List&lt;Node&gt;, bookings: List&lt;Booking&gt;, found: MutableMap&lt;Long, SamePaymentLink&gt;)</ID>
-    <ID>CyclomaticComplexMethod:SamePayment.kt$SamePayment$private fun matchTexts(anchors: List&lt;Node&gt;, live: List&lt;Node&gt;, decisions: SamePaymentDecisions, found: MutableMap&lt;Long, SamePaymentLink&gt;)</ID>
-    <ID>CyclomaticComplexMethod:SamePayment.kt$SamePayment$private fun pairBanks( pool: List&lt;Node&gt;, decisions: SamePaymentDecisions, byId: Map&lt;Long, ClassifiedMessage&gt;, primaries: Set&lt;Long&gt;, found: MutableMap&lt;Long, SamePaymentLink&gt;, certain: MutableSet&lt;Long&gt; )</ID>
-    <ID>CyclomaticComplexMethod:SamePayment.kt$SamePayment$private fun pairCopies(pool: List&lt;Node&gt;, found: MutableMap&lt;Long, SamePaymentLink&gt;, certain: MutableSet&lt;Long&gt;): Set&lt;Long&gt;</ID>
-    <ID>CyclomaticComplexMethod:SamePayment.kt$SamePayment$private fun pairTexts(rest: List&lt;Node&gt;, found: MutableMap&lt;Long, SamePaymentLink&gt;)</ID>
+    <ID>CyclomaticComplexMethod:SamePayment.kt$SamePayment$private fun matchTexts(anchors: List&lt;SameNode&gt;, live: List&lt;SameNode&gt;, decisions: SamePaymentDecisions, found: MutableMap&lt;Long, SamePaymentLink&gt;)</ID>
+    <ID>CyclomaticComplexMethod:SamePayment.kt$SamePayment$private fun pairBanks( pool: List&lt;SameNode&gt;, decisions: SamePaymentDecisions, byId: Map&lt;Long, ClassifiedMessage&gt;, primaries: Set&lt;Long&gt;, found: MutableMap&lt;Long, SamePaymentLink&gt;, certain: MutableSet&lt;Long&gt; )</ID>
+    <ID>CyclomaticComplexMethod:SamePayment.kt$SamePayment$private fun pairCopies(pool: List&lt;SameNode&gt;, found: MutableMap&lt;Long, SamePaymentLink&gt;, certain: MutableSet&lt;Long&gt;): Set&lt;Long&gt;</ID>
+    <ID>CyclomaticComplexMethod:SamePayment.kt$SamePayment$private fun pairTexts(rest: List&lt;SameNode&gt;, found: MutableMap&lt;Long, SamePaymentLink&gt;)</ID>
+    <ID>CyclomaticComplexMethod:SamePaymentBookings.kt$SamePaymentBookings$fun match(anchors: List&lt;SameNode&gt;, bookings: List&lt;SameBooking&gt;, found: MutableMap&lt;Long, SamePaymentLink&gt;)</ID>
     <ID>CyclomaticComplexMethod:SearchQueryParser.kt$SearchQueryParser$fun parse(query: String, today: LocalDate): ParsedSearch</ID>
     <ID>CyclomaticComplexMethod:SenderGroups.kt$SenderGroups$fun shareImages(messages: List&lt;ClassifiedMessage&gt;, chosenAt: Map&lt;String, Long&gt;): List&lt;ClassifiedMessage&gt;</ID>
     <ID>CyclomaticComplexMethod:TemplateLearner.kt$TemplateLearner$fun learn(message: SmsMessage, picks: TeachPicks): LearnedTemplate?</ID>
@@ -102,10 +102,10 @@
     <ID>FunctionNaming:LifeParser.kt$LifeParser$private fun BodyMemoSpaces(body: String)</ID>
     <ID>LongMethod:Accounts.kt$Accounts$fun build( messages: List&lt;ClassifiedMessage&gt;, userCards: List&lt;UserCard&gt;, now: Instant, zone: ZoneId, cycle: CycleRule = CycleRule.CALENDAR, hidden: Set&lt;String&gt; = emptySet(), providentFunds: Set&lt;String&gt; = emptySet(), /** What the person says an account really is, by account key; applied over what the messages suggest. */ overrides: Map&lt;String, AccountOverride&gt; = emptyMap() ): AccountsOverview</ID>
     <ID>LongMethod:CardBillPayments.kt$CardBillPayments$fun detect(messages: List&lt;ClassifiedMessage&gt;, decisions: CardBillDecisions, zone: ZoneId): Map&lt;Long, CardBillMatch&gt;</ID>
-    <ID>LongMethod:GenericTransactionParser.kt$GenericTransactionParser$@Suppress("CyclomaticComplexMethod", "ReturnCount") private fun parseKnownFormats(body: String): BankTransaction?</ID>
-    <ID>LongMethod:GenericTransactionParser.kt$GenericTransactionParser$@Suppress("CyclomaticComplexMethod", "ReturnCount") private fun parseTemplate(body: String): BankTransaction?</ID>
+    <ID>LongMethod:KnownFormats.kt$KnownFormats$@Suppress("CyclomaticComplexMethod", "ReturnCount") fun parse(body: String): BankTransaction?</ID>
     <ID>LongMethod:ObserveMessagesUseCase.kt$ObserveMessagesUseCase$private fun pipeline(): Flow&lt;List&lt;ClassifiedMessage&gt;&gt;</ID>
     <ID>LongMethod:PlanInsights.kt$PlanInsightsBuilder$fun build( plan: MoneyPlan, messages: List&lt;ClassifiedMessage&gt;, now: Instant, zone: ZoneId, cycle: CycleRule = CycleRule.CALENDAR ): PlanInsights?</ID>
+    <ID>LongMethod:TemplateFormats.kt$TemplateFormats$@Suppress("CyclomaticComplexMethod", "ReturnCount") fun parse(body: String): BankTransaction?</ID>
     <ID>LongMethod:TriageStacks.kt$TriageStacks$private fun card(m: ClassifiedMessage, stackId: String, followerIds: List&lt;Long&gt;, today: LocalDate, now: Instant): TriageCard</ID>
     <ID>LongParameterList:Budgets.kt$Budgets$( monthly: Map&lt;MessageCategory, BigDecimal&gt;, adjustments: BudgetAdjustments, messages: List&lt;ClassifiedMessage&gt;, rule: CycleRule, range: DateRange, category: MessageCategory, zone: ZoneId, depth: Int )</ID>
     <ID>LongParameterList:Calendar.kt$CalendarBuilder$( month: YearMonth, messages: List&lt;ClassifiedMessage&gt;, reminders: List&lt;Reminder&gt;, events: List&lt;CalendarEvent&gt;, goals: List&lt;Goal&gt;, plan: MoneyPlan, now: Instant, zone: ZoneId, holdings: List&lt;com.zyke.message.domain.investments.Holding&gt; = emptyList() )</ID>
@@ -140,7 +140,9 @@
     <ID>LoopWithTooManyJumpStatements:ReviewQueue.kt$ReviewQueues$for</ID>
     <ID>LoopWithTooManyJumpStatements:SalaryTiming.kt$SalaryTiming$for</ID>
     <ID>LoopWithTooManyJumpStatements:SamePayment.kt$SamePayment$for</ID>
-    <ID>LoopWithTooManyJumpStatements:SamePayment.kt$SamePayment.Facts$for</ID>
+    <ID>LoopWithTooManyJumpStatements:SamePaymentBookings.kt$SamePaymentBookings$for</ID>
+    <ID>LoopWithTooManyJumpStatements:SamePaymentFacts.kt$SameFacts$for</ID>
+    <ID>LoopWithTooManyJumpStatements:SamePaymentText.kt$SamePaymentText$for</ID>
     <ID>LoopWithTooManyJumpStatements:SenderGroups.kt$SenderGroups$for</ID>
     <ID>LoopWithTooManyJumpStatements:ShareSource.kt$ReceivedCodeSenders$for</ID>
     <ID>LoopWithTooManyJumpStatements:SpendPoints.kt$SpendPoints$for</ID>
@@ -161,6 +163,7 @@
     <ID>MagicNumber:Affordability.kt$Affordability$8</ID>
     <ID>MagicNumber:Affordability.kt$Affordability$80</ID>
     <ID>MagicNumber:Affordability.kt$Affordability$90</ID>
+    <ID>MagicNumber:AxisRows.kt$AxisRows$8</ID>
     <ID>MagicNumber:BackupContainer.kt$BackupContainer$1024</ID>
     <ID>MagicNumber:BackupContainer.kt$BackupContainer$16</ID>
     <ID>MagicNumber:BackupCrypto.kt$BackupCrypto.KeyMaterial$8</ID>
@@ -263,7 +266,6 @@
     <ID>MagicNumber:Flights.kt$FlightTracker$12</ID>
     <ID>MagicNumber:Flights.kt$FlightTracker$24</ID>
     <ID>MagicNumber:Flights.kt$FlightTracker$60</ID>
-    <ID>MagicNumber:GenericTransactionParser.kt$GenericTransactionParser$8</ID>
     <ID>MagicNumber:InboxAudit.kt$InboxAudit$5</ID>
     <ID>MagicNumber:InboxAudit.kt$InboxAudit$6</ID>
     <ID>MagicNumber:InboxAudit.kt$InboxAuditReport$60_000</ID>
@@ -325,9 +327,9 @@
     <ID>MagicNumber:RbmCardText.kt$RbmCardText.Parser$16</ID>
     <ID>MagicNumber:RevealTimer.kt$RevealTimer.Companion$60</ID>
     <ID>MagicNumber:RevealTimer.kt$RevealTimer.Companion$999L</ID>
-    <ID>MagicNumber:SamePayment.kt$SamePayment$48</ID>
-    <ID>MagicNumber:SamePayment.kt$SamePayment$5</ID>
-    <ID>MagicNumber:SamePayment.kt$SamePayment$6</ID>
+    <ID>MagicNumber:SamePaymentText.kt$SamePaymentText$48</ID>
+    <ID>MagicNumber:SamePaymentText.kt$SamePaymentText$5</ID>
+    <ID>MagicNumber:SamePaymentText.kt$SamePaymentText$6</ID>
     <ID>MagicNumber:SearchQueryParser.kt$SearchQueryParser$29</ID>
     <ID>MagicNumber:SearchQueryParser.kt$SearchQueryParser$6</ID>
     <ID>MagicNumber:SenderDisplay.kt$SenderDisplay$40</ID>
@@ -834,14 +836,11 @@
     <ID>MaxLineLength:Rules.kt$Rules$fun</ID>
     <ID>MaxLineLength:SalaryDetector.kt$SalaryDetector$private val salaryWords = com.zyke.message.domain.util.BodyMemo { body -&gt; SALARY_WORDS.containsMatchIn(com.zyke.message.domain.util.BodyMemo.bounded(body)) }</ID>
     <ID>MaxLineLength:SalaryRunway.kt$SalaryRunways$return if (!lastDay.isBefore(range.endInclusive)) result(RunwayStatus.ON_TRACK, null) else result(RunwayStatus.RUNS_OUT_EARLY, lastDay)</ID>
-    <ID>MaxLineLength:SamePayment.kt$SamePayment$"(?i)\\b(?:received|got|recd)\\s+(?:your\\s+)?payment\\b|\\byour\\s+payment\\b.{0,80}?\\b(?:received|successful|successfully|confirmed|processed|done)\\b|"</ID>
-    <ID>MaxLineLength:SamePayment.kt$SamePayment$"(?i)\\b(?:upi|ref(?:erence)?|rrn|utr|txn|transaction)\\b(?:\\s*ref(?:erence)?\\b\\.?)?(?:\\s*(?:no|number|num|id)\\b)?[\\s.:#\\-]*(?:is\\s+)?(\\d{9,16})(?!\\d)"</ID>
-    <ID>MaxLineLength:SamePayment.kt$SamePayment$"india"</ID>
     <ID>MaxLineLength:SamePayment.kt$SamePayment$RANK_NAME -&gt; SamePaymentLink(SamePaymentKind.SUSPECTED, e.anchor.id, label, "Same amount and merchant as the $label, ${apart(e.anchor.date, e.follower.date)}", "name")</ID>
     <ID>MaxLineLength:SamePayment.kt$SamePayment$RANK_REF -&gt; SamePaymentLink(SamePaymentKind.CERTAIN, e.anchor.id, label, "Same amount and reference number as the $label", "ref")</ID>
+    <ID>MaxLineLength:SamePayment.kt$SamePayment$SamePaymentBookings.match(payments, bookable.filter { it.message.id !in found &amp;&amp; it.message.id !in decisions.no &amp;&amp; CategoryKey.of(it.message).let { k -&gt; k == null || k !in decisions.sendersNo } }, found)</ID>
     <ID>MaxLineLength:SamePayment.kt$SamePayment$SamePaymentLink(SamePaymentKind.CERTAIN, anchor.id, label, "An identical copy of the $label: same account, amount and reference number", LAYER_COPY)</ID>
     <ID>MaxLineLength:SamePayment.kt$SamePayment$SamePaymentLink(SamePaymentKind.CERTAIN, anchor.id, label, "Same amount, account and reference number as the $label", "ref")</ID>
-    <ID>MaxLineLength:SamePayment.kt$SamePayment$SamePaymentLink(SamePaymentKind.CERTAIN, e.anchor.id, label, "Same amount and merchant as the $label, ${apart(e.anchor.date, e.booking.date)}", "booking")</ID>
     <ID>MaxLineLength:SamePayment.kt$SamePayment$else</ID>
     <ID>MaxLineLength:SamePayment.kt$SamePayment$else -&gt; SamePaymentLink(SamePaymentKind.SUSPECTED, e.anchor.id, label, "Same amount as the $label, ${apart(e.anchor.date, e.follower.date)}", "time")</ID>
     <ID>MaxLineLength:SamePayment.kt$SamePayment$found[b.message.id] = SamePaymentLink(SamePaymentKind.CERTAIN, primary.id, labelOf(primary), "You said this is the same payment", "you")</ID>
@@ -852,13 +851,15 @@
     <ID>MaxLineLength:SamePayment.kt$SamePayment$found[p.secondary.id] = SamePaymentLink(SamePaymentKind.SUSPECTED, p.primary.id, label, why, if (p.rank == RANK_REF) "ref" else if (p.rank == RANK_NAME) "name" else "time")</ID>
     <ID>MaxLineLength:SamePayment.kt$SamePayment$fun</ID>
     <ID>MaxLineLength:SamePayment.kt$SamePayment$if</ID>
-    <ID>MaxLineLength:SamePayment.kt$SamePayment$if (top.rank == RANK_NAME &amp;&amp; list.any { it !== top &amp;&amp; it.rank == RANK_NAME &amp;&amp; it.anchor.id != top.anchor.id &amp;&amp; it.gap - top.gap &lt; BOOKING_AMBIGUOUS_MS }) ambiguous += id</ID>
-    <ID>MaxLineLength:SamePayment.kt$SamePayment$matchBookings(payments, bookable.filter { it.message.id !in found &amp;&amp; it.message.id !in decisions.no &amp;&amp; CategoryKey.of(it.message).let { k -&gt; k == null || k !in decisions.sendersNo } }, found)</ID>
     <ID>MaxLineLength:SamePayment.kt$SamePayment$p.first.body.statesBalance != p.second.body.statesBalance -&gt; if (p.first.body.statesBalance) p.first to p.second else p.second to p.first</ID>
-    <ID>MaxLineLength:SamePayment.kt$SamePayment$payee.substringBefore('@').lowercase().split(Regex("[^a-z0-9]+")).filter { it.length &gt;= MIN_NAME &amp;&amp; it !in COMMON_WORDS &amp;&amp; it !in GENERIC_NAMES }</ID>
     <ID>MaxLineLength:SamePayment.kt$SamePayment$private</ID>
-    <ID>MaxLineLength:SamePayment.kt$SamePayment$private val GENERIC_NAMES = setOf("payment", "moneyreceived", "upi", "bank", "merchant", "paid", "transfer", "customer", "online", "pos")</ID>
-    <ID>MaxLineLength:SamePayment.kt$SamePayment.Booking$val</ID>
+    <ID>MaxLineLength:SamePaymentBookings.kt$SameBooking$val</ID>
+    <ID>MaxLineLength:SamePaymentBookings.kt$SamePaymentBookings$SamePaymentLink(SamePaymentKind.CERTAIN, e.anchor.id, label, "Same amount and merchant as the $label, ${apart(e.anchor.date, e.booking.date)}", "booking")</ID>
+    <ID>MaxLineLength:SamePaymentBookings.kt$SamePaymentBookings$if (top.rank == RANK_NAME &amp;&amp; list.any { it !== top &amp;&amp; it.rank == RANK_NAME &amp;&amp; it.anchor.id != top.anchor.id &amp;&amp; it.gap - top.gap &lt; BOOKING_AMBIGUOUS_MS }) ambiguous += id</ID>
+    <ID>MaxLineLength:SamePaymentBookings.kt$SamePaymentBookings$payee.substringBefore('@').lowercase().split(Regex("[^a-z0-9]+")).filter { it.length &gt;= MIN_NAME &amp;&amp; it !in COMMON_WORDS &amp;&amp; it !in GENERIC_NAMES }</ID>
+    <ID>MaxLineLength:SamePaymentText.kt$SamePaymentText$"(?i)\\b(?:received|got|recd)\\s+(?:your\\s+)?payment\\b|\\byour\\s+payment\\b.{0,80}?\\b(?:received|successful|successfully|confirmed|processed|done)\\b|"</ID>
+    <ID>MaxLineLength:SamePaymentText.kt$SamePaymentText$"(?i)\\b(?:upi|ref(?:erence)?|rrn|utr|txn|transaction)\\b(?:\\s*ref(?:erence)?\\b\\.?)?(?:\\s*(?:no|number|num|id)\\b)?[\\s.:#\\-]*(?:is\\s+)?(\\d{9,16})(?!\\d)"</ID>
+    <ID>MaxLineLength:SamePaymentText.kt$SamePaymentText$"india"</ID>
     <ID>MaxLineLength:SearchPages.kt$SearchPages$SearchPageEntry(ACCOUNTS, "Accounts", "Bank accounts and cards", listOf("bank", "card", "balance", "overview", "billed", "unbilled", "card dues", "net worth"))</ID>
     <ID>MaxLineLength:SearchPages.kt$SearchPages$SearchPageEntry(SETTINGS, "Settings", "Look, privacy, backup and alerts", listOf("theme", "dark", "privacy", "hide amounts", "backup", "restore", "notifications", "language"))</ID>
     <ID>MaxLineLength:SearchPages.kt$SearchPages$listOf("fd", "fixed deposit", "rd", "recurring deposit", "mutual fund", "sip", "stocks", "gold", "maturity", "returns", "receipt")</ID>
@@ -1172,8 +1173,8 @@
     <ID>NestedBlockDepth:RbmCardText.kt$RbmCardText$fun strings(json: String): List&lt;String&gt;</ID>
     <ID>NestedBlockDepth:RbmCardText.kt$RbmCardText.Parser$private fun str(): String</ID>
     <ID>NestedBlockDepth:SamePayment.kt$SamePayment$fun detect(messages: List&lt;ClassifiedMessage&gt;, decisions: SamePaymentDecisions, @Suppress("UNUSED_PARAMETER") zone: ZoneId): Map&lt;Long, SamePaymentLink&gt;</ID>
-    <ID>NestedBlockDepth:SamePayment.kt$SamePayment$private fun pairBanks( pool: List&lt;Node&gt;, decisions: SamePaymentDecisions, byId: Map&lt;Long, ClassifiedMessage&gt;, primaries: Set&lt;Long&gt;, found: MutableMap&lt;Long, SamePaymentLink&gt;, certain: MutableSet&lt;Long&gt; )</ID>
-    <ID>NestedBlockDepth:SamePayment.kt$SamePayment$private fun pairTexts(rest: List&lt;Node&gt;, found: MutableMap&lt;Long, SamePaymentLink&gt;)</ID>
+    <ID>NestedBlockDepth:SamePayment.kt$SamePayment$private fun pairBanks( pool: List&lt;SameNode&gt;, decisions: SamePaymentDecisions, byId: Map&lt;Long, ClassifiedMessage&gt;, primaries: Set&lt;Long&gt;, found: MutableMap&lt;Long, SamePaymentLink&gt;, certain: MutableSet&lt;Long&gt; )</ID>
+    <ID>NestedBlockDepth:SamePayment.kt$SamePayment$private fun pairTexts(rest: List&lt;SameNode&gt;, found: MutableMap&lt;Long, SamePaymentLink&gt;)</ID>
     <ID>NestedBlockDepth:SearchQueryParser.kt$SearchQueryParser$fun parse(query: String, today: LocalDate): ParsedSearch</ID>
     <ID>NestedBlockDepth:Subscriptions.kt$Subscriptions$private fun splitCluster(cluster: List&lt;Payment&gt;, onlyMonth: Boolean, today: LocalDate): List&lt;Split&gt;</ID>
     <ID>NestedBlockDepth:TriageStacks.kt$TriageStacks$private fun card(m: ClassifiedMessage, stackId: String, followerIds: List&lt;Long&gt;, today: LocalDate, now: Instant): TriageCard</ID>
@@ -1239,11 +1240,9 @@
     <ID>TooManyFunctions:AiService.kt$NoAiService : AiService</ID>
     <ID>TooManyFunctions:BackupService.kt$BackupService</ID>
     <ID>TooManyFunctions:CodeSharingRepository.kt$CodeSharingRepository</ID>
-    <ID>TooManyFunctions:GenericTransactionParser.kt$GenericTransactionParser</ID>
     <ID>TooManyFunctions:InvestmentMath.kt$InvestmentMath</ID>
     <ID>TooManyFunctions:MessageClassifier.kt$MessageClassifier</ID>
     <ID>TooManyFunctions:RecurringGroups.kt$RecurringGroups</ID>
-    <ID>TooManyFunctions:SamePayment.kt$SamePayment</ID>
     <ID>TooManyFunctions:SenderPictures.kt$SenderPictures&lt;P : Any&gt; : SenderImageRepository</ID>
     <ID>TooManyFunctions:SettingsRepository.kt$SettingsRepository</ID>
     <ID>UnusedParameter:CancelledCharges.kt$CancelledCharges$zone: ZoneId</ID>
