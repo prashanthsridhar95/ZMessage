@@ -10,7 +10,10 @@ import org.junit.Test
  * a sticky filter row, a pebble grid, trays of results, suite explanations and sheets, and nothing of the old cards, buttons and empty states.
  */
 class SuitePhoneScreensPolicyTest {
-    private val phone get() = Sources.presentation("phone").code
+    private val set get() = Sources.presentation("phone")
+
+    /** Zyke Phone's own screens: the sender actions row is Zyke Message's (it sits in the message details) and keeps its look. */
+    private val phone get() = set.files.filter { it.name != "SenderActionsRow.kt" }.joinToString("\n") { it.code }
 
     @Test
     fun noOldComponentsAreLeftInPhone() {
@@ -22,52 +25,52 @@ class SuitePhoneScreensPolicyTest {
 
     @Test
     fun everyTabButTheKeypadWearsTheLargeCollapsingTitle() {
-        val frame = Sources.declaring("fun PhoneFrame").code
+        val frame = set.declaring("fun PhoneFrame").code
         assertTrue("SuiteTopBar(" in frame && "rememberSuiteCollapse(" in frame)
         for (tab in listOf("fun RecentsTab", "fun FavouritesTab", "fun SearchTab")) {
-            assertTrue("$tab uses the frame", "PhoneFrame(" in Sources.declaring(tab).code)
+            assertTrue("$tab uses the frame", "PhoneFrame(" in set.declaring(tab).code)
         }
     }
 
     @Test
     fun recentsHasDayTraysAStickyFilterRowAndMissedInTheDangerToneWithAGlyphAndTheWord() {
-        val recents = Sources.declaring("fun RecentsList").code
+        val recents = set.declaring("fun RecentsList").code
         assertTrue("stickyHeader(" in recents && "SuiteChip(\"All\"" in recents && "SuiteChip(" in recents && "\"Missed\"" in recents)
-        assertTrue("a tray per day", "DayTray(" in recents && "SuiteTray(" in Sources.declaring("fun DayTray").code)
-        val row = Sources.declaring("fun PhonePersonRow").code
+        assertTrue("a tray per day", "DayTray(" in recents && "SuiteTray(" in set.declaring("fun DayTray").code)
+        val row = set.declaring("fun PhonePersonRow").code
         assertTrue("missed rows use the danger tone", "colors.danger" in row && "spec.missed" in row)
         assertTrue("with its own glyph and the word", "ic_phone_missed_24" in phone && "CallFormat.typeLabel(latest.type)" in phone)
-        assertTrue("a call button at the end of the row", "PhoneCallButton(" in Sources.declaring("fun CallRecentRow").code)
-        assertTrue("long press opens the menu", "Intent.Menu(target)" in Sources.declaring("fun CallRecentRow").code)
-        assertTrue("search and clear are in the title bar", "Intent.AskClear" in Sources.declaring("fun RecentsTab").code)
+        assertTrue("a call button at the end of the row", "PhoneCallButton(" in set.declaring("fun CallRecentRow").code)
+        assertTrue("long press opens the menu", "Intent.Menu(target)" in set.declaring("fun CallRecentRow").code)
+        assertTrue("search and clear are in the title bar", "Intent.AskClear" in set.declaring("fun RecentsTab").code)
     }
 
     @Test
     fun favouritesIsAPebbleGridWithAFrequentList() {
-        val screen = Sources.declaring("fun FavouritesTab").code
+        val screen = set.declaring("fun FavouritesTab").code
         assertTrue("FavouriteGrid(" in screen && "\"Often called\"" in screen && "SuiteEmptyState(" in screen)
-        val tile = Sources.declaring("fun FavouriteTile").code
+        val tile = set.declaring("fun FavouriteTile").code
         assertTrue("PhoneAvatar(" in tile && "Intent.Call(number)" in tile)
     }
 
     @Test
     fun searchGroupsResultsInTraysAndFillsTheHeight() {
-        val search = Sources.presentation("phone").files.single { it.name == "PhoneSearch.kt" }.code
+        val search = set.files.single { it.name == "PhoneSearch.kt" }.code
         for (title in listOf("\"Contacts\"", "\"Recent calls\"", "\"Number\"")) assertTrue("tray $title", "title = $title" in search)
         assertTrue("the field is pinned", "stickyHeader(" in search && "PhoneSearchField(" in search)
     }
 
     @Test
     fun explanationsAndSheetsUseTheSuiteButtons() {
-        assertTrue("SuiteActionButton(" in Sources.declaring("fun CallLogGate").code && "SuiteEmptyState(" in Sources.declaring("fun CallLogGate").code)
-        val sheets = Sources.presentation("phone").files.single { it.name == "PhoneSheets.kt" }.code
+        assertTrue("SuiteActionButton(" in set.declaring("fun CallLogGate").code && "SuiteEmptyState(" in set.declaring("fun CallLogGate").code)
+        val sheets = set.files.single { it.name == "PhoneSheets.kt" }.code
         assertTrue("SuiteActionPair(" in sheets && "SuiteTray(" in sheets)
         assertTrue("SMS and chat have different glyphs", "SuiteIcons.Sms" in sheets && "SuiteIcons.Chat" in sheets)
     }
 
     @Test
     fun theKeypadLeavesRoomForAStackedCallPairSoTheKeysStayBig() {
-        val pad = Sources.declaring("fun DialPadTab").code
+        val pad = set.declaring("fun DialPadTab").code
         assertTrue("LocalResponsive.current.stackRows" in pad && "chromeHeight(compact, stacked)" in pad)
     }
 }
