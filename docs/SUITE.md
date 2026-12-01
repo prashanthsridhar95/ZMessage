@@ -16,7 +16,7 @@ Nothing here overrules them.
 |---|---|---|---|
 | Messages | Zyke Message | Texts, bills, spending, the money screens (the app as it is today) | ready |
 | Phone | Zyke Phone | Dial pad with a WhatsApp option, recents, favourites, call a number | ready |
-| Contacts | Zyke Contacts | The phone's contacts, including those of the person's Google account; edit, groups, favourites, merge | planned |
+| Contacts | Zyke Contacts | The phone's contacts, including those of the person's Google account; edit, groups, favourites, merge | ready (section 14) |
 | Calendar | Zyke Calendar | The phone's calendars, including Google calendars; day, week, month; add and change events | planned |
 
 They are installed together and talk to each other through one small vocabulary (section 5): a number in Messages offers Call,
@@ -336,3 +336,25 @@ Shipped (the Calendar agent's work, `presentation/calendar`, `domain/calendar`, 
   after an explanation sheet. Demo mode uses `DemoCalendarRepository` and never reads the provider.
 - **Not built / known gaps.** This-only and this-and-following *edits* of a series; attendee editing and invitations; event colours and conference links; widgets; Day and Event links
   from a notification; Zyke Message's own events and reminders are not on the overlay (only bills, auto-debits and regular payments); no settings-search entries for Calendar yet.
+
+## 14. Progress: Zyke Contacts
+
+Shipped (`SuiteApps.CONTACTS.ready = true`, `READ_CONTACTS` and `WRITE_CONTACTS` in the manifest, `LegalText`, `docs/PRIVACY.md`).
+
+- **For the other apps.** `domain/contacts/ContactHolders.kt`: `AppContacts` (a `ContactsReader`: `findByNumber`, `findByNumbers` for a whole call log,
+  `search`, `get`, `observeContacts`) and `AppContactPhotos` (a `ContactPhotoSource`) are installed by the `Application`; without READ_CONTACTS or in Demo
+  mode they answer empty. `container.contacts` is the full repository (read and write) for screens that edit.
+- **Data (`data/contacts`).** `ContactsProviderReader` (Contacts, Data, RawContacts, Groups, Settings tables; a `ContentObserver` behind the lists; accounts from the
+  providers' own columns, no `GET_ACCOUNTS`), `ContactsProviderWriter` (one batch per create or edit, deletes the rows the editor owns and rewrites them; never touches
+  rows it does not show; joins with `AggregationExceptions`; photo and group membership), `ContactPhotoAdapter`, `ContactFilesAdapter` (vCard through the system file
+  picker), `ContactsSettingsStore`. Pure rules (initials and tints, sections, default account, vCard 3.0, duplicates, undo draft) are in `:domain`.
+- **Screens (`presentation/contacts`).** Gate with the explanation, A-Z list with sticky headers and a fast scroller, search, account filter chips, Favourites and Groups
+  tabs, contact page (quick actions through `SuiteLink`, recent calls from `CallLogRepository`, link to messages, accounts and the sync note), editor (several numbers and
+  emails with types, name parts, organisation, birthday, notes, photo from the system picker, account chooser), Delete with confirmation and Undo, Find duplicates and Join,
+  Settings (sort, name format, default account, vCard import and export).
+- **Links.** Messages: the sender detail offers "Save contact" (`SuiteLink.NewContact`) or "Open contact" (`SuiteLink.Contact`). Contacts opens `Dial`, `Message` and
+  `WhatsApp` for a number; it is opened by `Contact` and `NewContact`. An edit of a contact that is the union of several raw contacts rewrites the editable rows on the first
+  one (and removes those rows from the others): a known simplification.
+- **Gaps.** No T9 number matching; group membership has a port method (`setGroupMember`) but no editor UI yet; "recent messages" is a link that opens the compose screen for
+  the number, not a thread preview; WhatsApp needs a country code on the number; a contact photo is shown at 720 px at most.
+
