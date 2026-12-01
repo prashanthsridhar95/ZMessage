@@ -41,22 +41,33 @@ class SourceSizeTest {
         return found
     }
 
+    /** The index just after the bracket that closes the one opened just before [from]. */
+    private fun afterClose(text: String, from: Int, open: Char, close: Char): Int {
+        var depth = 1
+        var i = from
+        while (i < text.length && depth > 0) {
+            if (text[i] == open) depth++ else if (text[i] == close) depth--
+            i++
+        }
+        return i
+    }
+
+    /** The lines of the function that starts at [fn] if it has a block body, else null (an expression body is not measured). */
+    private fun blockLines(text: String, fn: MatchResult): Int? {
+        var i = afterClose(text, fn.range.last + 1, '(', ')')
+        while (i < text.length && text[i] != '{' && text[i] != '=') i++
+        if (i >= text.length || text[i] == '=') return null
+        val end = afterClose(text, i + 1, '{', '}')
+        return text.substring(fn.range.first, end).count { it == '\n' } + 1
+    }
+
     /** Lines of the body of every block-bodied composable of [text], by name (the longest when a name repeats). */
     private fun composables(text: String): Map<String, Int> {
         val out = HashMap<String, Int>()
         for (start in annotation.findAll(text)) {
-            val fn = function.find(text, start.range.last + 1) ?: continue
-            if (text.substring(start.range.last + 1, fn.range.first).count { it == '\n' } > 3) continue
-            var i = fn.range.last + 1
-            var depth = 1
-            while (i < text.length && depth > 0) { if (text[i] == '(') depth++ else if (text[i] == ')') depth--; i++ }
-            while (i < text.length && text[i] != '{' && text[i] != '=') i++
-            if (i >= text.length || text[i] == '=') continue
-            var braces = 0
-            var end = i
-            while (end < text.length) { if (text[end] == '{') braces++ else if (text[end] == '}') { braces--; if (braces == 0) break }; end++ }
-            val lines = text.substring(fn.range.first, minOf(end + 1, text.length)).count { it == '\n' } + 1
-            out[fn.groupValues[1]] = maxOf(out[fn.groupValues[1]] ?: 0, lines)
+            val fn = function.find(text, start.range.last + 1)
+            val lines = fn?.takeIf { text.substring(start.range.last + 1, it.range.first).count { c -> c == '\n' } <= 3 }?.let { blockLines(text, it) }
+            if (fn != null && lines != null) out.merge(fn.groupValues[1], lines, ::maxOf)
         }
         return out
     }
