@@ -16,6 +16,7 @@ import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.domain.model.ThemeMode
 import com.zyke.message.domain.suite.SuiteApps
 import com.zyke.message.domain.suite.SuiteLink
+import com.zyke.message.presentation.common.ProvideResponsive
 import com.zyke.message.presentation.motion.LocalHapticsEnabled
 import com.zyke.message.presentation.theme.ZykeMessageTheme
 
@@ -45,7 +46,9 @@ abstract class SuiteAppActivity(private val app: SuiteApps) : ComponentActivity(
                     darkTheme = dark, trueBlack = settings.themeMode == ThemeMode.BLACK,
                     accent = settings.accent, customAccent = settings.customAccent
                 ) {
-                    Content(link)
+                    ProvideResponsive(isLowEnd = false) {
+                        SuiteTheme(app) { Content(link) }
+                    }
                 }
             }
         }

@@ -73,7 +73,8 @@ class AccessibilityPolicyTest {
         // PhoneParts: 2 the one decorative icon helper (rows and buttons beside it say what they are) and the contact picture inside an avatar that clears its semantics
         "phone" to 2,
         // SuitePage: 2 the launcher-icon preview of an app (background and glyph); the app's name is the text beside it
-        "suite" to 2
+        // SuiteIcon: 1 the one decorative glyph helper of the suite components (buttons, chips, tabs and rows beside it say what they are)
+        "suite" to 3
     )
 
     @Test
