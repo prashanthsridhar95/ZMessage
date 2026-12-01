@@ -15,7 +15,7 @@ Nothing here overrules them.
 | App | Launcher label | What it is | Status |
 |---|---|---|---|
 | Messages | Zyke Message | Texts, bills, spending, the money screens (the app as it is today) | ready |
-| Phone | Zyke Phone | Dial pad with a WhatsApp option, recents, favourites, call a number | planned |
+| Phone | Zyke Phone | Dial pad with a WhatsApp option, recents, favourites, call a number | ready |
 | Contacts | Zyke Contacts | The phone's contacts, including those of the person's Google account; edit, groups, favourites, merge | planned |
 | Calendar | Zyke Calendar | The phone's calendars, including Google calendars; day, week, month; add and change events | planned |
 
@@ -99,6 +99,28 @@ Time zones: an all-day event is stored in UTC midnights, so `DeviceEvent.startDa
 - *Requirements before starting.* The Phone app has been the daily dialer for a release without call-handling regressions; a device
   matrix; the emergency-call path reviewed; a one-tap way back to the previous dialer (as the SMS role has); an explanation screen
   in the style of `DefaultSmsPage`. Until then no call is ever intercepted.
+
+### Phone, as built (phase 1)
+
+- **Screens** (`presentation/phone`): a bottom bar Keypad, Recents (missed-call badge), Favourites, Search. *Keypad*: country chip and Paste (the WhatsApp dialer's `DialNumber`,
+  `CallingCodes` and `CountryChip`), up to three contact suggestions (T9 on names via `PhoneT9`, number matches via `ContactsReader.search`), the number with backspace (long press clears,
+  long press on 0 types a plus), large keys that give way to the screen height, then **Call** and **WhatsApp** (equal width) and **Message** and **Add to contacts** (equal width).
+  *Recents*: the call log grouped by day and by consecutive same-number same-outcome calls ("Asha (3)"), missed calls in the error tone **and** with their own icon and word, duration,
+  the number's kind label, contact name and picture through `AppContacts`; tap calls, long press opens the actions (Call, WhatsApp, Message, Open contact or Add to contacts, History, Copy,
+  Remove), the trailing "i" opens the history sheet (all calls, actions, Delete with Undo); search; Clear with a confirmation. *Favourites*: starred contacts, then the numbers called
+  most (`FrequentNumbers`). *Search*: contacts, recent calls, and the typed number itself.
+- **Calling**: `CallPlacerAdapter`: `TelecomManager.placeCall` with `CALL_PHONE`, else `ACTION_DIAL`. The first tap on Call without the permission shows an explanation sheet ("Allow" or "Not now");
+  "Not now" is remembered (names only, never the answer) and the dial pad opens from then on. A phone without telephony gets no Call button.
+- **Permissions** just in time: `READ_CALL_LOG` on the Recents tab (explanation card with Continue, Not now, or Open settings when refused for good), `CALL_PHONE` at the first Call, `WRITE_CALL_LOG`
+  only at the first delete or clear. The badge clears without a write permission: the app records when Recents was last opened.
+- **Door for other apps**: `PhoneDialActivity` (exported; only `ACTION_DIAL`, with or without `tel:`) validates the number with `SuiteLinks.dial` and opens `PhoneActivity` with it filled in. It never
+  calls. Because Zyke Phone now answers `ACTION_DIAL`, the dial-pad fallback excludes its own component so a call can never loop back into it.
+- **Links**: Phone sends `Message` (Zyke Message compose), `NewContact`, `Contact` and `WhatsApp`; receives `Dial`. Zyke Message's message details offer Call and WhatsApp on a sender that is a number
+  (`SenderActionsRow`). Not wired (gaps): Save contact and the conversation header of Zyke Message; opening "the thread for a number" from Recents (the Message link opens compose to the number).
+- **Not done / honest limits**: no SIM label (it needs `READ_PHONE_STATE`, which is deliberately not requested); no swipe-to-call (long press and the "i" button cover it); Block number is not offered;
+  `SuiteLauncher`'s WhatsApp link opens the first installed app, while the dial pad's own WhatsApp button asks and remembers when both are installed.
+- **Phase 2 (default dialer)** needs everything listed above under "Later phase": `ROLE_DIALER` through `RoleManager`, an `InCallService` with the in-call screen, a `ConnectionService`-aware call model, `CallScreeningService`
+  and `BLOCKED_NUMBERS`, `READ_PHONE_STATE` and `MANAGE_OWN_CALLS`, visual voicemail, an emergency-call review and a device matrix. Until then `PhonePolicyTest` keeps all of it out of the code.
 
 ## 5. Cross-app actions: `SuiteLink`
 

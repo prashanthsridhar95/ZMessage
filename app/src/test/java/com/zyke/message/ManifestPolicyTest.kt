@@ -49,7 +49,10 @@ class ManifestPolicyTest {
                 "android.permission.READ_CONTACTS", // Zyke Contacts: the phone's contacts and the name behind a number; asked on the first open of that app, after an explanation
                 "android.permission.WRITE_CONTACTS", // Zyke Contacts: save, edit, delete, merge; asked at the first save
                 "android.permission.READ_CALENDAR", // Zyke Calendar: the phone's calendars and events; asked on the first open of that app, after an explanation
-                "android.permission.WRITE_CALENDAR" // Zyke Calendar: add, change and delete events; asked at the first save
+                "android.permission.WRITE_CALENDAR", // Zyke Calendar: add, change and delete events; asked at the first save,
+                "android.permission.CALL_PHONE", // Zyke Phone: place the call at the first tap on Call; without it the dial pad opens
+                "android.permission.READ_CALL_LOG", // Zyke Phone: recents and the history of a number; asked on the first open of Recents, after an explanation
+                "android.permission.WRITE_CALL_LOG" // Zyke Phone: delete or clear calls on the person's command; asked at the first delete
             ),
             permissions
         )
@@ -165,7 +168,7 @@ class ManifestPolicyTest {
     @Test
     fun onlyTheLauncherActivityIsExported_andTheOnlyServiceIsTheSystemBoundRcsListener() {
         val activities = manifest.getElementsByTagName("activity")
-        assertEquals(10, activities.length) // the launcher activity, three helpers, the WhatsApp widget sheet, the compose entry (SmsDefaultPolicyTest pins that one), the three suite apps (SuitePolicyTest pins those) and the calendar intent door (CalendarPolicyTest pins it)
+        assertEquals(11, activities.length) // the launcher activity, three helpers, the WhatsApp widget sheet, the compose entry (SmsDefaultPolicyTest pins that one), the three suite apps (SuitePolicyTest pins those) the calendar intent door (CalendarPolicyTest pins it) and the Phone app's tel: door (PhonePolicyTest pins it)
         val main = (0 until activities.length).map { activities.item(it) as Element }
             .single { it.getAttributeNS(android, "name") == ".presentation.MainActivity" }
         assertEquals("true", main.getAttributeNS(android, "exported"))

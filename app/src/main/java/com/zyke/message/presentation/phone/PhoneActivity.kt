@@ -1,10 +1,125 @@
 package com.zyke.message.presentation.phone
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.provider.Settings
+import android.telephony.TelephonyManager
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.core.app.ActivityCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.domain.suite.SuiteApps
+import com.zyke.message.domain.suite.SuiteLink
+import com.zyke.message.presentation.dialer.WhatsAppLauncher
+import com.zyke.message.presentation.phone.PhoneContract.Effect
 import com.zyke.message.presentation.suite.SuiteAppActivity
+import java.util.Locale
+import kotlinx.coroutines.launch
+import com.zyke.message.presentation.phone.PhoneContract.Intent as PhoneIntent
 
 /**
- * The Phone app's screen (docs/SUITE.md). A placeholder until its feature is built: override `Content` in [SuiteAppActivity] to replace it.
- * Not exported and with a task of its own; its launcher icon is the `PhoneLauncher` alias, disabled until `SuiteApps.PHONE.ready`.
+ * Zyke Phone: dial pad with a WhatsApp option, recents, favourites and search. Not exported, with a task of its own; its icon is the
+ * `PhoneLauncher` alias and `PhoneDialActivity` brings in `tel:` links. Not the default dialer: a call is placed through the phone's own
+ * call screen (docs/SUITE.md, section 4). This class only wires the ports in and carries out what the view model asks (a permission
+ * dialog, a WhatsApp chat, the settings page, a message with Undo).
  */
-class PhoneActivity : SuiteAppActivity(SuiteApps.PHONE)
+class PhoneActivity : SuiteAppActivity(SuiteApps.PHONE) {
+    private val container get() = (application as ZykeMessagesApplication).container
+    private val snackbar = SnackbarHostState()
+
+    private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { _ ->
+        viewModel.onIntent(PhoneIntent.PermissionAnswered(emptyList()))
+    }
+
+    private val viewModel: PhoneViewModel by viewModels {
+        PhoneViewModel.Factory(
+            callLog = container.callLog,
+            contacts = container.contacts,
+            deps = PhoneDependencies(
+                placer = container.callPlacer,
+                navigator = com.zyke.message.domain.suite.AppSuiteNavigator,
+                preferences = container.dialerPreferences,
+                system = container.phoneSystem,
+                demo = container.demo,
+                installedApps = { WhatsAppLauncher.installed(applicationContext) },
+                showRationale = { permission -> ActivityCompat.shouldShowRequestPermissionRationale(this, permission.androidName) }
+            ),
+            link = com.zyke.message.presentation.suite.SuiteIntents.linkOf(intent),
+            simIso = simCountry(),
+            localeIso = Locale.getDefault().country
+        )
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.effects.collect { handle(it) } }
+        }
+    }
+
+    @Composable
+    override fun Content(link: SuiteLink?) {
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        LaunchedEffect(link) { if (link != null) viewModel.onIntent(PhoneIntent.Link(link)) }
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onIntent(PhoneIntent.Refresh) }
+        LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.onIntent(PhoneIntent.CommitDelete(PhoneContract.FORCE)) }
+        val photos = remember { container.contactPhotos }
+        CompositionLocalProvider(LocalPhonePhotos provides photos) {
+            PhoneScreen(state, snackbar, viewModel::onIntent)
+        }
+    }
+
+    private fun handle(effect: Effect) {
+        when (effect) {
+            is Effect.Request -> permissions.launch(effect.permissions.map { it.androidName }.toTypedArray())
+            Effect.OpenAppSettings -> openSettings()
+            is Effect.LaunchWhatsApp ->
+                if (!WhatsAppLauncher.open(this, effect.uri, effect.packageName)) toast("Could not open WhatsApp")
+            is Effect.ShowMessage -> lifecycleScope.launch { snackbar.showSnackbar(effect.text, duration = SnackbarDuration.Short) }
+            is Effect.ShowUndo -> lifecycleScope.launch {
+                val result = snackbar.showSnackbar(effect.text, actionLabel = "Undo", duration = SnackbarDuration.Long)
+                viewModel.onIntent(
+                    if (result == SnackbarResult.ActionPerformed) {
+                        PhoneIntent.UndoDelete(effect.token)
+                    } else {
+                        PhoneIntent.CommitDelete(effect.token)
+                    }
+                )
+            }
+        }
+    }
+
+    private fun openSettings() {
+        val page = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+        if (!tryStart(page)) toast("Could not open settings")
+    }
+
+    private fun tryStart(intent: Intent): Boolean = try {
+        startActivity(intent)
+        true
+    } catch (_: android.content.ActivityNotFoundException) {
+        false
+    }
+
+    private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+
+    /** The country of the SIM (a lower-case code, empty without one). Needs no permission. */
+    private fun simCountry(): String? =
+        runCatching { (getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager)?.simCountryIso }.getOrNull()
+}

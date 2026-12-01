@@ -1,6 +1,6 @@
 # Privacy: data inventory and threat model
 
-*Last updated 1 December 2026 (text version 9). This is a technical description written by the developers, not legal advice and not reviewed by a lawyer. The plain-language version people read is in the app, Settings, Privacy and terms (`LegalText` in `:domain`); a test keeps its hosts and permissions the same as the ones below. See [LEGAL_NOTES.md](LEGAL_NOTES.md).*
+*Last updated 1 December 2026 (text version 10). This is a technical description written by the developers, not legal advice and not reviewed by a lawyer. The plain-language version people read is in the app, Settings, Privacy and terms (`LegalText` in `:domain`); a test keeps its hosts and permissions the same as the ones below. See [LEGAL_NOTES.md](LEGAL_NOTES.md).*
 
 ## Zyke Contacts
 
@@ -25,6 +25,15 @@ bills, auto-debits and regular payments Zyke Message already shows on its own ca
 writes only its name and due date, never an amount, because the calendar may sync it to the person's Google account. Other apps can open an event or a day, or start a new event, through one
 exported door (`CalendarIntentActivity`, the standard VIEW, INSERT and EDIT calendar intents) that reads a few extras, validates and bounds them, and passes a link to the private calendar
 screen. Demo mode shows made-up events held in memory, labelled Demo, and touches no provider.
+
+## Zyke Phone
+
+The Phone app (docs/SUITE.md, section 4) is **not** the default phone app: it never answers, blocks, records or listens to a call, and has no `InCallService`, no `READ_PHONE_STATE` and no SIM or number lookup.
+A call is handed to the phone's own call screen (`TelecomManager.placeCall`, or the dial pad through `ACTION_DIAL` when `CALL_PHONE` is not granted). It reads `CallLog.Calls` for Recents and the history of a number
+(read when needed, kept in memory; the only thing remembered on the phone is the time Recents was last opened, for the missed-call badge, and the fact that a permission was asked for, never the answer).
+Contact names and pictures come from Zyke Contacts' read side. It has no network code. Demo mode shows a made-up call log held in memory and touches no provider and places no call.
+`PhoneDialActivity` is the one exported door: it accepts `ACTION_DIAL` with a `tel:` number, validates it, opens Zyke Phone's dial pad with it filled in and never calls by itself.
+**Google Play policy:** the call-log permissions (`READ_CALL_LOG`, `WRITE_CALL_LOG`) are restricted to apps that are the default phone or messaging handler; like the SMS permissions, this suite is meant for builds installed directly, and a Play Store build would need a Permissions Declaration or these features removed. Not verified against any store review.
 
 ## Where the app talks to the internet
 
@@ -77,6 +86,9 @@ The mail provider therefore sees: the sign-in (address, the phone's address, the
 | `WRITE_CONTACTS` | Zyke Contacts: save, edit, star, delete, merge and label contacts, and set a photo, in the account the person chose (default: the first Google account, else the phone). Asked at the first write, never earlier. The phone's own sync adapter (Google's) moves the change; Zyke has no Google sign-in |
 | `READ_CALENDAR` | Zyke Calendar: the phone's calendars and events (including Google calendars synced to the phone), their reminders and guests, and the accounts the calendars belong to. Asked on the first open of Zyke Calendar, after an explanation screen; read on request, held in memory, never copied into Zyke's files, backups, logs or the on-device AI, never sent anywhere |
 | `WRITE_CALENDAR` | Zyke Calendar: add, change and delete events and their reminders, in the calendar the person chose (default: the Google account's main one). Asked at the first write, never earlier. The phone's own sync adapter (Google's) moves the change; Zyke has no Google sign-in |
+| `CALL_PHONE` | Zyke Phone: place the call the moment the person taps Call (`TelecomManager.placeCall`). Asked once, at the first tap on Call, after an explanation sheet; if refused (or never asked again) the phone's own dial pad opens with the number filled in (`ACTION_DIAL`, no permission). Never used without a tap |
+| `READ_CALL_LOG` | Zyke Phone: recent calls and the history of one number (`CallLog.Calls`). Asked on the first open of Recents, after an explanation screen; read on request, held in memory, never copied into Zyke's files, backups, logs or the on-device AI, never sent anywhere |
+| `WRITE_CALL_LOG` | Zyke Phone: delete calls or clear the history, only on the person's command. Asked at the first delete, never earlier; also clears the phone's own "new missed call" flag when it happens to be granted. Nothing else in the call log is changed |
 
 Notification access (RCS chat messages) is a system setting, not a manifest permission, and is off until the person allows it. Chat (RCS) conversations in Google Messages are not in the phone's SMS or MMS store; the app sees only the sender and the text a notification shows (its expanded text and messaging-style entries when present), never a rich message's banner image or buttons.
 
@@ -92,15 +104,12 @@ Settings, Messages, Default messaging app. Off until the person taps "Make Zyke 
 
 ## Planned: Zyke suite permissions (not requested yet)
 
-The Zyke suite (docs/SUITE.md) puts Phone, Contacts and Calendar in the same install, each as its own launcher app. **Zyke Contacts and Zyke Calendar have shipped (their permissions are in the table above); Phone does not exist yet and the manifest
+The Zyke suite (docs/SUITE.md) puts Phone, Contacts and Calendar in the same install, each as its own launcher app. **All three have shipped (their permissions are in the table above), so nothing is planned and the manifest asks for no permission that is not documented there.** Each feature added its permissions together with its code, a `ManifestPolicyTest` line, a `LegalText` entry and a move of its row
 asks for none of the permissions below.** Each feature adds its permissions together with its code, a `ManifestPolicyTest` line, a `LegalText` entry and a move of its row
 out of this section into the table above (`SuitePolicyTest` fails when a permission is in the manifest and still listed here, or in neither place).
 
 | Permission | App | Why, and when it is asked |
 |---|---|---|
-| `CALL_PHONE` | Phone | Place a call the moment the person taps Call; without it the dial pad opens with the number filled in; asked at the first tap on Call |
-| `READ_CALL_LOG` | Phone | Show recent calls and the history with one number; asked on the first open of Phone |
-| `WRITE_CALL_LOG` | Phone | Delete entries of the call log on the person's command; asked at the first delete |
 
 - **What is not asked.** `GET_ACCOUNTS` (account names come from the contacts and calendar providers' own columns) and `READ_PHONE_STATE`. The suite apps add no network code; the
   existing `INTERNET` permission is not used by them. A Google account is read through the phone's providers, which Google's own sync adapter fills; Zyke has no Google sign-in for

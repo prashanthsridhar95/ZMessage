@@ -14,7 +14,7 @@ enum class SuiteApps(
     val ready: Boolean
 ) {
     MESSAGES("messages", "Zyke Message", "Texts, bills and spending", null, true),
-    PHONE("phone", "Zyke Phone", "Dial, recents and favourites", "com.zyke.message.PhoneLauncher", false),
+    PHONE("phone", "Zyke Phone", "Dial, recents and favourites", "com.zyke.message.PhoneLauncher", true),
     CONTACTS("contacts", "Zyke Contacts", "People from your Google account and phone", "com.zyke.message.ContactsLauncher", true),
     CALENDAR("calendar", "Zyke Calendar", "Events from your Google calendars", "com.zyke.message.CalendarLauncher", true);
 

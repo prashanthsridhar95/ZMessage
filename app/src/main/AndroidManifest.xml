@@ -44,6 +44,10 @@
     <!-- Zyke Calendar: read the phone's calendars (asked on the first open of that app) and change events (asked at the first save) -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
+    <!-- Zyke Phone: place a call at the first tap on Call, read the call log on the first open of Recents, change it only to delete -->
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+    <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <uses-permission android:name="android.permission.WRITE_CALL_LOG" />
     <uses-feature android:name="android.hardware.location" android:required="false" />
 
     <!-- Package visibility (Android 11 and later) for the "Chat on WhatsApp" widget, which opens the chat of a number the person
@@ -271,6 +275,25 @@
         <!-- Zyke Phone (docs/SUITE.md): the app's own screen, in a task of its own so it is its own app in Recents. Not exported and no
              filter: nothing but this app's code starts it, by class name, with a validated link (SuiteIntents). It stays enabled whatever its
              launcher icon does, so links keep working when the icon is hidden. -->
+        <!-- Zyke Phone's one door for other apps: ACTION_DIAL with a tel: number opens the dial pad with it filled in (never places a call). It
+             takes nothing else, validates the number, has no screen and finishes at once; the app's own PhoneActivity stays private. -->
+        <activity
+            android:name=".presentation.phone.PhoneDialActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.DIAL" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="tel" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.DIAL" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name=".presentation.phone.PhoneActivity"
             android:exported="false"

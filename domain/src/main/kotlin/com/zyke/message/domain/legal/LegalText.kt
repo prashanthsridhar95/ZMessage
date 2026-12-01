@@ -21,7 +21,7 @@ object LegalText {
         "READ_SMS", "RECEIVE_SMS", "SEND_SMS", "RECEIVE_MMS", "RECEIVE_WAP_PUSH", "WRITE_SMS", "INTERNET", "POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED",
         "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_DATA_SYNC", "POST_PROMOTED_NOTIFICATIONS",
         "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION",
-        "READ_CONTACTS", "WRITE_CONTACTS", "READ_CALENDAR", "WRITE_CALENDAR"
+        "READ_CONTACTS", "WRITE_CONTACTS", "READ_CALENDAR", "WRITE_CALENDAR", "CALL_PHONE", "READ_CALL_LOG", "WRITE_CALL_LOG"
     )
 
     const val HOST_GOOGLE = "www.google.com"
@@ -172,7 +172,15 @@ object LegalText {
                     "from the phone's own calendar app. Events are read when needed and held in memory: none is copied into Zyke's files, backups or logs, and " +
                     "none is sent anywhere. Zyke never signs in to Google: Google's own sync on the phone moves your changes, if you have it switched on. " +
                     "\"Bills and payments\" (off until you switch it on) draws the bills and payments Zyke Message already knows on the calendar, read only; " +
-                    "when you add one to your calendar, no amount is put in the event."
+                    "when you add one to your calendar, no amount is put in the event.",
+                "CALL_PHONE, READ_CALL_LOG and WRITE_CALL_LOG",
+                "Only for the Zyke Phone app in this install. READ_CALL_LOG shows your recent calls and the history with one number; it is asked the " +
+                    "first time you open Recents, after a screen that says why. CALL_PHONE lets Zyke place the call the moment you tap Call; it is asked " +
+                    "once, at the first tap, and if you say no the phone's own dial pad opens with the number filled in. WRITE_CALL_LOG is asked only " +
+                    "when you first delete a call or clear your history, and Zyke changes nothing else in the call log. The call itself and its screen " +
+                    "are your phone's own: Zyke is not your default phone app and never answers, blocks or listens to a call. The call log is read when " +
+                    "needed and kept in memory only: none of it is copied into Zyke's files, backups or logs, and none is sent anywhere. Google Play " +
+                    "limits these permissions to default phone and messaging apps, so Zyke is meant to be installed directly, not from the Play Store."
             ),
             LegalItem("Notification access (a system setting, not a normal permission)", "If you allow it, the app reads incoming chat (RCS) notifications from your messaging app so those messages can be organised too: the sender and the text the notification shows, never a banner image or a button. Chat messages are not in the phone's message store, so this is the only way the app can see them. It is off until you allow it in the phone's settings and keeps up to 2000 messages on the phone.")
         )

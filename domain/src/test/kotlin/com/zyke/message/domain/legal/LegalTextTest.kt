@@ -62,6 +62,6 @@ class LegalTextTest {
         assertTrue("Zyke suite" in control)
         assertTrue("only the first time you open it" in control)
         assertTrue("sends nothing anywhere" in control)
-        assertTrue(LegalText.permissions.none { it.contains("CALL_LOG") })
+        assertTrue(LegalText.permissions.none { it.contains("PHONE_STATE") })
     }
 }
