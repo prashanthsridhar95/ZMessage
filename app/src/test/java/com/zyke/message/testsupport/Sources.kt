@@ -16,6 +16,7 @@ import java.io.File
  *  - [SourceSet.body] / [body]: the text of one declaration (balanced braces) to assert "inside class X" rather than "inside file Y".
  *  - [appRoot] / [repoRoot] / [text]: the canonical roots and the non-Kotlin files (manifest, gradle, docs) that policies also read.
  */
+@Suppress("TooManyFunctions") // a facade of one-line entry points: the point is one place to call them
 object Sources {
 
     /** The repository root: the nearest ancestor of the working directory (Gradle runs `:app` tests in `app/`) that holds `settings.gradle.kts`. */
@@ -51,10 +52,15 @@ object Sources {
         val text: String by lazy { file.readText() }
 
         /** The text without `//` comments and KDoc/block comments (string literals are kept). */
-        val code: String by lazy { stripComments(text) }
+        val code: String by lazy { SourceText.stripComments(text) }
+
+        /** Every declaration of the file as `"kind name"` (`"class Foo"`, `"fun foo"`), found in one pass; what [Sources.declaring] looks up. */
+        val declared: Set<String> by lazy {
+            SourceText.declarations.findAll(code).map { it.groupValues[1] + " " + it.groupValues[2] }.toSet()
+        }
 
         /** The body of one declaration, see [Sources.body]. */
-        fun body(declaration: String): String = Sources.body(text, declaration)
+        fun body(declaration: String): String = SourceText.body(text, declaration)
 
         override fun toString(): String = path
     }
@@ -81,7 +87,10 @@ object Sources {
         fun body(declaration: String): String = declaring(declaration).body(declaration)
 
         /** The one file of this set that declares [declaration]. */
-        fun declaring(declaration: String): SourceFile = single(declaration, files.filter { declares(it.code, declaration) })
+        fun declaring(declaration: String): SourceFile {
+            val key = SourceText.declarationKey(declaration)
+            return single(declaration, files.filter { key in it.declared })
+        }
 
         /** The part of this set that lies under [subPackage] (relative to the set's own root, e.g. `"components"`). */
         fun under(subPackage: String): SourceSet {
@@ -150,6 +159,12 @@ object Sources {
     fun declaringAll(vararg declarations: String): SourceSet =
         SourceSet("declaring ${declarations.joinToString()}", declarations.map { declaring(it) }.distinctBy { it.path })
 
+    /** Every file in the package directory of the file that declares [declaration]: a component's own file and the siblings it may be split into. */
+    fun around(declaration: String): SourceSet {
+        val dir = File(root, declaring(declaration).path).parentFile
+        return SourceSet("around $declaration", files(dir).filter { File(root, it.path).parentFile == dir })
+    }
+
     /** [declaring] limited to the app. */
     fun declaringInApp(declaration: String): SourceFile = allMain().declaring(declaration)
 
@@ -167,134 +182,12 @@ object Sources {
     /** A file under `app/` as a [File] (for XML parsing). */
     fun appFile(pathFromApp: String): File = File(appRoot(), pathFromApp).also { check(it.isFile) { "Missing file $it" } }
 
-    // ------------------------------------------------------------------ slicing
-
-    /**
-     * The text of one declaration: from its header to the closing brace that balances the first `{` after it (string literals, character
-     * literals and comments do not count), or for a declaration with no braces (`fun f() = expr`, `val x = ...`) up to the end of that
-     * statement. The header is [declaration] in the same form as for [declaring]. Fails when it appears more than once, so a
-     * test never silently reads the wrong overload.
-     */
-    fun body(text: String, declaration: String): String {
-        val matches = headers(declaration).findAll(text).toList()
-        check(matches.isNotEmpty()) { "No declaration '$declaration'" }
-        check(matches.size == 1) { "'$declaration' is declared ${matches.size} times; name it more precisely" }
-        val start = matches.single().range.first
-        return text.substring(start, endOfDeclaration(text, matches.single().range.last + 1))
-    }
-
-    /** Whether [text] declares [declaration] (comments already stripped by the caller when that matters). */
-    fun declares(text: String, declaration: String): Boolean = headers(declaration).containsMatchIn(text)
-
     private fun single(declaration: String, found: List<SourceFile>): SourceFile {
         check(found.isNotEmpty()) { "No file declares '$declaration'" }
-        check(found.size == 1) { "'$declaration' is declared in ${found.size} files (${found.joinToString { it.path }}); name it more precisely" }
+        check(found.size == 1) {
+            "'$declaration' is declared in ${found.size} files (${found.joinToString { it.path }}); name it more precisely"
+        }
         return found.single()
-    }
-
-    private val kinds = setOf("class", "object", "interface", "fun", "val", "var", "typealias")
-
-    private fun headers(declaration: String): Regex {
-        val words = declaration.trim().split(Regex("\\s+"))
-        require(words.size >= 2 && words[words.size - 2] in kinds && words.last().matches(Regex("\\w+"))) {
-            "Write a declaration as 'class Foo', 'object Foo', 'interface Foo', 'fun foo', 'val foo' (modifiers optional), not '$declaration'"
-        }
-        val kind = words[words.size - 2]
-        val name = words.last()
-        // line start, annotations and modifiers, the keyword, optional type parameters, optional receiver type, then the name as a whole word
-        return Regex("""(?m)^[ \t]*(?:@\w+(?:\([^)]*\))?[ \t]+)*(?:(?:public|private|internal|protected|abstract|open|final|data|sealed|enum|annotation|value|inline|inner|override|operator|infix|tailrec|suspend|const|lateinit|expect|actual|external)[ \t]+)*$kind[ \t]+(?:<[^>\n]*>[ \t]+)?(?:[\w.<>?, ]+\.)?${Regex.escape(name)}\b""")
-    }
-
-    /** The index just after the declaration whose header ended at [from]. */
-    private fun endOfDeclaration(text: String, from: Int): Int {
-        var i = from
-        var depth = 0
-        var parens = 0
-        var sawBrace = false
-        while (i < text.length) {
-            val c = text[i]
-            when {
-                text.startsWith("//", i) -> i = text.indexOf('\n', i).let { if (it < 0) text.length else it } - 1
-                text.startsWith("/*", i) -> i = text.indexOf("*/", i + 2).let { if (it < 0) text.length else it + 1 }
-                text.startsWith("\"\"\"", i) -> i = text.indexOf("\"\"\"", i + 3).let { if (it < 0) text.length else it + 2 }
-                c == '"' -> i = skipString(text, i)
-                c == '\'' && isCharLiteral(text, i) -> i = text.indexOf('\'', i + 2 + if (text[i + 1] == '\\') 1 else 0)
-                c == '(' -> parens++
-                c == ')' -> parens--
-                c == '{' -> { depth++; sawBrace = true }
-                c == '}' -> {
-                    depth--
-                    if (depth == 0 && sawBrace && parens <= 0) return i + 1
-                    if (depth < 0) return i
-                }
-                c == '\n' && depth == 0 && parens <= 0 && !sawBrace && !continuesOnNextLine(text, i, from) -> return i
-            }
-            i++
-        }
-        return text.length
-    }
-
-    /** A brace-less declaration continues while the next non-blank line is indented deeper or starts with an operator or a dot. */
-    private fun continuesOnNextLine(text: String, newline: Int, headerStart: Int): Boolean {
-        val lineStart = text.lastIndexOf('\n', headerStart - 1) + 1
-        val baseIndent = text.substring(lineStart).takeWhile { it == ' ' || it == '\t' }.length
-        var j = newline + 1
-        while (j < text.length && text[j] == '\n') j++
-        val next = text.substring(j).substringBefore('\n')
-        if (next.isBlank()) return false
-        val indent = next.takeWhile { it == ' ' || it == '\t' }.length
-        val trimmed = next.trim()
-        return indent > baseIndent || trimmed.startsWith(".") || trimmed.startsWith("?.") || trimmed.startsWith("?:") ||
-            trimmed.startsWith("&&") || trimmed.startsWith("||") || trimmed.startsWith("+") || trimmed.startsWith("-") ||
-            trimmed.startsWith("{")
-    }
-
-    private fun skipString(text: String, open: Int): Int {
-        var i = open + 1
-        while (i < text.length) {
-            when (text[i]) {
-                '\\' -> i++
-                '"' -> return i
-                '\n' -> return i
-            }
-            i++
-        }
-        return text.length - 1
-    }
-
-    private fun isCharLiteral(text: String, i: Int): Boolean =
-        (i + 2 < text.length && text[i + 2] == '\'' && text[i + 1] != '\\') || (i + 3 < text.length && text[i + 1] == '\\' && text[i + 3] == '\'')
-
-    /** Removes `//` and block comments, leaving string literals (and what looks like a comment inside them) alone. */
-    fun stripComments(text: String): String {
-        val out = StringBuilder(text.length)
-        var i = 0
-        while (i < text.length) {
-            val c = text[i]
-            when {
-                text.startsWith("\"\"\"", i) -> {
-                    val end = text.indexOf("\"\"\"", i + 3).let { if (it < 0) text.length - 3 else it }
-                    out.append(text, i, end + 3); i = end + 3
-                }
-                c == '"' -> {
-                    val end = skipString(text, i)
-                    out.append(text, i, end + 1); i = end + 1
-                }
-                c == '\'' && isCharLiteral(text, i) -> {
-                    val end = text.indexOf('\'', i + 2 + if (text[i + 1] == '\\') 1 else 0)
-                    out.append(text, i, end + 1); i = end + 1
-                }
-                text.startsWith("//", i) -> i = text.indexOf('\n', i).let { if (it < 0) text.length else it }
-                text.startsWith("/*", i) -> {
-                    val end = text.indexOf("*/", i + 2).let { if (it < 0) text.length else it + 2 }
-                    // keep the line count stable so a reported line number still matches the file
-                    text.substring(i, end).forEach { if (it == '\n') out.append('\n') }
-                    i = end
-                }
-                else -> { out.append(c); i++ }
-            }
-        }
-        return out.toString()
     }
 
     // ------------------------------------------------------------------ plumbing
@@ -305,7 +198,10 @@ object Sources {
         return SourceSet(label, files(dir))
     }
 
+    /** One [SourceFile] per path for the whole test run, so a text read once (and stripped once) is never read again. */
+    private val known = java.util.concurrent.ConcurrentHashMap<String, SourceFile>()
+
     private fun files(dir: File): List<SourceFile> =
         dir.walkTopDown().filter { it.isFile && it.extension == "kt" }.sortedBy { it.path }
-            .map { SourceFile(it, it.relativeTo(root).invariantSeparatorsPath) }.toList()
+            .map { f -> known.getOrPut(f.path) { SourceFile(f, f.relativeTo(root).invariantSeparatorsPath) } }.toList()
 }

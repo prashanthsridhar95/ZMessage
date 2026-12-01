@@ -1,7 +1,7 @@
 package com.zyke.message
 
 import com.zyke.message.domain.model.AppIconChoice
-import java.io.File
+import com.zyke.message.testsupport.Sources
 import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -20,7 +20,7 @@ class ManifestPolicyTest {
     private val manifest: Element = DocumentBuilderFactory.newInstance()
         .apply { isNamespaceAware = true }
         .newDocumentBuilder()
-        .parse(File("src/main/AndroidManifest.xml"))
+        .parse(Sources.appFile("src/main/AndroidManifest.xml"))
         .documentElement
 
     private fun NodeList.names(attribute: String) =
@@ -49,9 +49,9 @@ class ManifestPolicyTest {
             ),
             permissions
         )
-        assertFalse("ACCESS_NETWORK_STATE" in File("src/main/AndroidManifest.xml").readText())
+        assertFalse("ACCESS_NETWORK_STATE" in Sources.appText("src/main/AndroidManifest.xml"))
         // Location is the three above and nothing else: no Wi-Fi scan, no activity recognition, no foreground-service location type.
-        val text = File("src/main/AndroidManifest.xml").readText()
+        val text = Sources.appText("src/main/AndroidManifest.xml")
         for (banned in listOf("ACCESS_WIFI_STATE", "CHANGE_WIFI_STATE", "ACTIVITY_RECOGNITION", "FOREGROUND_SERVICE_LOCATION", "ACCESS_MEDIA_LOCATION", "BLUETOOTH", "NEARBY_WIFI_DEVICES")) assertFalse(banned, banned in text)
     }
 
@@ -66,18 +66,18 @@ class ManifestPolicyTest {
     @Test
     fun networkCodeLivesInOneFile_andOnlyAsksPublicIconServices() {
         val network = Regex("HttpURLConnection|openConnection|java\\.net\\.URL|okhttp|HttpClient|Socket\\(")
-        val offenders = File("src/main/java").walkTopDown()
-            .filter { it.isFile && it.extension == "kt" && network.containsMatchIn(it.readText()) }
-            .map { it.name }.toList()
-        assertEquals(listOf("DriveBackupClient.kt", "FlightFetcher.kt", "ImapClient.kt", "LogoFetcher.kt", "QuoteFetcher.kt", "TileFetcher.kt", "TrainFetcher.kt"), offenders.sorted())
+        val offenders = Sources.allMain().files
+            .filter { network.containsMatchIn(it.text) }
+            .map { it.name }
+        assertEquals(listOf(Sources.declaring("class DriveBackupClient").name, Sources.declaring("class FlightFetcher").name, Sources.declaring("class ImapClient").name, Sources.declaring("class LogoFetcher").name, Sources.declaring("class QuoteFetcher").name, Sources.declaring("class TileFetcher").name, Sources.declaring("class TrainFetcher").name), offenders.sorted())
 
-        val fetcher = File("src/main/java/com/zyke/message/data/logo/LogoFetcher.kt").readText()
+        val fetcher = Sources.declaring("class LogoFetcher").text
         val hosts = Regex("https://([a-z.]+)/").findAll(fetcher).map { it.groupValues[1] }.toSet()
         assertEquals(setOf("www.google.com", "icons.duckduckgo.com"), hosts)
         // The brand's own site is the third source, and the address is always built from the known-domain list.
         assertTrue("https://{domain}/apple-touch-icon.png" in fetcher)
 
-        val quotes = File("src/main/java/com/zyke/message/data/markets/QuoteFetcher.kt").readText()
+        val quotes = Sources.declaring("class QuoteFetcher").text
         val quoteHosts = Regex("https://([a-z0-9.]+)/").findAll(quotes).map { it.groupValues[1] }.toSet()
         // Prices come from the chart endpoint on query1 and name suggestions from the search endpoint on query2; no other host.
         assertEquals(setOf("query1.finance.yahoo.com", "query2.finance.yahoo.com"), quoteHosts)
@@ -85,7 +85,7 @@ class ManifestPolicyTest {
         assertTrue("https://query2.finance.yahoo.com/v1/finance/search?q=" in quotes)
 
         // Live flight status (off until switched on) asks one host, for one flight number: the airline code and number, nothing else.
-        val flights = File("src/main/java/com/zyke/message/data/markets/FlightFetcher.kt").readText()
+        val flights = Sources.declaring("class FlightFetcher").text
         val flightHosts = Regex("https://([a-z0-9.]+)/").findAll(flights).map { it.groupValues[1] }.toSet()
         assertEquals(setOf("api.flightradar24.com"), flightHosts)
         assertTrue("https://api.flightradar24.com/common/v1/flight/list.json?query=" in flights)
@@ -93,39 +93,38 @@ class ManifestPolicyTest {
         assertTrue("instanceFollowRedirects = false" in flights)
         assertFalse(Regex("CookieHandler|Authorization|ANDROID_ID|Settings\\.Secure|advertising", RegexOption.IGNORE_CASE).containsMatchIn(flights))
         // Only the flight fetcher and the service that calls it know about flights; the fetcher is built in one place.
-        assertEquals(1, File("src/main/java").walkTopDown().filter { it.isFile && it.extension == "kt" }.count { "FlightFetcher()" in it.readText() })
-        assertTrue("FlightFetcher()" in File("src/main/java/com/zyke/message/data/flights/FlightService.kt").readText())
+        assertEquals(1, Sources.allMain().files.count { "FlightFetcher()" in it.text })
+        assertTrue("FlightFetcher()" in Sources.declaring("class FlightService").text)
         // The in-flight tracking service reuses that one fetcher through FlightService.refresh; it has no network code or fetcher of its own.
-        val notifications = File("src/main/java/com/zyke/message/notifications")
-        val shared = listOf("TripTrackingService.kt", "TripTrackingControl.kt", "TripNotifier.kt").map { File(notifications, it).readText() }
-        val tracking = File(notifications, "FlightTrackingService.kt").readText() + File(notifications, "FlightTrackingControl.kt").readText()
+        val shared = listOf("class TripTrackingService", "class TripTrackingControl", "class TripNotifier").map { Sources.declaring(it).text }
+        val tracking = Sources.declaring("class FlightTrackingService").text + Sources.declaring("object FlightTrackingControl").text
         assertTrue("flights.refresh(" in tracking)
         assertFalse("FlightFetcher" in tracking || shared.any { "FlightFetcher" in it })
 
         // Live train status (off until the person has saved their own key and switched it on) asks one host over HTTPS, for one train: the
         // number, the run's start day and the person's key, nothing else.
-        val trainsFetcher = File("src/main/java/com/zyke/message/data/markets/TrainFetcher.kt").readText()
+        val trainsFetcher = Sources.declaring("class TrainFetcher").text
         val trainHosts = Regex("https://([a-z0-9.]+)/").findAll(trainsFetcher).map { it.groupValues[1] }.toSet()
         assertEquals(setOf("indianrailapi.com"), trainHosts)
         assertEquals(trainHosts.single(), com.zyke.message.domain.legal.LegalText.HOST_TRAINS)
         assertTrue("https://indianrailapi.com/api/v2/livetrainstatus/apikey/\$safeKey/trainnumber/\$digits/date/\$date/" in trainsFetcher)
         // The key is sent only over HTTPS: no clear-text address anywhere in the code, and no fallback to one.
-        assertFalse(Regex("(?<![a-z])http://").containsMatchIn(listOf("data/markets/TrainFetcher.kt", "data/trains/TrainService.kt", "data/trains/TrainKeyStore.kt").map { File("src/main/java/com/zyke/message/$it") }.joinToString("\n") { f -> f.readLines().filterNot { it.trim().startsWith("*") || it.trim().startsWith("//") || it.trim().startsWith("/**") }.joinToString("\n") }))
+        assertFalse(Regex("(?<![a-z])http://").containsMatchIn(listOf("class TrainFetcher", "class TrainService", "class TrainKeyStore").map { Sources.declaring(it) }.joinToString("\n") { f -> f.text.lines().filterNot { it.trim().startsWith("*") || it.trim().startsWith("//") || it.trim().startsWith("/**") }.joinToString("\n") }))
         assertTrue("instanceFollowRedirects = false" in trainsFetcher)
         assertFalse(Regex("CookieHandler|Authorization|ANDROID_ID|Settings\\.Secure|advertising", RegexOption.IGNORE_CASE).containsMatchIn(trainsFetcher))
-        assertEquals(1, File("src/main/java").walkTopDown().filter { it.isFile && it.extension == "kt" }.count { "TrainFetcher()" in it.readText() })
-        assertTrue("TrainFetcher()" in File("src/main/java/com/zyke/message/data/trains/TrainService.kt").readText())
-        val trainTracking = File(notifications, "TrainTrackingService.kt").readText() + File(notifications, "TrainTrackingControl.kt").readText()
+        assertEquals(1, Sources.allMain().files.count { "TrainFetcher()" in it.text })
+        assertTrue("TrainFetcher()" in Sources.declaring("class TrainService").text)
+        val trainTracking = Sources.declaring("class TrainTrackingService").text + Sources.declaring("object TrainTrackingControl").text
         assertTrue("trains.refresh(" in trainTracking)
         assertFalse("TrainFetcher" in trainTracking || shared.any { "TrainFetcher" in it })
         // The train source probe and the unofficial source it was looking for are gone, with every host they used.
-        val everything = File("src/main/java").walkTopDown().filter { it.isFile && it.extension == "kt" }.joinToString("\n") { it.readText() }
+        val everything = Sources.allMain().files.joinToString("\n") { it.text }
         assertFalse("TrainProbe" in everything)
         for (gone in listOf("confirmtkt", "railyatri.in", "ixigo.com", "enquiry.indianrail.gov.in", "trainman.in", "runningstatus.in")) assertFalse("$gone must not be in the code", gone in everything)
 
         // The Spending map's pictures (opt-in, only while the map page or a payment's mini map is open) ask one host over HTTPS for one square at a time:
         // the zoom, column and row, nothing else, from the one place that builds the fetcher.
-        val tileFetcher = File("src/main/java/com/zyke/message/data/maps/TileFetcher.kt").readText()
+        val tileFetcher = Sources.declaring("class TileFetcher").text
         val tileHosts = Regex("https://([a-z0-9.]+)/").findAll(tileFetcher).map { it.groupValues[1] }.toSet()
         assertEquals(setOf("tile.openstreetmap.org"), tileHosts)
         assertEquals(tileHosts.single(), com.zyke.message.domain.legal.LegalText.HOST_OSM_TILES)
@@ -133,15 +132,15 @@ class ManifestPolicyTest {
         assertTrue("instanceFollowRedirects = false" in tileFetcher)
         assertTrue("User-Agent" in tileFetcher && "connectTimeout = TIMEOUT_MS" in tileFetcher && "TIMEOUT_MS = 5_000" in tileFetcher && "MAX_BYTES" in tileFetcher)
         assertFalse(Regex("CookieHandler|Cookie|Authorization|ANDROID_ID|Settings\\.Secure|advertising|Referer", RegexOption.IGNORE_CASE).containsMatchIn(tileFetcher.lines().filterNot { it.trim().startsWith("*") || it.trim().startsWith("//") }.joinToString("\n")))
-        assertEquals(1, File("src/main/java").walkTopDown().filter { it.isFile && it.extension == "kt" }.count { "TileFetcher()" in it.readText() })
-        assertTrue("TileFetcher()" in File("src/main/java/com/zyke/message/data/maps/TileSource.kt").readText())
+        assertEquals(1, Sources.allMain().files.count { "TileFetcher()" in it.text })
+        assertTrue("TileFetcher()" in Sources.declaring("class TileSource").text)
 
         // The Drive backup talks to Google's Drive API only, and only to the hidden app folder (scope drive.appdata).
-        val drive = File("src/main/java/com/zyke/message/data/backup/DriveBackupClient.kt").readText()
+        val drive = Sources.declaring("class DriveBackupClient").text
         val driveHosts = Regex("https://([a-z0-9.]+)/").findAll(drive).map { it.groupValues[1] }.toSet()
         assertEquals(setOf("www.googleapis.com"), driveHosts)
         assertTrue("appDataFolder" in drive)
-        val auth = File("src/main/java/com/zyke/message/data/backup/GmsDriveAuth.kt").readText()
+        val auth = Sources.declaring("class GmsDriveAuth").text
         val scopes = Regex("https://www\\.googleapis\\.com/auth/[a-z.]+").findAll(auth).map { it.value }.toList()
         assertEquals(listOf("https://www.googleapis.com/auth/drive.appdata"), scopes)
     }
@@ -214,7 +213,7 @@ class ManifestPolicyTest {
             assertEquals(name, "@xml/shortcuts", meta.getAttributeNS(android, "resource"))
         }
         val shortcuts = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }.newDocumentBuilder()
-            .parse(File("src/main/res/xml/shortcuts.xml")).documentElement
+            .parse(Sources.appFile("src/main/res/xml/shortcuts.xml")).documentElement
         val shortcutList = shortcuts.getElementsByTagName("shortcut").let { list -> (0 until list.length).map { list.item(it) as Element } }
         assertEquals(listOf("share_logs", "demo_mode"), shortcutList.map { it.getAttributeNS(android, "shortcutId") })
         val targets = mapOf(
@@ -226,15 +225,15 @@ class ManifestPolicyTest {
             val target = shortcut.getElementsByTagName("intent").item(0) as Element
             assertEquals("com.zyke.message", target.getAttributeNS(android, "targetPackage"))
             assertEquals(targets.getValue(id).first, target.getAttributeNS(android, "targetClass"))
-            assertTrue(File("src/main/res/drawable/${targets.getValue(id).second}.xml").exists())
+            assertTrue(Sources.appFile("src/main/res/drawable/${targets.getValue(id).second}.xml").exists())
             assertTrue(id, shortcut.getAttributeNS(android, "shortcutShortLabel").startsWith("@string/"))
         }
 
         // That activity must keep working when the rest of the app cannot start: no container, stores, view models or Compose.
-        val source = File("src/main/java/com/zyke/message/presentation/ShareLogsActivity.kt").readText()
+        val source = Sources.declaring("class ShareLogsActivity").text
         assertFalse("AppContainer" in source || "ViewModel" in source || "SharedPreferences" in source || "androidx.compose" in source)
         assertTrue(source.contains(": Activity()"))
-        val demo = File("src/main/java/com/zyke/message/presentation/DemoActivity.kt").readText()
+        val demo = Sources.declaring("class DemoActivity").text
         assertFalse("AppContainer" in demo || "ViewModel" in demo || "androidx.compose" in demo || "container" in demo.substringAfter("class DemoActivity"))
         assertTrue(demo.contains(": Activity()"))
 
@@ -330,7 +329,7 @@ class ManifestPolicyTest {
         assertEquals("true", provider.getAttributeNS(android, "grantUriPermissions"))
 
         // And it can only ever expose the reports and shared-logs folders of the private cache.
-        val paths = File("src/main/res/xml/file_paths.xml").readText()
+        val paths = Sources.appText("src/main/res/xml/file_paths.xml")
         assertTrue("""<cache-path name="reports" path="reports/" />""" in paths)
         assertTrue("""<cache-path name="shared_logs" path="shared_logs/" />""" in paths)
         assertEquals(2, Regex("<cache-path ").findAll(paths).count())
@@ -344,11 +343,11 @@ class ManifestPolicyTest {
      */
     @Test
     fun backupRulesTakeOnlyTheEncryptedSnapshotFile() {
-        val engine = File("src/main/java/com/zyke/message/data/backup/BackupEngine.kt").readText()
+        val engine = Sources.declaring("class BackupEngine").text
         assertTrue("""const val DIR = "auto_backup"""" in engine && """const val NAME = "zyke-backup.bin"""" in engine)
         for (name in listOf("backup_rules.xml", "data_extraction_rules.xml")) {
             val root = DocumentBuilderFactory.newInstance().newDocumentBuilder()
-                .parse(File("src/main/res/xml/$name")).documentElement
+                .parse(Sources.appFile("src/main/res/xml/$name")).documentElement
             val sections = if (name == "backup_rules.xml") listOf(root)
             else listOf("cloud-backup", "device-transfer").map { root.getElementsByTagName(it).item(0) as Element }
             assertEquals(name, if (name == "backup_rules.xml") 1 else 2, sections.size)
@@ -375,8 +374,7 @@ class ManifestPolicyTest {
         AppIconChoice.entries.forEach { choice ->
             val id = if (choice == AppIconChoice.DEFAULT) "ic_launcher" else "ic_launcher_${choice.id}"
             listOf(id, "${id}_round").forEach { icon ->
-                val file = File("src/main/res/mipmap-anydpi-v26/$icon.xml")
-                assertTrue("$icon missing", file.exists())
+                val file = Sources.appFile("src/main/res/mipmap-anydpi-v26/$icon.xml")
                 assertTrue("$icon has no monochrome layer", "<monochrome" in file.readText())
             }
         }

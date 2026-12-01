@@ -1,6 +1,6 @@
 package com.zyke.message
 
-import java.io.File
+import com.zyke.message.testsupport.Sources
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -10,7 +10,7 @@ import org.junit.Test
  * (which can quote text) is never written, and it must be started before everything else.
  */
 class BlackBoxPolicyTest {
-    private val blackBox = File("src/main/java/com/zyke/message/data/diag/BlackBox.kt").readText()
+    private val blackBox = Sources.declaring("object BlackBox").text
 
     @Test
     fun exceptionMessagesAreNeverWritten() {
@@ -30,7 +30,7 @@ class BlackBoxPolicyTest {
 
     @Test
     fun theApplicationInstallsItFirst() {
-        val app = File("src/main/java/com/zyke/message/ZykeMessagesApplication.kt").readText()
+        val app = Sources.declaring("class ZykeMessagesApplication").text
         val onCreate = app.substringAfter("override fun onCreate()")
         assertTrue(onCreate.indexOf("BlackBox.install(this)") in 0 until onCreate.indexOf("DevLog.init"))
         assertTrue(onCreate.indexOf("DevLog.init") < onCreate.indexOf("container"))
@@ -38,7 +38,7 @@ class BlackBoxPolicyTest {
 
     @Test
     fun theShareHelperDoesNotNeedTheApp() {
-        val share = File("src/main/java/com/zyke/message/data/diag/LogShare.kt").readText()
+        val share = Sources.declaring("object LogShare").text
         assertFalse("AppContainer" in share || "SharedPreferences" in share || "androidx.compose" in share)
     }
 }

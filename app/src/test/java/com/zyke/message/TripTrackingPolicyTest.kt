@@ -1,6 +1,6 @@
 package com.zyke.message
 
-import java.io.File
+import com.zyke.message.testsupport.Sources
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -12,17 +12,18 @@ import org.junit.Test
  * them cannot loosen anything; FlightTrackingPolicyTest and TrainTrackingPolicyTest keep the per-kind details (words, channels, hosts).
  */
 class TripTrackingPolicyTest {
-    private val notifications = File("src/main/java/com/zyke/message/notifications")
-    private fun text(name: String) = File(notifications, name).readText()
+    /** The text of the file that declares [symbol] (`"object TripNotifier"`), wherever it lives. */
+    private fun text(symbol: String) = Sources.declaring(symbol).text
 
-    private val baseService get() = text("TripTrackingService.kt")
-    private val baseControl get() = text("TripTrackingControl.kt")
-    private val baseNotifier get() = text("TripNotifier.kt")
+    private val baseService get() = text("class TripTrackingService")
+    private val baseControl get() = text("class TripTrackingControl")
+    private val baseNotifier get() = text("class TripNotifier")
 
     private val kinds = listOf("Flight", "Train")
-    private fun service(k: String) = text("${k}TrackingService.kt")
-    private fun control(k: String) = text("${k}TrackingControl.kt")
-    private fun notifier(k: String) = text("${k}Notifier.kt")
+    private fun named(name: String) = listOf("class", "object").firstNotNullOf { kind -> runCatching { Sources.declaring("$kind $name") }.getOrNull() }.text
+    private fun service(k: String) = named("${k}TrackingService")
+    private fun control(k: String) = named("${k}TrackingControl")
+    private fun notifier(k: String) = named("${k}Notifier")
 
     private fun everything() = listOf(baseService, baseControl, baseNotifier) + kinds.flatMap { listOf(service(it), control(it), notifier(it)) }
 
@@ -115,14 +116,13 @@ class TripTrackingPolicyTest {
     }
 
     @Test fun theSharedTripPiecesOfTheScreensGetNoMotion_andAreDefinedOnce() {
-        val presentation = File("src/main/java/com/zyke/message/presentation")
-        val parts = File(presentation, "common/TripParts.kt").readText()
+        val parts = text("fun FactTile")
         assertFalse(Regex("animate\\w*As|AnimatedVisibility|AnimatedContent|infiniteRepeatable|rememberInfiniteTransition|Crossfade").containsMatchIn(parts))
-        for (f in listOf("flights/FlightUi.kt", "trains/TrainUi.kt", "flights/ManualFlightUi.kt", "trains/ManualTrainUi.kt")) {
-            val src = File(presentation, f).readText()
+        for (f in listOf("class FlightsToday", "class TrainsToday", "class ManualFlightActions", "class ManualTrainActions")) {
+            val src = text(f)
             assertFalse("$f must use the shared FactTile", "fun FactTile(" in src)
             assertFalse("$f must use the shared look-up panel", "Caption(\"Couldn’t confirm" in src)
         }
-        assertEquals(1, presentation.walkTopDown().filter { it.isFile && it.extension == "kt" }.count { "fun FactTile(" in it.readText() })
+        assertEquals(1, Sources.presentation("").files.count { "fun FactTile(" in it.text })
     }
 }

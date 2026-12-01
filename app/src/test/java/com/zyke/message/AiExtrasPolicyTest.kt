@@ -2,7 +2,7 @@ package com.zyke.message
 
 import com.zyke.message.domain.ai.AiFeature
 import com.zyke.message.domain.ai.AiSettings
-import java.io.File
+import com.zyke.message.testsupport.Sources
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -14,75 +14,72 @@ import org.junit.Test
  * [AiPolicyTest], these read the sources, so a change that breaks a rule fails the build.
  */
 class AiExtrasPolicyTest {
-    private fun appRoot(): File = listOf(".", "app").map { File(it) }.first { File(it, "src/main/java").isDirectory }
-    private fun repoRoot(): File = appRoot().canonicalFile.let { if (it.name == "app") it.parentFile else it }
-    private val main get() = File(appRoot(), "src/main/java/com/zyke/message")
-    private val domainAi get() = File(repoRoot(), "domain/src/main/kotlin/com/zyke/message/domain/ai")
-    private fun text(rel: String) = File(main, rel).readText()
-    private fun kotlin(dir: File) = dir.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
-    private fun code(file: File) = file.readLines().map { it.substringBefore("//") }.filter { !it.trimStart().startsWith("*") && !it.trimStart().startsWith("/*") }.joinToString("\n")
-    private fun doc(name: String) = File(repoRoot(), "docs/$name").readText()
+    /** The text of the file that declares [symbol] (`"object AiDigest"`), wherever it lives. */
+    private fun text(symbol: String) = Sources.declaring(symbol).text
+    private fun file(symbol: String) = Sources.declaring(symbol)
+    private fun code(file: Sources.SourceFile) = file.text.lines().map { it.substringBefore("//") }.filter { !it.trimStart().startsWith("*") && !it.trimStart().startsWith("/*") }.joinToString("\n")
+    private fun doc(name: String) = Sources.text("docs/$name")
 
     private val newFeatures = listOf(AiFeature.NAMES, AiFeature.EXPLAIN, AiFeature.WHY_UP, AiFeature.DIGEST, AiFeature.UNUSUAL)
-    private val newDomainFiles = listOf("AiPhrase.kt", "AiNames.kt", "AiExplain.kt", "AiWhy.kt", "AiDigest.kt", "AiUnusual.kt")
+    private val newDomainFiles = listOf("class AiPhraser", "object AiNameGuard", "object AiExplainGuard", "object AiWhy", "object AiDigest", "object AiUnusual")
 
     @Test
     fun theNewSwitchesAreOffByDefaultAndStoredLikeTheOthers() {
         val s = AiSettings()
         newFeatures.forEach { assertFalse(it.name, s.isOn(it)); assertFalse(it.name, s.copy(master = true, explained = true).isOn(it)) }
-        assertTrue("one switch per feature on the settings page, generated from the enum", "AiFeature.entries.forEach" in text("presentation/ai/AiSettingsPage.kt"))
-        assertTrue("stored by name in the same private set", "enabled = AiFeature.entries.filter { it.name in names }.toSet()" in text("data/ai/AiSettingsRepositoryImpl.kt"))
+        assertTrue("one switch per feature on the settings page, generated from the enum", "AiFeature.entries.forEach" in text("fun AiSettingsContent"))
+        assertTrue("stored by name in the same private set", "enabled = AiFeature.entries.filter { it.name in names }.toSet()" in text("class AiSettingsRepositoryImpl"))
     }
 
     @Test
     fun everyNewSurfaceAsksItsGateAndTheHubGatesTheRequest() {
-        val surfaces = text("presentation/ai/AiExtras.kt")
+        val surfaces = text("fun AiNameIdea")
         for (feature in listOf("NAMES", "EXPLAIN", "UNUSUAL")) assertTrue("$feature surface gate", "rememberAiVisible(AiFeature.$feature)" in surfaces)
-        assertTrue("the Insights card", "rememberAiVisible(com.zyke.message.domain.ai.AiFeature.WHY_UP)" in text("presentation/dashboard/DashboardScreen.kt") && "WhyUpCard(summary" in text("presentation/dashboard/DashboardScreen.kt"))
-        assertTrue("the digest preparation needs its switch and is off in Demo", "settings.isOn(AiFeature.DIGEST) && !demo" in text("presentation/ai/AiContract.kt") && "state.digestPrepOn" in surfaces)
-        val hub = text("data/ai/AiHub.kt")
+        assertTrue("the Insights card", "rememberAiVisible(com.zyke.message.domain.ai.AiFeature.WHY_UP)" in text("fun DashboardScreen") && "WhyUpCard(summary" in text("fun DashboardScreen"))
+        assertTrue("the digest preparation needs its switch and is off in Demo", "settings.isOn(AiFeature.DIGEST) && !demo" in text("object AiContract") && "state.digestPrepOn" in surfaces)
+        val hub = text("class AiHub")
         for (feature in listOf("NAMES", "EXPLAIN", "WHY_UP", "UNUSUAL")) assertTrue("AiHub gates $feature", "allowed(AiFeature.$feature)" in hub)
         assertTrue("the digest line is background work: never in lite mode", "AiGate.backgroundAllowed(AiFeature.DIGEST" in hub)
-        val explainer = File(domainAi, "AiExplain.kt").readText()
+        val explainer = text("object AiExplainGuard")
         assertTrue("a one-time code is never given to the model", "message.content !is MessageContent.Otp" in explainer)
         assertTrue("the surface checks it", "viewModel.canExplain(message)" in surfaces)
     }
 
     @Test
     fun theMorningNotificationOnlyReadsAndNeverAsks() {
-        val store = File(main, "data/ai/DigestNarrativeStore.kt")
+        val store = file("object DigestNarrativeStore")
         val body = code(store)
         assertFalse("no hub, gateway, engine or request in the store", Regex("""AiHub|AiGateway|GeminiNanoEngine|OnDeviceAi|generate\(|\.launch|suspend |runBlocking""").containsMatchIn(body))
         assertTrue("it re-checks what it reads, and only when the switch is on", "AiDigest.verify(" in body && "isOn(AiFeature.DIGEST)" in body)
-        val notifications = kotlin(File(main, "notifications")) + kotlin(File(main, "data/sms"))
-        val users = notifications.filter { "DigestNarrativeStore" in code(it) }.map { it.name }
-        assertEquals("only the digest notifier reads it", listOf("DigestReceiver.kt"), users)
-        val receiver = text("notifications/DigestReceiver.kt")
+        val notifications = (Sources.layer("notifications") + Sources.data("sms")).files
+        val users = notifications.filter { "DigestNarrativeStore" in code(it) }.map { it.path }
+        assertEquals("only the digest notifier reads it", listOf(file("class DigestReceiver").path), users)
+        val receiver = text("class DigestReceiver")
         assertTrue("a failing read cannot break the digest", "runCatching { com.zyke.message.data.ai.DigestNarrativeStore.lookup(context, digest) }" in receiver)
         val other = notifications.filter { Regex("""AiHub|domain\.ai\b|presentation\.ai\b|\.container\.ai\b|data\.ai\.(?!DigestNarrativeStore)""").containsMatchIn(code(it)) }.map { it.name }
         assertEquals("nothing else of the AI layer in notifications or the SMS readers", emptyList<String>(), other)
-        assertFalse("the SMS receiver is untouched", "DigestNarrative" in text("notifications/SmsReceiver.kt"))
-        val callers = kotlin(main).filter { Regex("""\.prepareDigest\(""").containsMatchIn(code(it)) }.map { it.name }
-        assertEquals("prepared only from the open app (the view model, on an intent the open app sends)", listOf("AiViewModel.kt"), callers)
-        assertTrue("and that intent is sent only by the digest preparation", kotlin(File(main, "presentation")).filter { "Intent.PrepareDigest" in code(it) && it.name != "AiViewModel.kt" && it.name != "AiContract.kt" }.map { it.name } == listOf("AiExtras.kt"))
-        assertTrue("prepared in the background with a time limit and no retry", "retries = 0" in File(domainAi, "AiGateway.kt").readText() + File(domainAi, "AiPhrase.kt").readText())
-        assertTrue("and only from the open app, a little after it opens", "repeatOnLifecycle(Lifecycle.State.STARTED)" in text("presentation/ai/AiExtras.kt") && "PREP_DELAY_MS" in text("presentation/ai/AiExtras.kt"))
+        assertFalse("the SMS receiver is untouched", "DigestNarrative" in text("class SmsReceiver"))
+        val callers = Sources.allMain().files.filter { Regex("""\.prepareDigest\(""").containsMatchIn(code(it)) }.map { it.path }
+        assertEquals("prepared only from the open app (the view model, on an intent the open app sends)", listOf(file("class AiViewModel").path), callers)
+        assertTrue("and that intent is sent only by the digest preparation", Sources.presentation("").files.filter { "Intent.PrepareDigest" in code(it) && it.path != file("class AiViewModel").path && it.path != file("object AiContract").path }.map { it.path } == listOf(file("fun AiNameIdea").path))
+        assertTrue("prepared in the background with a time limit and no retry", "retries = 0" in text("class AiGateway") + text("class AiPhraser"))
+        assertTrue("and only from the open app, a little after it opens", "repeatOnLifecycle(Lifecycle.State.STARTED)" in text("fun AiNameIdea") && "PREP_DELAY_MS" in text("fun AiNameIdea"))
     }
 
     @Test
     fun theDigestFactsNeverNeedYesterdayAndTheKeyIsTheLookup() {
-        val digest = File(domainAi, "AiDigest.kt").readText()
+        val digest = text("object AiDigest")
         assertTrue("yesterday's spending is left out", "it.kind != DigestKind.SPENT" in digest)
-        assertTrue("the notification finds its line by the key the preparation used", "phraser.phraseQuickly(facts.key" in digest && "getString(facts.key, null)" in text("data/ai/DigestNarrativeStore.kt"))
+        assertTrue("the notification finds its line by the key the preparation used", "phraser.phraseQuickly(facts.key" in digest && "getString(facts.key, null)" in text("object DigestNarrativeStore"))
     }
 
     @Test
     fun promptsLiveInAiPromptsAndNoNewFileCarriesATemplate() {
         newDomainFiles.forEach { name ->
-            val body = File(domainAi, name).readText()
+            val body = text(name)
             assertFalse("$name holds a prompt", Regex("""<(sms|facts|name|payee)>|Reply with|Treat the .* as data""").containsMatchIn(body))
         }
-        val prompts = File(domainAi, "AiPrompts.kt").readText()
+        val prompts = text("object AiPrompts")
         for (fn in listOf("fun payeeName(", "fun explain(", "fun whyUp(", "fun digestLine(", "fun unusual(")) assertTrue("AiPrompts has $fn", fn in prompts)
         val functions = listOf("fun payeeName(", "fun explain(", "fun whyUp(", "fun digestLine(", "fun unusual(")
         functions.forEachIndexed { i, fn ->
@@ -93,7 +90,7 @@ class AiExtrasPolicyTest {
 
     @Test
     fun noLibraryNoNetworkNoLoggingInTheNewFiles() {
-        val files = newDomainFiles.map { File(domainAi, it) } + listOf("AiExtras.kt", "AiThinkBlock.kt").map { File(main, "presentation/ai/$it") } + File(main, "data/ai/DigestNarrativeStore.kt")
+        val files = newDomainFiles.map { file(it) } + listOf("fun AiNameIdea", "fun AiThinkBlock").map { file(it) } + file("object DigestNarrativeStore")
         files.forEach { f ->
             val c = code(f)
             assertFalse("${f.name} imports ML Kit", "com.google.mlkit" in c)
@@ -104,26 +101,26 @@ class AiExtrasPolicyTest {
 
     @Test
     fun theNewSurfacesAreHonestAboutWaitingCancelAndHiddenAmounts() {
-        val block = text("presentation/ai/AiThinkBlock.kt")
+        val block = text("fun AiThinkBlock")
         assertTrue("Thinking in words and a Cancel that stops the request", "Thinking…" in block && "AppButton(\"Cancel\"" in block && "Intent.Cancel(key)" in block)
-        assertTrue("the request is the screen's own, so leaving stops it", "DisposableEffect(key) { onDispose { viewModel.onIntent(Intent.Cancel(key)) } }" in block && "answerJobs.remove(intent.key)?.cancel()" in text("presentation/ai/AiViewModel.kt"))
+        assertTrue("the request is the screen's own, so leaving stops it", "DisposableEffect(key) { onDispose { viewModel.onIntent(Intent.Cancel(key)) } }" in block && "answerJobs.remove(intent.key)?.cancel()" in text("class AiViewModel"))
         assertTrue("the AI's words go through the app's Text, which hides amounts", "import com.zyke.message.presentation.common.Text" in block && "androidx.compose.material3.Text" !in block)
-        val extras = text("presentation/ai/AiExtras.kt")
+        val extras = text("fun AiNameIdea")
         assertTrue("figures in rows are PrivateAmount", "PrivateAmount(row.shortText" in extras && "androidx.compose.material3.Text" !in extras)
-        val looping = kotlin(File(main, "presentation/ai")).filter { Regex("""CircularProgressIndicator|LinearProgressIndicator""").containsMatchIn(code(it)) }.map { it.name }
+        val looping = Sources.presentation("ai").files.filter { Regex("""CircularProgressIndicator|LinearProgressIndicator""").containsMatchIn(code(it)) }.map { it.name }
         assertEquals("no spinner or looping bar in the AI screens", emptyList<String>(), looping)
-        val returns = listOf("AiExtras.kt", "AiThinkBlock.kt", "AiState.kt", "AiSettingsPage.kt").filter { Regex("""return@""").containsMatchIn(code(File(main, "presentation/ai/$it"))) }
+        val returns = listOf("fun AiNameIdea", "fun AiThinkBlock", "fun rememberAiState", "fun AiSettingsContent").filter { Regex("""return@""").containsMatchIn(code(file(it))) }
         assertEquals("no labelled return in a composable lambda (D8)", emptyList<String>(), returns)
     }
 
     @Test
     fun demoShowsLabelledMadeUpExamplesAndNeverCallsTheModel() {
-        val page = text("presentation/ai/AiSettingsPage.kt")
+        val page = text("fun AiSettingsContent")
         val demo = page.substringAfter("private fun DemoExamples()")
         for (title in listOf("clean payee name", "explain a message", "why did spending go up?", "morning digest line", "unusual payment")) assertTrue("Demo example: $title", "Example: $title" in demo)
         assertTrue("each example says it is made up", Regex("Made-up example, not from your messages").findAll(demo).count() >= 7)
-        assertTrue("the digest preparation is off in Demo", "!demo" in text("presentation/ai/AiContract.kt") && "state.digestPrepOn" in text("presentation/ai/AiExtras.kt"))
-        assertTrue("the gate hides every surface in Demo", "!context.demo && settings.isOn(feature)" in File(domainAi, "AiSettings.kt").readText())
+        assertTrue("the digest preparation is off in Demo", "!demo" in text("object AiContract") && "state.digestPrepOn" in text("fun AiNameIdea"))
+        assertTrue("the gate hides every surface in Demo", "!context.demo && settings.isOn(feature)" in text("class AiSettings"))
     }
 
     @Test

@@ -1,6 +1,6 @@
 package com.zyke.message
 
-import java.io.File
+import com.zyke.message.testsupport.Sources
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -12,15 +12,15 @@ import org.junit.Test
  * way and can be afterwards, that no exact-alarm permission sneaks in, and that trains and flights together stay within two trips.
  */
 class TrainTrackingPolicyTest {
-    private val main = File("src/main/java/com/zyke/message")
-    private fun text(path: String) = File(main, path).readText()
-    private val service get() = text("notifications/TrainTrackingService.kt")
-    private val control get() = text("notifications/TrainTrackingControl.kt")
-    private val notifier get() = text("notifications/TrainNotifier.kt")
+    /** The text of the file that declares [symbol] (`"object TrainNotifier"`), wherever it lives. */
+    private fun text(symbol: String) = Sources.declaring(symbol).text
+    private val service get() = text("class TrainTrackingService")
+    private val control get() = text("object TrainTrackingControl")
+    private val notifier get() = text("object TrainNotifier")
     // The loop, the notification builders and the alarm rules are written once, in the shared base classes (TripTrackingPolicyTest pins both kinds together).
-    private val baseService get() = text("notifications/TripTrackingService.kt")
-    private val baseControl get() = text("notifications/TripTrackingControl.kt")
-    private val baseNotifier get() = text("notifications/TripNotifier.kt")
+    private val baseService get() = text("class TripTrackingService")
+    private val baseControl get() = text("class TripTrackingControl")
+    private val baseNotifier get() = text("class TripNotifier")
 
     @Test fun theServiceIsADataSyncForegroundServiceThatEndsWhenTheSystemSays() {
         assertTrue("ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC" in baseService)
@@ -90,7 +90,7 @@ class TrainTrackingPolicyTest {
     @Test fun theAlarmIsInexactAndTheAppAsksForNoExactAlarmPermission() {
         assertFalse(Regex("setExact|setAlarmClock|canScheduleExactAlarms").containsMatchIn(control + baseControl))
         assertTrue("setAndAllowWhileIdle" in baseControl)
-        val boot = text("notifications/BootReceiver.kt")
+        val boot = text("class BootReceiver")
         assertTrue("TrainTrackingControl.rearm(context)" in boot)
         assertFalse("startService" in boot || "TrainTrackingService" in boot)
         assertTrue(baseControl.substringAfter("fun startService(").contains("catch (e: Exception)"))
@@ -99,8 +99,8 @@ class TrainTrackingPolicyTest {
 
     @Test fun nothingAboutATrainIsEverWrittenToTheLog() {
         val files = listOf(
-            service, control, notifier, baseService, baseControl, baseNotifier, text("data/trains/TrainService.kt"), text("presentation/trains/ManualTrainUi.kt"), text("presentation/trains/TrainUi.kt"),
-            text("data/repository/ManualTrainRepositoryImpl.kt"), text("data/trains/TrainPlanStore.kt"), text("data/markets/TrainFetcher.kt")
+            service, control, notifier, baseService, baseControl, baseNotifier, text("class TrainService"), text("class ManualTrainActions"), text("class TrainsToday"),
+            text("class ManualTrainRepositoryImpl"), text("class TrainPlanStore"), text("class TrainFetcher")
         )
         val logged = files.flatMap { f -> f.lines().filter { ("DevLog." in it || "AppLog." in it) || "Log." in it || "println(" in it } }
         assertTrue(logged.isNotEmpty())
@@ -120,63 +120,63 @@ class TrainTrackingPolicyTest {
     }
 
     @Test fun lowEndModeGetsNoExtraMotion() {
-        for (f in listOf("presentation/trains/ManualTrainUi.kt", "presentation/trains/TrainUi.kt", "presentation/trains/TrainSettings.kt", "presentation/trains/TrainParts.kt")) {
+        for (f in listOf("class ManualTrainActions", "class TrainsToday", "fun TrainSettingsSection", "fun TrainPill")) {
             assertFalse("$f must not animate", Regex("animate\\w*As|AnimatedVisibility|AnimatedContent|infiniteRepeatable|rememberInfiniteTransition|Crossfade").containsMatchIn(text(f)))
         }
     }
 
     @Test fun handMadeTrainsTravelWithTheBackup_andTheServicesBookkeepingDoesNot() {
-        val backup = text("data/backup/PrefsBackup.kt")
+        val backup = text("object PrefsBackup")
         val excluded = backup.substringAfter("EXCLUDED = setOf(").substringBefore(")")
         assertTrue("\"train_plan\"" in excluded)
         // The key and the day's request count describe this phone and are left out, like the UAN; the two switches travel.
         assertTrue("\"train_key_device\"" in excluded && "\"train_usage_device\"" in excluded)
         assertFalse("manual_trains" in excluded || "train_status" in excluded)
-        assertTrue("\"manual_trains\"" in text("data/repository/ManualTrainRepositoryImpl.kt"))
-        assertTrue("\"train_plan\"" in text("data/trains/TrainPlanStore.kt"))
-        assertTrue("\"train_status\"" in text("data/trains/TrainService.kt"))
+        assertTrue("\"manual_trains\"" in text("class ManualTrainRepositoryImpl"))
+        assertTrue("\"train_plan\"" in text("class TrainPlanStore"))
+        assertTrue("\"train_status\"" in text("class TrainService"))
     }
 
     @Test fun atMostTwoTripsInAllAndTheThirtySecondPoll() {
-        val domain = File("../domain/src/main/kotlin/com/zyke/message/domain/train/TrainTracking.kt").readText()
+        val domain = Sources.declaring("object TrainTracking").text
         assertTrue("const val MAX_TRACKED = FlightTracking.MAX_TRACKED" in domain)
         assertTrue("const val POLL_MS = FlightTracking.POLL_MS" in domain)
         assertTrue("fun slotsLeft(otherActive: Int)" in domain)
         // The flights are counted first, and the train service only takes what is left.
         assertTrue("TrainTracking.slotsLeft(" in control && "FlightTracking.active(" in control)
-        val flights = File("../domain/src/main/kotlin/com/zyke/message/domain/flight/FlightTracking.kt").readText()
+        val flights = Sources.declaring("object FlightTracking").text
         assertTrue("const val MAX_TRACKED = 2" in flights && "const val POLL_MS = 30_000L" in flights)
     }
 
     @Test fun theSettingsExplainWhatIsSentAndKeepTheSwitchesApart() {
-        val settings = text("presentation/trains/TrainSettings.kt")
+        val settings = text("fun TrainSettingsSection")
         assertTrue("Only the train number (like 12633), the day it started and your own key are sent" in settings)
-        assertFalse("unofficial" in settings.lowercase() || "unofficial" in text("presentation/trains/TrainUi.kt").lowercase())
+        assertFalse("unofficial" in settings.lowercase() || "unofficial" in text("class TrainsToday").lowercase())
         assertTrue("Track trains on the day you travel" in settings && "Notification while I travel" in settings)
-        assertTrue("prefs.getBoolean(LIVE, false)" in text("data/trains/TrainService.kt"))
+        assertTrue("prefs.getBoolean(LIVE, false)" in text("class TrainService"))
     }
 
-    private val keyStore get() = text("data/trains/TrainKeyStore.kt")
-    private val keyUi get() = text("presentation/trains/TrainKeySection.kt")
+    private val keyStore get() = text("class TrainKeyStore")
+    private val keyUi get() = text("fun TrainKeySection")
 
     @Test fun theKeyIsKeptLikeTheUan_onThisPhoneOnly() {
         // Two device files, written nowhere else, and neither is in a backup.
         assertTrue("\"train_key_device\"" in keyStore && "\"train_usage_device\"" in keyStore)
         assertTrue("keyPrefs.edit().putString(KEY, clean)" in keyStore)
-        assertFalse("train_key_device" in text("data/trains/TrainService.kt") || "train_key_device" in keyUi)
-        assertEquals(1, main.walkTopDown().filter { it.isFile && it.extension == "kt" }.count { "getSharedPreferences(\"train_key_device\"" in it.readText() })
+        assertFalse("train_key_device" in text("class TrainService") || "train_key_device" in keyUi)
+        assertEquals(1, Sources.allMain().files.count { "getSharedPreferences(\"train_key_device\"" in it.text })
         // The usage file holds a day and a count, never the key.
         val usage = keyStore.substringAfter("fun recordRequest()").substringBefore("fun syncDay()")
         assertTrue("usagePrefs.edit().putString(DAY, day).putInt(COUNT, count + 1)" in usage)
         assertFalse(Regex("key|KEY").containsMatchIn(usage))
         // The backup rules already leave every shared preference file out of Auto Backup and device transfer.
-        val rules = File("src/main/res/xml/backup_rules.xml").readText() + File("src/main/res/xml/data_extraction_rules.xml").readText()
+        val rules = Sources.appText("src/main/res/xml/backup_rules.xml") + Sources.appText("src/main/res/xml/data_extraction_rules.xml")
         assertTrue("<exclude domain=\"sharedpref\" path=\".\" />" in rules)
         assertFalse("train_key_device" in rules && "<include" in rules.substringAfter("train_key_device").take(40))
     }
 
     @Test fun theKeyIsNeverLoggedShownInANotificationOrKeptInSavedState() {
-        val notificationAndLogFiles = listOf(service, control, notifier, baseService, baseControl, baseNotifier, text("data/trains/TrainService.kt"), keyStore, keyUi, text("data/markets/TrainFetcher.kt"))
+        val notificationAndLogFiles = listOf(service, control, notifier, baseService, baseControl, baseNotifier, text("class TrainService"), keyStore, keyUi, text("class TrainFetcher"))
         for (f in notificationAndLogFiles) {
             for (line in f.lines().filter { ("DevLog." in it || "AppLog." in it) || "Log." in it || "println(" in it || "BlackBox" in it }) {
                 assertFalse("a log line may carry the key: $line", Regex("(?i)\\bkey\\(|\\bsafeKey\\b|\\bapi_?key\\b|\\bdraft\\b").containsMatchIn(line.substringAfter("{", "")))
@@ -187,7 +187,7 @@ class TrainTrackingPolicyTest {
         assertFalse("rememberSaveable" in keyUi.lines().filterNot { it.trim().startsWith("*") || it.trim().startsWith("//") || it.trim().startsWith("/**") }.joinToString("\n"))
         assertTrue("var draft by remember { mutableStateOf(\"\") }" in keyUi)
         // The screens get a mask, never the key: only the settings and the service read it.
-        for (f in listOf("presentation/trains/TrainUi.kt", "presentation/trains/ManualTrainUi.kt", "presentation/trains/TrainSettings.kt", "presentation/settings/LiveStatusChecks.kt", "presentation/settings/SettingsScreen.kt")) {
+        for (f in listOf("class TrainsToday", "class ManualTrainActions", "fun TrainSettingsSection", "fun LiveStatusChecks", "fun SettingsRoute")) {
             assertFalse("$f must not read the key", Regex("\\.key\\(\\)").containsMatchIn(text(f)))
         }
     }
@@ -204,29 +204,29 @@ class TrainTrackingPolicyTest {
     }
 
     @Test fun withoutAKeyTheLiveSwitchCannotBeTurnedOn_andClearingTheKeyTurnsItOff() {
-        val settings = text("data/trains/TrainService.kt").substringAfter("class TrainSettings").substringBefore("Keeps today's live train status")
+        val settings = text("class TrainService").substringAfter("class TrainSettings").substringBefore("Keeps today's live train status")
         assertTrue("if (on && !keys.hasKey.value) return" in settings)
         assertTrue("MutableStateFlow(live.value && keys.hasKey.value)" in settings)
         val clear = settings.substringAfter("fun clearKey()").substringBefore("fun maskedKey()")
         assertTrue("live.value = false" in clear && "putBoolean(LIVE, false)" in clear)
-        val ui = text("presentation/trains/TrainSettings.kt")
+        val ui = text("fun TrainSettingsSection")
         assertTrue("enabled = canSwitch" in ui && "Add a train data key above to turn this on." in ui)
         // Everything that asks reads the effective flag, not the raw switch.
-        assertFalse("liveSwitch" in service + control + baseService + baseControl + text("presentation/trains/TrainUi.kt") + text("presentation/trains/ManualTrainUi.kt"))
+        assertFalse("liveSwitch" in service + control + baseService + baseControl + text("class TrainsToday") + text("class ManualTrainActions"))
     }
 
     @Test fun theRequestsOfTheDayAreCountedAndShownWithTheHonestHint() {
-        val ui = text("presentation/trains/TrainSettings.kt")
+        val ui = text("fun TrainSettingsSection")
         assertTrue("Live train requests today: " in ui && "Your plan may limit requests" in ui)
         // Every request that goes out is counted, retries included, and no figure about the provider's limits is claimed anywhere.
-        val fetcher = text("data/markets/TrainFetcher.kt")
+        val fetcher = text("class TrainFetcher")
         assertTrue("onSend()" in fetcher.substringAfter("private fun once("))
-        assertEquals(2, Regex("onSend = settings::recordRequest").findAll(text("data/trains/TrainService.kt")).count())
-        assertFalse(Regex("\\b\\d+\\s*(requests|calls|hits)\\s*(a|per|/)\\s*(day|month|hour)", RegexOption.IGNORE_CASE).containsMatchIn(ui + keyUi + text("presentation/trains/TrainUi.kt")))
+        assertEquals(2, Regex("onSend = settings::recordRequest").findAll(text("class TrainService")).count())
+        assertFalse(Regex("\\b\\d+\\s*(requests|calls|hits)\\s*(a|per|/)\\s*(day|month|hour)", RegexOption.IGNORE_CASE).containsMatchIn(ui + keyUi + text("class TrainsToday")))
     }
 
     @Test fun pollingStopsAfterThreeRefusalsAndNeverRunsWhenNothingIsShowing() {
-        val svc = text("data/trains/TrainService.kt")
+        val svc = text("class TrainService")
         assertTrue("const val PAUSE_AFTER = 3" in svc)
         val refresh = svc.substringAfter("suspend fun refresh(").substringBefore("private companion object")
         assertTrue("isPaused(it.key)" in refresh)
@@ -236,7 +236,7 @@ class TrainTrackingPolicyTest {
         assertTrue("fun saveKey(raw: String): Boolean = settings.saveKey(raw).also { if (it) resumePaused() }" in svc)
         // Asking happens only from the sheet while it is open and the app is in front, from Home coming to the front, and from the service
         // that runs only while a journey is under way: all three are tied to a lifecycle, none is a background timer.
-        val ui = text("presentation/trains/TrainUi.kt")
+        val ui = text("class TrainsToday")
         assertTrue("repeatOnLifecycle(Lifecycle.State.STARTED)" in ui)
         assertFalse(Regex("Timer|Handler\\(|postDelayed|scheduleAtFixedRate|AlarmManager").containsMatchIn(svc))
     }

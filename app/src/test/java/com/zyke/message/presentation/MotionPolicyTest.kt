@@ -208,7 +208,7 @@ class MotionPolicyTest {
         val screen = text("fun MessagesScreen")
         assertTrue("loading, list and empty crossfade", "CrossfadeContent(body" in screen && "rememberEnterGate()" in screen)
         assertTrue("the Messages tabs slide their line with the tab token", "Motion.TAB_MS" in text("fun SlidingTabIndicator"))
-        val detail = text("fun MessageDetailSheet")
+        val detail = Sources.around("fun MessageDetailSheet").text
         assertTrue("deleting an entry asks first and gives the firmer buzz", "haptics.reject()" in detail && "AlertDialog(" in detail)
         assertTrue("a payment's rules are the payee's, with an equal-width scope choice", "PayeeRulesGroup(" in detail && "SegmentedChoice(" in detail && "TransactionRules." in detail)
     }

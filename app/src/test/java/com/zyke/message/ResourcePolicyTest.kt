@@ -1,5 +1,6 @@
 package com.zyke.message
 
+import com.zyke.message.testsupport.Sources
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
@@ -13,7 +14,7 @@ import org.w3c.dom.Node
  * refuses to add, a notification whose text cannot be read, a layout naming something that does not exist.
  */
 class ResourcePolicyTest {
-    private val main = File("src/main")
+    private val main get() = File(Sources.appRoot(), "src/main")
     private val android = "http://schemas.android.com/apk/res/android"
 
     private fun parse(file: File): Element = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
@@ -29,8 +30,8 @@ class ResourcePolicyTest {
 
     /** Layouts that are inflated as RemoteViews: any layout the code hands to RemoteViews(...), and the one named by the widget. */
     private fun remoteLayouts(): Set<String> {
-        val fromCode = File(main, "java").walkTopDown().filter { it.extension == "kt" }
-            .flatMap { Regex("RemoteViews\\([^)]*R\\.layout\\.(\\w+)").findAll(it.readText()).map { m -> m.groupValues[1] } }
+        val fromCode = Sources.allMain().files
+            .flatMap { Regex("RemoteViews\\([^)]*R\\.layout\\.(\\w+)").findAll(it.text).map { m -> m.groupValues[1] } }
         val fromWidget = File(main, "res/xml").listFiles().orEmpty().flatMap { xml ->
             val text = xml.readText()
             Regex("@layout/(\\w+)").findAll(text).map { it.groupValues[1] }.toList()
@@ -84,8 +85,8 @@ class ResourcePolicyTest {
     @Test
     fun everyComponentInTheManifestHasAClass() {
         val manifest = parse(File(main, "AndroidManifest.xml"))
-        val sources = File(main, "java").walkTopDown().filter { it.extension == "kt" }
-            .flatMap { Regex("(?m)^\\s*(?:\\w+\\s+)*class\\s+(\\w+)").findAll(it.readText()).map { m -> m.groupValues[1] } }.toSet()
+        val sources = Sources.allMain().files
+            .flatMap { Regex("(?m)^\\s*(?:\\w+\\s+)*class\\s+(\\w+)").findAll(it.text).map { m -> m.groupValues[1] } }.toSet()
         listOf("activity", "service", "receiver").flatMap { tag ->
             val nodes = manifest.getElementsByTagName(tag)
             (0 until nodes.length).map { (nodes.item(it) as Element).getAttributeNS(android, "name") }

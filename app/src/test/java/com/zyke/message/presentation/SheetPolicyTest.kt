@@ -17,7 +17,7 @@ class SheetPolicyTest {
         "fun FilterSheet" to "a partial-height list of choices",
         "fun PictureSource" to "two-way choice",
         "fun LinkSheet" to "the in-app web view, which has its own full-height behaviour",
-        "fun HomeScreen" to "BudgetSheet: one bar and a few lines",
+        "fun BudgetSheet" to "BudgetSheet: one bar and a few lines",
         "fun DialerSheet" to "the dial pad: the whole screen of its own transparent activity, a pad of fixed size that scrolls; there is no page to become",
         "fun CountryPickerSheet" to "a short searchable list of calling codes in a list that scrolls inside the sheet"
     )

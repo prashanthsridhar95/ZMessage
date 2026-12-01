@@ -1,5 +1,6 @@
 package com.zyke.message
 
+import com.zyke.message.testsupport.Sources
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
@@ -13,8 +14,6 @@ import org.w3c.dom.Element
  * fetched, one per network the card face can draw, and named as trademarks of their owners in the legal files.
  */
 class CardNetworkMarkPolicyTest {
-    private fun appRoot(): File = listOf(".", "app").map { File(it) }.first { File(it, "src/main/java").isDirectory }
-    private fun repoRoot(): File = appRoot().canonicalFile.let { if (it.name == "app") it.parentFile else it }
     private val android = "http://schemas.android.com/apk/res/android"
     private val networks = listOf("visa", "mastercard", "amex", "rupay", "diners")
 
@@ -23,7 +22,7 @@ class CardNetworkMarkPolicyTest {
     @Test
     fun everyNetworkHasAValidVectorMadeOfPlainPaths() {
         networks.forEach { n ->
-            val file = File(appRoot(), "src/main/res/drawable/network_$n.xml")
+            val file = Sources.appFile("src/main/res/drawable/network_$n.xml")
             assertTrue("missing ${file.name}", file.isFile)
             val root = parse(file)
             assertEquals("vector", root.tagName)
@@ -53,14 +52,14 @@ class CardNetworkMarkPolicyTest {
 
     @Test
     fun theCardFaceDrawsEachNetworkFromItsDrawable_andFetchesNothing() {
-        val face = File(appRoot(), "src/main/java/com/zyke/message/presentation/common/CardFace.kt").readText()
+        val face = Sources.presentation("common").declaring("fun CardFace").text
         networks.forEach { assertTrue("CardFace does not use network_$it", "R.drawable.network_$it" in face) }
         assertFalse(Regex("""https?://""").containsMatchIn(face))
         // The marks are still, and the face adds no looping animation of its own.
         assertFalse("rememberInfiniteTransition" in face)
         // Each box in the file is the box the face lays out.
         Regex("""MarkSpec\(R\.drawable\.network_(\w+), (\d+), (\d+),""").findAll(face).forEach { m ->
-            val root = parse(File(appRoot(), "src/main/res/drawable/network_${m.groupValues[1]}.xml"))
+            val root = parse(Sources.appFile("src/main/res/drawable/network_${m.groupValues[1]}.xml"))
             assertEquals(m.groupValues[2], root.getAttributeNS(android, "viewportWidth").toFloat().toInt().toString())
             assertEquals(m.groupValues[3], root.getAttributeNS(android, "viewportHeight").toFloat().toInt().toString())
         }
@@ -68,8 +67,8 @@ class CardNetworkMarkPolicyTest {
 
     @Test
     fun theLegalFilesNameTheMarksAsTheirOwners() {
-        val notes = File(repoRoot(), "docs/LEGAL_NOTES.md").readText()
-        val notice = File(repoRoot(), "NOTICE").readText()
+        val notes = Sources.text("docs/LEGAL_NOTES.md")
+        val notice = Sources.text("NOTICE")
         listOf("Visa", "Mastercard", "American Express", "RuPay", "Diners Club").forEach {
             assertTrue("$it missing from NOTICE", it in notice)
             assertTrue("$it missing from LEGAL_NOTES.md", it in notes)

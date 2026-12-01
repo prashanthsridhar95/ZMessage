@@ -199,6 +199,39 @@ Names: `XxxContract`, `XxxViewModel`, `XxxRoute`, `XxxScreen`/`XxxPage`/`XxxShee
 imperative one-shots (`ShowUndo`, `OpenLink`). A file stays under about 600 lines and a composable under about 150; beyond that
 split by section.
 
+### Writing a policy test (read sources through `Sources`, never a path)
+
+A policy test asserts an invariant of the code (privacy, motion, layering), not of a file, so it must keep passing when a god file is split.
+`app/src/test/.../testsupport/Sources.kt` is the only way to read the sources; `PolicyTestPathsTest` fails when a test writes a `dir/File.kt`
+or `src/main/java` literal.
+
+| You mean | Write |
+|---|---|
+| everything in a package (any depth) | `Sources.presentation("home")`, `Sources.data("ai")`, `Sources.main("notifications")`, `Sources.domain("email")` |
+| one feature across layers | `Sources.feature("ai")` (presentation, data, notifications, di and domain packages of that name) |
+| one layer or the whole app | `Sources.layer("notifications")`, `Sources.allMain()`, `Sources.allDomain()`, `Sources.everything()` |
+| the file that holds a symbol | `Sources.declaring("fun HomeScreen")` (also `class`, `object`, `interface`, `val`); fails on none or two files |
+| a component's own file plus the siblings it may be split into | `Sources.around("fun MessageDetailSheet")` (the files in that package directory) |
+| one declaration's body | `Sources.body("class Foo")` or `set.body("fun foo")` (balanced braces), to say "inside class X" rather than "inside file Y" |
+| a scope list (the screens a rule covers) | `Sources.declaringAll("fun A", "class B")`, one symbol per file |
+| manifest, gradle, docs, resources | `Sources.appText("src/main/AndroidManifest.xml")`, `Sources.appFile(...)`, `Sources.text("docs/PRIVACY.md")` |
+
+A `SourceSet` has `.files`, `.text` (all files joined), `.code` (comments stripped), `"x" in set`, `.filesWith(...)`, `.declaring(...)`,
+`.under("sub")` and `+`. Every file has `.path` (relative to the repository, for messages and exemptions), `.name`, `.text`, `.code`.
+
+Rules of thumb:
+
+- A positive claim ("the feature has X") reads the package or feature set: it survives a split of any file inside it.
+- A negative claim ("no file contains Y") also reads a package or the whole app, and is stricter, never looser, than a file.
+- A claim about one component's anatomy ("`HomeDeck` tilts by 8 degrees") reads the file of its main symbol with `declaring`; if the
+  component is split, the test names the new file's symbol too, or reads the package.
+- An allow-list or a scope list names symbols (`"fun movingBorder" to "why"`), not paths; compare files by `.path` after resolving them.
+- A rule that counts something per file (for example decorative icons) counts per feature package.
+- Roots come from `Sources.repoRoot()` and `Sources.appRoot()` (found from `settings.gradle.kts`, so the working directory does not matter);
+  never `File("../x")` or `listOf(".", "app")`.
+- Do not skip a rule when a file is missing (`if (file.exists())`): `Sources` fails loudly on a missing package, symbol or file.
+- Keep helpers small (detekt applies to test code): complexity, nesting and return count are checked, line length is not.
+
 ## 3. Dependency injection
 
 `di/AppContainer` is the composition root: manual wiring, lazy, one instance in the `Application` (a demo container for Demo

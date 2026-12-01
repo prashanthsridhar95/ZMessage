@@ -3,7 +3,7 @@ package com.zyke.message
 import com.zyke.message.domain.legal.LegalInfo
 import com.zyke.message.domain.legal.LegalText
 import com.zyke.message.domain.legal.OpenSourceNotices
-import java.io.File
+import com.zyke.message.testsupport.Sources
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -15,19 +15,18 @@ import org.junit.Test
  * This keeps the words honest; it is not a legal review (see docs/LEGAL_NOTES.md).
  */
 class LegalPolicyTest {
-    private fun appRoot(): File = listOf(".", "app").map { File(it) }.first { File(it, "src/main/java").isDirectory }
-    private fun repoRoot(): File = appRoot().canonicalFile.let { if (it.name == "app") it.parentFile else it }
-    private fun main(path: String) = File(appRoot(), "src/main/java/com/zyke/message/$path").readText()
+    /** The text of the file that declares [symbol], wherever it lives. */
+    private fun main(symbol: String) = Sources.declaring(symbol).text
 
     @Test
     fun everyManifestPermissionIsExplainedOnThePage() {
-        val manifest = File(appRoot(), "src/main/AndroidManifest.xml").readText()
+        val manifest = Sources.appText("src/main/AndroidManifest.xml")
         val declared = Regex("""<uses-permission\s+android:name="android\.permission\.([A-Z_]+)"""").findAll(manifest).map { it.groupValues[1] }.toSet()
         assertTrue("no permissions found", declared.isNotEmpty())
         assertEquals("LegalText.permissions must list exactly the manifest's permissions", declared, LegalText.permissions.toSet())
         val text = LegalText.fullText()
         declared.forEach { assertTrue("$it is not explained in LegalText", it in text) }
-        val privacyDoc = File(repoRoot(), "docs/PRIVACY.md").readText()
+        val privacyDoc = Sources.text("docs/PRIVACY.md")
         declared.forEach { assertTrue("$it is not mentioned in docs/PRIVACY.md", it in privacyDoc) }
     }
 
@@ -35,13 +34,13 @@ class LegalPolicyTest {
     fun theHostsOnThePageAreTheHostsInTheCode() {
         val hostPattern = Regex("""https://([a-z0-9.]+)/""")
         val files = listOf(
-            "data/logo/LogoFetcher.kt", "data/markets/QuoteFetcher.kt", "data/markets/FlightFetcher.kt", "data/markets/TrainFetcher.kt",
-            "data/backup/DriveBackupClient.kt", "presentation/common/ImageSearchSheet.kt", "data/maps/TileFetcher.kt"
+            "class LogoFetcher", "class QuoteFetcher", "class FlightFetcher", "class TrainFetcher",
+            "class DriveBackupClient", "fun ImageSearchSheet", "class TileFetcher"
         )
         val inCode = files.flatMap { f -> hostPattern.findAll(main(f)).map { it.groupValues[1] }.toList() }.toSet()
         assertEquals("the hosts named by LegalText.networkHosts differ from the hosts in the network code", inCode, LegalText.networkHosts)
         val text = LegalText.fullText()
-        val doc = File(repoRoot(), "docs/PRIVACY.md").readText()
+        val doc = Sources.text("docs/PRIVACY.md")
         LegalText.networkHosts.forEach {
             assertTrue("$it missing from the page text", it in text)
             assertTrue("$it missing from docs/PRIVACY.md", it in doc)
@@ -51,11 +50,11 @@ class LegalPolicyTest {
     @Test
     fun theTrainProviderIsNamedEverywhere_andTheOldUnofficialSourcesAreGone() {
         val text = LegalText.fullText()
-        val notice = File(repoRoot(), "NOTICE").readText()
-        val privacy = File(repoRoot(), "docs/PRIVACY.md").readText()
-        val notes = File(repoRoot(), "docs/LEGAL_NOTES.md").readText()
-        val architecture = File(repoRoot(), "docs/ARCHITECTURE.md").readText()
-        val security = File(repoRoot(), "SECURITY.md").readText()
+        val notice = Sources.text("NOTICE")
+        val privacy = Sources.text("docs/PRIVACY.md")
+        val notes = Sources.text("docs/LEGAL_NOTES.md")
+        val architecture = Sources.text("docs/ARCHITECTURE.md")
+        val security = Sources.text("SECURITY.md")
         assertEquals("indianrailapi.com", LegalText.HOST_TRAINS)
         for ((name, doc) in listOf("the page" to text, "PRIVACY.md" to privacy, "LEGAL_NOTES.md" to notes, "NOTICE" to notice, "ARCHITECTURE.md" to architecture, "SECURITY.md" to security)) {
             assertTrue("indianrailapi.com missing from $name", "indianrailapi.com" in doc)
@@ -74,28 +73,28 @@ class LegalPolicyTest {
 
     @Test
     fun theLegalPagesAreReachableFromSettings() {
-        val screen = main("presentation/settings/SettingsScreen.kt")
+        val screen = main("fun SettingsRoute")
         assertTrue("SettingsGroup.LEGAL -> LegalContent(" in screen)
         assertTrue("SettingsGroup.LICENCES -> LicencesContent()" in screen)
         // The point-of-use links: both SMS-sending features, and the first-run screen.
-        assertTrue("SeeWhatIsSentLink()" in main("presentation/settings/CodeSharingUi.kt"))
-        assertTrue("SeeWhatIsSentLink()" in main("presentation/home/BalanceCheckUi.kt"))
-        assertTrue("By continuing you agree to the Terms and Privacy" in main("presentation/backup/WelcomeBack.kt"))
+        assertTrue("SeeWhatIsSentLink()" in main("fun CodeSharingEntry"))
+        assertTrue("SeeWhatIsSentLink()" in main("class BalanceTarget"))
+        assertTrue("By continuing you agree to the Terms and Privacy" in main("fun WelcomeBack"))
     }
 
     @Test
     fun theOperatorDetailsLiveInOnePlaceAndAreFlaggedForTheOwner() {
-        val info = File(repoRoot(), "domain/src/main/kotlin/com/zyke/message/domain/legal/LegalInfo.kt").readText()
+        val info = Sources.declaring("object LegalInfo").text
         assertTrue("LegalInfo must carry a TODO(owner) to confirm the name and address", "TODO(owner)" in info)
         // The app's code never spells the operator out itself; it all comes from LegalInfo.
-        val offenders = File(appRoot(), "src/main/java").walkTopDown().filter { it.isFile && it.extension == "kt" && LegalInfo.CONTACT_EMAIL in it.readText() }.map { it.name }.toList()
+        val offenders = Sources.allMain().files.filter { LegalInfo.CONTACT_EMAIL in it.text }.map { it.name }
         assertEquals(emptyList<String>(), offenders)
     }
 
     @Test
     fun everyDependencyIsCreditedOnTheLicencesPage() {
         val covered = OpenSourceNotices.coveredCoordinates
-        val toml = File(repoRoot(), "gradle/libs.versions.toml").readText().substringAfter("[libraries]").substringBefore("[plugins]")
+        val toml = Sources.text("gradle/libs.versions.toml").substringAfter("[libraries]").substringBefore("[plugins]")
         val coordinates = toml.lines().mapNotNull { line ->
             val module = Regex("""module\s*=\s*"([^"]+)"""").find(line)?.groupValues?.get(1)
             val group = Regex("""group\s*=\s*"([^"]+)"""").find(line)?.groupValues?.get(1)
@@ -106,7 +105,7 @@ class LegalPolicyTest {
         coordinates.forEach { assertTrue("$it is not credited in OpenSourceNotices", it in covered) }
         // Libraries written straight into a build file.
         listOf("app/build.gradle.kts", "wear/build.gradle.kts").forEach { path ->
-            Regex(""""([a-z0-9.\-]+:[a-z0-9.\-]+):[0-9][^"]*"""").findAll(File(repoRoot(), path).readText()).map { it.groupValues[1] }.forEach {
+            Regex(""""([a-z0-9.\-]+:[a-z0-9.\-]+):[0-9][^"]*"""").findAll(Sources.text(path)).map { it.groupValues[1] }.forEach {
                 assertTrue("$it (in $path) is not credited in OpenSourceNotices", it in covered)
             }
         }
@@ -114,16 +113,16 @@ class LegalPolicyTest {
 
     @Test
     fun theFontAndTheNoticeFileAreInTheRepository() {
-        assertTrue(File(repoRoot(), "third_party/fonts/PlusJakartaSans-OFL.txt").isFile)
+        assertTrue(Sources.text("third_party/fonts/PlusJakartaSans-OFL.txt").isNotEmpty())
         assertEquals(
             "NOTICE is generated from OpenSourceNotices.noticeFileText(); regenerate it when the list changes",
-            OpenSourceNotices.noticeFileText(), File(repoRoot(), "NOTICE").readText()
+            OpenSourceNotices.noticeFileText(), Sources.text("NOTICE")
         )
     }
 
     @Test
     fun theDocsSayTheyAreNotLegalAdvice() {
-        val notes = File(repoRoot(), "docs/LEGAL_NOTES.md").readText().lowercase()
+        val notes = Sources.text("docs/LEGAL_NOTES.md").lowercase()
         assertTrue("lawyer" in notes && "not legal advice" in notes)
         assertTrue("restricted" in notes && "send_sms" in notes)
     }
@@ -131,7 +130,7 @@ class LegalPolicyTest {
     @Test
     fun theWhatsAppDialerIsExplainedOnThePageAndInThePrivacyNotes() {
         val page = LegalText.fullText()
-        val notes = File(repoRoot(), "docs/PRIVACY.md").readText()
+        val notes = Sources.text("docs/PRIVACY.md")
         for ((name, body) in listOf("the page" to page, "PRIVACY.md" to notes)) {
             assertTrue("$name must say what is launched", "launches WhatsApp with the number you typed" in body)
             assertTrue("$name must say chats are never seen", "never sees your chats" in body)

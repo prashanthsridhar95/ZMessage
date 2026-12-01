@@ -45,7 +45,7 @@ class SettingsSearchOnboardingPolicyTest {
 
     @Test
     fun longExplanationsLiveBehindLearnMoreNotInCaptions() {
-        val toggle = text("fun SettingsRoute").substringAfter("internal fun ToggleRow(").substringBefore("\n}\n")
+        val toggle = Sources.body("fun ToggleRow")
         assertTrue("a switch row has a one-line summary (two lines at most)", "Caption(description, maxLines = 2)" in toggle && "learnMore" in toggle)
         // The sheet that deletes everything names what is lost, and keeps its room (maxLines = 8).
         val tooLong = listOf("fun SettingsRoute", "fun SettingsHub").flatMap { rel ->

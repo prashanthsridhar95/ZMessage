@@ -1,6 +1,6 @@
 package com.zyke.message
 
-import java.io.File
+import com.zyke.message.testsupport.Sources
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -12,15 +12,15 @@ import org.junit.Test
  * exact-alarm permission sneaks in.
  */
 class FlightTrackingPolicyTest {
-    private val main = File("src/main/java/com/zyke/message")
-    private fun text(path: String) = File(main, path).readText()
-    private val service get() = text("notifications/FlightTrackingService.kt")
-    private val control get() = text("notifications/FlightTrackingControl.kt")
-    private val notifier get() = text("notifications/FlightNotifier.kt")
+    /** The text of the file that declares [symbol] (`"class FlightService"`), wherever it lives. */
+    private fun text(symbol: String) = Sources.declaring(symbol).text
+    private val service get() = text("class FlightTrackingService")
+    private val control get() = text("object FlightTrackingControl")
+    private val notifier get() = text("object FlightNotifier")
     // The loop, the notification builders and the alarm rules are written once, in the shared base classes (TripTrackingPolicyTest pins both kinds together).
-    private val baseService get() = text("notifications/TripTrackingService.kt")
-    private val baseControl get() = text("notifications/TripTrackingControl.kt")
-    private val baseNotifier get() = text("notifications/TripNotifier.kt")
+    private val baseService get() = text("class TripTrackingService")
+    private val baseControl get() = text("class TripTrackingControl")
+    private val baseNotifier get() = text("class TripNotifier")
 
     @Test fun theServiceIsADataSyncForegroundServiceThatEndsWhenTheSystemSays() {
         assertTrue("ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC" in baseService)
@@ -64,8 +64,8 @@ class FlightTrackingPolicyTest {
         }
         assertTrue("detailsOnLock(context)" in ongoing && "detailsOnLock(context)" in finished)
         // The switch is a stored flag, on by default, and a Settings row turns it off.
-        assertTrue("prefs.getBoolean(LOCK_DETAILS, true)" in text("data/flights/FlightService.kt"))
-        assertTrue("Show flight and train details on the lock screen" in text("presentation/flights/FlightSettings.kt"))
+        assertTrue("prefs.getBoolean(LOCK_DETAILS, true)" in text("class FlightService"))
+        assertTrue("Show flight and train details on the lock screen" in text("fun FlightSettingsSection"))
         // A prompt keeps the short lock-screen version (it is a heads-up).
         assertTrue("VISIBILITY_PRIVATE" in baseNotifier.substringAfter("fun prompt(").substringBefore("fun paused("))
     }
@@ -91,8 +91,8 @@ class FlightTrackingPolicyTest {
     }
 
     @Test fun liveUpdatesAreReachedOnlyByGuardedReflectionAndNeverBreakTheNotification() {
-        val live = text("notifications/LiveUpdates.kt")
-        val gradle = File("build.gradle.kts").readText()
+        val live = text("object LiveUpdates")
+        val gradle = Sources.appText("build.gradle.kts")
         // Compiled against 35 (the Android Gradle Plugin and CI image stop there), so 36's classes are looked up by name.
         assertTrue("compileSdk = 35" in gradle)
         assertTrue("Class.forName(STYLE)" in live && "Build.VERSION.SDK_INT >= API_LIVE_UPDATES" in live)
@@ -106,17 +106,17 @@ class FlightTrackingPolicyTest {
         assertFalse("LiveUpdates.promote(" in baseNotifier.substringAfter("fun finished(").substringBefore("fun prompt("))
         // The lock-screen check is a read of two system settings; no permission, nothing stored or sent.
         assertTrue("lock_screen_allow_private_notifications" in live)
-        val manifest = File("src/main/AndroidManifest.xml").readText()
+        val manifest = Sources.appText("src/main/AndroidManifest.xml")
         assertTrue("android.permission.POST_PROMOTED_NOTIFICATIONS" in manifest)
     }
 
     @Test fun theAlarmIsInexactAndTheAppAsksForNoExactAlarmPermission() {
         assertFalse(Regex("setExact|setAlarmClock|canScheduleExactAlarms").containsMatchIn(control + baseControl))
         assertTrue("setAndAllowWhileIdle" in baseControl)
-        val manifest = File("src/main/AndroidManifest.xml").readText()
+        val manifest = Sources.appText("src/main/AndroidManifest.xml")
         assertFalse("SCHEDULE_EXACT_ALARM" in manifest || "USE_EXACT_ALARM" in manifest)
         // The service is never started from the boot broadcast (not allowed for a data-sync service on Android 15); the boot receiver only sets the alarm.
-        val boot = text("notifications/BootReceiver.kt")
+        val boot = text("class BootReceiver")
         assertTrue("FlightTrackingControl.rearm(context)" in boot)
         assertFalse("startService" in boot || "FlightTrackingService" in boot)
         // When the system refuses a background start, the person gets a notification to tap instead of a crash.
@@ -125,7 +125,7 @@ class FlightTrackingPolicyTest {
     }
 
     @Test fun nothingAboutAFlightIsEverWrittenToTheLog() {
-        val files = listOf(service, control, notifier, baseService, baseControl, baseNotifier, text("data/flights/FlightService.kt"), text("presentation/flights/ManualFlightUi.kt"), text("data/repository/ManualFlightRepositoryImpl.kt"), text("data/flights/FlightPlanStore.kt"))
+        val files = listOf(service, control, notifier, baseService, baseControl, baseNotifier, text("class FlightService"), text("class ManualFlightActions"), text("class ManualFlightRepositoryImpl"), text("class FlightPlanStore"))
         val logged = files.flatMap { f -> f.lines().filter { ("DevLog." in it || "AppLog." in it) || "Log." in it || "println(" in it } }
         assertTrue(logged.isNotEmpty())
         // Counts, switches and exception class names only: no key, number, route, title, text, PNR or status.
@@ -145,22 +145,22 @@ class FlightTrackingPolicyTest {
     }
 
     @Test fun lowEndModeGetsNoExtraMotion() {
-        for (f in listOf("presentation/flights/ManualFlightUi.kt", "presentation/flights/FlightUi.kt", "presentation/flights/FlightSettings.kt")) {
+        for (f in listOf("class ManualFlightActions", "class FlightsToday", "fun FlightSettingsSection")) {
             assertFalse("$f must not animate", Regex("animate\\w*As|AnimatedVisibility|AnimatedContent|infiniteRepeatable|rememberInfiniteTransition|Crossfade").containsMatchIn(text(f)))
         }
     }
 
     @Test fun handMadeFlightsTravelWithTheBackup_andTheServicesBookkeepingDoesNot() {
-        val backup = text("data/backup/PrefsBackup.kt")
+        val backup = text("object PrefsBackup")
         val excluded = backup.substringAfter("EXCLUDED = setOf(").substringBefore(")")
         assertTrue("\"flight_plan\"" in excluded)
         assertFalse("manual_flights" in excluded)
-        assertTrue("\"manual_flights\"" in text("data/repository/ManualFlightRepositoryImpl.kt"))
-        assertTrue("\"flight_plan\"" in text("data/flights/FlightPlanStore.kt"))
+        assertTrue("\"manual_flights\"" in text("class ManualFlightRepositoryImpl"))
+        assertTrue("\"flight_plan\"" in text("class FlightPlanStore"))
     }
 
     @Test fun atMostTwoFlightsAndTheThirtySecondPoll() {
-        val domain = File("../domain/src/main/kotlin/com/zyke/message/domain/flight/FlightTracking.kt").readText()
+        val domain = Sources.declaring("object FlightTracking").text
         assertTrue("const val MAX_TRACKED = 2" in domain)
         assertTrue("const val POLL_MS = 30_000L" in domain)
     }

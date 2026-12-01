@@ -13,7 +13,7 @@ import org.junit.Test
 class NicknamePolicyTest {
     /** The text of the file that declares [symbol] (`"fun SendersList"`), wherever it lives. */
     private fun read(symbol: String) = Sources.declaring(symbol).text
-    private val detail = read("fun MessageDetailSheet")
+    private val detail = Sources.around("fun MessageDetailSheet").text
     private val picker = read("fun PictureSource")
     private val search = read("fun ImageSearchSheet")
     private val store = read("class ImageStore")

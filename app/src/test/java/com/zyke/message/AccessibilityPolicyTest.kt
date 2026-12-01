@@ -11,7 +11,7 @@ import org.junit.Test
  * somebody makes, not an accident.
  */
 class AccessibilityPolicyTest {
-    private val presentationRoot = "app/src/main/java/com/zyke/message/presentation/"
+    private val presentationRoot = Sources.mainDir().relativeTo(Sources.repoRoot()).invariantSeparatorsPath + "/presentation/"
 
     /** Every presentation file with its code lines; the first name is the file's path under presentation, used only to report. */
     private fun sources(): List<Pair<String, List<String>>> = Sources.presentation("").files

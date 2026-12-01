@@ -1,5 +1,6 @@
 package com.zyke.message
 
+import com.zyke.message.testsupport.Sources
 import java.io.File
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -20,9 +21,8 @@ class ArchitectureTest {
 
     private data class Key(val rule: String, val path: String)
 
-    private val root: File = listOf("src/main/java", "app/src/main/java").map { File(it, "com/zyke/message") }.first { it.isDirectory }
-    private val baselineFile: File = listOf("src/test/resources", "app/src/test/resources").map { File(it, "architecture_baseline.txt") }
-        .first { it.parentFile.isDirectory }
+    private val root: File = Sources.mainDir()
+    private val baselineFile: File = File(Sources.appRoot(), "src/test/resources/architecture_baseline.txt")
 
     // The same stripping and counting is done by the throwaway scanner that generated the baseline; keep them equal.
     private val block = Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL)
