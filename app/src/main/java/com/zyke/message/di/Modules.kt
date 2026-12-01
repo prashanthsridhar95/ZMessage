@@ -27,4 +27,5 @@ internal class Modules(context: Context, demo: Boolean) {
     val contacts = ContactsModule(context, demo)
     val phone = PhoneModule(context, demo)
     val inbox = InboxModule(demo, appScope, messaging, settings, money, logos, email)
+    val calendar = CalendarModule(context, demo, { inbox }, { settings }, { money })
 }

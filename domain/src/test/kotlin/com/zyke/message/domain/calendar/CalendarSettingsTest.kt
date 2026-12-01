@@ -25,3 +25,23 @@ class CalendarSettingsTest {
         assertTrue(NoCalendarRepository.search("x", 0, 1).isEmpty())
     }
 }
+
+class EventDurationTest {
+    @Test
+    fun durationsRoundTrip() {
+        assertEquals(3_600_000L, EventDuration.parse("PT1H"))
+        assertEquals(3_600_000L, EventDuration.parse("P3600S"))
+        assertEquals(86_400_000L, EventDuration.parse("P1D"))
+        assertEquals(5_400_000L, EventDuration.parse("PT1H30M"))
+        assertEquals(null, EventDuration.parse("soon"))
+        assertEquals("P3600S", EventDuration.format(3_600_000L, allDay = false))
+        assertEquals("P2D", EventDuration.format(2 * 86_400_000L, allDay = true))
+    }
+
+    @Test
+    fun aSeriesEndsJustBeforeAnOccurrenceAndKeepsTheRestOfTheRule() {
+        val start = java.time.Instant.parse("2026-12-16T10:00:00Z").toEpochMilli()
+        assertEquals("FREQ=WEEKLY;BYDAY=WE;BYSETPOS=1;UNTIL=20261216T095959Z", EventDuration.endedBefore("RRULE:FREQ=WEEKLY;BYDAY=WE;COUNT=9;BYSETPOS=1", start, false))
+        assertEquals("FREQ=DAILY;UNTIL=20261215", EventDuration.endedBefore("FREQ=DAILY;UNTIL=20270101", java.time.Instant.parse("2026-12-16T00:00:00Z").toEpochMilli(), true))
+    }
+}

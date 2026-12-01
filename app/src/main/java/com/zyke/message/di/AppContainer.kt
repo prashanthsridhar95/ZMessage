@@ -19,6 +19,7 @@ class AppContainer private constructor(context: Context, val demo: Boolean, priv
     SettingsParts by m.settings, MoneyParts by m.money, MessagingParts by m.messaging, LogosParts by m.logos, BackupParts by m.backup,
     ContactsParts by m.contacts,
     PhoneParts by m.phone,
+    CalendarParts by m.calendar,
     MarketsParts by m.markets, PlacesParts by m.places, AiParts by m.ai, EmailParts by m.email, TripsParts by m.trips, InboxParts by m.inbox {
 
     constructor(context: Context, demo: Boolean = false) : this(context, demo, Modules(context, demo))
