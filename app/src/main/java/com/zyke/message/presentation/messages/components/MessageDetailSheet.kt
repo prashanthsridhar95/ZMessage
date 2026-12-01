@@ -103,10 +103,10 @@ internal fun MessageDetailSheet(
             verticalArrangement = Arrangement.spacedBy(Spacing.lg)
         ) {
             DetailHeader(item, title, senderLabel, isPinned, isArchived, pickPicture)
-            SenderContactActions(message.sender)
 
             // Call and WhatsApp when the sender is a phone number (Zyke Phone and the suite links; nothing for a name such as AX-HDFCBK).
             com.zyke.message.presentation.phone.SenderActionsRow(message.sender)
+            SenderContactActions(message.sender)
 
             DetailFactsCard(facts, instrument)
 
