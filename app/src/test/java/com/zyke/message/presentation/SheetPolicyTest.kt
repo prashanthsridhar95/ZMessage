@@ -1,6 +1,6 @@
 package com.zyke.message.presentation
 
-import java.io.File
+import com.zyke.message.testsupport.Sources
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -12,41 +12,37 @@ import org.junit.Test
 class SheetPolicyTest {
 
     private val compact = mapOf(
-        "common/AppBottomSheet.kt" to "the primitive itself",
-        "common/AdaptiveSheet.kt" to "the helper that wraps it",
-        "common/FilterSheet.kt" to "a partial-height list of choices",
-        "common/PicturePicker.kt" to "two-way choice",
-        "common/LinkSheet.kt" to "the in-app web view, which has its own full-height behaviour",
-        "home/HomeScreen.kt" to "BudgetSheet: one bar and a few lines",
-        "dialer/DialerSheet.kt" to "the dial pad: the whole screen of its own transparent activity, a pad of fixed size that scrolls; there is no page to become",
-        "dialer/CountryPicker.kt" to "a short searchable list of calling codes in a list that scrolls inside the sheet"
+        "fun AppBottomSheet" to "the primitive itself",
+        "fun AdaptiveSheet" to "the helper that wraps it",
+        "fun FilterSheet" to "a partial-height list of choices",
+        "fun PictureSource" to "two-way choice",
+        "fun LinkSheet" to "the in-app web view, which has its own full-height behaviour",
+        "fun HomeScreen" to "BudgetSheet: one bar and a few lines",
+        "fun DialerSheet" to "the dial pad: the whole screen of its own transparent activity, a pad of fixed size that scrolls; there is no page to become",
+        "fun CountryPickerSheet" to "a short searchable list of calling codes in a list that scrolls inside the sheet"
     )
 
-    private fun root(): File =
-        listOf("src/main/java", "app/src/main/java").map { File(it, "com/zyke/message/presentation") }.first { it.isDirectory }
+    /** The paths of the files that declare the compact sheets: the list names what a file declares, so a move keeps it valid. */
+    private val compactPaths by lazy { compact.keys.map { Sources.declaring(it).path }.toSet() }
 
     @Test
     fun bareSheetsAreOnlyUsedForCompactContent() {
-        val root = root()
-        val offenders = root.walkTopDown().filter { it.isFile && it.extension == "kt" }.flatMap { f ->
-            val rel = f.relativeTo(root).invariantSeparatorsPath
-            if (rel in compact) emptySequence()
-            else f.readLines().mapIndexedNotNull { i, line ->
-                if (Regex("""\bAppBottomSheet\(""").containsMatchIn(line)) "$rel:${i + 1}" else null
-            }.asSequence()
-        }.toList()
+        val offenders = Sources.presentation("").files.flatMap { f ->
+            if (f.path in compactPaths) emptyList()
+            else f.text.lines().mapIndexedNotNull { i, line ->
+                if (Regex("""\bAppBottomSheet\(""").containsMatchIn(line)) "${f.path}:${i + 1}" else null
+            }
+        }
         assertTrue(
-            "Use AdaptiveSheet (big content becomes a page) or add the file to the compact list with a reason:\n" + offenders.joinToString("\n"),
+            "Use AdaptiveSheet (big content becomes a page) or add the sheet to the compact list with a reason:\n" + offenders.joinToString("\n"),
             offenders.isEmpty()
         )
     }
 
     @Test
     fun sheetsAreNotGivenAFixedHeight() {
-        val root = root()
         val fixed = Regex("""SHEET_HEIGHT|AppBottomSheet[^\n]*\.height\(\s*\d+\.dp""")
-        val offenders = root.walkTopDown().filter { it.isFile && it.extension == "kt" }
-            .filter { f -> f.readLines().any { fixed.containsMatchIn(it) } }.map { it.name }.toList()
+        val offenders = Sources.presentation("").files.filter { f -> f.text.lines().any { fixed.containsMatchIn(it) } }.map { it.name }
         assertTrue("Fixed sheet heights break small phones and large fonts: $offenders", offenders.isEmpty())
     }
 }

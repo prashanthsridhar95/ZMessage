@@ -1,6 +1,6 @@
 package com.zyke.message.presentation
 
-import java.io.File
+import com.zyke.message.testsupport.Sources
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -11,9 +11,9 @@ import org.junit.Test
  * These guard the shape of both.
  */
 class MarketWatchPolicyTest {
-    private fun file(rel: String) = listOf("src/main/java", "app/src/main/java").map { File(it, rel) }.first { it.isFile }
-    private val ui: String = file("com/zyke/message/presentation/markets/MarketUi.kt").readText()
-    private val home: String = file("com/zyke/message/presentation/home/HomeScreen.kt").readText()
+    /** The market screens, whatever files they are split into. */
+    private val ui: String = Sources.presentation("markets").text
+    private val home: String = Sources.declaring("fun HomeScreen").text
     private val strip get() = ui.substringAfter("fun MarketStrip").substringBefore("fun MarketPage")
     private val page get() = ui.substringAfter("fun MarketPage")
 
@@ -72,7 +72,8 @@ class MarketWatchPolicyTest {
         assertFalse("D8 rejects a labelled return in a composable lambda", Regex("""return@(?!LaunchedEffect)\w+""").containsMatchIn(composable))
     }
 
-    private fun main(rel: String) = file(rel).readText()
+    /** The text of the file that declares [symbol]. */
+    private fun main(symbol: String) = Sources.declaring(symbol).text
 
     @Test
     fun theListCanBeGroupedByMarket_flagNameIndexAndHoursHint() {
@@ -91,19 +92,19 @@ class MarketWatchPolicyTest {
 
     @Test
     fun marketCloseSummary_perMarketSwitches_offset_openMarketWatch_noNewPermissionOrHost() {
-        val settings = main("com/zyke/message/presentation/markets/MarketSettings.kt")
+        val settings = Sources.presentation("markets").text
         assertTrue("a switch per market and the offset", "MarketCloseSummary.MARKETS.forEach" in settings && "MarketCloseSummary.OFFSETS.forEach" in settings && "closeOffsetMinutes" in settings)
         assertTrue("notification permission asked only when a switch is turned on", "POST_NOTIFICATIONS" in settings && "launcher.launch(" in settings)
-        val scheduler = main("com/zyke/message/notifications/MarketCloseScheduler.kt")
+        val scheduler = main("class MarketCloseScheduler")
         assertTrue("inexact alarms only, like the digest", "setAndAllowWhileIdle" in scheduler && "setExact" !in scheduler && "SCHEDULE_EXACT_ALARM" !in scheduler)
         assertTrue("an alarm per market, India keeps its old request codes", "811" in scheduler && "814" in scheduler && "EXTRA_MARKET" in scheduler)
-        val receiver = main("com/zyke/message/notifications/MarketCloseReceiver.kt")
+        val receiver = main("class MarketCloseReceiver")
         assertTrue("never in the demo, and only while that market's switch is on", "DemoMode.active" in receiver && "settings.closeActive(market)" in receiver)
         assertTrue("BigTextStyle, zyke_icon, silent, opens Market watch", "BigTextStyle()" in receiver && "R.drawable.zyke_icon" in receiver && "setSilent(true)" in receiver && "LaunchActions.OPEN_MARKET_WATCH" in receiver)
         assertTrue("one notification id per market so one never replaces the other", "NOTIFICATION_ID_INDIA" in receiver && "NOTIFICATION_ID_US" in receiver)
-        assertTrue("an alarm from before the update means India (the tested domain rule)", "MarketCloseSummary.marketOf(" in receiver && "getOrDefault(Market.INDIA)" in listOf("../domain/src/main/kotlin", "domain/src/main/kotlin").map { File(it, "com/zyke/message/domain/markets/MarketCloseSummary.kt") }.first { it.isFile }.readText())
-        assertTrue("Home opens the page when asked", "MarketRequests.pending" in main("com/zyke/message/presentation/home/HomeScreen.kt") && "MarketRequests.fromIntent" in main("com/zyke/message/presentation/MainActivity.kt"))
-        val repo = main("com/zyke/message/data/repository/WatchlistRepositoryImpl.kt")
+        assertTrue("an alarm from before the update means India (the tested domain rule)", "MarketCloseSummary.marketOf(" in receiver && "getOrDefault(Market.INDIA)" in main("object MarketCloseSummary"))
+        assertTrue("Home opens the page when asked", "MarketRequests.pending" in home && "MarketRequests.fromIntent" in main("class MainActivity"))
+        val repo = main("class WatchlistRepositoryImpl")
         assertTrue("the old single switch is India's, same key", "marketCloseSummary = prefs.getBoolean(CLOSE_SUMMARY, false)" in repo && "CLOSE_SUMMARY = \"close_summary\"" in repo)
         assertFalse("no new host: only the existing quote fetcher is used", Regex("https?://").containsMatchIn(receiver + scheduler + settings))
     }

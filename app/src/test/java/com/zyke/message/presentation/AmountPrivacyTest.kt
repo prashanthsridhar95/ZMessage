@@ -5,7 +5,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
 import com.zyke.message.presentation.common.TimedAmountReveal
 import com.zyke.message.presentation.common.maskAnnotated
-import java.io.File
+import com.zyke.message.testsupport.Sources
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -95,20 +95,16 @@ class AmountPrivacyTest {
 
     // ---- source scan
 
-    private fun root(): File =
-        listOf("src/main/java", "app/src/main/java").map { File(it, "com/zyke/message") }.first { it.isDirectory }
-
-    private fun kotlinFiles(sub: String): List<Pair<String, File>> {
-        val base = File(root(), sub)
-        return base.walkTopDown().filter { it.isFile && it.extension == "kt" }.map { it.relativeTo(root()).invariantSeparatorsPath to it }.toList()
-    }
+    private fun kotlinFiles(sub: String): List<Pair<String, Sources.SourceFile>> = Sources.main(sub).files.map { it.path to it }
 
     /** Public market quotes are not the person's money, so their screens keep Material's plain Text. */
-    private val plainTextAllowed = setOf("presentation/common/MoneyAwareText.kt", "presentation/markets/MarketUi.kt", "presentation/markets/MarketSettings.kt", "presentation/markets/StockSheet.kt")
+    private val plainTextAllowed by lazy {
+        listOf("fun Text", "fun MarketStrip", "fun MarketSettingsSection", "fun StockSheet").map { Sources.declaring(it).path }.toSet()
+    }
 
     @Test fun screensUseTheMoneyAwareText() {
         val offenders = kotlinFiles("presentation").filter { (rel, f) ->
-            rel !in plainTextAllowed && f.readLines().any { line ->
+            rel !in plainTextAllowed && f.text.lines().any { line ->
                 val t = line.trim()
                 !t.startsWith("//") && !t.startsWith("*") &&
                     (t == "import androidx.compose.material3.Text" || t.contains("androidx.compose.material3.Text(") || t == "import androidx.compose.material3.*")
@@ -124,7 +120,7 @@ class AmountPrivacyTest {
     @Test fun spokenTextWithAmountsGoesThroughTheMasker() {
         val guard = listOf("privateSpeech", "maskSpoken", "LocalPrivacyMode", "AmountMasker")
         val offenders = kotlinFiles("presentation").filter { (_, f) ->
-            val lines = f.readLines()
+            val lines = f.text.lines()
             val risky = lines.indices.any { i ->
                 val l = lines[i]
                 (l.contains("contentDescription =") || l.contains("stateDescription =")) &&
@@ -137,15 +133,15 @@ class AmountPrivacyTest {
 
     @Test fun notificationsAndWidgetsMaskAmounts() {
         val offenders = kotlinFiles("notifications").filter { (rel, f) ->
-            rel != "notifications/NotificationPrivacy.kt" && f.readText().contains("DisplayFormatters.rupees") &&
-                !f.readText().contains("NotificationPrivacy")
+            rel != Sources.declaring("object NotificationPrivacy").path && f.text.contains("DisplayFormatters.rupees") &&
+                !f.text.contains("NotificationPrivacy")
         }.map { it.first }
         assertTrue("Notification or widget text with an amount must go through NotificationPrivacy:\n" + offenders.joinToString("\n"), offenders.isEmpty())
     }
 
     @Test fun toastsNeverCarryRawAmounts() {
         val offenders = kotlinFiles("presentation").flatMap { (rel, f) ->
-            f.readLines().mapIndexedNotNull { i, l ->
+            f.text.lines().mapIndexedNotNull { i, l ->
                 if (l.contains("Toast.makeText") && l.contains("rupees(")) "$rel:${i + 1}" else null
             }
         }

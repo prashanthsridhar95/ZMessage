@@ -3,44 +3,44 @@ package com.zyke.message.presentation
 import androidx.compose.ui.graphics.Color
 import com.zyke.message.presentation.theme.SemanticColors
 import com.zyke.message.presentation.theme.contrastRatio
-import java.io.File
+import com.zyke.message.testsupport.Sources
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Guards the "dark mode text is black" class of bug: colours chosen for one theme only. */
 class ThemeHygieneTest {
 
-    /** Files that may use literal colours, and why. Everything else must use MaterialTheme / AppColors tokens. */
+    /** Files (named by a symbol they declare) that may use literal colours, and why. Everything else must use MaterialTheme / AppColors tokens. */
     private val allowed = mapOf(
-        "review/YearCardImage.kt" to "shareable PNG drawn with its own fixed palette, independent of the theme",
-        "common/CardFace.kt" to "a card is drawn white-on-gradient in both themes: white ink, a gold chip and a dark scrim behind the footer",
-        "common/SheetHost.kt" to "Color.Black scrim behind a sheet, a dimmer in both modes",
-        "home/JourneyUi.kt" to "illustrations: lit windows and aircraft dots are drawn art",
-        "messages/components/MessageCommon.kt" to "white tile behind brand logos; white letter on deep monogram fills",
-        "dashboard/components/ChartColors.kt" to "category hues, used only as fills/dots, never text",
-        "dashboard/components/PlanCard.kt" to "category fills, never text",
-        "home/CalendarUi.kt" to "calendar kind dots, never text",
-        "settings/CardDialog.kt" to "colour swatches preview the card gradient, which is the same in both themes; white tick and A as on CardFace",
-        "theme/" to "the theme itself"
+        "object YearCardImage" to "shareable PNG drawn with its own fixed palette, independent of the theme",
+        "fun BankLogoTile" to "a card is drawn white-on-gradient in both themes: white ink, a gold chip and a dark scrim behind the footer",
+        "class SheetHost" to "Color.Black scrim behind a sheet, a dimmer in both modes",
+        "fun JourneySheet" to "illustrations: lit windows and aircraft dots are drawn art",
+        "fun MessageRow" to "white tile behind brand logos; white letter on deep monogram fills",
+        "object ChartColors" to "category hues, used only as fills/dots, never text",
+        "fun PlanCard" to "category fills, never text",
+        "fun CalendarPage" to "calendar kind dots, never text",
+        "fun CardDialog" to "colour swatches preview the card gradient, which is the same in both themes; white tick and A as on CardFace",
     )
+
+    /** Packages that may use literal colours: the theme itself. */
+    private val allowedPackages = listOf("theme")
+    private val allowedPaths by lazy {
+        allowed.keys.map { Sources.declaring(it).path }.toSet() + allowedPackages.flatMap { pkg -> Sources.presentation(pkg).files.map { it.path } }
+    }
 
     private val forbidden = Regex("""Color\.(Black|White)\b|\bColor\(\s*0x""")
 
-    private fun sourceRoot(): File =
-        listOf("src/main/java", "app/src/main/java").map { File(it, "com/zyke/message/presentation") }.first { it.isDirectory }
-
     @Test
     fun noLiteralColoursOutsideTheAllowList() {
-        val root = sourceRoot()
-        val offenders = root.walkTopDown().filter { it.isFile && it.extension == "kt" }.flatMap { f ->
-            val rel = f.relativeTo(root).invariantSeparatorsPath
-            if (allowed.keys.any { rel.startsWith(it) }) emptySequence()
-            else f.readLines().mapIndexedNotNull { i, line ->
-                if (!line.trimStart().startsWith("//") && forbidden.containsMatchIn(line)) "$rel:${i + 1}: ${line.trim()}" else null
-            }.asSequence()
-        }.toList()
+        val offenders = Sources.presentation("").files.flatMap { f ->
+            if (f.path in allowedPaths) emptyList()
+            else f.text.lines().mapIndexedNotNull { i, line ->
+                if (!line.trimStart().startsWith("//") && forbidden.containsMatchIn(line)) "${f.path}:${i + 1}: ${line.trim()}" else null
+            }
+        }
         assertTrue(
-            "Literal colours found; use MaterialTheme.colorScheme or AppColors (or add the file to the allow-list with a reason):\n" +
+            "Literal colours found; use MaterialTheme.colorScheme or AppColors (or add the file (by a symbol it declares) to the allow-list with a reason):\n" +
                 offenders.joinToString("\n"),
             offenders.isEmpty()
         )
@@ -62,10 +62,9 @@ class ThemeHygieneTest {
 
     @Test
     fun everyDayColourResourceHasANightValue() {
-        val res = listOf("src/main/res", "app/src/main/res").map(::File).first { it.isDirectory }
         val name = Regex("""<color name="([^"]+)">""")
-        val day = name.findAll(File(res, "values/colors.xml").readText()).map { it.groupValues[1] }.toSet()
-        val night = name.findAll(File(res, "values-night/colors.xml").readText()).map { it.groupValues[1] }.toSet()
+        val day = name.findAll(Sources.appText("src/main/res/values/colors.xml")).map { it.groupValues[1] }.toSet()
+        val night = name.findAll(Sources.appText("src/main/res/values-night/colors.xml")).map { it.groupValues[1] }.toSet()
         // Palette entries that are fixed on purpose (the brand accent).
         val fixed = setOf("zyke_accent")
         val missing = day.filter { it !in night && it !in fixed }

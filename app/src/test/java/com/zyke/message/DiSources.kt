@@ -1,8 +1,6 @@
 package com.zyke.message
 
-import java.io.File
+import com.zyke.message.testsupport.Sources
 
 /** The text of the container and its wiring modules (`di/`, apart from the demo seeder): what the policy tests that pin wiring read. */
-internal fun diWiring(): String =
-    File("src/main/java/com/zyke/message/di").listFiles().orEmpty()
-        .filter { it.extension == "kt" && it.name != "DemoSeeder.kt" }.sortedBy { it.name }.joinToString("\n") { it.readText() }
+internal fun diWiring(): String = Sources.main("di").files.filter { it.name != "DemoSeeder.kt" }.joinToString("\n") { it.text }

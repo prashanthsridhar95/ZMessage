@@ -1,6 +1,6 @@
 package com.zyke.message.presentation
 
-import java.io.File
+import com.zyke.message.testsupport.Sources
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -11,10 +11,8 @@ import org.junit.Test
  * choice goes through the pipeline, the pipeline gives a change the person made no waiting time, and no delay sits in the way.
  */
 class CategoryInstantPolicyTest {
-    private fun root(): File =
-        listOf("src/main/java", "app/src/main/java").map { File(it, "com/zyke/message") }.first { it.isDirectory }
-
-    private fun read(path: String) = File(root(), path).readText()
+    /** The text of the file that declares [symbol] (`"class MessagesViewModel"`), wherever it lives. */
+    private fun read(symbol: String) = Sources.declaring(symbol).text
 
     /** The text of the `is Intent.<name> ->` branch, up to the next `is Intent.` branch. */
     private fun branch(source: String, name: String): String {
@@ -24,11 +22,11 @@ class CategoryInstantPolicyTest {
         return source.substring(start, next)
     }
 
-    private val screens = mapOf("presentation/messages/MessagesViewModel.kt" to "Messages", "presentation/home/HomeViewModel.kt" to "Home")
+    private val screens = mapOf("class MessagesViewModel" to "Messages", "class HomeViewModel" to "Home")
 
     @Test
     fun pickingACategoryAppliesItOnTheStateBeforeTheRepositoryWrite() {
-        val source = read("presentation/common/MessageActions.kt")
+        val source = read("class MessageActions")
         for (function in listOf("setCategory", "setMessageCategory")) {
             val start = source.indexOf("fun $function(")
             assertTrue("no $function", start >= 0)
@@ -66,7 +64,7 @@ class CategoryInstantPolicyTest {
 
     @Test
     fun theMessagesRowsAreNotLeftStaleByAFeedBuiltBeforeTheChoice() {
-        val source = read("presentation/messages/MessagesViewModel.kt")
+        val source = read("class MessagesViewModel")
         assertTrue(source.contains("FeedPatch.sync("))
         assertTrue(source.contains("FeedPatch.changed("))
     }
@@ -74,22 +72,19 @@ class CategoryInstantPolicyTest {
     @Test
     fun noDelayIsPutOnTheCategoryPath() {
         val files = listOf(
-            "presentation/messages/MessagesViewModel.kt", "presentation/home/HomeViewModel.kt",
-            "presentation/dashboard/DashboardViewModel.kt", "data/repository/CategoryOverrideRepositoryImpl.kt"
+            "class MessagesViewModel", "class HomeViewModel", "class DashboardViewModel", "class CategoryOverrideRepositoryImpl"
         )
         for (path in files) {
             val code = read(path).lines().filterNot { it.trimStart().startsWith("//") || it.trimStart().startsWith("*") }.joinToString("\n")
             assertFalse("$path must not debounce or sample", Regex("""\.(debounce|sample)\(""").containsMatchIn(code))
         }
         // The only wait in the use case is the gap between bulk re-reads of a big inbox, and a change the person made skips it.
-        val useCase = listOf("../domain/src/main/kotlin", "domain/src/main/kotlin")
-            .map { File(it, "com/zyke/message/domain/usecase/ObserveMessagesUseCase.kt") }.firstOrNull { it.isFile }
-        if (useCase != null) assertTrue(useCase.readText().contains("urgent.getAndSet(false)"))
+        assertTrue(read("class ObserveMessagesUseCase").contains("urgent.getAndSet(false)"))
     }
 
     @Test
     fun theChoiceIsPublishedBeforeItIsWrittenToDisk() {
-        val source = read("data/repository/CategoryOverrideRepositoryImpl.kt")
+        val source = read("class CategoryOverrideRepositoryImpl")
         val set = source.substring(source.indexOf("override fun set("), source.indexOf("override fun setAll("))
         assertTrue("set must publish the state before the preferences write", set.indexOf("_overrides.value =") in 0 until set.indexOf("editor.apply()"))
         val all = source.substring(source.indexOf("override fun setAll("), source.indexOf("override fun clearAll("))
@@ -99,12 +94,11 @@ class CategoryInstantPolicyTest {
 
     @Test
     fun aSenderGroupFollowsANameOrCategoryChangeWithNoStoreAndNoDelayOfItsOwn() {
-        val domain = listOf("../domain/src/main/kotlin", "domain/src/main/kotlin").map { File(it, "com/zyke/message/domain") }.firstOrNull { it.isDirectory } ?: return
-        val groups = File(domain, "conversation/SenderGroups.kt").readText()
-        val builder = File(domain, "conversation/ConversationBuilder.kt").readText()
+        val groups = read("object SenderGroups")
+        val builder = read("class ConversationBuilder")
         assertFalse("a group is read off the messages, so it moves the moment they do", Regex("""MutableStateFlow|SharedPreferences|\.set\(|setAll\(""").containsMatchIn(groups))
         assertFalse("no debounce or sample on the grouping path", Regex("""\.(debounce|sample)\(""").containsMatchIn(groups + builder))
-        val use = File(domain, "usecase/ObserveMessagesUseCase.kt").readText()
+        val use = read("class ObserveMessagesUseCase")
         assertTrue("the picture stage rides the pipeline and a picture change is still urgent", use.contains("senderImages.chosenAt") && use.contains("userChanged()"))
     }
 }

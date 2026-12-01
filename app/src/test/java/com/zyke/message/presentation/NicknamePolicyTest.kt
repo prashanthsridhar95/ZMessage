@@ -1,6 +1,6 @@
 package com.zyke.message.presentation
 
-import java.io.File
+import com.zyke.message.testsupport.Sources
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -11,12 +11,12 @@ import org.junit.Test
  * logo, and the sheets' titles. The name in the message is only the second try. A nickname shows at once, like a category.
  */
 class NicknamePolicyTest {
-    private val root = File("src/main/java/com/zyke/message")
-    private fun read(path: String) = File(root, path).readText()
-    private val detail = read("presentation/messages/components/MessageDetailSheet.kt")
-    private val picker = read("presentation/common/PicturePicker.kt")
-    private val search = read("presentation/common/ImageSearchSheet.kt")
-    private val store = read("data/images/ImageStore.kt")
+    /** The text of the file that declares [symbol] (`"fun SendersList"`), wherever it lives. */
+    private fun read(symbol: String) = Sources.declaring(symbol).text
+    private val detail = read("fun MessageDetailSheet")
+    private val picker = read("fun PictureSource")
+    private val search = read("fun ImageSearchSheet")
+    private val store = read("class ImageStore")
 
     @Test
     fun theDetailSheetsPictureSearchStartsFromTheNameShown() {
@@ -29,9 +29,8 @@ class NicknamePolicyTest {
 
     @Test
     fun everyPickerLabelIsAnArgumentNotAHardCodedHeader() {
-        val all = root.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
-        for (file in all) {
-            val text = file.readText()
+        for (file in Sources.allMain().files) {
+            val text = file.text
             for (call in Regex("rememberPicturePicker\\(([^\\n]*)").findAll(text).map { it.groupValues[1] }) {
                 assertFalse("${file.name}: the picker must not be given the sender's header", "message.sender" in call || "SenderKey" in call)
             }
@@ -53,15 +52,14 @@ class NicknamePolicyTest {
         assertFalse("category sheet title", "\"Category for \${CategoryKey.label(item)}\"" in detail)
         assertTrue("logo turned off / on covers both names", "store.hideLogo(name, original)" in detail && "store.showLogo(name, original)" in detail)
         assertFalse("the logo rows must not look up the nickname alone", "store.hasLogo(name)" in detail)
-        assertTrue("hiding a logo hides every name it could be found by", "BrandLogo.withLogo(" in store && "override fun hideLogo(name: String, original: String?)" in store && "fun hideLogo(name: String, original: String? = null)" in File("../domain/src/main/kotlin/com/zyke/message/domain/repository/SenderPictures.kt").readText())
+        assertTrue("hiding a logo hides every name it could be found by", "BrandLogo.withLogo(" in store && "override fun hideLogo(name: String, original: String?)" in store && "fun hideLogo(name: String, original: String? = null)" in Sources.declaring("interface SenderPictures").text)
         assertTrue("the logo is looked up through the one resolution order", "BrandLogo.resolve(BrandLogo.names(name, original)" in store)
     }
 
     @Test
     fun everyChipThatLooksUpALogoByTheMerchantNameAlsoPassesTheOriginalName() {
-        val files = File(root, "presentation").walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
-        for (file in files) {
-            val text = file.readText()
+        for (file in Sources.presentation("").files) {
+            val text = file.text
             var from = 0
             while (true) {
                 val start = text.indexOf("MerchantChip(", from)
@@ -77,19 +75,18 @@ class NicknamePolicyTest {
 
     @Test
     fun aNicknameShowsAtOnceOnBothScreensAndTheStageIsShared() {
-        for (path in listOf("presentation/messages/MessagesViewModel.kt", "presentation/home/HomeViewModel.kt")) {
+        for (path in listOf("class MessagesViewModel", "class HomeViewModel")) {
             val source = read(path)
             assertTrue("$path must hold PendingNicknames", "PendingNicknames()" in source)
             assertTrue("$path must show a changed nickname in the same reduction", "pendingNames.changed()" in source && "pendingNames.overlay(messages, names)" in source)
             assertTrue("$path must bring a list from the pipeline up to the nicknames", "pendingNames.overlay(actions.pending.settle(inbox)" in source)
         }
-        val pipeline = File("../domain/src/main/kotlin/com/zyke/message/domain/usecase/ObserveMessagesUseCase.kt")
-        if (pipeline.exists()) assertTrue("the pipeline uses the same stage the screens reapply", "NicknameStage.apply(" in pipeline.readText())
+        assertTrue("the pipeline uses the same stage the screens reapply", "NicknameStage.apply(" in read("class ObserveMessagesUseCase"))
     }
 
     @Test
     fun theSettingsRulesCanGiveAndTakeAwayAName() {
-        val rules = read("presentation/settings/RulesUi.kt")
+        val rules = read("fun RulesSection")
         assertTrue("a name is optional in the edit sheet", "primaryEnabled = true" in rules)
         assertFalse("the Name field is no longer only for rules that already have one", "if (rule.nickname != null) FormField(\"Name\"" in rules)
         // A forgotten single payment loses its name and every kind of category, a category of the person's own included (NamingEdits.clear, tested in the domain).
@@ -98,23 +95,21 @@ class NicknamePolicyTest {
 
     @Test
     fun sendersWithOneNameAndCategoryAreOneRowOnePictureAndOneThread() {
-        val groups = File("../domain/src/main/kotlin/com/zyke/message/domain/conversation/SenderGroups.kt")
-        if (groups.exists()) {
-            val text = groups.readText()
+        run {
+            val text = read("object SenderGroups")
             assertTrue("a group is derived from the nickname and category stages' output, never stored", "merchant.originalName == null" in text && "categoryOverridden" in text)
             assertFalse("no store, no preference, no Android in the group rule", Regex("SharedPreferences|import android|MutableStateFlow").containsMatchIn(text))
             assertTrue("names are compared as everywhere else", "NicknameProfiles.normalise(" in text)
         }
-        val pipeline = File("../domain/src/main/kotlin/com/zyke/message/domain/usecase/ObserveMessagesUseCase.kt")
-        if (pipeline.exists()) {
-            val use = pipeline.readText()
+        run {
+            val use = read("class ObserveMessagesUseCase")
             assertTrue("the shared picture is worked out after the names and categories are on the messages", use.indexOf("NicknameStage.apply(") in 0 until use.indexOf("SenderGroups.shareImages("))
         }
-        val senders = read("presentation/messages/components/SendersList.kt")
+        val senders = read("fun SendersList")
         assertTrue("the row says how many senders and which", "conversation.isGroup" in senders && "memberSenders" in senders && "\"sender\", \"senders\"" in senders)
-        val thread = read("presentation/messages/components/ThreadSheet.kt")
+        val thread = read("fun ThreadSheet")
         assertTrue("each message of a group shows its own header", "conversation.isGroup" in thread && "Caption(item.newest.message.sender" in thread)
-        val ledger = read("presentation/common/LedgerActions.kt")
+        val ledger = read("class LedgerActions")
         assertTrue("the nudge is the existing Undo, with the group's name", "Grouped with" in ledger && "offerUndo(text)" in ledger)
         assertTrue("the editor names the other headers", "Also used by: " in detail && "SenderGroups.alsoUsedBy(" in detail)
     }

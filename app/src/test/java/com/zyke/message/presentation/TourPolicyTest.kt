@@ -4,7 +4,7 @@ import com.zyke.message.domain.tour.TourAnchor
 import com.zyke.message.domain.tour.TourPage
 import com.zyke.message.domain.tour.TourTab
 import com.zyke.message.domain.tour.Tours
-import java.io.File
+import com.zyke.message.testsupport.Sources
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -13,12 +13,8 @@ import org.junit.Test
  * from a screen, or two screens claim the same one, the tour would point at nothing, so these scans fail the build.
  */
 class TourPolicyTest {
-    private fun root(): File =
-        listOf("src/main/java", "app/src/main/java").map { File(it, "com/zyke/message") }.first { it.isDirectory }
-
-    private fun presentation(): List<Pair<String, String>> =
-        File(root(), "presentation").walkTopDown().filter { it.isFile && it.extension == "kt" }
-            .map { it.relativeTo(root()).invariantSeparatorsPath to it.readText() }.toList()
+    private fun presentation(): List<Pair<String, String>> = Sources.presentation("").files.map { it.path to it.text }
+    private val tourPaths by lazy { Sources.presentation("tour").files.map { it.path }.toSet() }
 
     private fun code(text: String) = text.lines().filterNot { it.trim().startsWith("//") || it.trim().startsWith("*") || it.trim().startsWith("/*") }
 
@@ -32,7 +28,7 @@ class TourPolicyTest {
     }
 
     @Test fun anchorsAreRegisteredThroughTheModifier() {
-        val used = presentation().filter { !it.first.startsWith("presentation/tour/") }.sumOf { (_, text) -> Regex("""\.tourAnchor\(""").findAll(text).count() }
+        val used = presentation().filter { it.first !in tourPaths }.sumOf { (_, text) -> Regex("""\.tourAnchor\(""").findAll(text).count() }
         assertTrue("no Modifier.tourAnchor( call sites found", used >= 20)
     }
 
@@ -53,7 +49,7 @@ class TourPolicyTest {
     }
 
     @Test fun settingsPagesMapToRealSettingsGroups() {
-        val screen = File(root(), "presentation/settings/SettingsScreen.kt").readText()
+        val screen = Sources.declaring("enum class SettingsGroup").text
         val enumBody = screen.substringAfter("enum class SettingsGroup").substringBefore("\n}")
         val groups = Regex("""^\s*([A-Z_]+)\(""", RegexOption.MULTILINE).findAll(enumBody).map { it.groupValues[1] }.toSet()
         TourPage.entries.mapNotNull { it.settingsGroup }.forEach { assertTrue("Settings has no group $it", it in groups) }
@@ -61,7 +57,7 @@ class TourPolicyTest {
 
     @Test fun theOverlayUsesOnlyThemeColoursAndTheMoneyAwareText() {
         val forbidden = Regex("""Color\.(Black|White)\b|\bColor\(\s*0x""")
-        presentation().filter { it.first.startsWith("presentation/tour/") }.forEach { (name, text) ->
+        presentation().filter { it.first in tourPaths }.forEach { (name, text) ->
             code(text).forEachIndexed { i, line ->
                 assertTrue("$name:${i + 1} uses a colour literal", !forbidden.containsMatchIn(line))
                 assertTrue("$name:${i + 1} uses Material's Text", line.trim() != "import androidx.compose.material3.Text")
@@ -71,24 +67,24 @@ class TourPolicyTest {
     }
 
     @Test fun theScrimComesFromTheTheme() {
-        val host = File(root(), "presentation/tour/TourHost.kt").readText()
+        val host = Sources.declaring("fun TourHost").text
         assertTrue(host.contains("colorScheme.scrim"))
     }
 
     @Test fun theOverlayIsAccessible() {
-        val host = File(root(), "presentation/tour/TourHost.kt").readText()
+        val host = Sources.declaring("fun TourHost").text
         listOf("paneTitle", "liveRegion", "clearAndSetSemantics", "contentDescription", "rememberMotion", "isTouchExplorationEnabled", "BackHandler").forEach {
             assertTrue("TourHost should use $it", it in host)
         }
     }
 
     @Test fun tourStateIsLeftOutOfBackups() {
-        val prefs = File(root(), "data/backup/PrefsBackup.kt").readText()
+        val prefs = Sources.declaring("object PrefsBackup").text
         assertTrue(prefs.substringAfter("EXCLUDED = setOf(").substringBefore(")").contains("\"tour_state\""))
     }
 
     @Test fun theTourIsMountedInTheAppShellAboveSheetsAndPages() {
-        val shell = File(root(), "presentation/AppRoot.kt").readText()
+        val shell = Sources.declaring("fun AppRoot").text
         val tour = shell.indexOf("TourHost(")
         assertTrue(tour > 0)
         assertTrue("TourHost must be drawn after the pages and sheets", tour > shell.indexOf("SheetHostLayer(sheetHost)"))
@@ -96,14 +92,12 @@ class TourPolicyTest {
     }
 
     @Test fun theAddEntryAnchorLivesOnTheOneAddButton() {
-        val files = presentation().toMap()
-        val actions = files.getValue("presentation/home/HomeActions.kt")
+        val actions = Sources.declaring("fun HomeQuickActions").text
         assertTrue("HOME_ADD is on the Add entry button, once", Regex("""FloatingActionButton\([\s\S]{0,120}tourAnchor\(TourAnchor\.HOME_ADD\)""").containsMatchIn(actions))
         assertTrue("the Ask AI button carries no anchor", "TourAnchor.HOME_ADD" !in actions.substringBefore("onClick = onAdd"))
     }
 
     @Test fun theAskZykePageAddsNoTourAnchor() {
-        val files = presentation().toMap()
-        files.filterKeys { it.startsWith("presentation/ai/") }.forEach { (name, text) -> assertTrue("$name must not anchor the tour", "tourAnchor" !in text) }
+        Sources.presentation("ai").files.forEach { assertTrue("${it.path} must not anchor the tour", "tourAnchor" !in it.text) }
     }
 }

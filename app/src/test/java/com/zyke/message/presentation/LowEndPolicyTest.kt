@@ -1,6 +1,6 @@
 package com.zyke.message.presentation
 
-import java.io.File
+import com.zyke.message.testsupport.Sources
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -11,15 +11,13 @@ import org.junit.Test
  */
 class LowEndPolicyTest {
 
-    private fun appRoot(): File = listOf(".", "app").map { File(it) }.first { File(it, "src/main/java").isDirectory }
+    /** Every presentation file, with its path (to report) and its text. */
+    private fun presentation(): List<Pair<String, Sources.SourceFile>> = Sources.presentation("").files.map { it.path to it }
 
-    private fun presentation(): List<Pair<String, File>> {
-        val root = File(appRoot(), "src/main/java/com/zyke/message/presentation")
-        return root.walkTopDown().filter { it.isFile && it.extension == "kt" }
-            .map { it.relativeTo(root).invariantSeparatorsPath to it }.toList()
-    }
+    private fun codeLines(file: Sources.SourceFile): List<String> = file.text.lines().map { it.substringBefore("//") }
 
-    private fun codeLines(file: File): List<String> = file.readLines().map { it.substringBefore("//") }
+    /** The paths of the files that declare the given symbols: an allow-list names what a file declares, not where it sits. */
+    private fun declaredIn(symbols: Collection<String>): Set<String> = symbols.map { Sources.declaring(it).path }.toSet()
 
     /**
      * Looping animations keep the GPU and the CPU busy for as long as the screen is open. Every one must be switched off
@@ -27,10 +25,11 @@ class LowEndPolicyTest {
      * it has to branch on that. Files that may loop are listed with why.
      */
     private val loopingAllowed = mapOf(
-        "common/Motion.kt" to "movingBorder: the light round the priority card; static outline when reduced",
-        "home/JourneyUi.kt" to "the journey scene's clouds and wheels; frozen when reduced",
-        "messages/components/Skeleton.kt" to "the loading pulse; a still placeholder when reduced"
+        "fun movingBorder" to "movingBorder: the light round the priority card; static outline when reduced",
+        "fun JourneySheet" to "the journey scene's clouds and wheels; frozen when reduced",
+        "fun MessageListSkeleton" to "the loading pulse; a still placeholder when reduced"
     )
+    private val loopingAllowedPaths by lazy { declaredIn(loopingAllowed.keys) }
 
     @Test
     fun loopingAnimationsAreSwitchedOffByReducedMotionAndLiteMode() {
@@ -41,7 +40,7 @@ class LowEndPolicyTest {
             lines.mapIndexedNotNull { i, line ->
                 if (!call.containsMatchIn(line) || line.trimStart().startsWith("import ")) return@mapIndexedNotNull null
                 when {
-                    rel !in loopingAllowed -> "$rel:${i + 1}: not on the allow-list (add it with a reason, gated by rememberReduceMotion)"
+                    rel !in loopingAllowedPaths -> "$rel:${i + 1}: not on the allow-list (add it with a reason, gated by rememberReduceMotion)"
                     (maxOf(0, i - 6)..i).none { gate.containsMatchIn(lines[it]) } -> "$rel:${i + 1}: not gated by reduce motion / lite"
                     else -> null
                 }
@@ -62,7 +61,7 @@ class LowEndPolicyTest {
     fun noBlurOrRenderEffects() {
         val heavy = Regex("""\.blur\(|\bRenderEffect\b|BlurEffect|Modifier\.shadow\(""")
         // LinkSheet: the minimised web button is one small circle that is dragged around.
-        val allowed = mapOf("common/LinkSheet.kt" to "one small draggable circle")
+        val allowed = declaredIn(listOf("fun LinkSheet"))
         val offenders = presentation().filter { it.first !in allowed }.flatMap { (rel, f) ->
             codeLines(f).mapIndexedNotNull { i, line ->
                 if (heavy.containsMatchIn(line) && !line.trimStart().startsWith("import ")) "$rel:${i + 1}: ${line.trim()}" else null
@@ -74,18 +73,18 @@ class LowEndPolicyTest {
     /** An off-screen layer costs a full-screen texture; the tour keeps the only one, and has a flat version for lite mode. */
     @Test
     fun offscreenLayersOnlyInTheTourSpotlightWhichHasALiteVersion() {
-        val offenders = presentation().filter { it.first != "tour/TourHost.kt" }.flatMap { (rel, f) ->
+        val offenders = presentation().filter { it.first != Sources.declaring("fun TourHost").path }.flatMap { (rel, f) ->
             codeLines(f).mapIndexedNotNull { i, line -> if ("CompositingStrategy.Offscreen" in line) "$rel:${i + 1}" else null }
         }
         assertTrue("Offscreen compositing outside the tour:\n" + offenders.joinToString("\n"), offenders.isEmpty())
-        val tour = File(appRoot(), "src/main/java/com/zyke/message/presentation/tour/TourHost.kt").readText()
+        val tour = Sources.declaring("fun TourHost").text
         assertTrue("The tour spotlight needs a lite version without Offscreen", "LocalLite" in tour && "if (lite)" in tour)
     }
 
     /** Lite mode reaches every screen that honours reduced motion because rememberReduceMotion reads it. */
     @Test
     fun liteImpliesReducedMotion() {
-        val text = File(appRoot(), "src/main/java/com/zyke/message/presentation/common/Accessibility.kt").readText()
+        val text = Sources.declaring("fun rememberReduceMotion").text
         assertTrue("rememberReduceMotion must include LocalLite", Regex("""fun rememberReduceMotion[\s\S]*?LocalLite""").containsMatchIn(text))
     }
 
@@ -105,7 +104,7 @@ class LowEndPolicyTest {
     /** The five bottom tabs share 320 to 411 dp: their labels shrink to fit and follow text size only up to 1.3. */
     @Test
     fun bottomBarLabelsFitAndTheBarCapsTextSize() {
-        val text = File(appRoot(), "src/main/java/com/zyke/message/presentation/AppRoot.kt").readText()
+        val text = Sources.declaring("fun AppRoot").text
         assertTrue("nav labels must use FitText", "FitText(tab.label" in text)
         assertTrue("the nav bar must sit in ChromeScale", Regex("""ChromeScale\s*\{\s*NavigationBar\(""").containsMatchIn(text))
     }
@@ -113,7 +112,7 @@ class LowEndPolicyTest {
     /** Xiaomi, OPPO and Samsung can force dark mode on apps that do not opt out, which inverts the app's own colours. */
     @Test
     fun forceDarkIsOptedOut() {
-        val theme = File(appRoot(), "src/main/res/values-v29/themes.xml").readText()
+        val theme = Sources.appText("src/main/res/values-v29/themes.xml")
         assertTrue("Theme.ZykeMessage must set android:forceDarkAllowed to false", Regex("""name="android:forceDarkAllowed">\s*false""").containsMatchIn(theme))
         assertTrue(Regex("""name="Theme\.ZykeMessage"""").containsMatchIn(theme))
     }
@@ -121,11 +120,11 @@ class LowEndPolicyTest {
     /** The pretend phone only ever applies in developer mode and is kept out of every backup. */
     @Test
     fun theSimulatorNeedsDeveloperModeAndStaysOutOfBackups() {
-        val main = File(appRoot(), "src/main/java/com/zyke/message/presentation/MainActivity.kt").readText()
+        val main = Sources.declaring("class MainActivity").text
         assertTrue("the simulator profile must be gated by developer mode", Regex("""if \(developer\) pretend else""").containsMatchIn(main))
-        val log = File(appRoot(), "src/main/java/com/zyke/message/data/diag/DevLog.kt").readText()
+        val log = Sources.declaring("object DevLog").text
         assertTrue("the profile is stored in the developer preferences", "PREFS = \"developer\"" in log && "DEVICE" in log)
-        val backup = File(appRoot(), "src/main/java/com/zyke/message/data/backup/PrefsBackup.kt").readText()
+        val backup = Sources.declaring("object PrefsBackup").text
         assertTrue("developer and perf preferences are not backed up", "\"developer\"" in backup && "\"perf\"" in backup)
     }
 

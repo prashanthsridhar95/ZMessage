@@ -1,14 +1,14 @@
 package com.zyke.message.presentation
 
-import java.io.File
+import com.zyke.message.testsupport.Sources
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** A picture the person picks is saved whatever happens to the screen that asked for it. */
 class PicturePolicyTest {
-    private val picker = File("src/main/java/com/zyke/message/presentation/common/PicturePicker.kt").readText()
-    private val store = File("src/main/java/com/zyke/message/data/images/ImageStore.kt").readText()
+    private val picker = Sources.declaring("fun PictureSource").text
+    private val store = Sources.declaring("class ImageStore").text
 
     @Test
     fun thePickerSavesThroughTheStoreNotOnTheScreensOwnScope() {
