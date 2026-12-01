@@ -36,7 +36,7 @@ import com.zyke.message.presentation.theme.Spacing
 
 /** The Favourites tab: starred contacts as big avatars, one tap to open. */
 @Composable
-fun FavouritesTab(favourites: List<ContactSummary>, onOpen: (ContactSummary) -> Unit, modifier: Modifier = Modifier) {
+fun FavouriteContactsTab(favourites: List<ContactSummary>, onOpen: (ContactSummary) -> Unit, modifier: Modifier = Modifier) {
     if (favourites.isEmpty()) {
         Column(modifier.fillMaxSize().padding(Spacing.lg)) {
             EmptyState(
@@ -81,7 +81,7 @@ fun GroupsTab(
         groups.isEmpty() -> Column(modifier.fillMaxSize().padding(Spacing.lg)) {
             EmptyState(
                 title = "No groups yet",
-                body = "Groups are the labels you make in Google Contacts. They show up here once your Google account has synced.",
+                body = "The labels from your Google Contacts show up here once your account has synced.",
                 icon = R.drawable.ic_contacts_label_24
             )
         }

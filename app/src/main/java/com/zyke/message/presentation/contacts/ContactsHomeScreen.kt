@@ -118,7 +118,7 @@ private fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
 private fun TabContent(state: State, onIntent: (Intent) -> Unit) {
     val open: (ContactSummary) -> Unit = { onIntent(Intent.ContactTapped(it)) }
     when (state.tab) {
-        Tab.FAVOURITES -> FavouritesTab(state.byFilter(state.favourites), open)
+        Tab.FAVOURITES -> FavouriteContactsTab(state.byFilter(state.favourites), open)
         Tab.GROUPS -> GroupsTab(
             state.groups, state.openGroup, state.groupMembers, { onIntent(Intent.GroupOpened(it)) }, open
         )

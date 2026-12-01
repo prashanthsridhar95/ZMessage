@@ -17,7 +17,7 @@ object VCards {
         lines += "FN:${escape(c.displayName)}"
         c.organization?.takeIf { it.isNotBlank() }?.let { lines += "ORG:${escape(it)}" }
         c.phones.forEach { lines += "TEL;TYPE=${phoneType(it.kind)}:${escape(it.number)}" }
-        c.emails.forEach { lines += "EMAIL;TYPE=${emailType(it.kind)}:${escape(it.address)}" }
+        c.emails.forEach { lines += emailLine(it) }
         c.birthday?.let { lines += "BDAY:${dateText(it)}" }
         c.note?.takeIf { it.isNotBlank() }?.let { lines += "NOTE:${escape(it)}" }
         lines += "END:VCARD"
@@ -99,10 +99,10 @@ object VCards {
         PhoneKind.OTHER -> "VOICE"
     }
 
-    private fun emailType(kind: EmailKind) = when (kind) {
-        EmailKind.HOME -> "HOME"
-        EmailKind.WORK -> "WORK"
-        EmailKind.OTHER -> "INTERNET"
+    private fun emailLine(email: ContactEmail): String = when (email.kind) {
+        EmailKind.HOME -> "EMAIL;TYPE=HOME:${escape(email.address)}"
+        EmailKind.WORK -> "EMAIL;TYPE=WORK:${escape(email.address)}"
+        EmailKind.OTHER -> "EMAIL:${escape(email.address)}"
     }
 
     private fun phoneKind(types: String) = when {
