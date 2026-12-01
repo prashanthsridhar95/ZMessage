@@ -59,7 +59,9 @@ fun PhoneScreen(state: State, snackbar: SnackbarHostState, onIntent: (Intent) ->
             }
         }
         PhoneDock(state, onIntent, Modifier.align(Alignment.BottomCenter))
-        PrivateSnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = SuiteMetrics.fabBottom))
+        PrivateSnackbarHost(
+            snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = SuiteMetrics.fabBottom)
+        )
     }
     if (state.pad.choosingCountry) {
         CountryPickerSheet(state.pad.country.iso, { onIntent(Intent.PickCountry(it)) }, { onIntent(Intent.CloseCountries) })
