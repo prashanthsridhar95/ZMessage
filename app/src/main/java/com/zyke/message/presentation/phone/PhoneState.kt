@@ -26,7 +26,8 @@ internal object PhoneState {
         val search = searchCalls(live, state.searchQuery, names, now, zone)
         val favouriteKeys = state.favourites.mapNotNull { it.primaryNumber }.mapNotNull { SuiteLinks.numberKey(it) }.toSet()
         val frequent = FrequentNumbers.top(live).filter { SuiteLinks.numberKey(it.number) !in favouriteKeys }.map {
-            Frequent(it.number, SuiteLinks.numberKey(it.number)?.let { key -> names[key] } ?: it.name, it.count, contacts[SuiteLinks.numberKey(it.number)])
+            Frequent(it.number, SuiteLinks.numberKey(it.number)?.let { key -> names[key] } ?: it.name, it.count,
+                contacts[SuiteLinks.numberKey(it.number)])
         }
         return state.copy(
             recents = recents.copy(loaded = true, days = days, badge = RecentCalls.missedBadge(live), contacts = contacts),
@@ -38,7 +39,8 @@ internal object PhoneState {
 
     private fun searchCalls(live: List<CallLogEntry>, query: String, names: Map<String, String>, now: Long, zone: ZoneId) =
         if (query.isBlank()) emptyList()
-        else RecentCalls.group(RecentCalls.filter(live, query, names), now, zone, contactNames = names).flatMap { it.groups }.take(SEARCH_CALLS)
+        else RecentCalls.group(RecentCalls.filter(live, query, names), now, zone,
+            contactNames = names).flatMap { it.groups }.take(SEARCH_CALLS)
 
     /** An open history shows the live log, so a delete is seen at once. */
     private fun refreshed(dialog: Dialog?, live: List<CallLogEntry>, names: Map<String, String>): Dialog? {

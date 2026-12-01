@@ -54,14 +54,22 @@ object ContactSuggestions {
      * Contacts that match [typed]: by name on the keypad (a name that starts with the digits first, starred contacts first among equals),
      * then by number ([byNumber], from the contacts provider's own search, plus the numbers [all] already shows). No duplicates, at most [limit].
      */
-    fun pick(all: List<ContactSummary>, typed: String, byNumber: List<ContactSummary> = emptyList(), limit: Int = DEFAULT_LIMIT): List<ContactSummary> {
+    fun pick(
+        all: List<ContactSummary>,
+        typed: String,
+        byNumber: List<ContactSummary> = emptyList(),
+        limit: Int = DEFAULT_LIMIT
+    ): List<ContactSummary> {
         val digits = PhoneT9.typedDigits(typed) ?: return emptyList()
-        val named = all.filter { PhoneT9.matchesName(it.displayName, digits) }
-            .sortedWith(compareByDescending<ContactSummary> { startsWithDigits(it, digits) }.thenByDescending { it.starred }.thenBy { it.displayName.lowercase() })
-        val numbered = (byNumber + all.filter { it.primaryNumber?.let { number -> PhoneT9.matchesNumber(number, digits) } == true })
-            .sortedWith(compareByDescending<ContactSummary> { it.starred }.thenBy { it.displayName.lowercase() })
+        val named = all.filter { PhoneT9.matchesName(it.displayName, digits) }.sortedWith(
+            compareByDescending<ContactSummary> { startsWithDigits(it, digits) }
+                .thenByDescending { it.starred }.thenBy { it.displayName.lowercase() }
+        )
+        val inList = all.filter { contact -> contact.primaryNumber?.let { PhoneT9.matchesNumber(it, digits) } == true }
+        val numbered = (byNumber + inList).sortedWith(compareByDescending<ContactSummary> { it.starred }.thenBy { it.displayName.lowercase() })
         return (named + numbered).distinctBy { it.id }.take(limit.coerceAtLeast(0))
     }
 
-    private fun startsWithDigits(contact: ContactSummary, digits: String): Boolean = PhoneT9.spell(contact.displayName).trim().startsWith(digits)
+    private fun startsWithDigits(contact: ContactSummary, digits: String): Boolean =
+        PhoneT9.spell(contact.displayName).trim().startsWith(digits)
 }

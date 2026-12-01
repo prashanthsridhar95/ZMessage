@@ -10,7 +10,8 @@ import android.content.SharedPreferences
 class PhonePrefs(context: Context) {
     private val prefs: SharedPreferences = (context.applicationContext ?: context).getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
-    fun asked(name: String): Boolean = runCatching { prefs.getStringSet(KEY_ASKED, emptySet()).orEmpty().contains(name) }.getOrDefault(false)
+    fun asked(name: String): Boolean = runCatching { prefs.getStringSet(KEY_ASKED,
+        emptySet()).orEmpty().contains(name) }.getOrDefault(false)
 
     fun markAsked(names: List<String>) {
         val all = runCatching { prefs.getStringSet(KEY_ASKED, emptySet()).orEmpty() }.getOrDefault(emptySet())

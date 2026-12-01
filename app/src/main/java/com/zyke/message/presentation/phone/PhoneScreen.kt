@@ -106,7 +106,8 @@ internal fun CallLogGate(state: State, onIntent: (Intent) -> Unit) {
     val blocked = state.access.callLog == PermissionState.PERMANENTLY_DENIED
     Box(Modifier.fillMaxSize().padding(Spacing.lg), contentAlignment = Alignment.TopCenter) {
         FintechCard(Modifier.widthIn(max = 480.dp)) {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                 StateIcon(R.drawable.ic_history_24)
                 Text(copy.title, Modifier.heading(), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
                 Text(copy.body, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
@@ -116,9 +117,11 @@ internal fun CallLogGate(state: State, onIntent: (Intent) -> Unit) {
                     Caption("Calls are blocked for Zyke Phone in Android's settings.", maxLines = 3, textAlign = TextAlign.Center)
                     AppButton(SuitePermissionCopy.SETTINGS_LABEL, { onIntent(Intent.OpenAppSettings) }, Modifier.fillMaxWidth())
                 } else {
-                    AppButton(SuitePermissionCopy.GRANT_LABEL, { onIntent(Intent.AllowRequested(SuitePermission.READ_CALL_LOG)) }, Modifier.fillMaxWidth())
+                    AppButton(SuitePermissionCopy.GRANT_LABEL, { onIntent(Intent.AllowRequested(SuitePermission.READ_CALL_LOG)) },
+                        Modifier.fillMaxWidth())
                 }
-                AppButton(SuitePermissionCopy.NOT_NOW_LABEL, { onIntent(Intent.SelectTab(Tab.KEYPAD)) }, Modifier.fillMaxWidth(), style = ButtonStyle.TEXT)
+                AppButton(SuitePermissionCopy.NOT_NOW_LABEL, { onIntent(Intent.SelectTab(Tab.KEYPAD)) }, Modifier.fillMaxWidth(),
+                    style = ButtonStyle.TEXT)
             }
         }
     }

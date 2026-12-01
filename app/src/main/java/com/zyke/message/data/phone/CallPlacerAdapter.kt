@@ -57,7 +57,8 @@ class CallPlacerAdapter(context: Context, private val system: PhoneSystem) : Cal
         val intent = if (direct) {
             dial
         } else {
-            Intent.createChooser(dial, null).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf<Parcelable>(own)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            Intent.createChooser(dial, null).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS,
+                arrayOf<Parcelable>(own)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         return try {
             app.startActivity(intent)
@@ -72,7 +73,8 @@ class CallPlacerAdapter(context: Context, private val system: PhoneSystem) : Cal
     private fun hasDialer(): Boolean {
         val probe = Intent(Intent.ACTION_DIAL, Uri.fromParts(SCHEME_TEL, PROBE_NUMBER, null))
         return system.hasTelephony() ||
-            app.packageManager.queryIntentActivities(probe, PackageManager.MATCH_DEFAULT_ONLY).any { it.activityInfo.packageName != app.packageName }
+            app.packageManager.queryIntentActivities(probe,
+                PackageManager.MATCH_DEFAULT_ONLY).any { it.activityInfo.packageName != app.packageName }
     }
 
     private companion object {

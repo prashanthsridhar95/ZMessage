@@ -51,9 +51,11 @@ internal fun PhoneDialogs(state: State, onIntent: (Intent) -> Unit) {
         Dialog.ExplainWrite -> {
             val blocked = state.access.writeLog == PermissionState.PERMANENTLY_DENIED
             ExplainSheet(
-                "Change your call log", "To remove calls, Zyke Phone needs permission to change the call log. It removes only what you choose.",
+                "Change your call log",
+                "To remove calls, Zyke Phone needs permission to change the call log. It removes only what you choose.",
                 if (blocked) "Open settings" else "Allow", "Not now", close,
-                onAllow = { onIntent(if (blocked) Intent.OpenAppSettings else Intent.AllowRequested(SuitePermission.WRITE_CALL_LOG)) }, onLater = close
+                onAllow = { onIntent(if (blocked) Intent.OpenAppSettings else Intent.AllowRequested(SuitePermission.WRITE_CALL_LOG)) },
+                onLater = close
             )
         }
         Dialog.ConfirmClear -> ConfirmDialog(
@@ -64,7 +66,8 @@ internal fun PhoneDialogs(state: State, onIntent: (Intent) -> Unit) {
         is Dialog.History -> HistorySheet(dialog.target, state, onIntent, close)
         is Dialog.ChooseApp -> AdaptiveSheet("Open with", close, subtitle = "Remembered for next time") {
             ResponsiveRow(spacing = Spacing.sm) {
-                dialog.installed.forEach { app -> AppButton(app.label, { onIntent(Intent.ChooseApp(app)) }, Modifier.cell(), style = ButtonStyle.TONAL) }
+                dialog.installed.forEach { app -> AppButton(app.label, { onIntent(Intent.ChooseApp(app)) }, Modifier.cell(),
+                    style = ButtonStyle.TONAL) }
             }
         }
     }
@@ -90,7 +93,8 @@ private fun ExplainSheet(
         }
     ) {
         Text(body, style = MaterialTheme.typography.bodyLarge)
-        Caption("Everything stays on this phone. Zyke has no server and sends nothing anywhere.", Modifier.padding(top = Spacing.sm), maxLines = 3)
+        Caption("Everything stays on this phone. Zyke has no server and sends nothing anywhere.", Modifier.padding(top = Spacing.sm),
+            maxLines = 3)
     }
 }
 
@@ -98,7 +102,8 @@ private fun ExplainSheet(
 @Composable
 private fun ActionRow(icon: Int, label: String, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(AppShapes.control).tappable(onClick, onClickLabel = label).padding(horizontal = Spacing.sm),
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(AppShapes.control).tappable(onClick,
+            onClickLabel = label).padding(horizontal = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.lg)
     ) {
         PhoneIcon(icon, tint = MaterialTheme.colorScheme.primary)
@@ -112,7 +117,8 @@ private fun MenuSheet(target: Target, state: State, onIntent: (Intent) -> Unit, 
     val clipboard = LocalClipboardManager.current
     val number = target.number
     val act = { intent: Intent -> close(); onIntent(intent) }
-    AdaptiveSheet(target.name ?: number.ifBlank { "Unknown caller" }, close, subtitle = number.takeIf { target.name != null && it.isNotBlank() }) {
+    AdaptiveSheet(target.name ?: number.ifBlank { "Unknown caller" }, close,
+        subtitle = number.takeIf { target.name != null && it.isNotBlank() }) {
         if (target.callable) {
             if (state.canCall) ActionRow(R.drawable.ic_phone_call_24, "Call") { act(Intent.Call(number)) }
             ActionRow(R.drawable.baseline_message_24, "WhatsApp") { act(Intent.WhatsApp(number)) }
@@ -126,7 +132,8 @@ private fun MenuSheet(target: Target, state: State, onIntent: (Intent) -> Unit, 
             ActionRow(R.drawable.ic_history_24, "Call history") { act(Intent.History(target)) }
             ActionRow(R.drawable.baseline_content_copy_24, "Copy number") { clipboard.setText(AnnotatedString(number)); close() }
         }
-        if (target.entries.isNotEmpty()) ActionRow(R.drawable.ic_delete_24, "Remove from recents") { act(Intent.Delete(target.entries.map { it.id })) }
+        if (target.entries.isNotEmpty()) ActionRow(R.drawable.ic_delete_24,
+            "Remove from recents") { act(Intent.Delete(target.entries.map { it.id })) }
     }
 }
 
@@ -135,7 +142,8 @@ private fun MenuSheet(target: Target, state: State, onIntent: (Intent) -> Unit, 
 private fun HistorySheet(target: Target, state: State, onIntent: (Intent) -> Unit, close: () -> Unit) {
     val number = target.number
     val contact = target.contact
-    AdaptiveSheet(target.name ?: number.ifBlank { "Unknown caller" }, close, subtitle = number.takeIf { target.name != null && it.isNotBlank() }) {
+    AdaptiveSheet(target.name ?: number.ifBlank { "Unknown caller" }, close,
+        subtitle = number.takeIf { target.name != null && it.isNotBlank() }) {
         if (target.callable) {
             ResponsiveRow(spacing = Spacing.sm) {
                 if (state.canCall) AppButton("Call", { onIntent(Intent.Call(number)) }, Modifier.cell())
@@ -143,9 +151,11 @@ private fun HistorySheet(target: Target, state: State, onIntent: (Intent) -> Uni
                 AppButton("Message", { onIntent(Intent.Message(number)) }, Modifier.cell(), style = ButtonStyle.TONAL)
             }
             if (contact != null) {
-                AppButton("Open contact", { onIntent(Intent.OpenContact(contact)) }, Modifier.fillMaxWidth(), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)
+                AppButton("Open contact", { onIntent(Intent.OpenContact(contact)) }, Modifier.fillMaxWidth(), style = ButtonStyle.OUTLINE,
+                    size = ButtonSize.COMPACT)
             } else {
-                AppButton("Add to contacts", { onIntent(Intent.Save(number, target.name)) }, Modifier.fillMaxWidth(), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)
+                AppButton("Add to contacts", { onIntent(Intent.Save(number, target.name)) }, Modifier.fillMaxWidth(),
+                    style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)
             }
         }
         if (target.entries.isEmpty()) {
@@ -153,7 +163,8 @@ private fun HistorySheet(target: Target, state: State, onIntent: (Intent) -> Uni
         } else {
             target.entries.forEach { entry -> HistoryLine(entry.type, entry.dateMillis, entry.durationSeconds, entry.connected) }
             AppButton(
-                "Delete this history", { onIntent(Intent.Delete(target.entries.map { it.id })) }, Modifier.fillMaxWidth().padding(top = Spacing.sm),
+                "Delete this history", { onIntent(Intent.Delete(target.entries.map { it.id })) },
+                Modifier.fillMaxWidth().padding(top = Spacing.sm),
                 style = ButtonStyle.OUTLINE
             )
         }
@@ -164,7 +175,8 @@ private fun HistorySheet(target: Target, state: State, onIntent: (Intent) -> Uni
 private fun HistoryLine(type: CallType, date: Long, seconds: Long, connected: Boolean) {
     val summary = CallFormat.typeLabel(type) + if (connected) ", ${CallFormat.duration(seconds)}" else ""
     Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = Spacing.xs)) {
-        Text(summary, style = MaterialTheme.typography.bodyLarge, color = if (type == CallType.MISSED) AppColors.danger else MaterialTheme.colorScheme.onSurface)
+        Text(summary, style = MaterialTheme.typography.bodyLarge,
+            color = if (type == CallType.MISSED) AppColors.danger else MaterialTheme.colorScheme.onSurface)
         Text(dateTimeText(date), style = MaterialTheme.typography.bodySmall, color = mutedColor())
     }
 }

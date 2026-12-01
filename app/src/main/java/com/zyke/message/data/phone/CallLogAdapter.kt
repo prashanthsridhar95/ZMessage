@@ -28,7 +28,8 @@ import kotlinx.coroutines.withContext
  * the app's own record of when the person last opened Recents ([PhonePrefs]), so the badge clears without any write permission; the
  * provider's own `new` flag is cleared as well when WRITE_CALL_LOG happens to be granted.
  */
-class CallLogAdapter(context: Context, private val prefs: PhonePrefs, private val clock: () -> Long = System::currentTimeMillis) : CallLogRepository {
+class CallLogAdapter(context: Context, private val prefs: PhonePrefs,
+    private val clock: () -> Long = System::currentTimeMillis) : CallLogRepository {
     private val resolver: ContentResolver = (context.applicationContext ?: context).contentResolver
 
     override fun observeRecents(limit: Int): Flow<List<CallLogEntry>> = rows(limit)

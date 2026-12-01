@@ -33,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -95,7 +94,9 @@ internal fun DialPadTab(state: State, onIntent: (Intent) -> Unit) {
         ) {
             PadTopRow(state, onIntent)
             Suggestions(state, onIntent)
-            val known = state.suggestions.firstOrNull { it.primaryNumber?.let { number -> SuiteLinks.sameNumber(number, pad.digits) } == true }
+            val known = state.suggestions.firstOrNull { contact ->
+                contact.primaryNumber?.let { SuiteLinks.sameNumber(it, pad.digits) } == true
+            }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.width(48.dp))
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -116,7 +117,8 @@ private fun PadTopRow(state: State, onIntent: (Intent) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
         CountryChip(state.pad.country) { onIntent(Intent.OpenCountries) }
         // The clipboard is read here, on this tap, and nowhere else.
-        AppButton("Paste", { onIntent(Intent.Paste(clipboard.getText()?.text.orEmpty())) }, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)
+        AppButton("Paste", { onIntent(Intent.Paste(clipboard.getText()?.text.orEmpty())) }, style = ButtonStyle.TEXT,
+            size = ButtonSize.COMPACT)
     }
 }
 
@@ -146,17 +148,24 @@ private fun SuggestionChip(contact: ContactSummary, onIntent: (Intent) -> Unit) 
             .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f))
             .combinedClickable(
                 interactionSource = source, indication = LocalIndication.current, role = Role.Button, enabled = number != null,
-                onClickLabel = "Use the number of ${contact.displayName}", onClick = { if (number != null) onIntent(Intent.UseNumber(number)) },
+                onClickLabel = "Use the number of ${contact.displayName}",
+                onClick = { if (number != null) onIntent(Intent.UseNumber(number)) },
                 onLongClickLabel = "More actions",
-                onLongClick = { if (number != null) { haptics.longPress(); onIntent(Intent.Menu(Target(number, contact.displayName, contact))) } }
+                onLongClick = {
+                    if (number != null) {
+                        haptics.longPress()
+                        onIntent(Intent.Menu(Target(number, contact.displayName, contact)))
+                    }
+                }
             )
             .padding(horizontal = Spacing.sm, vertical = Spacing.xs)
             .clearAndSetSemantics { contentDescription = "${contact.displayName}, ${number.orEmpty()}" },
         verticalAlignment = Alignment.CenterVertically
     ) {
-        ContactAvatar(contact.displayName, contact.id, contact.hasPhoto, size = 32.dp)
+        PhoneAvatar(contact.displayName, contact.id, contact.hasPhoto, size = 32.dp)
         Column(Modifier.padding(start = Spacing.sm, end = Spacing.xs).widthIn(max = 150.dp)) {
-            Text(contact.displayName, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(contact.displayName, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                overflow = TextOverflow.Ellipsis)
             Caption(number.orEmpty())
         }
     }
@@ -195,8 +204,10 @@ private fun PadKey(key: Key, height: Dp, onIntent: (Intent) -> Unit, modifier: M
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(key.key.toString(), style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = TABULAR), fontWeight = FontWeight.SemiBold, maxLines = 1)
-            if (key.letters.isNotEmpty() && height >= 56.dp) Text(key.letters, style = MaterialTheme.typography.labelSmall, color = mutedColor(), maxLines = 1)
+            Text(key.key.toString(), style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = TABULAR),
+                fontWeight = FontWeight.SemiBold, maxLines = 1)
+            if (key.letters.isNotEmpty() && height >= 56.dp) Text(key.letters, style = MaterialTheme.typography.labelSmall,
+                color = mutedColor(), maxLines = 1)
         }
     }
 }
@@ -241,8 +252,10 @@ private fun PadActions(state: State, onIntent: (Intent) -> Unit) {
         ) { onIntent(Intent.WhatsAppTyped) }
     }
     Row(Modifier.fillMaxWidth().padding(bottom = Spacing.md), horizontalArrangement = Arrangement.spacedBy(KeyGap)) {
-        AppButton("Message", { onIntent(Intent.MessageTyped) }, Modifier.weight(1f), style = ButtonStyle.TONAL, size = ButtonSize.COMPACT, enabled = typed)
-        AppButton("Add to contacts", { onIntent(Intent.SaveTyped) }, Modifier.weight(1f), style = ButtonStyle.TONAL, size = ButtonSize.COMPACT, enabled = typed)
+        AppButton("Message", { onIntent(Intent.MessageTyped) }, Modifier.weight(1f), style = ButtonStyle.TONAL, size = ButtonSize.COMPACT,
+            enabled = typed)
+        AppButton("Add to contacts", { onIntent(Intent.SaveTyped) }, Modifier.weight(1f), style = ButtonStyle.TONAL,
+            size = ButtonSize.COMPACT, enabled = typed)
     }
 }
 
@@ -259,7 +272,8 @@ private fun PillButton(
     onClick: () -> Unit
 ) {
     val haptics = rememberHaptics()
-    val ink = if (filled) (if (tone.luminance() > 0.4f) Color.Black else Color.White) else tone
+    // The label of a filled pill is the page's own background colour: dark on the light green of the dark theme, light on the dark green of the light one.
+    val ink = if (filled) MaterialTheme.colorScheme.background else tone
     val shape = AppShapes.hero
     Row(
         modifier

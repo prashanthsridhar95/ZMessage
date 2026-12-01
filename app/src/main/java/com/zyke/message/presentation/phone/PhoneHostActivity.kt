@@ -95,7 +95,11 @@ class PhoneHostActivity : SuiteAppActivity(SuiteApps.PHONE) {
             is Effect.ShowUndo -> lifecycleScope.launch {
                 val result = snackbar.showSnackbar(effect.text, actionLabel = "Undo", duration = SnackbarDuration.Long)
                 viewModel.onIntent(
-                    if (result == SnackbarResult.ActionPerformed) PhoneIntent.UndoDelete(effect.token) else PhoneIntent.CommitDelete(effect.token)
+                    if (result == SnackbarResult.ActionPerformed) {
+                        PhoneIntent.UndoDelete(effect.token)
+                    } else {
+                        PhoneIntent.CommitDelete(effect.token)
+                    }
                 )
             }
         }

@@ -42,7 +42,8 @@ internal val LocalPhonePhotos = staticCompositionLocalOf<ContactPhotoSource> { N
 
 /** The one decorative icon of the Phone app: the row or button it sits in says what it is, so a screen reader skips it. */
 @Composable
-internal fun PhoneIcon(icon: Int, modifier: Modifier = Modifier, tint: Color = MaterialTheme.colorScheme.onSurface, size: Dp = IconSize.lg) {
+internal fun PhoneIcon(icon: Int, modifier: Modifier = Modifier, tint: Color = MaterialTheme.colorScheme.onSurface,
+    size: Dp = IconSize.lg) {
     Image(painterResource(icon), contentDescription = null, modifier = modifier.size(size), colorFilter = ColorFilter.tint(tint))
 }
 
@@ -51,7 +52,7 @@ internal fun PhoneIcon(icon: Int, modifier: Modifier = Modifier, tint: Color = M
  * else a person glyph for a number that is nobody's. Decorative: the row that holds it speaks the name.
  */
 @Composable
-internal fun ContactAvatar(name: String?, contactId: Long?, hasPhoto: Boolean, modifier: Modifier = Modifier, size: Dp = 44.dp) {
+internal fun PhoneAvatar(name: String?, contactId: Long?, hasPhoto: Boolean, modifier: Modifier = Modifier, size: Dp = 44.dp) {
     val photos = LocalPhonePhotos.current
     val photo by produceState<ImageBitmap?>(null, contactId, hasPhoto) {
         value = if (contactId == null || !hasPhoto) null else withContext(Dispatchers.IO) {

@@ -27,7 +27,9 @@ interface PhoneParts {
 internal class PhoneModule(private val context: Context, private val demo: Boolean) : PhoneParts {
     private val prefs: PhonePrefs by lazy { PhonePrefs(context) }
 
-    override val callLog: CallLogRepository by lazy { if (demo) DemoCallLog(System.currentTimeMillis()) else CallLogAdapter(context, prefs) }
+    override val callLog: CallLogRepository by lazy {
+        if (demo) DemoCallLog(System.currentTimeMillis()) else CallLogAdapter(context, prefs)
+    }
 
     override val phoneSystem: PhoneSystem by lazy { if (demo) NoPhoneSystem else PhoneSystemAdapter(context, prefs) }
 

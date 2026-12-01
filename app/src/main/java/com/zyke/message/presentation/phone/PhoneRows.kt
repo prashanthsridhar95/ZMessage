@@ -66,7 +66,7 @@ internal class RowSpec(
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun PersonRow(
+internal fun PhonePersonRow(
     spec: RowSpec,
     onClick: (() -> Unit)?,
     onLongClick: () -> Unit,
@@ -91,15 +91,17 @@ internal fun PersonRow(
                 .clearAndSetSemantics { contentDescription = spec.spoken },
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ContactAvatar(spec.avatarName, spec.contact?.id, spec.contact?.hasPhoto == true)
+            PhoneAvatar(spec.avatarName, spec.contact?.id, spec.contact?.hasPhoto == true)
             Column(Modifier.weight(1f).padding(start = Spacing.md), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     spec.title, style = MaterialTheme.typography.titleMedium, color = spec.titleColor,
-                    fontWeight = if (spec.emphasised) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis
+                    fontWeight = if (spec.emphasised) FontWeight.Bold else FontWeight.SemiBold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (spec.subtitleIcon != null) {
-                        PhoneIcon(spec.subtitleIcon, Modifier.padding(end = Spacing.xs), tint = spec.titleColor.takeIf { it != Color.Unspecified } ?: mutedColor(), size = 16.dp)
+                        PhoneIcon(spec.subtitleIcon, Modifier.padding(end = Spacing.xs),
+                            tint = spec.titleColor.takeIf { it != Color.Unspecified } ?: mutedColor(), size = 16.dp)
                     }
                     Caption(spec.subtitle, color = spec.titleColor.takeIf { it != Color.Unspecified } ?: mutedColor())
                 }
@@ -111,7 +113,7 @@ internal fun PersonRow(
 
 /** The round "i" at the end of a recents row: opens the number's history. 48 dp, with its own spoken label. */
 @Composable
-internal fun InfoButton(label: String, onClick: () -> Unit) {
+internal fun PhoneInfoButton(label: String, onClick: () -> Unit) {
     Box(
         Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
             .clearAndSetSemantics { contentDescription = label },
@@ -123,7 +125,7 @@ internal fun InfoButton(label: String, onClick: () -> Unit) {
 
 /** One recents row for [group]. Missed calls are in the error tone, with their own icon and the word, so colour is never the only signal. */
 @Composable
-internal fun RecentRow(group: RecentGroup, highlighted: Boolean, contact: ContactSummary?, onIntent: (Intent) -> Unit) {
+internal fun CallRecentRow(group: RecentGroup, highlighted: Boolean, contact: ContactSummary?, onIntent: (Intent) -> Unit) {
     val latest = group.latest
     val missed = latest.type == CallType.MISSED
     val title = RecentCalls.title(group) + if (group.count > 1) " (${group.count})" else ""
@@ -141,10 +143,10 @@ internal fun RecentRow(group: RecentGroup, highlighted: Boolean, contact: Contac
         clickLabel = if (group.callable) "Call ${RecentCalls.title(group)}" else "No number to call",
         longClickLabel = "More actions", titleColor = tone, subtitleIcon = iconOf(latest.type), emphasised = highlighted
     )
-    PersonRow(
+    PhonePersonRow(
         spec, onClick = if (group.callable) ({ onIntent(Intent.Call(group.number)) }) else null,
         onLongClick = { onIntent(Intent.Menu(target)) },
-        trailing = { InfoButton("Call history of ${RecentCalls.title(group)}") { onIntent(Intent.History(target)) } }
+        trailing = { PhoneInfoButton("Call history of ${RecentCalls.title(group)}") { onIntent(Intent.History(target)) } }
     )
 }
 
@@ -157,7 +159,7 @@ private fun iconOf(type: CallType): Int = when (type) {
 
 /** A small spaced heading above a group of rows (a day, "Favourites", "Frequent"). */
 @Composable
-internal fun SectionLabel(text: String, modifier: Modifier = Modifier) {
+internal fun PhoneSectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(
         text.uppercase(), modifier.fillMaxWidth().padding(horizontal = Spacing.sm).padding(top = Spacing.lg, bottom = Spacing.xs).heading(),
         style = MaterialTheme.typography.labelMedium, color = mutedColor(), fontWeight = FontWeight.Medium, maxLines = 1

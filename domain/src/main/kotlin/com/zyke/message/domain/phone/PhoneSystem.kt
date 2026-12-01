@@ -77,5 +77,6 @@ object CallPrompt {
 
     /** The explanation the person sees before the system's dialog for the call permission. */
     const val EXPLAIN_TITLE = "Call with one tap"
-    const val EXPLAIN_BODY = "Allow Zyke Phone to place the call itself. Without it, tapping Call opens your phone's dial pad with the number filled in."
+    const val EXPLAIN_BODY =
+        "Allow Zyke Phone to place the call itself. Without it, tapping Call opens your phone's dial pad with the number filled in."
 }

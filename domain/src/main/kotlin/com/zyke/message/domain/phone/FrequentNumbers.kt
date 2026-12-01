@@ -16,12 +16,8 @@ object FrequentNumbers {
      * you often is someone you will want one tap away.
      */
     fun top(entries: List<CallLogEntry>, limit: Int = DEFAULT_LIMIT, minCalls: Int = MIN_CALLS): List<FrequentNumber> {
-        val byKey = LinkedHashMap<String, MutableList<CallLogEntry>>()
-        for (entry in entries) {
-            if (entry.type == CallType.BLOCKED) continue
-            val key = SuiteLinks.numberKey(entry.number) ?: continue
-            byKey.getOrPut(key) { ArrayList() }.add(entry)
-        }
+        val byKey = entries.filter { it.type != CallType.BLOCKED }.filter { SuiteLinks.numberKey(it.number) != null }
+            .groupBy { SuiteLinks.numberKey(it.number).orEmpty() }
         return byKey.values.filter { it.size >= minCalls }.map { calls ->
             val newest = calls.maxByOrNull { it.dateMillis } ?: calls.first()
             FrequentNumber(newest.number, calls.firstNotNullOfOrNull { it.name }, calls.size, newest.dateMillis)

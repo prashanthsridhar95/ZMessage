@@ -45,9 +45,12 @@ object CallPlacerRules {
     fun numberFor(raw: String): String? {
         val code = raw.trim()
         // A service code typed on the pad (*#06#, *123#) is dialled exactly as typed; every other number is normalised.
-        if (code.length >= 2 && code.any { it == '*' || it == '#' } && code.all { it.isDigit() || it in DIAL_CODE_MARKS }) return code
+        if (isServiceCode(code)) return code
         return SuiteLinks.normalizeNumber(raw)
     }
+
+    private fun isServiceCode(code: String): Boolean =
+        code.length >= 2 && code.any { it == '*' || it == '#' } && code.all { it.isDigit() || it in DIAL_CODE_MARKS }
 
     private const val DIAL_CODE_MARKS = "+*#"
 
