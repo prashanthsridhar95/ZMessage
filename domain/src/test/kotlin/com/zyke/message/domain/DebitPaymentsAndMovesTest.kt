@@ -90,7 +90,7 @@ class DebitPaymentsAndMovesTest {
 
     @Test
     fun aTransactionThatIsNotACardPaymentHasNeitherLabelNorReason() {
-        val plain = MessageContent.Transaction(BankName.HDFC, "Wallet", "100", "1234", received = false, isCard = false)
+        val plain = MessageContent.Transaction(BankName.HDFC, "Wallet", "100", "1234", isReceived = false, isCard = false)
         assertNull(InternalMoves.label(plain))
         assertNull(InternalMoves.reason(plain))
     }
