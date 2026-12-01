@@ -13,8 +13,9 @@ import org.junit.Test
  */
 class HomeCalmPolicyTest {
     private fun text(pkg: String) = Sources.main(pkg).text
-    private val home get() = Sources.declaring("fun HomeScreen").text
-    private val summary get() = Sources.body("fun SummaryPage")
+    /** Home's screen and its summary page (the file that declares SummaryPage holds every item of the list). */
+    private val home get() = Sources.declaringAll("fun HomeScreen", "fun SummaryPage").text
+    private val summary get() = Sources.declaring("fun SummaryPage").text
 
     /** The keys of the lazy items of the summary page, with the three lines above each (where a guard would be). */
     private fun items(): List<Pair<String, String>> {

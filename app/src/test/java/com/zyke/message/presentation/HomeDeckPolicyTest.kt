@@ -61,7 +61,7 @@ class HomeDeckPolicyTest {
 
     @Test
     fun theDeckSectionIsOneKeyedItemWithATourAnchor() {
-        val home = text("fun HomeScreen")
+        val home = Sources.declaringAll("fun HomeScreen", "fun SummaryPage").text
         assertTrue(Regex("""item\(key = "deck"\)""").containsMatchIn(home))
         assertEquals(1, Regex("""TourAnchor\.HOME_DECK""").findAll(home).count())
         val deck = text("fun DeckSection")
@@ -89,7 +89,7 @@ class HomeDeckPolicyTest {
         assertTrue("the review is the deck's count and a footer item, not a competing row", "to review" in deck && "ReviewBody(" in deck && "FooterItem(" in deck)
         assertEquals("one tour anchor for the review", 1, Regex("""TourAnchor\.HOME_REVIEW""").findAll(deck).count())
         assertFalse("no labelled return in a composable lambda", Regex("""return@""").containsMatchIn(deck))
-        val home = text("fun HomeScreen")
+        val home = Sources.declaringAll("fun HomeScreen", "fun SummaryPage").text
         assertTrue("the caught-up row shows whenever the deck is on", "val showDeckSection = layout.shows(HomeSection.DECK) || state.review.count > 0" in home)
     }
 

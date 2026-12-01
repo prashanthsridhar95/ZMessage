@@ -29,6 +29,8 @@ class MotionPolicyTest {
         "class ScrubState", "fun FintechCard", "class PageHost", "class SheetHost", "fun AdaptiveSheet", "class MaskedSnackbarData",
         "class Choice", "class Responsive", "fun PillSwitch", "fun EmptyState", "fun CardHeader",
         "fun FormSheet", "fun ErrorState", "fun AppRoot", "fun HomeScreen", "fun HomeQuickActions", "fun BudgetCalendarSheet",
+        // Home's summary page, its sheets and its trip sheets, split off HomeScreen (phase 8).
+        "fun SummaryPage", "fun HomeSheets", "fun TripSheets", "fun RecentRow", "fun rememberMarkPaid",
         "fun MessageListSkeleton", "fun AttentionStrip", "object Spacing",
         // Messages (wave B1): the list, the row anatomy, the swipe, the bars and the detail sheet.
         "fun MessagesScreen", "fun MessageList", "fun MessageItem",

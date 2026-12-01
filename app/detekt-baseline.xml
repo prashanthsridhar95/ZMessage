@@ -872,32 +872,34 @@
     <ID>MaxLineLength:HomePolish.kt$interactionSource = source</ID>
     <ID>MaxLineLength:HomePolish.kt$internal</ID>
     <ID>MaxLineLength:HomePolish.kt$painter = painterResource(R.drawable.baseline_chevron_right_24)</ID>
-    <ID>MaxLineLength:HomeScreen.kt$(if (over) "${DisplayFormatters.rupees(remaining.negate())} over budget" else "${DisplayFormatters.rupees(remaining)} left")</ID>
-    <ID>MaxLineLength:HomeScreen.kt$Box(itemMotion().enterOnce(gate, at).tourAnchor(TourAnchor.HOME_BALANCE)) { HomeBalanceHero(state.accounts, intro = intro) { onNavigate(AppTab.ACCOUNTS) } }</ID>
+    <ID>MaxLineLength:HomeSheets.kt$(if (over) "${DisplayFormatters.rupees(remaining.negate())} over budget" else "${DisplayFormatters.rupees(remaining)} left")</ID>
     <ID>MaxLineLength:HomeScreen.kt$HomePage.HOME</ID>
-    <ID>MaxLineLength:HomeScreen.kt$MerchantChip(message.merchant.logo, imageKey = message.merchant.imageKey, name = message.merchant.name, originalName = message.merchant.originalName, description = message.merchant.name, size = 44.dp)</ID>
-    <ID>MaxLineLength:HomeScreen.kt$PlanItemFrame</ID>
-    <ID>MaxLineLength:HomeScreen.kt$if (index &gt; 0 || maturities.isNotEmpty()) HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))</ID>
-    <ID>MaxLineLength:HomeScreen.kt$item(key = "market") { Box(itemMotion().enterOnce(gate, at)) { com.zyke.message.presentation.markets.MarketStrip(onOpenMarkets) } }</ID>
-    <ID>MaxLineLength:HomeScreen.kt$item(key = "quickadds") { FintechCard(itemMotion().enterOnce(gate, at)) { QuickAddsPrompt(state.quickAdds.size) { onIntent(Intent.OpenQuickAdds) } } }</ID>
-    <ID>MaxLineLength:HomeScreen.kt$item.message.merchant.logo</ID>
-    <ID>MaxLineLength:HomeScreen.kt$item.title</ID>
-    <ID>MaxLineLength:HomeScreen.kt$messages = state.messages</ID>
+    <ID>MaxLineLength:HomeRecentRow.kt$MerchantChip(message.merchant.logo, imageKey = message.merchant.imageKey, name = message.merchant.name, originalName = message.merchant.originalName, description = message.merchant.name, size = 44.dp)</ID>
+    <ID>MaxLineLength:HomeSummaryPage.kt$PlanItemFrame</ID>
+    <ID>MaxLineLength:HomeSummaryPage.kt$if (index &gt; 0 || maturities.isNotEmpty()) HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))</ID>
+    <ID>MaxLineLength:HomeSummaryPage.kt$item.message.merchant.logo</ID>
+    <ID>MaxLineLength:HomeMarkPaid.kt$item.title</ID>
+    <ID>MaxLineLength:HomeSummaryPage.kt$item.title</ID>
+    <ID>MaxLineLength:HomeSheets.kt$messages = state.messages</ID>
     <ID>MaxLineLength:HomeScreen.kt$onAddTrip = { entryOpen = false; entryRequest = null; com.zyke.message.presentation.trains.TripRequests.chooseRequested.value = true }</ID>
-    <ID>MaxLineLength:HomeScreen.kt$onEdit = { name, bank, kind, balance, network -&gt; onIntent(Intent.EditAccount(account.key, name, bank, kind, balance, network)) }</ID>
+    <ID>MaxLineLength:HomeSheets.kt$onEdit = { name, bank, kind, balance, network -&gt; onIntent(Intent.EditAccount(account.key, name, bank, kind, balance, network)) }</ID>
     <ID>MaxLineLength:HomeScreen.kt$onIntent = onIntent</ID>
-    <ID>MaxLineLength:HomeScreen.kt$onOpenReview: () -&gt; Unit</ID>
-    <ID>MaxLineLength:HomeScreen.kt$pick = pick</ID>
-    <ID>MaxLineLength:HomeScreen.kt$planHandler.announce("Reminder set for ${agendaItem.title}") { onIntent(Intent.RemoveReminder(reminder.id)) }</ID>
-    <ID>MaxLineLength:HomeScreen.kt$related = remember(detail.id, state.messages) { com.zyke.message.domain.ledger.PaymentGroups.of(state.messages).followersOf(detail.id) }</ID>
-    <ID>MaxLineLength:HomeScreen.kt$state.recent.take(MAX_RECENT_ACTIVITY)</ID>
+    <ID>MaxLineLength:HomeSummaryPage.kt$onOpenReview: () -&gt; Unit</ID>
+    <ID>MaxLineLength:HomeSummaryPage.kt$planHandler.announce("Reminder set for ${agendaItem.title}") { onIntent(Intent.RemoveReminder(reminder.id)) }</ID>
+    <ID>MaxLineLength:HomeSheets.kt$related = remember(detail.id, state.messages) { com.zyke.message.domain.ledger.PaymentGroups.of(state.messages).followersOf(detail.id) }</ID>
+    <ID>MaxLineLength:HomeSummaryPage.kt$state.recent.take(MAX_RECENT_ACTIVITY)</ID>
     <ID>MaxLineLength:HomeScreen.kt$val</ID>
-    <ID>MaxLineLength:HomeScreen.kt$val maturities = if (layout.shows(HomeSection.GOALS)) com.zyke.message.presentation.investments.rememberMaturitiesAhead(state.planActions, today) else emptyList()</ID>
-    <ID>MaxLineLength:HomeScreen.kt$val open = { com.zyke.message.presentation.investments.InvestmentRequests.pending.value = com.zyke.message.presentation.investments.InvestmentRequest(maturity.holding.id) }</ID>
-    <ID>MaxLineLength:HomeScreen.kt$val open = { onIntent(if (agendaItem.kind == LifeKind.TRAVEL) Intent.OpenJourney(agendaItem.message.id) else Intent.OpenMessage(agendaItem.message.id)) }</ID>
-    <ID>MaxLineLength:HomeScreen.kt$val result = dailySnackbar.showSnackbar(message, actionLabel = "Undo", duration = androidx.compose.material3.SnackbarDuration.Long)</ID>
-    <ID>MaxLineLength:HomeScreen.kt$val result = snackbar.showSnackbar("Marked ${bill.label} as paid", actionLabel = "Undo", duration = androidx.compose.material3.SnackbarDuration.Long)</ID>
-    <ID>MaxLineLength:HomeScreen.kt$val result = snackbar.showSnackbar("Marked ${item.title} as paid", actionLabel = "Undo", duration = androidx.compose.material3.SnackbarDuration.Long)</ID>
+    <ID>MaxLineLength:HomeSheets.kt$val</ID>
+    <ID>MaxLineLength:HomeMarkPaid.kt$val</ID>
+    <ID>MaxLineLength:HomeRecentRow.kt$val</ID>
+    <ID>MaxLineLength:HomeSummaryPage.kt$val</ID>
+    <ID>MaxLineLength:HomeTripSheets.kt$val</ID>
+    <ID>MaxLineLength:HomeSummaryPage.kt$val maturities = if (layout.shows(HomeSection.GOALS)) com.zyke.message.presentation.investments.rememberMaturitiesAhead(state.planActions, today) else emptyList()</ID>
+    <ID>MaxLineLength:HomeSummaryPage.kt$val open = { com.zyke.message.presentation.investments.InvestmentRequests.pending.value = com.zyke.message.presentation.investments.InvestmentRequest(maturity.holding.id) }</ID>
+    <ID>MaxLineLength:HomeSummaryPage.kt$val open = { onIntent(if (agendaItem.kind == LifeKind.TRAVEL) Intent.OpenJourney(agendaItem.message.id) else Intent.OpenMessage(agendaItem.message.id)) }</ID>
+    <ID>MaxLineLength:HomeSheets.kt$val result = dailySnackbar.showSnackbar(message, actionLabel = "Undo", duration = androidx.compose.material3.SnackbarDuration.Long)</ID>
+    <ID>MaxLineLength:HomeMarkPaid.kt$val result = snackbar.showSnackbar("Marked ${bill.label} as paid", actionLabel = "Undo", duration = androidx.compose.material3.SnackbarDuration.Long)</ID>
+    <ID>MaxLineLength:HomeMarkPaid.kt$val result = snackbar.showSnackbar("Marked ${item.title} as paid", actionLabel = "Undo", duration = androidx.compose.material3.SnackbarDuration.Long)</ID>
     <ID>MaxLineLength:HomeToday.kt$Box</ID>
     <ID>MaxLineLength:HomeToday.kt$HomeCard</ID>
     <ID>MaxLineLength:HomeToday.kt$Row</ID>

@@ -209,7 +209,10 @@ private fun AccountSheetBalanceActions(account: AccountSummary, onFix: () -> Uni
 
 /** The balance's line chart, from the balances the messages stated. */
 @Composable
-private fun BalanceHistoryChart(history: List<com.zyke.message.domain.insights.AccountBalance>, dayFormat: java.time.format.DateTimeFormatter) {
+private fun BalanceHistoryChart(
+    history: List<com.zyke.message.domain.insights.AccountBalance>,
+    dayFormat: java.time.format.DateTimeFormatter
+) {
     Column {
         RowTitle("Balance over time")
         LineTrend(

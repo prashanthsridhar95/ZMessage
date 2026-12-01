@@ -8,9 +8,6 @@ app/com/zyke/message/presentation/dashboard/components/MonthlySummaryCard.kt#ByD
 app/com/zyke/message/presentation/home/BalanceCheckUi.kt#CheckBalanceSheet|200
 app/com/zyke/message/presentation/home/BillsPage.kt#BillsPage|267
 app/com/zyke/message/presentation/home/CalendarUi.kt#CalendarPage|157
-app/com/zyke/message/presentation/home/HomeScreen.kt|893
-app/com/zyke/message/presentation/home/HomeScreen.kt#HomeContent|167
-app/com/zyke/message/presentation/home/HomeScreen.kt#SummaryPage|264
 app/com/zyke/message/presentation/home/LedgerUi.kt#ReviewPage|299
 app/com/zyke/message/presentation/home/SubscriptionsPage.kt|639
 app/com/zyke/message/presentation/home/SubscriptionsPage.kt#SubscriptionsPage|154

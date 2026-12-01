@@ -106,7 +106,10 @@ internal fun AccountsPage(state: HomeContract.State, onIntent: (HomeContract.Int
     // The Overview body's cards rise in turn once, the first time it is shown; created above the loading state.
     val overviewGate = rememberEnterGate()
     val bodyIn = rememberTabSlide(tab)
-    val decks = AccountDecks(com.zyke.message.presentation.common.rememberDeckState(), com.zyke.message.presentation.common.rememberDeckState())
+    val decks = AccountDecks(
+        com.zyke.message.presentation.common.rememberDeckState(),
+        com.zyke.message.presentation.common.rememberDeckState()
+    )
     val today = remember(state.now) { java.time.LocalDate.ofInstant(state.now, ZoneId.systemDefault()) }
     val invest = rememberAccountsInvestments(lists.funds, state.providentFund, today) { tab = 3 }
     // Net worth is never kept: not across rotation, not on returning to the tab, not after the app was away. Asked for each time.

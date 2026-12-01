@@ -13,7 +13,7 @@ import org.junit.Test
 class MarketWatchPolicyTest {
     /** The market screens, whatever files they are split into. */
     private val ui: String = Sources.presentation("markets").text
-    private val home: String = Sources.declaring("fun HomeScreen").text
+    private val home: String = Sources.declaringAll("fun HomeScreen", "fun SummaryPage").text
     private val strip get() = ui.substringAfter("fun MarketStrip").substringBefore("fun MarketPage")
     private val page get() = ui.substringAfter("fun MarketPage")
 
@@ -42,7 +42,7 @@ class MarketWatchPolicyTest {
 
     @Test
     fun theStripIsHomesFirstItem_aboveTheBalance_andAnchorsAppearOnce() {
-        val summary = home.substringAfter("private fun SummaryPage(")
+        val summary = home.substringAfter("internal fun SummaryPage(")
         val market = summary.indexOf("item(key = \"market\")")
         assertTrue("the market item exists", market > 0)
         for (later in listOf("item(key = \"tour-banner\")", "item(key = \"blank\")", "item(key = \"balance\")", "item(key = \"focus\")")) {

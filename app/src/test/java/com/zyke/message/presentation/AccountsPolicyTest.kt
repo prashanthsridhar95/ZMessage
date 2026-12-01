@@ -28,7 +28,9 @@ class AccountsPolicyTest {
         "class NetWorthPull", "fun shortDate", "class InvestmentsUiState",
         "fun signedMoney", "fun InvestmentDetailPage", "fun InvestmentsDialogs",
         "fun HeaderRegion", "fun SpendCard", "fun BankLogoTile",
-        "fun tappable"
+        "fun tappable",
+        // Sections split off the Fintech and accounts files (phase 8).
+        "fun AccountsHeader", "fun AccountSheet", "fun FundTile", "fun HeaderSkeleton", "fun CodesSheet"
     )
     private val cardFace = Sources.declaring("fun BankLogoTile")
     private val netWorthPages = Sources.declaring("fun shortDate")
