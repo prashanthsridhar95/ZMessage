@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import com.zyke.message.R
 import com.zyke.message.domain.contacts.ContactSummary
 import com.zyke.message.domain.suite.SuiteLinks
+import com.zyke.message.presentation.common.LocalResponsive
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.common.tappable
 import com.zyke.message.presentation.dialer.CountryChip
@@ -102,7 +103,8 @@ internal fun DialPadTab(state: State, onIntent: (Intent) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val compact = maxHeight < CompactHeight
         val bottom = suiteBottomInset()
-        val chrome = chromeHeight(compact) + bottom
+        val stacked = LocalResponsive.current.stackRows
+        val chrome = chromeHeight(compact, stacked) + bottom
         val keysLeast = LeastKey * KEY_ROWS + KeyGap * (KEY_ROWS - 1)
         val scrolls = maxHeight < chrome + keysLeast
         val keyHeight = if (scrolls) LeastKey else ((maxHeight - chrome) - KeyGap * (KEY_ROWS - 1)) / KEY_ROWS
@@ -118,11 +120,13 @@ internal fun DialPadTab(state: State, onIntent: (Intent) -> Unit) {
 }
 
 /** Everything above the keys, the actions and the slim row: what the pad needs besides the keys. */
-private fun chromeHeight(compact: Boolean): Dp {
+private fun chromeHeight(compact: Boolean, stacked: Boolean): Dp {
     val top = LeastKey
     val suggestions = if (compact) CompactSuggestionHeight else SuggestionHeight
     val display = if (compact) CompactDisplayHeight else DisplayHeight
-    val actions = if (compact) CompactActionHeight else ActionHeight
+    val action = if (compact) CompactActionHeight else ActionHeight
+    // Call and WhatsApp stack on a narrow phone or at large text: the pad gives that second button its room too.
+    val actions = if (stacked) action * 2 + Spacing.md else action
     return top + suggestions + display + actions + SuiteMetrics.target + (if (compact) Spacing.xs else KeyGap) * ROW_GAPS
 }
 
