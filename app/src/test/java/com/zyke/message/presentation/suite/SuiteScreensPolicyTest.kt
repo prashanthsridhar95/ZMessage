@@ -35,7 +35,7 @@ class SuiteScreensPolicyTest {
     @Test
     fun theMonthFillsTheHeightWithEventLinesAndADayPanel() {
         val calendar = Sources.presentation("calendar").code
-        assertTrue("the grid and the panel share the height by weight", "weight(GRID_SHARE)" in calendar && "weight(PANEL_SHARE)" in calendar)
+        assertTrue("the grid and the panel share the height by weight (the handle moves the split)", "weight(1f - panelShare)" in calendar && "weight(panelShare)" in calendar)
         assertTrue("rows share the grid by weight", Regex("""Row\(Modifier\.fillMaxWidth\(\)\.weight\(1f\)\)""").containsMatchIn(calendar))
         assertFalse("no fixed cell height any more", "CELL_HEIGHT" in calendar)
         assertTrue("event lines with a colour tick, and a +N for the rest", "CellLines(" in calendar && "\"+\${lines.size - shown.size}\"" in calendar)

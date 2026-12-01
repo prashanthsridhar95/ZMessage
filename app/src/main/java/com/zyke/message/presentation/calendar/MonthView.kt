@@ -2,6 +2,7 @@ package com.zyke.message.presentation.calendar
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -23,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,6 +60,7 @@ import com.zyke.message.presentation.common.LocalResponsive
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.common.heading
 import com.zyke.message.presentation.common.tappable
+import com.zyke.message.presentation.motion.CrossfadeContent
 import com.zyke.message.presentation.suite.PebbleShape
 import com.zyke.message.presentation.suite.SuiteActionButton
 import com.zyke.message.presentation.suite.SuiteActionStyle
@@ -80,22 +83,34 @@ private val TickWidth = 3.dp
 private val WeekNumberWidth = 24.dp
 private const val LINE_SP = 10f
 private const val LINE_FACTOR = 1.3f
-private const val GRID_SHARE = 3f
-private const val PANEL_SHARE = 2f
+private const val DEFAULT_PANEL_SHARE = 0.4f
+private const val LEAST_PANEL_SHARE = 0.2f
+private const val MOST_PANEL_SHARE = 0.7f
+private const val STEP_PANEL_SHARE = 0.15f
+private val HandleWidth = 36.dp
+private val HandleHeight = 4.dp
 private const val MAX_DOTS = 3
 
 /**
- * The month, built to use the whole height: the grid takes three fifths and its rows share them by weight, so a day is a tall cell with its number
- * and as many event lines as fit (each with its colour as a left tick, then "+N"); under it the agenda panel of the chosen day takes the rest and
- * scrolls. Swipe sideways to turn the page (and "Next month" / "Previous month" for a screen reader). Docs: docs/SUITE_DESIGN.md.
+ * The month, built to use the whole height: the grid takes what the panel leaves and its rows share it by weight, so a day is a tall cell with
+ * its number and as many event lines as fit (each with its colour as a left tick, then "+N"); under it the agenda panel of the chosen day
+ * takes the rest and scrolls. The handle on the panel is dragged (or tapped, or used by a screen reader) to give the panel more or less of the
+ * height. Swipe sideways to turn the page, which fades through the motion funnel ("Next month" / "Previous month" for a screen reader).
  */
 @Composable
 internal fun MonthView(state: State, onIntent: (Intent) -> Unit, modifier: Modifier = Modifier) {
     val month = YearMonth.from(state.anchor)
-    val weeks = remember(month, state.firstDay) { CalendarGrid.monthWeeks(month, state.firstDay) }
-    Column(modifier.fillMaxSize()) {
-        MonthGrid(state, weeks, month, onIntent, Modifier.weight(GRID_SHARE))
-        DayPanel(state, onIntent, Modifier.weight(PANEL_SHARE))
+    var panelShare by rememberSaveable { mutableFloatStateOf(DEFAULT_PANEL_SHARE) }
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val total = constraints.maxHeight.toFloat()
+        Column(Modifier.fillMaxSize()) {
+            CrossfadeContent(month, Modifier.weight(1f - panelShare), label = "month-page") { shown ->
+                val weeks = remember(shown, state.firstDay) { CalendarGrid.monthWeeks(shown, state.firstDay) }
+                MonthGrid(state, weeks, shown, onIntent, Modifier.fillMaxSize())
+            }
+            val resize = { share: Float -> panelShare = share.coerceIn(LEAST_PANEL_SHARE, MOST_PANEL_SHARE) }
+            DayPanel(state, onIntent, Modifier.weight(panelShare)) { PanelHandle(panelShare, total, resize) }
+        }
     }
 }
 
@@ -251,12 +266,13 @@ private fun CellLines(lines: List<CellLine>, room: Int, lineHeight: Dp) {
 
 /** The chosen day under the grid: its name, how many things, an Add button, then its events and bills; empty says so in one calm line. */
 @Composable
-private fun DayPanel(state: State, onIntent: (Intent) -> Unit, modifier: Modifier) {
+private fun DayPanel(state: State, onIntent: (Intent) -> Unit, modifier: Modifier, handle: @Composable () -> Unit) {
     val colors = SuiteTheme.colors
     val events = state.byDay[state.selected].orEmpty()
     val bills = state.overlayByDay[state.selected].orEmpty()
     val shape = RoundedCornerShape(topStart = Radius.sheet, topEnd = Radius.sheet)
     Column(modifier.fillMaxWidth().clip(shape).background(colors.tray)) {
+        handle()
         PanelHeader(state, events.size + bills.size, onIntent)
         SuiteLedger(Modifier.padding(horizontal = SuiteMetrics.gutter))
         LazyColumn(
@@ -271,6 +287,26 @@ private fun DayPanel(state: State, onIntent: (Intent) -> Unit, modifier: Modifie
                 PanelBillRow(item) { onIntent(Intent.SheetOpened(CalendarContract.Sheet.Plan(item))) }
             }
         }
+    }
+}
+
+/** The grip on top of the panel: drag it up for a taller panel, down for a taller grid; a tap steps between the two. */
+@Composable
+private fun PanelHandle(share: Float, total: Float, onShare: (Float) -> Unit) {
+    val grow = { onShare(if (share >= MOST_PANEL_SHARE) LEAST_PANEL_SHARE else share + STEP_PANEL_SHARE) }
+    Box(
+        Modifier.fillMaxWidth().height(Spacing.xl + Spacing.xs)
+            .pointerInput(total) { detectVerticalDragGestures { _, dy -> if (total > 0f) onShare(share - dy / total) } }
+            .tappable(grow, onClickLabel = "Resize the day list")
+            .semantics {
+                customActions = listOf(
+                    CustomAccessibilityAction("Show more of the day") { onShare(share + STEP_PANEL_SHARE); true },
+                    CustomAccessibilityAction("Show more of the month") { onShare(share - STEP_PANEL_SHARE); true }
+                )
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Box(Modifier.width(HandleWidth).height(HandleHeight).clip(PebbleShape).background(SuiteTheme.colors.hairline))
     }
 }
 
