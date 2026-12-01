@@ -118,9 +118,9 @@ object LegalText {
             ),
             LegalItem(
                 "Contact picker",
-                "When you add a person for code sharing you can choose one from your contacts. The app uses the phone's own picker and " +
-                    "receives only the one name and number you pick, which needs no permission. The separate Zyke Contacts app has its own " +
-                    "permissions, explained under Permissions and why."
+                "When you add a person for code sharing you can choose one from your contacts. The app uses the phone's own picker " +
+                    "and receives only the one name and number you pick, which needs no permission. The separate Zyke Contacts app " +
+                    "has its own permissions, explained under Permissions and why."
             ),
             LegalItem(
                 "The AI model (only if you switch on On-device AI)",
@@ -156,12 +156,13 @@ object LegalText {
             LegalItem("ACCESS_BACKGROUND_LOCATION", "Texts arrive while the app is closed, so the one fix has to be allowed in the background (Android calls this \"Allow all the time\"). It is used for that one fix per purchase text and for nothing else. You can take it back in the phone's settings at any time; places already saved stay until you delete them."),
             LegalItem(
                 "READ_CONTACTS and WRITE_CONTACTS",
-                "Only for the Zyke Contacts app in this install. READ_CONTACTS shows the people already on the phone, including those your Google account has " +
-                    "synced to it, and the name behind a number; Zyke Phone shows those names too. It is asked the first time you " +
-                    "open Zyke Contacts, after a screen that says why. WRITE_CONTACTS is asked only when you first save, edit, delete or join a contact, and " +
-                    "everything you change goes to the account you pick, as it would from the phone's own contacts app. Contacts are read when needed and kept " +
-                    "in memory: none is copied into Zyke's files, backups or logs, and none is sent anywhere. Zyke never signs in to Google: Google's own sync on " +
-                    "the phone moves your changes, if you have it switched on."
+                "Only for the Zyke Contacts app in this install. READ_CONTACTS shows the people already on the phone, including " +
+                    "those your Google account has synced to it, and the name behind a number; Zyke Phone shows those names too. " +
+                    "It is asked the first time you open Zyke Contacts, after a screen that says why. WRITE_CONTACTS is asked only " +
+                    "when you first save, edit, delete or join a contact, and everything you change goes to the account you pick, " +
+                    "as it would from the phone's own contacts app. Contacts are read when needed and kept in memory: none is " +
+                    "copied into Zyke's files, backups or logs, and none is sent anywhere. Zyke never signs in to Google: " +
+                    "Google's own sync on the phone moves your changes, if you have it switched on."
             ),
             LegalItem("Notification access (a system setting, not a normal permission)", "If you allow it, the app reads incoming chat (RCS) notifications from your messaging app so those messages can be organised too: the sender and the text the notification shows, never a banner image or a button. Chat messages are not in the phone's message store, so this is the only way the app can see them. It is off until you allow it in the phone's settings and keeps up to 2000 messages on the phone.")
         )

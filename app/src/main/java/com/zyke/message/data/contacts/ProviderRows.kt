@@ -18,15 +18,20 @@ internal fun <T> ContentResolver.rows(
     order: String? = null,
     map: (Cursor) -> T?
 ): List<T> = try {
-    query(uri, projection, selection, args, order)?.use { cursor ->
-        val out = ArrayList<T>(cursor.count.coerceAtLeast(0))
-        while (cursor.moveToNext()) map(cursor)?.let { out += it }
-        out
-    } ?: emptyList()
+    query(uri, projection, selection, args, order)?.use { cursor -> cursor.collect(map) } ?: emptyList()
 } catch (_: SecurityException) {
     emptyList()
 } catch (_: IllegalArgumentException) {
     emptyList()
+}
+
+private fun <T> Cursor.collect(map: (Cursor) -> T?): List<T> {
+    val out = ArrayList<T>(count.coerceAtLeast(0))
+    while (moveToNext()) {
+        val row = map(this)
+        if (row != null) out += row
+    }
+    return out
 }
 
 internal fun Cursor.string(index: Int): String? = if (isNull(index)) null else getString(index)

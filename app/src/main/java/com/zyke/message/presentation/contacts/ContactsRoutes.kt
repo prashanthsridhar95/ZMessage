@@ -42,7 +42,8 @@ fun ContactsHomeRoute(viewModel: ContactsHomeViewModel, nav: ContactsNav, nextUi
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val read = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        val rationale = (context as? android.app.Activity)?.let { ActivityCompat.shouldShowRequestPermissionRationale(it, READ_CONTACTS) } == true
+        val rationale = (context as? android.app.Activity)?.let { ActivityCompat.shouldShowRequestPermissionRationale(it,
+            READ_CONTACTS) } == true
         viewModel.onIntent(ContactsHomeContract.Intent.PermissionAnswered(granted, rationale))
     }
     LaunchedEffect(Unit) { viewModel.onIntent(ContactsHomeContract.Intent.Started) }
@@ -64,7 +65,8 @@ fun ContactsHomeRoute(viewModel: ContactsHomeViewModel, nav: ContactsNav, nextUi
 }
 
 @Composable
-fun ContactDetailRoute(viewModel: ContactDetailViewModel, ref: ContactRef, nav: ContactsNav, onUndo: (ContactDraft) -> Unit, nextUid: () -> Int) {
+fun ContactDetailRoute(viewModel: ContactDetailViewModel, ref: ContactRef, nav: ContactsNav, onUndo: (ContactDraft) -> Unit,
+    nextUid: () -> Int) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val askWrite = rememberWriteGate<ContactDetailContract.Intent>({ viewModel.onIntent(it) }, { nav.say(DENIED_WRITE) })
@@ -101,7 +103,10 @@ fun ContactEditorRoute(viewModel: ContactEditorViewModel, screen: ContactsScreen
     val askWrite = rememberWriteGate<ContactEditorContract.Intent>({ viewModel.onIntent(it) }, { nav.say(DENIED_WRITE) })
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         val bytes = uri?.let { photoBytes(context, it) }
-        if (bytes != null) viewModel.onIntent(ContactEditorContract.Intent.PhotoPicked(bytes)) else if (uri != null) nav.say("Could not use that picture")
+        when {
+            bytes != null -> viewModel.onIntent(ContactEditorContract.Intent.PhotoPicked(bytes))
+            uri != null -> nav.say("Could not use that picture")
+        }
     }
     LaunchedEffect(screen.uid) { viewModel.onIntent(ContactEditorContract.Intent.Started(screen.id, screen.number, screen.name)) }
     LaunchedEffect(viewModel) {
@@ -149,7 +154,8 @@ fun ContactsPrefsRoute(viewModel: ContactsPrefsViewModel, nav: ContactsNav) {
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
             when (effect) {
-                ContactsPrefsContract.Effect.PickImport -> importer.launch(arrayOf("text/x-vcard", "text/vcard", "text/directory", "text/plain", "*/*"))
+                ContactsPrefsContract.Effect.PickImport -> importer.launch(arrayOf("text/x-vcard", "text/vcard", "text/directory",
+                    "text/plain", "*/*"))
                 is ContactsPrefsContract.Effect.PickExport -> exporter.launch(effect.fileName)
                 is ContactsPrefsContract.Effect.NeedWrite -> askWrite(effect.then)
                 is ContactsPrefsContract.Effect.ShowMessage -> nav.say(effect.text)
@@ -164,7 +170,8 @@ private fun photoBytes(context: Context, uri: Uri): ByteArray? = try {
     val source = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
     source?.let { bitmap ->
         val scale = minOf(1f, PHOTO_SIDE.toFloat() / maxOf(bitmap.width, bitmap.height))
-        val sized = if (scale < 1f) Bitmap.createScaledBitmap(bitmap, (bitmap.width * scale).toInt(), (bitmap.height * scale).toInt(), true) else bitmap
+        val sized = if (scale < 1f) Bitmap.createScaledBitmap(bitmap, (bitmap.width * scale).toInt(), (bitmap.height * scale).toInt(),
+            true) else bitmap
         ByteArrayOutputStream().also { sized.compress(Bitmap.CompressFormat.JPEG, PHOTO_QUALITY, it) }.toByteArray()
     }
 } catch (_: java.io.IOException) {

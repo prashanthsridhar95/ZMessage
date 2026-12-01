@@ -20,7 +20,8 @@ internal object ContactsBulk {
             c.string(1)?.takeIf { it.isNotBlank() }?.let { emails.getOrPut(c.long(0)) { ArrayList() } += ContactEmail(it) }
         }
         return resolver.rows(
-            Contacts.CONTENT_URI, arrayOf(Contacts._ID, Contacts.LOOKUP_KEY, Contacts.DISPLAY_NAME_PRIMARY), "${Contacts.IN_VISIBLE_GROUP}=1"
+            Contacts.CONTENT_URI, arrayOf(Contacts._ID, Contacts.LOOKUP_KEY,
+                Contacts.DISPLAY_NAME_PRIMARY), "${Contacts.IN_VISIBLE_GROUP}=1"
         ) { c ->
             val id = c.long(0)
             Contact(id, c.string(1).orEmpty(), c.string(2).orEmpty(), phones = phones[id].orEmpty(), emails = emails[id].orEmpty())

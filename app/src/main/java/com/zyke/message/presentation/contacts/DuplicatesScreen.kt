@@ -40,7 +40,8 @@ private fun GroupCard(group: DuplicatesContract.Group, busy: Boolean, onIntent: 
         Caption(group.reasonText, Modifier.fillMaxWidth())
         group.people.forEach { person -> ContactRow(person, { onIntent(Intent.ContactTapped(person)) }, Modifier.fillMaxWidth()) }
         ResponsiveRow(Modifier.fillMaxWidth(), spacing = Spacing.sm) {
-            AppButton("Keep separate", { onIntent(Intent.KeepSeparate(group)) }, Modifier.cell(), style = ButtonStyle.OUTLINE, enabled = !busy)
+            AppButton("Keep separate", { onIntent(Intent.KeepSeparate(group)) }, Modifier.cell(), style = ButtonStyle.OUTLINE,
+                enabled = !busy)
             AppButton("Join", { onIntent(Intent.MergeTapped(group)) }, Modifier.cell(), enabled = !busy)
         }
     }

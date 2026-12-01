@@ -82,7 +82,7 @@ object VCards {
 
     private fun birthdayOf(value: String): PartialDate? {
         val v = value.trim()
-        val dashed = if (v.length >= BASIC_DATE && v.none { it == '-' }) "${v.take(4)}-${v.substring(4, 6)}-${v.substring(6, 8)}" else v
+        val dashed = BASIC_DATE.find(v)?.destructured?.let { (y, m, d) -> "$y-$m-$d" } ?: v
         return PartialDate.parse(dashed.take(DATE_LENGTH))
     }
 
@@ -166,6 +166,6 @@ object VCards {
         return sb.toString()
     }
 
-    private const val BASIC_DATE = 8
+    private val BASIC_DATE = Regex("""^(\d{4})(\d{2})(\d{2})""")
     private const val DATE_LENGTH = 10
 }

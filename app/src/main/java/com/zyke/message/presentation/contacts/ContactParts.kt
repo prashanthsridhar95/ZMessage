@@ -50,7 +50,8 @@ private const val PHOTO_CACHE_SIZE = 96
  * name (so a person is recognisable at a glance). The avatar is decoration beside the name, so it says nothing to a screen reader.
  */
 @Composable
-fun ContactAvatar(name: String, contactId: Long, hasPhoto: Boolean, size: Dp, modifier: Modifier = Modifier, thumbnail: Boolean = size <= 72.dp) {
+fun ContactAvatar(name: String, contactId: Long, hasPhoto: Boolean, size: Dp, modifier: Modifier = Modifier,
+    thumbnail: Boolean = size <= 72.dp) {
     val source = LocalContactPhotos.current
     val photo by produceState<ImageBitmap?>(null, contactId, hasPhoto, thumbnail) {
         value = if (!hasPhoto || contactId <= 0) null else loadPhoto(source, contactId, thumbnail)
@@ -64,7 +65,8 @@ fun ContactAvatar(name: String, contactId: Long, hasPhoto: Boolean, size: Dp, mo
         if (bitmap != null) {
             Image(bitmap, contentDescription = "", modifier = Modifier.size(size), contentScale = ContentScale.Crop)
         } else {
-            Text(ContactPresentation.initials(name), color = ink, fontWeight = FontWeight.SemiBold, fontSize = (size.value * INITIALS_SHARE).sp)
+            Text(ContactPresentation.initials(name), color = ink, fontWeight = FontWeight.SemiBold,
+                fontSize = (size.value * INITIALS_SHARE).sp)
         }
     }
 }
@@ -89,9 +91,11 @@ fun ContactIcon(res: Int, modifier: Modifier = Modifier, tint: Color = MaterialT
 
 /** A round 48 dp button with an icon; [label] is what a screen reader says ("Call Asha"). */
 @Composable
-fun ContactAction(res: Int, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, tint: Color = MaterialTheme.colorScheme.primary) {
+fun ContactAction(res: Int, label: String, onClick: () -> Unit, modifier: Modifier = Modifier,
+    tint: Color = MaterialTheme.colorScheme.primary) {
     Box(
-        modifier.size(48.dp).clip(CircleShape).semantics { contentDescription = label }.clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
+        modifier.size(48.dp).clip(CircleShape).semantics { contentDescription = label }.clickable(role = Role.Button,
+            onClickLabel = label, onClick = onClick),
         contentAlignment = Alignment.Center
     ) { ContactIcon(res, tint = tint) }
 }

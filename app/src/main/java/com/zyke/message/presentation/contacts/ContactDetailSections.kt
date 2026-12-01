@@ -104,7 +104,8 @@ internal fun AboutCard(contact: Contact) {
     if (rows.isEmpty()) return
     DetailCard("About") {
         rows.forEach { (icon, text, label) ->
-            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), horizontalArrangement = Arrangement.spacedBy(Spacing.lg), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
+                verticalAlignment = Alignment.CenterVertically) {
                 ContactIcon(icon)
                 Column(Modifier.weight(1f)) {
                     Text(text, style = TypeRole.body, maxLines = 6, overflow = TextOverflow.Ellipsis)
@@ -128,11 +129,13 @@ internal fun ActivityCard(contact: Contact, calls: List<CallLogEntry>, onMessage
         }
         if (contact.primaryNumber != null) {
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClickLabel = "Open messages with ${contact.displayName}", onClick = onMessages),
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button,
+                    onClickLabel = "Open messages with ${contact.displayName}", onClick = onMessages),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.lg), verticalAlignment = Alignment.CenterVertically
             ) {
                 ContactIcon(R.drawable.baseline_message_24)
-                Text("Messages with ${contact.displayName}", Modifier.weight(1f), style = TypeRole.body, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text("Messages with ${contact.displayName}", Modifier.weight(1f), style = TypeRole.body, maxLines = 2,
+                    overflow = TextOverflow.Ellipsis)
             }
         }
     }

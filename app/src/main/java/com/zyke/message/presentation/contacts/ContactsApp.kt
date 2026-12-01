@@ -14,6 +14,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -46,7 +47,8 @@ fun ContactsApp(deps: ContactsDeps, link: SuiteLink?) {
     val sheetHost = remember { SheetHost() }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val stack = rememberSaveable(saver = listSaver(save = { list -> list.map { it.encode() } }, restore = { saved -> restoreStack(saved) })) {
+    val stack = rememberSaveable(saver = listSaver(save = { list -> list.map { it.encode() } },
+        restore = { saved -> restoreStack(saved) })) {
         mutableStateListOf<ContactsScreen>()
     }
     var counter by rememberSaveable { mutableIntStateOf(1) }
@@ -94,7 +96,8 @@ private fun PageFor(
     nextUid: () -> Int
 ) {
     when (screen) {
-        is ContactsScreen.Detail -> ContactDetailRoute(model(activity, screen, ContactDetailViewModel.Factory(deps)), screen.ref, nav, onUndo, nextUid)
+        is ContactsScreen.Detail -> ContactDetailRoute(model(activity, screen, ContactDetailViewModel.Factory(deps)), screen.ref, nav,
+            onUndo, nextUid)
         is ContactsScreen.Editor -> ContactEditorRoute(model(activity, screen, ContactEditorViewModel.Factory(deps)), screen, nav)
         is ContactsScreen.Duplicates -> DuplicatesRoute(model(activity, screen, DuplicatesViewModel.Factory(deps)), nav, nextUid)
         is ContactsScreen.Prefs -> ContactsPrefsRoute(model(activity, screen, ContactsPrefsViewModel.Factory(deps)), nav)
@@ -102,5 +105,6 @@ private fun PageFor(
 }
 
 @Composable
-private inline fun <reified VM : ViewModel> model(activity: ComponentActivity, screen: ContactsScreen, factory: ViewModelProvider.Factory): VM =
+private inline fun <reified VM : ViewModel> model(activity: ComponentActivity, screen: ContactsScreen,
+    factory: ViewModelProvider.Factory): VM =
     remember(screen.uid) { ViewModelProvider(activity, factory)["${screen.javaClass.simpleName}-${screen.uid}", VM::class.java] }

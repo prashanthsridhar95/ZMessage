@@ -35,7 +35,8 @@ object ContactsHomeContract {
 
         val sections: List<Pair<Char, List<ContactSummary>>> get() = ContactPresentation.sections(visible)
 
-        fun byFilter(list: List<ContactSummary>): List<ContactSummary> = filter?.let { kind -> list.filter { it.accountKind == kind } } ?: list
+        fun byFilter(list: List<ContactSummary>): List<ContactSummary> =
+            filter?.let { kind -> list.filter { it.accountKind == kind } } ?: list
 
         val granted: Boolean get() = permission == PermissionState.GRANTED
     }

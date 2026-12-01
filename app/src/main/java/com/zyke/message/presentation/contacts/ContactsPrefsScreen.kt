@@ -29,7 +29,8 @@ fun ContactsPrefsScreen(state: State, onIntent: (Intent) -> Unit, onBack: () -> 
             FormGroup("Sort by") { SegmentedChoice(orders, state.preferences.sortBy, { onIntent(Intent.SortChosen(it)) }) }
             FormGroup("Show names as") {
                 SegmentedChoice(
-                    listOf(Choice(NameOrder.GIVEN_FIRST, "Asha Rao"), Choice(NameOrder.FAMILY_FIRST, "Rao, Asha")), state.preferences.displayAs,
+                    listOf(Choice(NameOrder.GIVEN_FIRST, "Asha Rao"), Choice(NameOrder.FAMILY_FIRST,
+                        "Rao, Asha")), state.preferences.displayAs,
                     { onIntent(Intent.DisplayChosen(it)) }
                 )
             }
@@ -37,8 +38,10 @@ fun ContactsPrefsScreen(state: State, onIntent: (Intent) -> Unit, onBack: () -> 
             FormGroup("vCard file") {
                 Caption("Move contacts in or out with a .vcf file. You pick the file; Zyke needs no access to your storage.", maxLines = 3)
                 ResponsiveRow(spacing = Spacing.sm) {
-                    AppButton("Import", { onIntent(Intent.ImportTapped) }, Modifier.cell(), style = ButtonStyle.TONAL, enabled = !state.busy)
-                    AppButton("Export", { onIntent(Intent.ExportTapped) }, Modifier.cell(), style = ButtonStyle.TONAL, enabled = !state.busy)
+                    AppButton("Import", { onIntent(Intent.ImportTapped) }, Modifier.cell(), style = ButtonStyle.TONAL,
+                        enabled = !state.busy)
+                    AppButton("Export", { onIntent(Intent.ExportTapped) }, Modifier.cell(), style = ButtonStyle.TONAL,
+                        enabled = !state.busy)
                 }
             }
         }

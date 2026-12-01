@@ -42,13 +42,15 @@ internal object ContactWriteOps {
     fun update(draft: ContactDraft, rawIds: List<Long>): List<ContentProviderOperation> {
         val ops = ArrayList<ContentProviderOperation>()
         val ids = rawIds.joinToString(",")
-        val mimes = listOf(StructuredName.CONTENT_ITEM_TYPE, Phone.CONTENT_ITEM_TYPE, Email.CONTENT_ITEM_TYPE, Organization.CONTENT_ITEM_TYPE, Note.CONTENT_ITEM_TYPE)
+        val mimes = listOf(StructuredName.CONTENT_ITEM_TYPE, Phone.CONTENT_ITEM_TYPE, Email.CONTENT_ITEM_TYPE,
+            Organization.CONTENT_ITEM_TYPE, Note.CONTENT_ITEM_TYPE)
             .joinToString(",") { "'$it'" }
         ops += ContentProviderOperation.newDelete(Data.CONTENT_URI)
             .withSelection("${Data.RAW_CONTACT_ID} IN ($ids) AND ${Data.MIMETYPE} IN ($mimes)", null).build()
         ops += ContentProviderOperation.newDelete(Data.CONTENT_URI)
             .withSelection(
-                "${Data.RAW_CONTACT_ID} IN ($ids) AND ${Data.MIMETYPE}=? AND ${Event.TYPE}=?", arrayOf(Event.CONTENT_ITEM_TYPE, Event.TYPE_BIRTHDAY.toString())
+                "${Data.RAW_CONTACT_ID} IN ($ids) AND ${Data.MIMETYPE}=? AND ${Event.TYPE}=?",
+                arrayOf(Event.CONTENT_ITEM_TYPE, Event.TYPE_BIRTHDAY.toString())
             ).build()
         ops += dataRows(draft, owner = rawIds.first())
         return ops
@@ -66,7 +68,8 @@ internal object ContactWriteOps {
         draft.organization?.takeIf { it.isNotBlank() }?.let {
             rows += insert(owner, Organization.CONTENT_ITEM_TYPE).withValue(Organization.COMPANY, it.trim()).build()
         }
-        draft.note?.takeIf { it.isNotBlank() }?.let { rows += insert(owner, Note.CONTENT_ITEM_TYPE).withValue(Note.NOTE, it.trim()).build() }
+        draft.note?.takeIf { it.isNotBlank() }?.let { rows += insert(owner, Note.CONTENT_ITEM_TYPE).withValue(Note.NOTE,
+            it.trim()).build() }
         draft.birthday?.let { rows += eventRow(owner, it, Event.TYPE_BIRTHDAY, null) }
         return rows
     }
@@ -76,7 +79,8 @@ internal object ContactWriteOps {
         val rows = ArrayList<ContentProviderOperation>()
         draft.addresses.forEach {
             rows += insert(owner, StructuredPostal.CONTENT_ITEM_TYPE)
-                .withValue(StructuredPostal.FORMATTED_ADDRESS, it.formatted).withValue(StructuredPostal.TYPE, StructuredPostal.TYPE_OTHER).build()
+                .withValue(StructuredPostal.FORMATTED_ADDRESS, it.formatted).withValue(StructuredPostal.TYPE,
+                    StructuredPostal.TYPE_OTHER).build()
         }
         draft.websites.forEach { rows += insert(owner, Website.CONTENT_ITEM_TYPE).withValue(Website.URL, it).build() }
         draft.events.forEach {

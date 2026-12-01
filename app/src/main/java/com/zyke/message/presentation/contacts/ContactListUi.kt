@@ -53,7 +53,7 @@ fun SectionedContactList(
     val state = rememberLazyListState()
     val starts = remember(sections) { sectionStarts(sections) }
     Box(modifier.fillMaxSize()) {
-        LazyColumn(state, Modifier.fillMaxSize(), contentPadding = PaddingValues(end = FAST_SCROLLER_WIDTH, bottom = Spacing.xxl)) {
+        LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(end = FAST_SCROLLER_WIDTH, bottom = Spacing.xxl)) {
             sections.forEach { (letter, people) ->
                 stickyHeader(key = "h$letter") { LetterHeader(letter) }
                 items(people.size, key = { people[it].id }) { index -> ContactRow(people[index], onClick = { onOpen(people[index]) }) }
@@ -82,7 +82,8 @@ internal fun sectionStarts(sections: List<Pair<Char, List<ContactSummary>>>): Li
 private fun LetterHeader(letter: Char) {
     Text(
         letter.toString(),
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = Spacing.lg, vertical = Spacing.xs).semantics { heading() },
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = Spacing.lg,
+            vertical = Spacing.xs).semantics { heading() },
         style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary
     )
 }
@@ -91,7 +92,8 @@ private fun LetterHeader(letter: Char) {
 @Composable
 fun ContactRow(contact: ContactSummary, onClick: () -> Unit, modifier: Modifier = Modifier, subtitle: String? = contact.primaryNumber) {
     Row(
-        modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(role = Role.Button, onClickLabel = "Open ${contact.displayName}", onClick = onClick)
+        modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(role = Role.Button, onClickLabel = "Open ${contact.displayName}",
+            onClick = onClick)
             .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
         horizontalArrangement = Arrangement.spacedBy(Spacing.lg), verticalAlignment = Alignment.CenterVertically
     ) {

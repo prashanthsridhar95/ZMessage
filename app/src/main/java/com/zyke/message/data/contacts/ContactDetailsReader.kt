@@ -1,6 +1,7 @@
 package com.zyke.message.data.contacts
 
 import android.content.ContentResolver
+import android.database.Cursor
 import android.provider.ContactsContract.CommonDataKinds.Email
 import android.provider.ContactsContract.CommonDataKinds.Event
 import android.provider.ContactsContract.CommonDataKinds.GroupMembership
@@ -28,12 +29,14 @@ import com.zyke.message.domain.contacts.PhoneKind
 internal class ContactDetailsReader(private val resolver: ContentResolver) {
     fun read(selection: String, args: Array<String>): Contact? {
         val head = resolver.rows(
-            Contacts.CONTENT_URI, arrayOf(Contacts._ID, Contacts.LOOKUP_KEY, Contacts.DISPLAY_NAME_PRIMARY, Contacts.STARRED, Contacts.PHOTO_ID),
+            Contacts.CONTENT_URI, arrayOf(Contacts._ID, Contacts.LOOKUP_KEY, Contacts.DISPLAY_NAME_PRIMARY, Contacts.STARRED,
+                Contacts.PHOTO_ID),
             selection, args, null
         ) { c -> Head(c.long(0), c.string(1).orEmpty(), c.string(2).orEmpty(), c.int(3) == 1, c.long(4) > 0) }.firstOrNull() ?: return null
         val draft = Builder()
-        resolver.rows(Data.CONTENT_URI, COLUMNS, "${Data.CONTACT_ID}=?", arrayOf(head.id.toString()), "${Data.IS_SUPER_PRIMARY} DESC") { c ->
-            draft.add(c.string(0), c.string(1), c.string(2), c.string(3), c.int(4) == 1 || c.int(5) == 1)
+        resolver.rows(Data.CONTENT_URI, COLUMNS, "${Data.CONTACT_ID}=?", arrayOf(head.id.toString()),
+            "${Data.IS_SUPER_PRIMARY} DESC") { c ->
+            draft.add(c.string(0), c.string(1), c.string(2), c.string(3), c.isPrimary())
         }
         return Contact(
             id = head.id, lookupKey = head.lookupKey, displayName = head.name, givenName = draft.given, familyName = draft.family,
@@ -69,8 +72,10 @@ internal class ContactDetailsReader(private val resolver: ContentResolver) {
             val value = d1?.takeIf { it.isNotBlank() }
             when (mime) {
                 StructuredName.CONTENT_ITEM_TYPE -> if (given.isEmpty() && family.isEmpty()) { given = d2.orEmpty(); family = d3.orEmpty() }
-                Phone.CONTENT_ITEM_TYPE -> value?.let { phones += ContactPhone(it, phoneKind(type), customLabel(type, Phone.TYPE_CUSTOM, d3), primary) }
-                Email.CONTENT_ITEM_TYPE -> value?.let { emails += ContactEmail(it, emailKind(type), customLabel(type, Email.TYPE_CUSTOM, d3)) }
+                Phone.CONTENT_ITEM_TYPE -> value?.let { phones += ContactPhone(it, phoneKind(type), customLabel(type, Phone.TYPE_CUSTOM,
+                    d3), primary) }
+                Email.CONTENT_ITEM_TYPE -> value?.let { emails += ContactEmail(it, emailKind(type), customLabel(type, Email.TYPE_CUSTOM,
+                    d3)) }
                 Organization.CONTENT_ITEM_TYPE -> if (organization == null) organization = value
                 Note.CONTENT_ITEM_TYPE -> if (note == null) note = value
                 StructuredPostal.CONTENT_ITEM_TYPE -> value?.let { addresses += ContactAddress(it, addressLabel(type, d3)) }
@@ -91,6 +96,11 @@ internal class ContactDetailsReader(private val resolver: ContentResolver) {
     }
 
     private companion object {
+        private const val IS_PRIMARY_COLUMN = 4
+        private const val IS_SUPER_PRIMARY_COLUMN = 5
+
+        fun Cursor.isPrimary(): Boolean = int(IS_PRIMARY_COLUMN) == 1 || int(IS_SUPER_PRIMARY_COLUMN) == 1
+
         // DATA1..DATA3 (for a phone: number, type, label; GroupMembership keeps its group id in DATA1).
         val COLUMNS = arrayOf(Data.MIMETYPE, Data.DATA1, Data.DATA2, Data.DATA3, Data.IS_PRIMARY, Data.IS_SUPER_PRIMARY)
 

@@ -94,7 +94,8 @@ class ContactsProviderWriter(
     override suspend fun setPhoto(id: Long, image: ByteArray): Boolean = withContext(io) {
         val raw = rawContactIds(id).firstOrNull() ?: return@withContext false
         val existing = resolver.rows(
-            Data.CONTENT_URI, arrayOf(Data._ID), "${Data.RAW_CONTACT_ID}=? AND ${Data.MIMETYPE}=?", arrayOf(raw.toString(), Photo.CONTENT_ITEM_TYPE)
+            Data.CONTENT_URI, arrayOf(Data._ID), "${Data.RAW_CONTACT_ID}=? AND ${Data.MIMETYPE}=?", arrayOf(raw.toString(),
+                Photo.CONTENT_ITEM_TYPE)
         ) { c -> c.long(0) }.firstOrNull()
         val op = if (existing != null) {
             ContentProviderOperation.newUpdate(ContentUris.withAppendedId(Data.CONTENT_URI, existing)).withValue(Photo.PHOTO, image).build()
@@ -116,7 +117,8 @@ class ContactsProviderWriter(
             member -> batch(
                 listOf(
                     ContentProviderOperation.newInsert(Data.CONTENT_URI).withValue(Data.RAW_CONTACT_ID, raw)
-                        .withValue(Data.MIMETYPE, GroupMembership.CONTENT_ITEM_TYPE).withValue(GroupMembership.GROUP_ROW_ID, groupId).build()
+                        .withValue(Data.MIMETYPE, GroupMembership.CONTENT_ITEM_TYPE).withValue(GroupMembership.GROUP_ROW_ID,
+                            groupId).build()
                 )
             ) != null
             else -> batch(listOf(ContentProviderOperation.newDelete(Data.CONTENT_URI).withSelection(selection, args).build())) != null

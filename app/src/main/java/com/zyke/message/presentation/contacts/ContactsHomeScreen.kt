@@ -50,7 +50,8 @@ fun ContactsHomeScreen(state: State, onIntent: (Intent) -> Unit, modifier: Modif
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).statusBarsPadding()) {
         if (state.demo) DemoBanner()
         if (!state.granted) {
-            ContactsGate(state.permission, { onIntent(Intent.ContinueTapped) }, { onIntent(Intent.OpenSettingsTapped) }, Modifier.weight(1f))
+            ContactsGate(state.permission, { onIntent(Intent.ContinueTapped) }, { onIntent(Intent.OpenSettingsTapped) },
+                Modifier.weight(1f))
         } else {
             Header(onIntent)
             if (state.tab == Tab.CONTACTS) {
@@ -95,7 +96,8 @@ private fun AccountFilter(state: State, onIntent: (Intent) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
     ) {
         FilterChip("All", state.filter == null) { onIntent(Intent.FilterSelected(null)) }
-        kinds.forEach { kind -> FilterChip(ContactsHomeContract.label(kind), state.filter == kind) { onIntent(Intent.FilterSelected(kind)) } }
+        kinds.forEach { kind -> FilterChip(ContactsHomeContract.label(kind),
+            state.filter == kind) { onIntent(Intent.FilterSelected(kind)) } }
     }
 }
 

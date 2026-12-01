@@ -45,7 +45,7 @@ class ContactDetailViewModel(private val deps: ContactsDeps) : MviViewModel<Stat
             Intent.DeleteTapped -> reduce { copy(confirmDelete = true) }
             Intent.DeleteDismissed -> reduce { copy(confirmDelete = false) }
             Intent.DeleteConfirmed -> delete()
-            Intent.AddAccountTapped -> if (!deps.navigator.openAccountSettings()) emitEffect(Effect.ShowMessage(ContactsHomeContract.ACCOUNTS_FAILED))
+            Intent.AddAccountTapped -> openAccounts()
         }
     }
 
@@ -73,7 +73,9 @@ class ContactDetailViewModel(private val deps: ContactsDeps) : MviViewModel<Stat
             reduce { copy(recentCalls = emptyList()) }
             return
         }
-        history = deps.callLog.observeHistory(number).onEach { list -> reduce { copy(recentCalls = list.take(RECENT_CALLS)) } }.launchIn(viewModelScope)
+        history = deps.callLog.observeHistory(number)
+            .onEach { list -> reduce { copy(recentCalls = list.take(RECENT_CALLS)) } }
+            .launchIn(viewModelScope)
     }
 
     private fun open(link: SuiteLink?, missing: String = ContactDetailContract.OPEN_FAILED) {
@@ -117,6 +119,10 @@ class ContactDetailViewModel(private val deps: ContactsDeps) : MviViewModel<Stat
                 emitEffect(Effect.ShowMessage(ContactDetailContract.WRITE_FAILED))
             }
         }
+    }
+
+    private fun openAccounts() {
+        if (!deps.navigator.openAccountSettings()) emitEffect(Effect.ShowMessage(ContactsHomeContract.ACCOUNTS_FAILED))
     }
 
     class Factory(private val deps: ContactsDeps) : ViewModelProvider.Factory {

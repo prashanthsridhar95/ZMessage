@@ -40,7 +40,8 @@ fun FavouritesTab(favourites: List<ContactSummary>, onOpen: (ContactSummary) -> 
     if (favourites.isEmpty()) {
         Column(modifier.fillMaxSize().padding(Spacing.lg)) {
             EmptyState(
-                title = "No favourites yet", body = "Star a contact and it appears here, one tap away.", icon = R.drawable.ic_contacts_star_outline_24
+                title = "No favourites yet", body = "Star a contact and it appears here, one tap away.",
+                icon = R.drawable.ic_contacts_star_outline_24
             )
         }
         return
@@ -51,7 +52,8 @@ fun FavouritesTab(favourites: List<ContactSummary>, onOpen: (ContactSummary) -> 
     ) {
         items(favourites, key = { it.id }) { person ->
             Column(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClickLabel = "Open ${person.displayName}") { onOpen(person) },
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button,
+                    onClickLabel = "Open ${person.displayName}") { onOpen(person) },
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.sm)
             ) {
                 ContactAvatar(person.displayName, person.id, person.hasPhoto, 72.dp, thumbnail = false)
@@ -98,7 +100,8 @@ private fun GroupRow(group: ContactGroup, onClick: () -> Unit) {
     ) {
         ContactIcon(R.drawable.ic_contacts_label_24)
         Column(Modifier.weight(1f)) {
-            Text(group.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(group.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                overflow = TextOverflow.Ellipsis)
             Caption(if (group.memberCount == 1) "1 contact" else "${group.memberCount} contacts")
         }
     }

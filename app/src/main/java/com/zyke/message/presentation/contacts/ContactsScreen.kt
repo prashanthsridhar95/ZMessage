@@ -31,12 +31,15 @@ sealed interface ContactsScreen {
             val uid = parts.getOrNull(1)?.toIntOrNull() ?: return null
             return when (parts[0]) {
                 "detail" -> detail(uid, parts)
-                "editor" -> Editor(uid, parts.getOrNull(2)?.toLongOrNull(), parts.getOrNull(3)?.ifEmpty { null }, parts.getOrNull(4)?.ifEmpty { null })
+                "editor" -> editor(uid, parts)
                 "dups" -> Duplicates(uid)
                 "prefs" -> Prefs(uid)
                 else -> null
             }
         }
+
+        private fun editor(uid: Int, parts: List<String>): ContactsScreen =
+            Editor(uid, parts.getOrNull(2)?.toLongOrNull(), parts.getOrNull(3)?.ifEmpty { null }, parts.getOrNull(4)?.ifEmpty { null })
 
         private fun detail(uid: Int, parts: List<String>): ContactsScreen? {
             val value = parts.getOrNull(3) ?: return null

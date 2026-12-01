@@ -5,25 +5,25 @@ package com.zyke.message.domain.contacts
  * "Demo" at the top. Nothing is read from or written to the phone.
  */
 object DemoContacts {
-    private fun person(id: Long, given: String, family: String, number: String, star: Boolean = false, org: String? = null) = Contact(
-        id = id, lookupKey = "demo$id", displayName = "$given $family", givenName = given, familyName = family,
-        phones = listOf(ContactPhone(number, PhoneKind.MOBILE, primary = true)),
-        emails = listOf(ContactEmail("${given.lowercase()}@example.com", EmailKind.HOME)),
-        organization = org, starred = star, accounts = listOf(ContactAccount("demo@example.com", ContactAccount.GOOGLE_TYPE))
+    private class Row(val given: String, val family: String, val starred: Boolean = false, val organization: String? = null)
+
+    private val rows = listOf(
+        Row("Asha", "Rao", starred = true), Row("Bilal", "Khan", organization = "Demo Traders"), Row("Chitra", "Menon", starred = true),
+        Row("Dev", "Patel"), Row("Esha", "Nair", organization = "Demo Labs"), Row("Farhan", "Sheikh"), Row("Gita", "Iyer")
     )
 
-    fun sample(): List<Contact> = listOf(
-        person(1, "Asha", "Rao", "+91 98765 00001", star = true),
-        person(2, "Bilal", "Khan", "+91 98765 00002", org = "Demo Traders"),
-        person(3, "Chitra", "Menon", "+91 98765 00003", star = true),
-        person(4, "Dev", "Patel", "+91 98765 00004"),
-        person(5, "Esha", "Nair", "+91 98765 00005", org = "Demo Labs"),
-        person(6, "Farhan", "Sheikh", "+91 98765 00006"),
-        person(7, "Gita", "Iyer", "+91 98765 00007")
-    )
+    private val account = ContactAccount("demo@example.com", ContactAccount.GOOGLE_TYPE)
 
-    fun repository(): ContactsRepository = InMemoryContactsRepository(
-        sample(), listOf(ContactGroup(1, "Family", ContactAccount("demo@example.com", ContactAccount.GOOGLE_TYPE), 2)),
-        listOf(ContactAccount("demo@example.com", ContactAccount.GOOGLE_TYPE), ContactAccount.DEVICE)
-    )
+    fun sample(): List<Contact> = rows.mapIndexed { index, row ->
+        val id = index + 1L
+        Contact(
+            id = id, lookupKey = "demo$id", displayName = "${row.given} ${row.family}", givenName = row.given, familyName = row.family,
+            phones = listOf(ContactPhone("+91 98765 %05d".format(id), PhoneKind.MOBILE, primary = true)),
+            emails = listOf(ContactEmail("${row.given.lowercase()}@example.com", EmailKind.HOME)),
+            organization = row.organization, starred = row.starred, accounts = listOf(account)
+        )
+    }
+
+    fun repository(): ContactsRepository =
+        InMemoryContactsRepository(sample(), listOf(ContactGroup(1, "Family", account, 2)), listOf(account, ContactAccount.DEVICE))
 }

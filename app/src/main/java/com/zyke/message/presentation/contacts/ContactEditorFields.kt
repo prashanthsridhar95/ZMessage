@@ -26,16 +26,18 @@ internal fun PhoneFields(phones: List<PhoneField>, onIntent: (Intent) -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
         phones.forEachIndexed { index, field ->
             FormField(
-                "Phone", field.number, { onIntent(Intent.PhoneChanged(index, it)) }, keyboardType = KeyboardType.Phone, placeholder = "+91 98765 43210"
+                "Phone", field.number, { onIntent(Intent.PhoneChanged(index, it)) },
+                keyboardType = KeyboardType.Phone, placeholder = "+91 98765 43210"
             )
             ResponsiveRow(spacing = Spacing.sm) {
                 PickField(
                     "Type", PhoneKind.entries.map { ContactFormat.phoneKind(it) }, ContactFormat.phoneKind(field.kind),
-                    { picked -> PhoneKind.entries.firstOrNull { ContactFormat.phoneKind(it) == picked }?.let { onIntent(Intent.PhoneKindChanged(index, it)) } },
+                    { picked -> pickPhoneKind(picked)?.let { kind -> onIntent(Intent.PhoneKindChanged(index, kind)) } },
                     Modifier.cell()
                 )
                 if (phones.size > 1 || field.number.isNotEmpty()) {
-                    AppButton("Remove", { onIntent(Intent.PhoneRemoved(index)) }, Modifier.cell(), style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)
+                    AppButton("Remove", { onIntent(Intent.PhoneRemoved(index)) }, Modifier.cell(), style = ButtonStyle.TEXT,
+                        size = ButtonSize.COMPACT)
                 }
             }
         }
@@ -55,14 +57,19 @@ internal fun EmailFields(emails: List<EmailField>, onIntent: (Intent) -> Unit) {
             ResponsiveRow(spacing = Spacing.sm) {
                 PickField(
                     "Type", EmailKind.entries.map { ContactFormat.emailKind(it) }, ContactFormat.emailKind(field.kind),
-                    { picked -> EmailKind.entries.firstOrNull { ContactFormat.emailKind(it) == picked }?.let { onIntent(Intent.EmailKindChanged(index, it)) } },
+                    { picked -> pickEmailKind(picked)?.let { kind -> onIntent(Intent.EmailKindChanged(index, kind)) } },
                     Modifier.cell()
                 )
                 if (emails.size > 1 || field.address.isNotEmpty()) {
-                    AppButton("Remove", { onIntent(Intent.EmailRemoved(index)) }, Modifier.cell(), style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)
+                    AppButton("Remove", { onIntent(Intent.EmailRemoved(index)) }, Modifier.cell(), style = ButtonStyle.TEXT,
+                        size = ButtonSize.COMPACT)
                 }
             }
         }
         AppButton("Add email", { onIntent(Intent.EmailAdded) }, style = ButtonStyle.TONAL, size = ButtonSize.COMPACT)
     }
 }
+
+private fun pickPhoneKind(label: String): PhoneKind? = PhoneKind.entries.firstOrNull { ContactFormat.phoneKind(it) == label }
+
+private fun pickEmailKind(label: String): EmailKind? = EmailKind.entries.firstOrNull { ContactFormat.emailKind(it) == label }

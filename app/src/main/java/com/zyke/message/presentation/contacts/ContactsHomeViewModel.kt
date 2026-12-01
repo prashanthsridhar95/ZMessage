@@ -33,7 +33,7 @@ class ContactsHomeViewModel(private val deps: ContactsDeps) : MviViewModel<State
     override fun handleIntent(intent: Intent) {
         when (intent) {
             Intent.Started -> start()
-            Intent.ContinueTapped -> emitEffect(if (currentState().permission == PermissionState.PERMANENTLY_DENIED) Effect.OpenAppSettings else Effect.RequestRead)
+            Intent.ContinueTapped -> emitEffect(continueEffect())
             Intent.OpenSettingsTapped -> emitEffect(Effect.OpenAppSettings)
             is Intent.PermissionAnswered -> answered(intent)
             is Intent.TabSelected -> reduce { copy(tab = intent.tab, openGroup = null) }
@@ -44,11 +44,14 @@ class ContactsHomeViewModel(private val deps: ContactsDeps) : MviViewModel<State
             is Intent.RestoreTapped -> restore(intent.draft)
             is Intent.ContactTapped -> emitEffect(Effect.OpenContact(intent.contact.id))
             Intent.AddTapped -> emitEffect(Effect.NewContact)
-            Intent.AddAccountTapped -> if (!deps.navigator.openAccountSettings()) emitEffect(Effect.ShowMessage(ContactsHomeContract.ACCOUNTS_FAILED))
+            Intent.AddAccountTapped -> openAccounts()
             Intent.DuplicatesTapped -> emitEffect(Effect.ShowDuplicates)
             Intent.SettingsTapped -> emitEffect(Effect.ShowSettings)
         }
     }
+
+    private fun continueEffect(): Effect =
+        if (currentState().permission == PermissionState.PERMANENTLY_DENIED) Effect.OpenAppSettings else Effect.RequestRead
 
     private fun start() {
         val permission = readPermission(deps)
@@ -58,7 +61,8 @@ class ContactsHomeViewModel(private val deps: ContactsDeps) : MviViewModel<State
             refreshGroups()
             return
         }
-        observing = deps.repository.observeContacts().onEach { list -> reduce { copy(contacts = list, loaded = true) } }.launchIn(viewModelScope)
+        observing = deps.repository.observeContacts().onEach { list -> reduce { copy(contacts = list,
+            loaded = true) } }.launchIn(viewModelScope)
         deps.repository.observeFavourites().onEach { list -> reduce { copy(favourites = list) } }.launchIn(viewModelScope)
         refreshGroups()
     }
@@ -104,6 +108,10 @@ class ContactsHomeViewModel(private val deps: ContactsDeps) : MviViewModel<State
             val members = deps.repository.membersOf(intent.group.id)
             reduce { copy(groupMembers = members) }
         }
+    }
+
+    private fun openAccounts() {
+        if (!deps.navigator.openAccountSettings()) emitEffect(Effect.ShowMessage(ContactsHomeContract.ACCOUNTS_FAILED))
     }
 
     class Factory(private val deps: ContactsDeps) : ViewModelProvider.Factory {

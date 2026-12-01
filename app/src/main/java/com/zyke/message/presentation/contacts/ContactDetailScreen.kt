@@ -40,10 +40,12 @@ import com.zyke.message.presentation.theme.Spacing
 @Composable
 fun ContactDetailScreen(state: State, onIntent: (Intent) -> Unit, onBack: () -> Unit) {
     val contact = state.contact
-    AppPage(title = contact?.displayName?.ifEmpty { "Contact" } ?: "Contact", onBack = onBack, actions = { if (contact != null) DetailActions(contact, onIntent) }) {
+    AppPage(title = contact?.displayName?.ifEmpty { "Contact" } ?: "Contact", onBack = onBack,
+        actions = { if (contact != null) DetailActions(contact, onIntent) }) {
         when {
             contact != null -> DetailBody(contact, state, onIntent)
-            state.notFound -> EmptyState("This contact is gone", "It may have been deleted or merged in another app.", icon = R.drawable.baseline_person_24)
+            state.notFound -> EmptyState("This contact is gone", "It may have been deleted or merged in another app.",
+                icon = R.drawable.baseline_person_24)
         }
     }
     if (state.confirmDelete && contact != null) {
@@ -88,11 +90,12 @@ private fun DetailBody(contact: Contact, state: State, onIntent: (Intent) -> Uni
 
 @Composable
 private fun Hero(contact: Contact) {
-    Column(Modifier.fillMaxWidth().padding(vertical = Spacing.md), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+    Column(Modifier.fillMaxWidth().padding(vertical = Spacing.md), horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
         ContactAvatar(contact.displayName, contact.id, contact.hasPhoto, 104.dp, thumbnail = false)
         Text(
-            contact.displayName.ifEmpty { "No name" }, Modifier.padding(top = Spacing.sm).semantics { heading() }, style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold, textAlign = TextAlign.Center
+            contact.displayName.ifEmpty { "No name" }, Modifier.padding(top = Spacing.sm).semantics { heading() },
+            style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center
         )
         contact.organization?.let { Caption(it, maxLines = 2, textAlign = TextAlign.Center) }
     }

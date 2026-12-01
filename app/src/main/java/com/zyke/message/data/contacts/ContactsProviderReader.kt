@@ -68,7 +68,8 @@ class ContactsProviderReader(
     }
 
     override suspend fun getByLookupKey(lookupKey: String): Contact? = withContext(io) {
-        if (AppDemo.active || lookupKey.isBlank()) null else ContactDetailsReader(resolver).read("${Contacts.LOOKUP_KEY}=?", arrayOf(lookupKey))
+        if (AppDemo.active || lookupKey.isBlank()) null else ContactDetailsReader(resolver).read("${Contacts.LOOKUP_KEY}=?",
+            arrayOf(lookupKey))
     }
 
     override suspend fun findByNumber(number: String): ContactSummary? = withContext(io) {
@@ -84,7 +85,8 @@ class ContactsProviderReader(
         resolver.rows(
             Groups.CONTENT_SUMMARY_URI,
             arrayOf(Groups._ID, Groups.TITLE, Groups.ACCOUNT_NAME, Groups.ACCOUNT_TYPE, Groups.SUMMARY_COUNT),
-            "${Groups.DELETED}=0 AND ${Groups.GROUP_VISIBLE}=1 AND ${Groups.SYSTEM_ID} IS NULL", null, "${Groups.TITLE} COLLATE LOCALIZED ASC"
+            "${Groups.DELETED}=0 AND ${Groups.GROUP_VISIBLE}=1 AND ${Groups.SYSTEM_ID} IS NULL", null,
+            "${Groups.TITLE} COLLATE LOCALIZED ASC"
         ) { c ->
             val title = c.string(1)?.takeIf { it.isNotBlank() } ?: return@rows null
             ContactGroup(c.long(0), title, accountOf(c.string(2), c.string(3)), c.int(4))
@@ -94,7 +96,8 @@ class ContactsProviderReader(
     override suspend fun accounts(): List<ContactAccount> = withContext(io) {
         if (AppDemo.active) return@withContext emptyList()
         val found = LinkedHashSet<ContactAccount>()
-        found += resolver.rows(Settings.CONTENT_URI, arrayOf(Settings.ACCOUNT_NAME, Settings.ACCOUNT_TYPE)) { c -> accountOrNull(c.string(0), c.string(1)) }
+        found += resolver.rows(Settings.CONTENT_URI, arrayOf(Settings.ACCOUNT_NAME,
+            Settings.ACCOUNT_TYPE)) { c -> accountOrNull(c.string(0), c.string(1)) }
         found += resolver.rows(
             RawContacts.CONTENT_URI, arrayOf(RawContacts.ACCOUNT_NAME, RawContacts.ACCOUNT_TYPE), "${RawContacts.DELETED}=0", null, null
         ) { c -> accountOf(c.string(0), c.string(1)) }
@@ -119,7 +122,8 @@ class ContactsProviderReader(
             .conflate()
             .map { prefs ->
                 delay(SETTLE_MS)
-                if (AppDemo.active) emptyList() else summaries(Contacts.CONTENT_URI, if (starredOnly) "${Contacts.STARRED}=1" else null, prefs)
+                if (AppDemo.active) emptyList() else summaries(Contacts.CONTENT_URI, if (starredOnly) "${Contacts.STARRED}=1" else null,
+                    prefs)
             }
             .flowOn(io)
 
@@ -192,7 +196,8 @@ class ContactsProviderReader(
     private fun accountKinds(): Map<Long, AccountKind> {
         val kinds = HashMap<Long, AccountKind>()
         resolver.rows(
-            RawContacts.CONTENT_URI, arrayOf(RawContacts.CONTACT_ID, RawContacts.ACCOUNT_NAME, RawContacts.ACCOUNT_TYPE), "${RawContacts.DELETED}=0"
+            RawContacts.CONTENT_URI, arrayOf(RawContacts.CONTACT_ID, RawContacts.ACCOUNT_NAME,
+                RawContacts.ACCOUNT_TYPE), "${RawContacts.DELETED}=0"
         ) { c ->
             val kind = accountOf(c.string(1), c.string(2)).kind
             val id = c.long(0)

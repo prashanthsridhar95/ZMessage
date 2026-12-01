@@ -103,6 +103,7 @@ internal fun MessageDetailSheet(
             verticalArrangement = Arrangement.spacedBy(Spacing.lg)
         ) {
             DetailHeader(item, title, senderLabel, isPinned, isArchived, pickPicture)
+            SenderContactActions(message.sender)
 
             DetailFactsCard(facts, instrument)
 

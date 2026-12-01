@@ -42,7 +42,8 @@ fun ContactEditorScreen(state: State, onIntent: (Intent) -> Unit) {
             EmailFields(state.emails, onIntent)
             BirthdayField(state, onIntent)
             FormField(
-                "Notes", state.note, { onIntent(Intent.NoteChanged(it)) }, singleLine = false, capitalization = KeyboardCapitalization.Sentences
+                "Notes", state.note, { onIntent(Intent.NoteChanged(it)) },
+                singleLine = false, capitalization = KeyboardCapitalization.Sentences
             )
             if (!state.editing) AccountField(state, onIntent)
         }
@@ -50,17 +51,19 @@ fun ContactEditorScreen(state: State, onIntent: (Intent) -> Unit) {
     if (state.askDiscard) {
         ConfirmDialog(
             title = "Discard your changes?", body = "What you typed will be lost.", confirmLabel = "Discard",
-            onConfirm = { onIntent(Intent.DiscardConfirmed) }, onDismiss = { onIntent(Intent.DiscardDismissed) }, cancelLabel = "Keep editing"
+            onConfirm = { onIntent(Intent.DiscardConfirmed) }, onDismiss = { onIntent(Intent.DiscardDismissed) },
+            cancelLabel = "Keep editing"
         )
     }
 }
 
 @Composable
 private fun PhotoRow(state: State, onIntent: (Intent) -> Unit) {
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        ContactAvatar(
-            (state.given + " " + state.family).trim().ifEmpty { "?" }, state.id ?: 0L, state.hasPhoto && !state.photoChosen, 96.dp, thumbnail = false
-        )
+    val name = (state.given + " " + state.family).trim().ifEmpty { "?" }
+    Column(
+        Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+    ) {
+        ContactAvatar(name, state.id ?: 0L, state.hasPhoto && !state.photoChosen, 96.dp, thumbnail = false)
         AppButton(
             if (state.hasPhoto || state.photoChosen) "Change photo" else "Add photo", { onIntent(Intent.PhotoTapped) },
             style = ButtonStyle.TONAL, size = ButtonSize.COMPACT
@@ -74,7 +77,8 @@ private fun NameFields(state: State, onIntent: (Intent) -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
         FormField("First name", state.given, { onIntent(Intent.GivenChanged(it)) }, capitalization = KeyboardCapitalization.Words)
         FormField("Last name", state.family, { onIntent(Intent.FamilyChanged(it)) }, capitalization = KeyboardCapitalization.Words)
-        FormField("Organisation", state.organization, { onIntent(Intent.OrganizationChanged(it)) }, capitalization = KeyboardCapitalization.Words)
+        FormField("Organisation", state.organization, { onIntent(Intent.OrganizationChanged(it)) },
+            capitalization = KeyboardCapitalization.Words)
     }
 }
 
@@ -85,7 +89,7 @@ private fun BirthdayField(state: State, onIntent: (Intent) -> Unit) {
     DateField(
         label = "Birthday", date = shown, clearable = true, placeholder = "Add a birthday",
         onPick = { picked ->
-            val keepYearless = picked != null && picked.year == ContactEditorContract.YEARLESS_YEAR && birthday != null && birthday.year == null
+            val keepYearless = picked?.year == ContactEditorContract.YEARLESS_YEAR && birthday != null && birthday.year == null
             onIntent(Intent.BirthdayPicked(picked?.let { PartialDate(it.monthValue, it.dayOfMonth, if (keepYearless) null else it.year) }))
         }
     )
@@ -108,10 +112,13 @@ private fun AccountField(state: State, onIntent: (Intent) -> Unit) {
 
 @Composable
 private fun SaveFooter(state: State, onIntent: (Intent) -> Unit) {
-    state.problem?.let { Caption(
-            ContactEditorContract.problemText(it), Modifier.fillMaxWidth().padding(bottom = Spacing.xs), color = MaterialTheme.colorScheme.error,
-            maxLines = 2, textAlign = TextAlign.Center
-        ) }
+    val problem = state.problem
+    if (problem != null) {
+        Caption(
+            ContactEditorContract.problemText(problem), Modifier.fillMaxWidth().padding(bottom = Spacing.xs),
+            color = MaterialTheme.colorScheme.error, maxLines = 2, textAlign = TextAlign.Center
+        )
+    }
     AppButton(
         if (state.saving) "Saving" else "Save", { onIntent(Intent.SaveTapped) }, Modifier.fillMaxWidth().heightIn(min = 52.dp),
         enabled = !state.saving && !state.loading
