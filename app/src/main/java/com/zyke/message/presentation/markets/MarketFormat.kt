@@ -58,11 +58,11 @@ internal fun moveColor(row: MarketRow): Color = when {
 }
 
 internal const val TABULAR = "tnum"
-private val ROW_HEIGHT = 56.dp
-private val MINI_WIDTH = 168.dp
-private val MINI_WIDTH_NARROW = 148.dp
-private val MINI_BADGE = 28.dp
-private const val MINI_MAX = 8
+internal val ROW_HEIGHT = 56.dp
+internal val MINI_WIDTH = 168.dp
+internal val MINI_WIDTH_NARROW = 148.dp
+internal val MINI_BADGE = 28.dp
+internal const val MINI_MAX = 8
 
 /** "+416.15" with a real minus sign, or null when the service gave no previous close. */
 private fun signedChange(row: MarketRow): String? =
