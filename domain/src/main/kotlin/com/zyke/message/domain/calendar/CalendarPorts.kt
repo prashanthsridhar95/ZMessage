@@ -37,7 +37,22 @@ interface CalendarRepository {
 
     /** Shows or hides a whole calendar in the phone's calendar apps. */
     suspend fun setVisible(calendarId: Long, visible: Boolean): Boolean
+
+    /** The occurrences in [fromMillis, toMillis) whose title, place, notes or guests contain [query]. */
+    suspend fun search(query: String, fromMillis: Long, toMillis: Long): List<DeviceEvent> = emptyList()
+
+    /**
+     * Deletes [scope] of the series [id]: just the occurrence that starts at [instanceStartMillis], it and the ones after it, or all of it.
+     * A single event ignores the scope. False when the provider refused or the permission is missing.
+     */
+    suspend fun delete(id: Long, scope: EventScope, instanceStartMillis: Long): Boolean = scope == EventScope.ALL && delete(id)
+
+    /** Saves a change to [scope] of the series. [EventScope.FOLLOWING] is not offered for edits, so it is treated as all. */
+    suspend fun update(draft: EventDraft, scope: EventScope, instanceStartMillis: Long): EventSaveResult = update(draft)
 }
+
+/** How much of a repeating event a change or a delete touches. */
+enum class EventScope { THIS, FOLLOWING, ALL }
 
 /** No calendars, no events, nothing saved: previews, tests, Demo mode and a phone where the permission is missing. */
 object NoCalendarRepository : CalendarRepository {

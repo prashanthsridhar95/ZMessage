@@ -66,7 +66,11 @@ data class DeviceEvent(
     val repeatRule: String? = null,
     val colorArgb: Int? = null,
     val reminders: List<EventReminder> = emptyList(),
-    val attendees: List<EventAttendee> = emptyList()
+    val attendees: List<EventAttendee> = emptyList(),
+    /** The person's own answer is "no" (the provider's self attendee status); [CalendarFilter] hides these unless asked. */
+    val declined: Boolean = false,
+    /** The organiser's address, when the provider knows it. */
+    val organizer: String? = null
 ) {
     init {
         require(endMillis >= startMillis) { "end before start" }
@@ -101,7 +105,9 @@ data class EventDraft(
     val zone: String = "UTC",
     val location: String? = null,
     val description: String? = null,
-    val reminders: List<EventReminder> = emptyList()
+    val reminders: List<EventReminder> = emptyList(),
+    /** The repeat rule (RFC 5545, see [Recurrence]), or null for a single event. */
+    val repeatRule: String? = null
 )
 
 /** Why a draft cannot be saved. */
