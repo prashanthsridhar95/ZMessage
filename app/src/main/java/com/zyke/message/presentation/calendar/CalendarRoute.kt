@@ -136,7 +136,8 @@ private fun performEffect(
             if (result == SnackbarResult.ActionPerformed) onIntent(Intent.UndoTapped)
         }
         is Effect.Open -> {
-            if (AppSuiteNavigator.open(effect.link) == SuiteOpenResult.UNAVAILABLE) scope.launch { snackbar.showSnackbar("Nothing on this phone can open that") }
+            val result = AppSuiteNavigator.open(effect.link)
+            if (result == SuiteOpenResult.UNAVAILABLE) scope.launch { snackbar.showSnackbar("Nothing on this phone can open that") }
         }
         is Effect.OpenApp -> AppSuiteNavigator.openApp(effect.app)
         is Effect.OpenMap -> {

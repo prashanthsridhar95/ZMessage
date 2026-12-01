@@ -57,8 +57,8 @@ class CalendarPolicyTest {
         val write = model.substringAfter("private fun requireWrite")
         assertTrue("every write goes through requireWrite", Regex("""requireWrite \{""").findAll(model).count() >= 3)
         assertTrue("the explanation sheet comes first, then the system dialog", "Sheet.WriteExplain" in write)
-        val route = Sources.declaring("fun CalendarRoute").code
-        assertTrue("the Route asks the system only for what the model asked", "is Effect.RequestPermissions -> launcher.launch(" in route)
+        val effects = Sources.declaring("fun performEffect").code
+        assertTrue("the system is asked only for what the model asked", "is Effect.RequestPermissions -> requestPermissions(" in effects)
     }
 
     @Test

@@ -52,9 +52,10 @@ object CalendarSteps {
 
     /** [settings] after [intent], when it is a settings choice. */
     fun choose(settings: CalendarSettings, intent: CalendarContract.Intent): CalendarSettings = when (intent) {
-        is CalendarContract.Intent.CalendarToggled -> settings.copy(
-            hiddenCalendarIds = if (intent.id in settings.hiddenCalendarIds) settings.hiddenCalendarIds - intent.id else settings.hiddenCalendarIds + intent.id
-        )
+        is CalendarContract.Intent.CalendarToggled -> {
+            val hidden = settings.hiddenCalendarIds
+            settings.copy(hiddenCalendarIds = if (intent.id in hidden) hidden - intent.id else hidden + intent.id)
+        }
         CalendarContract.Intent.BillsToggled -> settings.copy(showBills = !settings.showBills)
         is CalendarContract.Intent.DefaultCalendarChosen -> settings.copy(defaultCalendarId = intent.id)
         is CalendarContract.Intent.WeekStartChosen -> settings.copy(weekStart = intent.choice)

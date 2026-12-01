@@ -19,7 +19,7 @@ object EventLayout {
         val spans = events.filter { !it.allDay }.mapNotNull { event ->
             val start = ((event.startMillis - dayStart) / MS_PER_MINUTE).coerceIn(0L, MINUTES_PER_DAY.toLong()).toInt()
             val end = ((event.endMillis - dayStart) / MS_PER_MINUTE).coerceIn(0L, MINUTES_PER_DAY.toLong()).toInt()
-            if (end < start || (end == start && event.endMillis != event.startMillis) || start >= MINUTES_PER_DAY) null
+            if (outside(event, start, end)) null
             else Span(event, start, maxOf(end, minOf(start + MIN_VISIBLE_MINUTES, MINUTES_PER_DAY)))
         }.sortedWith(compareBy<Span>({ it.start }, { -(it.end - it.start) }, { it.event.id }))
         val placed = ArrayList<PlacedEvent>()
@@ -36,6 +36,12 @@ object EventLayout {
         }
         if (cluster.isNotEmpty()) placed += finish(cluster)
         return placed
+    }
+
+    /** Whether the clamped [start] and [end] mean the event is not on the day at all (it ended before the day, or starts after it). */
+    private fun outside(event: DeviceEvent, start: Int, end: Int): Boolean {
+        val emptyAfterClamp = end == start && event.endMillis != event.startMillis
+        return end < start || emptyAfterClamp || start >= MINUTES_PER_DAY
     }
 
     private class Span(val event: DeviceEvent, val start: Int, val end: Int)

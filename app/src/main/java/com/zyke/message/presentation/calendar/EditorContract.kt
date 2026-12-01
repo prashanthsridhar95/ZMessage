@@ -65,7 +65,8 @@ data class EditorState(
             return common.copy(zone = "UTC", startMillis = start, endMillis = end)
         }
         return common.copy(
-            zone = zoneId, startMillis = startAt().atZone(zone).toInstant().toEpochMilli(), endMillis = endAt().atZone(zone).toInstant().toEpochMilli()
+            zone = zoneId, startMillis = startAt().atZone(zone).toInstant().toEpochMilli(),
+                endMillis = endAt().atZone(zone).toInstant().toEpochMilli()
         )
     }
 
@@ -78,10 +79,13 @@ data class EditorState(
             val rule = draft.repeatRule?.takeIf { it.isNotBlank() }
             val parsed = Recurrence.parse(rule)
             val common = EditorState(
-                id = draft.id, calendarId = draft.calendarId.takeIf { it != NO_CALENDAR }, zoneId = if (draft.allDay) zone.id else draft.zone,
-                startDate = LocalDate.now(), startTime = LocalTime.of(DEFAULT_HOUR, 0), endDate = LocalDate.now(), endTime = LocalTime.of(DEFAULT_HOUR + 1, 0),
+                id = draft.id, calendarId = draft.calendarId.takeIf { it != NO_CALENDAR },
+                    zoneId = if (draft.allDay) zone.id else draft.zone,
+                startDate = LocalDate.now(), startTime = LocalTime.of(DEFAULT_HOUR, 0), endDate = LocalDate.now(),
+                    endTime = LocalTime.of(DEFAULT_HOUR + 1, 0),
                 title = draft.title, allDay = draft.allDay, location = draft.location.orEmpty(), notes = draft.description.orEmpty(),
-                reminders = draft.reminders.map { it.minutesBefore }, repeat = parsed, keptRule = if (rule != null && parsed == null) rule else null,
+                reminders = draft.reminders.map { it.minutesBefore }, repeat = parsed,
+                    keptRule = if (rule != null && parsed == null) rule else null,
                 instanceStart = instanceStart, inSeries = inSeries
             )
             if (draft.allDay) {
@@ -92,7 +96,8 @@ data class EditorState(
             val start = Instant.ofEpochMilli(draft.startMillis).atZone(own)
             val end = Instant.ofEpochMilli(maxOf(draft.endMillis, draft.startMillis)).atZone(own)
             return common.copy(
-                zoneId = own.id, startDate = start.toLocalDate(), startTime = start.toLocalTime(), endDate = end.toLocalDate(), endTime = end.toLocalTime()
+                zoneId = own.id, startDate = start.toLocalDate(), startTime = start.toLocalTime(), endDate = end.toLocalDate(),
+                    endTime = end.toLocalTime()
             )
         }
     }
@@ -156,7 +161,8 @@ object EditorReducer {
         }
         val length = java.time.Duration.between(state.startDate.atTime(state.startTime), state.endDate.atTime(state.endTime))
         val end = start.plus(length)
-        return state.copy(startDate = start.toLocalDate(), startTime = start.toLocalTime(), endDate = end.toLocalDate(), endTime = end.toLocalTime())
+        return state.copy(startDate = start.toLocalDate(), startTime = start.toLocalTime(), endDate = end.toLocalDate(),
+            endTime = end.toLocalTime())
     }
 
     /** An end before the start is pulled up to the start. */
@@ -168,7 +174,8 @@ object EditorReducer {
     }
 
     private fun reminderAdded(state: EditorState, minutes: Int): EditorState =
-        if (minutes in state.reminders || state.reminders.size >= MAX_REMINDERS) state else state.copy(reminders = (state.reminders + minutes).sorted())
+        if (minutes in state.reminders || state.reminders.size >= MAX_REMINDERS) state
+        else state.copy(reminders = (state.reminders + minutes).sorted())
 
     private fun quickText(state: EditorState, text: String, today: LocalDate): EditorState {
         val result = QuickAdd.parse(text, today)
@@ -179,13 +186,16 @@ object EditorReducer {
         if (state.quickText.isBlank()) return state
         val result = QuickAdd.parse(state.quickText, today)
         val zone = state.zone
-        val base = state.toDraft().copy(allDay = false, zone = zone.id, startMillis = state.startDate.atTime(state.startTime).atZone(zone).toInstant().toEpochMilli(),
+        val base = state.toDraft().copy(allDay = false, zone = zone.id,
+            startMillis = state.startDate.atTime(state.startTime).atZone(zone).toInstant().toEpochMilli(),
             endMillis = state.endDate.atTime(state.endTime).atZone(zone).toInstant().toEpochMilli())
         val draft = EventDraftFactory.fromQuickAdd(result, base, today, now)
-        val filled = EditorState.from(draft.copy(description = state.notes.ifBlank { null }, reminders = base.reminders), zone, state.instanceStart, state.inSeries)
+        val filled = EditorState.from(draft.copy(description = state.notes.ifBlank { null }, reminders = base.reminders), zone,
+            state.instanceStart, state.inSeries)
         return filled.copy(
             calendarId = state.calendarId, reminders = state.reminders, notes = state.notes, quickText = "", quickPreview = null,
-            location = result.location ?: state.location, dirty = true, repeat = result.repeat ?: state.repeat, keptRule = if (result.repeat == null) state.keptRule else null
+            location = result.location ?: state.location, dirty = true, repeat = result.repeat ?: state.repeat,
+                keptRule = if (result.repeat == null) state.keptRule else null
         )
     }
 

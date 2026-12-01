@@ -46,9 +46,6 @@ interface CalendarRepository {
      * A single event ignores the scope. False when the provider refused or the permission is missing.
      */
     suspend fun delete(id: Long, scope: EventScope, instanceStartMillis: Long): Boolean = scope == EventScope.ALL && delete(id)
-
-    /** Saves a change to [scope] of the series. [EventScope.FOLLOWING] is not offered for edits, so it is treated as all. */
-    suspend fun update(draft: EventDraft, scope: EventScope, instanceStartMillis: Long): EventSaveResult = update(draft)
 }
 
 /** How much of a repeating event a change or a delete touches. */

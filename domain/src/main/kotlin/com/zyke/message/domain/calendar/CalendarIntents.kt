@@ -21,17 +21,24 @@ object CalendarIntents {
     private const val MAX_YEARS = 50
 
     /**
-     * [begin] is `beginTime`, [title] `title`, [description] `description`, [location] `eventLocation` of an INSERT; [now] and [zone] bound
-     * and place a "show this day" link. Returns null when the intent asks for nothing Zyke Calendar can do (it then opens on today).
+     * [Request.begin] is `beginTime`, [Request.title] `title`, [Request.description] `description`, [Request.location] `eventLocation` of an
+     * INSERT; [now] and [zone] bound and place a "show this day" link. Returns null when the intent asks for nothing Zyke Calendar can do (it then opens on today).
      */
-    fun linkFor(
-        action: String?, data: String?, begin: Long?, title: String?, description: String?, location: String?,
-        now: Instant, zone: ZoneId
-    ): SuiteLink? = when (action) {
-        ACTION_VIEW, ACTION_EDIT -> viewLink(data, now, zone)
-        ACTION_INSERT -> SuiteLinks.newEvent(sane(begin, now), title, noteOf(description, location))
+    fun linkFor(request: Request, now: Instant, zone: ZoneId): SuiteLink? = when (request.action) {
+        ACTION_VIEW, ACTION_EDIT -> viewLink(request.data, now, zone)
+        ACTION_INSERT -> SuiteLinks.newEvent(sane(request.begin, now), request.title, noteOf(request.description, request.location))
         else -> null
     }
+
+    /** What the intent said, as plain values: its action and data, and the extras of an INSERT. */
+    data class Request(
+        val action: String?,
+        val data: String? = null,
+        val begin: Long? = null,
+        val title: String? = null,
+        val description: String? = null,
+        val location: String? = null
+    )
 
     private fun viewLink(data: String?, now: Instant, zone: ZoneId): SuiteLink? {
         val text = data?.trim() ?: return null

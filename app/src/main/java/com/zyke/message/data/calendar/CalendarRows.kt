@@ -1,7 +1,11 @@
 package com.zyke.message.data.calendar
 
 import android.database.Cursor
-import android.provider.CalendarContract
+import android.provider.CalendarContract.Attendees as Att
+import android.provider.CalendarContract.Calendars as Cals
+import android.provider.CalendarContract.Events as Evt
+import android.provider.CalendarContract.Instances as Inst
+import android.provider.CalendarContract.Reminders as Rem
 import com.zyke.message.domain.calendar.AttendeeStatus
 import com.zyke.message.domain.calendar.CalendarInfo
 import com.zyke.message.domain.calendar.DeviceEvent
@@ -10,71 +14,75 @@ import com.zyke.message.domain.calendar.EventDuration
 import com.zyke.message.domain.calendar.EventReminder
 import com.zyke.message.domain.calendar.ReminderMethod
 
-/** The columns read from the calendar provider and how a row becomes a domain value. Only conversion, no decisions. */
+/** The columns read from the calendar provider and how a row becomes a domain value. Only conversion, no decisions. Columns are read by name. */
 internal object CalendarRows {
+
     val calendarColumns = arrayOf(
-        CalendarContract.Calendars._ID, CalendarContract.Calendars.CALENDAR_DISPLAY_NAME, CalendarContract.Calendars.ACCOUNT_NAME,
-        CalendarContract.Calendars.ACCOUNT_TYPE, CalendarContract.Calendars.CALENDAR_COLOR, CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL,
-        CalendarContract.Calendars.VISIBLE, CalendarContract.Calendars.OWNER_ACCOUNT
+        Cals._ID, Cals.CALENDAR_DISPLAY_NAME, Cals.ACCOUNT_NAME, Cals.ACCOUNT_TYPE,
+        Cals.CALENDAR_COLOR, Cals.CALENDAR_ACCESS_LEVEL, Cals.VISIBLE, Cals.OWNER_ACCOUNT
     )
 
     fun calendar(c: Cursor): CalendarInfo {
-        val account = c.getString(2).orEmpty()
+        val account = c.text(Cals.ACCOUNT_NAME).orEmpty()
         return CalendarInfo(
-            id = c.getLong(0), name = c.getString(1).orEmpty().ifBlank { account }, accountName = account, accountType = c.getString(3).orEmpty(),
-            colorArgb = c.getInt(4), writable = c.getInt(5) >= CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR,
-            visible = c.getInt(6) != 0, primary = account.isNotEmpty() && account == c.getString(7)
+            id = c.long(Cals._ID), name = c.text(Cals.CALENDAR_DISPLAY_NAME).orEmpty().ifBlank { account },
+            accountName = account, accountType = c.text(Cals.ACCOUNT_TYPE).orEmpty(), colorArgb = c.int(Cals.CALENDAR_COLOR),
+            writable = c.int(Cals.CALENDAR_ACCESS_LEVEL) >= Cals.CAL_ACCESS_CONTRIBUTOR,
+            visible = c.int(Cals.VISIBLE) != 0, primary = account.isNotEmpty() && account == c.text(Cals.OWNER_ACCOUNT)
         )
     }
 
     /** What an occurrence needs: its event id, calendar, text, times and the event's own colour and answer. */
     val instanceColumns = arrayOf(
-        CalendarContract.Instances.EVENT_ID, CalendarContract.Instances.CALENDAR_ID, CalendarContract.Instances.TITLE,
-        CalendarContract.Instances.BEGIN, CalendarContract.Instances.END, CalendarContract.Instances.ALL_DAY,
-        CalendarContract.Instances.EVENT_TIMEZONE, CalendarContract.Instances.EVENT_LOCATION, CalendarContract.Instances.DESCRIPTION,
-        CalendarContract.Instances.RRULE, CalendarContract.Instances.EVENT_COLOR, CalendarContract.Instances.SELF_ATTENDEE_STATUS,
-        CalendarContract.Instances.ORGANIZER
+        Inst.EVENT_ID, Inst.CALENDAR_ID, Inst.TITLE, Inst.BEGIN, Inst.END,
+        Inst.ALL_DAY, Inst.EVENT_TIMEZONE, Inst.EVENT_LOCATION, Inst.DESCRIPTION,
+        Inst.RRULE, Inst.EVENT_COLOR, Inst.SELF_ATTENDEE_STATUS, Inst.ORGANIZER
     )
 
     fun instance(c: Cursor): DeviceEvent {
-        val begin = c.getLong(3)
+        val begin = c.long(Inst.BEGIN)
         return DeviceEvent(
-            id = c.getLong(0), calendarId = c.getLong(1), title = c.getString(2).orEmpty(), startMillis = begin,
-            endMillis = maxOf(c.getLong(4), begin), allDay = c.getInt(5) != 0, zone = c.getString(6) ?: "UTC",
-            location = c.getString(7)?.takeIf { it.isNotBlank() }, description = c.getString(8)?.takeIf { it.isNotBlank() },
-            repeatRule = c.getString(9)?.takeIf { it.isNotBlank() }, colorArgb = if (c.isNull(10)) null else c.getInt(10),
-            declined = c.getInt(11) == CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED, organizer = c.getString(12)
+            id = c.long(Inst.EVENT_ID), calendarId = c.long(Inst.CALENDAR_ID), title = c.text(Inst.TITLE).orEmpty(),
+            startMillis = begin, endMillis = maxOf(c.long(Inst.END), begin), allDay = c.int(Inst.ALL_DAY) != 0,
+            zone = c.text(Inst.EVENT_TIMEZONE) ?: "UTC", location = c.text(Inst.EVENT_LOCATION)?.takeIf { it.isNotBlank() },
+            description = c.text(Inst.DESCRIPTION)?.takeIf { it.isNotBlank() },
+            repeatRule = c.text(Inst.RRULE)?.takeIf { it.isNotBlank() },
+            colorArgb = if (c.empty(Inst.EVENT_COLOR)) null else c.int(Inst.EVENT_COLOR),
+            declined = c.int(Inst.SELF_ATTENDEE_STATUS) == Att.ATTENDEE_STATUS_DECLINED,
+            organizer = c.text(Inst.ORGANIZER)
         )
     }
 
     /** The event row itself (a series' first occurrence), read for the detail page and for editing. */
     val eventColumns = arrayOf(
-        CalendarContract.Events._ID, CalendarContract.Events.CALENDAR_ID, CalendarContract.Events.TITLE, CalendarContract.Events.DTSTART,
-        CalendarContract.Events.DTEND, CalendarContract.Events.DURATION, CalendarContract.Events.ALL_DAY, CalendarContract.Events.EVENT_TIMEZONE,
-        CalendarContract.Events.EVENT_LOCATION, CalendarContract.Events.DESCRIPTION, CalendarContract.Events.RRULE,
-        CalendarContract.Events.EVENT_COLOR, CalendarContract.Events.SELF_ATTENDEE_STATUS, CalendarContract.Events.ORGANIZER
+        Evt._ID, Evt.CALENDAR_ID, Evt.TITLE, Evt.DTSTART, Evt.DTEND, Evt.DURATION,
+        Evt.ALL_DAY, Evt.EVENT_TIMEZONE, Evt.EVENT_LOCATION, Evt.DESCRIPTION, Evt.RRULE,
+        Evt.EVENT_COLOR, Evt.SELF_ATTENDEE_STATUS, Evt.ORGANIZER
     )
 
     fun event(c: Cursor): DeviceEvent {
-        val start = c.getLong(3)
-        val end = if (c.isNull(4)) start + (EventDuration.parse(c.getString(5)) ?: 0L) else c.getLong(4)
+        val start = c.long(Evt.DTSTART)
+        val end = if (c.empty(Evt.DTEND)) start + (EventDuration.parse(c.text(Evt.DURATION)) ?: 0L) else c.long(Evt.DTEND)
         return DeviceEvent(
-            id = c.getLong(0), calendarId = c.getLong(1), title = c.getString(2).orEmpty(), startMillis = start, endMillis = maxOf(end, start),
-            allDay = c.getInt(6) != 0, zone = c.getString(7) ?: "UTC", location = c.getString(8)?.takeIf { it.isNotBlank() },
-            description = c.getString(9)?.takeIf { it.isNotBlank() }, repeatRule = c.getString(10)?.takeIf { it.isNotBlank() },
-            colorArgb = if (c.isNull(11)) null else c.getInt(11),
-            declined = c.getInt(12) == CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED, organizer = c.getString(13)
+            id = c.long(Evt._ID), calendarId = c.long(Evt.CALENDAR_ID), title = c.text(Evt.TITLE).orEmpty(),
+            startMillis = start, endMillis = maxOf(end, start), allDay = c.int(Evt.ALL_DAY) != 0,
+            zone = c.text(Evt.EVENT_TIMEZONE) ?: "UTC", location = c.text(Evt.EVENT_LOCATION)?.takeIf { it.isNotBlank() },
+            description = c.text(Evt.DESCRIPTION)?.takeIf { it.isNotBlank() },
+            repeatRule = c.text(Evt.RRULE)?.takeIf { it.isNotBlank() },
+            colorArgb = if (c.empty(Evt.EVENT_COLOR)) null else c.int(Evt.EVENT_COLOR),
+            declined = c.int(Evt.SELF_ATTENDEE_STATUS) == Att.ATTENDEE_STATUS_DECLINED,
+            organizer = c.text(Evt.ORGANIZER)
         )
     }
 
-    val reminderColumns = arrayOf(CalendarContract.Reminders.MINUTES, CalendarContract.Reminders.METHOD)
+    val reminderColumns = arrayOf(Rem.MINUTES, Rem.METHOD)
 
     fun reminder(c: Cursor): EventReminder {
-        val minutes = c.getInt(0)
-        val method = when (c.getInt(1)) {
-            CalendarContract.Reminders.METHOD_EMAIL -> ReminderMethod.EMAIL
-            CalendarContract.Reminders.METHOD_SMS -> ReminderMethod.SMS
-            CalendarContract.Reminders.METHOD_ALERT -> ReminderMethod.ALERT
+        val minutes = c.int(Rem.MINUTES)
+        val method = when (c.int(Rem.METHOD)) {
+            Rem.METHOD_EMAIL -> ReminderMethod.EMAIL
+            Rem.METHOD_SMS -> ReminderMethod.SMS
+            Rem.METHOD_ALERT -> ReminderMethod.ALERT
             else -> ReminderMethod.DEFAULT
         }
         // "Use the default" is stored as -1 minutes; it is shown as the calendar's own default, which we cannot see, so it is left out.
@@ -82,31 +90,36 @@ internal object CalendarRows {
     }
 
     fun reminderMethod(method: ReminderMethod): Int = when (method) {
-        ReminderMethod.EMAIL -> CalendarContract.Reminders.METHOD_EMAIL
-        ReminderMethod.SMS -> CalendarContract.Reminders.METHOD_SMS
-        ReminderMethod.ALERT -> CalendarContract.Reminders.METHOD_ALERT
-        ReminderMethod.DEFAULT -> CalendarContract.Reminders.METHOD_DEFAULT
+        ReminderMethod.EMAIL -> Rem.METHOD_EMAIL
+        ReminderMethod.SMS -> Rem.METHOD_SMS
+        ReminderMethod.ALERT -> Rem.METHOD_ALERT
+        ReminderMethod.DEFAULT -> Rem.METHOD_DEFAULT
     }
 
     val attendeeColumns = arrayOf(
-        CalendarContract.Attendees.ATTENDEE_NAME, CalendarContract.Attendees.ATTENDEE_EMAIL, CalendarContract.Attendees.ATTENDEE_STATUS,
-        CalendarContract.Attendees.ATTENDEE_RELATIONSHIP
+        Att.ATTENDEE_NAME, Att.ATTENDEE_EMAIL, Att.ATTENDEE_STATUS, Att.ATTENDEE_RELATIONSHIP
     )
 
     fun attendee(c: Cursor): EventAttendee? {
-        val email = c.getString(1)?.takeIf { it.isNotBlank() } ?: return null
-        val status = when (c.getInt(2)) {
-            CalendarContract.Attendees.ATTENDEE_STATUS_ACCEPTED -> AttendeeStatus.ACCEPTED
-            CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED -> AttendeeStatus.DECLINED
-            CalendarContract.Attendees.ATTENDEE_STATUS_TENTATIVE -> AttendeeStatus.TENTATIVE
-            CalendarContract.Attendees.ATTENDEE_STATUS_INVITED -> AttendeeStatus.INVITED
+        val email = c.text(Att.ATTENDEE_EMAIL)?.takeIf { it.isNotBlank() } ?: return null
+        val status = when (c.int(Att.ATTENDEE_STATUS)) {
+            Att.ATTENDEE_STATUS_ACCEPTED -> AttendeeStatus.ACCEPTED
+            Att.ATTENDEE_STATUS_DECLINED -> AttendeeStatus.DECLINED
+            Att.ATTENDEE_STATUS_TENTATIVE -> AttendeeStatus.TENTATIVE
+            Att.ATTENDEE_STATUS_INVITED -> AttendeeStatus.INVITED
             else -> AttendeeStatus.NONE
         }
         return EventAttendee(
-            c.getString(0)?.takeIf { it.isNotBlank() }, email, status, c.getInt(3) == CalendarContract.Attendees.RELATIONSHIP_ORGANIZER
+            c.text(Att.ATTENDEE_NAME)?.takeIf { it.isNotBlank() }, email, status,
+            c.int(Att.ATTENDEE_RELATIONSHIP) == Att.RELATIONSHIP_ORGANIZER
         )
     }
 }
+
+private fun Cursor.long(column: String): Long = getLong(getColumnIndexOrThrow(column))
+private fun Cursor.int(column: String): Int = getInt(getColumnIndexOrThrow(column))
+private fun Cursor.text(column: String): String? = getString(getColumnIndexOrThrow(column))
+private fun Cursor.empty(column: String): Boolean = isNull(getColumnIndexOrThrow(column))
 
 /** Every remaining row of this cursor, converted. */
 internal fun <T> Cursor.mapRows(transform: (Cursor) -> T): List<T> {

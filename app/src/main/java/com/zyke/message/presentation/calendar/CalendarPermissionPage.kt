@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.zyke.message.presentation.common.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,7 +31,7 @@ internal fun CalendarPermissionPage(permission: PermissionState, onIntent: (Inte
     OnboardingHero(
         icon = R.drawable.baseline_event_24,
         headline = copy.title,
-        promise = if (blocked) "Calendar access is turned off for Zyke. Allow it in the phone's settings to see your events." else copy.body,
+        promise = if (blocked) BLOCKED_PROMISE else copy.body,
         primaryLabel = if (blocked) SuitePermissionCopy.SETTINGS_LABEL else SuitePermissionCopy.GRANT_LABEL,
         onPrimary = { onIntent(if (blocked) Intent.AppSettingsTapped else Intent.ReadAllowed) },
         modifier = modifier.statusBarsPadding(),
@@ -48,3 +48,5 @@ internal fun CalendarPermissionPage(permission: PermissionState, onIntent: (Inte
         }
     )
 }
+
+private const val BLOCKED_PROMISE = "Calendar access is turned off for Zyke. Allow it in the phone's settings to see your events."

@@ -14,7 +14,8 @@ internal object CalendarLaunch {
     )
 
     /** A map app, searched for [query] through the standard `geo:` intent; nothing is sent by us, the map app does what it does. */
-    fun map(context: Context, query: String): Boolean = start(context, Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(query))))
+    fun map(context: Context, query: String): Boolean = start(context, Intent(Intent.ACTION_VIEW,
+        Uri.parse("geo:0,0?q=" + Uri.encode(query))))
 
     private fun start(context: Context, intent: Intent): Boolean = try {
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

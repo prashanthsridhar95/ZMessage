@@ -32,10 +32,18 @@ object QuickAdd {
     private const val EVENING = 19
     private const val DAYS_IN_WEEK = 7
     private const val MINUTES_IN_HOUR = 60
+    private const val CENTURY = 100
+    private const val RANGE_START_PERIOD = 2
+    private const val RANGE_END_HOUR = 3
+    private const val RANGE_END_MINUTE = 4
+    private const val RANGE_END_PERIOD = 5
+    private const val FIRST_YEAR = 2000
 
     private val months = Month.entries.associateBy { it.name.take(3).lowercase() }
-    private const val MONTH_WORDS = "jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?"
-    private const val DAY_WORDS = "mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:r(?:s(?:day)?)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?"
+    private const val MONTH_WORDS = "jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|" +
+        "aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?"
+    private const val DAY_WORDS = "mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:r(?:s(?:day)?)?)?|" +
+        "fri(?:day)?|sat(?:urday)?|sun(?:day)?"
     private val days = mapOf(
         "mon" to DayOfWeek.MONDAY, "tue" to DayOfWeek.TUESDAY, "wed" to DayOfWeek.WEDNESDAY, "thu" to DayOfWeek.THURSDAY,
         "fri" to DayOfWeek.FRIDAY, "sat" to DayOfWeek.SATURDAY, "sun" to DayOfWeek.SUNDAY
@@ -124,10 +132,11 @@ object QuickAdd {
 
     private fun takeTimes(work: Work): Times {
         work.take(range)?.let { m ->
-            val endPeriod = m.groupValues[6].lowercase()
-            val startPeriod = m.groupValues[3].lowercase().ifEmpty { endPeriod }
-            val start = time(m.groupValues[1], m.groupValues[2], startPeriod)
-            val end = time(m.groupValues[4], m.groupValues[5], endPeriod)
+            val parts = m.destructured.toList()
+            val endPeriod = parts[RANGE_END_PERIOD].lowercase()
+            val startPeriod = parts[RANGE_START_PERIOD].lowercase().ifEmpty { endPeriod }
+            val start = time(parts[0], parts[1], startPeriod)
+            val end = time(parts[RANGE_END_HOUR], parts[RANGE_END_MINUTE], endPeriod)
             if (start != null && end != null) return Times(start, end)
         }
         val simple = work.take(clock12)?.let { time(it.groupValues[1], it.groupValues[2], it.groupValues[3].lowercase()) }
@@ -160,7 +169,10 @@ object QuickAdd {
     }
 
     private fun takeDate(work: Work, today: LocalDate): LocalDate? =
-        work.take(isoDate)?.let { runCatching { LocalDate.of(it.groupValues[1].toInt(), it.groupValues[2].toInt(), it.groupValues[3].toInt()) }.getOrNull() }
+        work.take(isoDate)?.let { iso ->
+            val (year, month, day) = iso.destructured
+            runCatching { LocalDate.of(year.toInt(), month.toInt(), day.toInt()) }.getOrNull()
+        }
             ?: work.take(relative)?.let { relativeDay(it.groupValues[1].lowercase(), today) }
             ?: work.take(inDays)?.let { inDays(it, today) }
             ?: work.take(dayMonth)?.let { calendarDay(it.groupValues[1], it.groupValues[2], it.groupValues[3], today) }
@@ -189,13 +201,14 @@ object QuickAdd {
     private fun slash(match: MatchResult, today: LocalDate): LocalDate? {
         val day = match.groupValues[1].toIntOrNull() ?: return null
         val month = match.groupValues[2].toIntOrNull() ?: return null
-        return calendarDay(day.toString(), Month.of(month.coerceIn(1, HALF_DAY)).name.take(3), match.groupValues[3], today, month in 1..HALF_DAY)
+        val monthName = Month.of(month.coerceIn(1, HALF_DAY)).name.take(3)
+        return calendarDay(day.toString(), monthName, match.groupValues[3], today, month in 1..HALF_DAY)
     }
 
     private fun calendarDay(dayText: String, monthText: String, yearText: String, today: LocalDate, valid: Boolean = true): LocalDate? {
         val month = months[monthText.lowercase().take(3)]?.takeIf { valid } ?: return null
         val day = dayText.toIntOrNull() ?: return null
-        val explicit = yearText.toIntOrNull()?.let { if (it < 100) 2000 + it else it }
+        val explicit = yearText.toIntOrNull()?.let { if (it < CENTURY) FIRST_YEAR + it else it }
         val candidate = runCatching { LocalDate.of(explicit ?: today.year, month, day) }.getOrNull() ?: return null
         return if (explicit == null && candidate.isBefore(today)) candidate.plusYears(1) else candidate
     }

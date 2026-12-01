@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.zyke.message.presentation.common.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,7 +83,8 @@ private fun Header(state: State, onIntent: (Intent) -> Unit) {
         )
         TodayButton(state.today.dayOfMonth) { onIntent(Intent.TodayTapped) }
         BarIcon(R.drawable.baseline_search_24, "Search events", false, 0) { onIntent(Intent.SheetOpened(Sheet.Search)) }
-        BarIcon(R.drawable.ic_tune_24, "Calendars and layers", false, if (state.settings.hiddenCalendarIds.isNotEmpty() || state.settings.showBills) 1 else 0) {
+        BarIcon(R.drawable.ic_tune_24, "Calendars and layers", false,
+            if (state.settings.hiddenCalendarIds.isNotEmpty() || state.settings.showBills) 1 else 0) {
             onIntent(Intent.SheetOpened(Sheet.Calendars))
         }
     }
@@ -101,7 +102,8 @@ private fun TodayButton(day: Int, onClick: () -> Unit) {
             Modifier.size(26.dp).border(1.5.dp, MaterialTheme.colorScheme.secondary, RoundedCornerShape(7.dp)).clearAndSetSemantics { },
             contentAlignment = Alignment.Center
         ) {
-            Text(day.toString(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary)
+            Text(day.toString(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.secondary)
         }
     }
 }

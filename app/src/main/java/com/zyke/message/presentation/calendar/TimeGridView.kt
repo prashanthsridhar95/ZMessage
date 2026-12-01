@@ -19,7 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.zyke.message.presentation.common.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -121,12 +121,14 @@ private fun DayHeadings(state: State, days: List<LocalDate>, onIntent: (Intent) 
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary, maxLines = 1
                 )
                 Box(
-                    Modifier.size(30.dp).clip(CircleShape).background(if (isToday) MaterialTheme.colorScheme.primary else Color.Transparent),
+                    Modifier.size(30.dp).clip(CircleShape)
+                        .background(if (isToday) MaterialTheme.colorScheme.primary else Color.Transparent),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         date.dayOfMonth.toString(), Modifier.clearAndSetSemantics { }, style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold, color = if (isToday) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                        fontWeight = FontWeight.Bold,
+                            color = if (isToday) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
@@ -143,28 +145,34 @@ private fun AllDayRow(state: State, days: List<LocalDate>, onIntent: (Intent) ->
     val bills = days.map { state.overlayByDay[it].orEmpty() }
     if (perDay.all { it.isEmpty() } && bills.all { it.isEmpty() }) return
     Row(Modifier.fillMaxWidth().padding(end = Spacing.sm, bottom = Spacing.xs)) {
-        Text("All day", Modifier.width(GUTTER).padding(start = 4.dp, top = 4.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary, maxLines = 2)
+        Text("All day", Modifier.width(GUTTER).padding(start = 4.dp, top = 4.dp), style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.secondary, maxLines = 2)
         days.indices.forEach { index ->
-            Column(Modifier.weight(1f).padding(horizontal = 1.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.weight(1f).padding(horizontal = 1.dp),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp)) {
                 val events = perDay[index]
                 events.take(MAX_ALL_DAY_SHOWN).forEach { event ->
                     val color = calendarColor(state.colorOf(event))
                     Text(
                         event.title.ifBlank { "(No title)" },
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(color).clickable(role = Role.Button) { onIntent(Intent.EventTapped(event)) }
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(color)
+                            .clickable(role = Role.Button) { onIntent(Intent.EventTapped(event)) }
                             .padding(horizontal = 4.dp, vertical = 2.dp),
                         style = MaterialTheme.typography.labelSmall, color = inkOn(color), maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
                 }
                 val extra = events.size - MAX_ALL_DAY_SHOWN
-                if (extra > 0) Text("+$extra more", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+                if (extra > 0) Text("+$extra more", style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.secondary)
                 bills[index].take(MAX_ALL_DAY_SHOWN).forEach { item ->
                     val tint = MaterialTheme.colorScheme.tertiary
                     Text(
                         item.title,
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(tint.copy(alpha = 0.18f))
-                            .clickable(role = Role.Button) { onIntent(Intent.SheetOpened(CalendarContract.Sheet.Plan(item))) }.padding(horizontal = 4.dp, vertical = 2.dp),
-                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis
+                            .clickable(role = Role.Button) { onIntent(Intent.SheetOpened(CalendarContract.Sheet.Plan(item))) }
+                            .padding(horizontal = 4.dp, vertical = 2.dp),
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -219,7 +227,8 @@ private fun HourLabels() {
         val text = java.time.LocalTime.of(hour, 0).format(java.time.format.DateTimeFormatter.ofPattern("h a", Locale.getDefault()))
         Text(
             text, Modifier.absoluteOffset(y = HOUR_HEIGHT * hour - 7.dp).width(GUTTER - 6.dp).clearAndSetSemantics { },
-            textAlign = TextAlign.End, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = MaterialTheme.colorScheme.secondary, maxLines = 1
+            textAlign = TextAlign.End, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                color = MaterialTheme.colorScheme.secondary, maxLines = 1
         )
     }
 }
@@ -246,7 +255,8 @@ private fun PlacedBlock(state: State, placed: PlacedEvent, dayWidth: androidx.co
             .padding(horizontal = 3.dp, vertical = 2.dp)
     ) {
         Text(
-            event.title.ifBlank { "(No title)" }, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = inkOn(color),
+            event.title.ifBlank { "(No title)" }, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold,
+                color = inkOn(color),
             maxLines = if (placed.endMinute - placed.startMinute >= 60) 3 else 1, overflow = TextOverflow.Ellipsis
         )
     }

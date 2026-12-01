@@ -19,11 +19,11 @@ class CalendarIntentActivity : Activity() {
         super.onCreate(savedInstanceState)
         val source = intent
         val begin = source?.getLongExtra(DeviceCalendar.EXTRA_EVENT_BEGIN_TIME, NONE)?.takeIf { it != NONE }
-        val link = CalendarIntents.linkFor(
+        val request = CalendarIntents.Request(
             source?.action, source?.dataString, begin, source?.getStringExtra(DeviceCalendar.Events.TITLE),
-            source?.getStringExtra(DeviceCalendar.Events.DESCRIPTION), source?.getStringExtra(DeviceCalendar.Events.EVENT_LOCATION),
-            Instant.now(), ZoneId.systemDefault()
+            source?.getStringExtra(DeviceCalendar.Events.DESCRIPTION), source?.getStringExtra(DeviceCalendar.Events.EVENT_LOCATION)
         )
+        val link = CalendarIntents.linkFor(request, Instant.now(), ZoneId.systemDefault())
         SuiteIntents.intentFor(this, SuiteApps.CALENDAR, link)?.let { runCatching { startActivity(it) } }
         finish()
     }

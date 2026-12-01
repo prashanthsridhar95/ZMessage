@@ -63,7 +63,7 @@ class CalendarIntentsTest {
     private val now = Instant.parse("2026-12-01T00:00:00Z")
     private val zone = ZoneId.of("UTC")
     private fun link(action: String?, data: String? = null, begin: Long? = null, title: String? = null, desc: String? = null, place: String? = null) =
-        CalendarIntents.linkFor(action, data, begin, title, desc, place, now, zone)
+        CalendarIntents.linkFor(CalendarIntents.Request(action, data, begin, title, desc, place), now, zone)
 
     @Test
     fun viewOpensAnEventOrADay() {

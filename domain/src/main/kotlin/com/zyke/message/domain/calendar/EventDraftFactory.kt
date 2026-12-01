@@ -35,7 +35,9 @@ object EventDraftFactory {
     fun fromLink(link: SuiteLink.NewEvent, now: LocalDateTime, zone: ZoneId, calendarId: Long, settings: CalendarSettings): EventDraft {
         val base = blank(now.toLocalDate(), now, zone, calendarId, settings)
         val start = link.startMillis ?: base.startMillis
-        return base.copy(title = link.title.orEmpty(), description = link.note, startMillis = start, endMillis = start + DEFAULT_MINUTES * MS_PER_MINUTE)
+        return base.copy(
+            title = link.title.orEmpty(), description = link.note, startMillis = start, endMillis = start + DEFAULT_MINUTES * MS_PER_MINUTE
+        )
     }
 
     /** A draft from what [QuickAdd] understood; [base] supplies the calendar, zone and reminder. */
@@ -46,7 +48,10 @@ object EventDraftFactory {
         val title = result.title
         if (result.allDay) {
             val start = day.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-            return base.copy(title = title, allDay = true, zone = "UTC", startMillis = start, endMillis = start + MS_PER_DAY, location = result.location, repeatRule = repeat)
+            return base.copy(
+                title = title, allDay = true, zone = "UTC", startMillis = start, endMillis = start + MS_PER_DAY,
+                location = result.location, repeatRule = repeat
+            )
         }
         val startTime = result.start ?: startOn(day, now).toLocalTime()
         val startMillis = day.atTime(startTime).atZone(zone).toInstant().toEpochMilli()
@@ -73,7 +78,8 @@ object EventDraftFactory {
     fun withAllDay(draft: EventDraft, allDay: Boolean, first: LocalDate, last: LocalDate, zone: ZoneId): EventDraft =
         if (allDay) {
             val start = first.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-            draft.copy(allDay = true, zone = "UTC", startMillis = start, endMillis = last.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+            val end = last.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+            draft.copy(allDay = true, zone = "UTC", startMillis = start, endMillis = end)
         } else {
             val start = first.atTime(DEFAULT_START_HOUR, 0).atZone(zone).toInstant().toEpochMilli()
             draft.copy(allDay = false, zone = zone.id, startMillis = start, endMillis = start + DEFAULT_MINUTES * MS_PER_MINUTE)

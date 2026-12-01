@@ -16,7 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.zyke.message.presentation.common.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -57,7 +57,8 @@ internal fun MonthView(state: State, onIntent: (Intent) -> Unit, modifier: Modif
     val weeks = remember(month, state.firstDay) { CalendarGrid.monthWeeks(month, state.firstDay) }
     val dayEvents = state.byDay[state.selected].orEmpty()
     val dayBills = state.overlayByDay[state.selected].orEmpty()
-    LazyColumn(modifier.fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = Spacing.lg, vertical = Spacing.sm)) {
+    LazyColumn(modifier.fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = Spacing.lg,
+        vertical = Spacing.sm)) {
         item(key = "grid") { MonthGrid(state, weeks, month, onIntent) }
         item(key = "heading") { DayHeading(state.selected, state.today, dayEvents.size + dayBills.size) }
         if (dayEvents.isEmpty() && dayBills.isEmpty()) {
@@ -69,9 +70,11 @@ internal fun MonthView(state: State, onIntent: (Intent) -> Unit, modifier: Modif
             }
         }
         items(dayEvents, key = { "e-${it.id}-${it.startMillis}" }) { event ->
-            EventRow(event, calendarColor(state.colorOf(event)), state.zone, { onIntent(Intent.EventTapped(event)) }, Modifier.padding(bottom = Spacing.sm))
+            EventRow(event, calendarColor(state.colorOf(event)), state.zone, { onIntent(Intent.EventTapped(event)) },
+                Modifier.padding(bottom = Spacing.sm))
         }
-        items(dayBills, key = { it.id }) { item -> OverlayRow(item, { onIntent(Intent.SheetOpened(CalendarContract.Sheet.Plan(item))) }, Modifier.padding(bottom = Spacing.sm)) }
+        items(dayBills, key = { it.id }) { item -> OverlayRow(item, { onIntent(Intent.SheetOpened(CalendarContract.Sheet.Plan(item))) },
+            Modifier.padding(bottom = Spacing.sm)) }
         item(key = "end") { Box(Modifier.height(88.dp)) }
     }
 }
@@ -120,7 +123,8 @@ private fun MonthGrid(state: State, weeks: List<List<LocalDate>>, month: YearMon
                     Text(
                         CalendarGrid.weekNumber(week.first().plusDays(3)).toString(),
                         Modifier.width(WEEK_NUMBER_WIDTH).height(CELL_HEIGHT).padding(top = 14.dp).clearAndSetSemantics { },
-                        textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary
+                        textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.secondary
                     )
                 }
                 week.forEach { date -> DayCell(state, date, month, Modifier.weight(1f), onIntent) }
@@ -148,7 +152,8 @@ private fun DayCell(state: State, date: LocalDate, month: YearMonth, modifier: M
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
-            Modifier.padding(top = 4.dp).size(28.dp).clip(CircleShape).background(if (isToday) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent),
+            Modifier.padding(top = 4.dp).size(28.dp).clip(CircleShape)
+                .background(if (isToday) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent),
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -161,7 +166,8 @@ private fun DayCell(state: State, date: LocalDate, month: YearMonth, modifier: M
                 }
             )
         }
-        Row(Modifier.padding(top = 3.dp).clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(top = 3.dp).clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(3.dp),
+            verticalAlignment = Alignment.CenterVertically) {
             colors.take(plan.shown).forEach { Box(Modifier.size(5.dp).clip(CircleShape).background(it)) }
             if (plan.more) Text("+", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
         }

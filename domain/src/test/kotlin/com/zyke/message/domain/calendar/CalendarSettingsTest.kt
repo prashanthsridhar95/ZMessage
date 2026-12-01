@@ -21,7 +21,7 @@ class CalendarSettingsTest {
     @Test
     fun aRepositoryWithoutWritesRefusesEveryScopeButNeverThrows() = runBlocking {
         for (scope in EventScope.entries) assertFalse(NoCalendarRepository.delete(1, scope, 0))
-        assertEquals(EventSaveResult.Failed, NoCalendarRepository.update(EventDraft(1, 1, "x", 0, 0), EventScope.THIS, 0))
+        assertEquals(EventSaveResult.Failed, NoCalendarRepository.update(EventDraft(1, 1, "x", 0, 0)))
         assertTrue(NoCalendarRepository.search("x", 0, 1).isEmpty())
     }
 }

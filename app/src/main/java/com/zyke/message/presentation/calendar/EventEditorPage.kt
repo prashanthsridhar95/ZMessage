@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
+import com.zyke.message.presentation.common.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,7 +57,8 @@ internal fun EventEditorPage(state: State, form: EditorState, onIntent: (Intent)
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
             if (form.isNew) QuickAddField(form, edit)
             FormField(
-                "Title", form.title, { edit(EditorIntent.TitleChanged(it)) }, autoFocus = form.isNew, capitalization = KeyboardCapitalization.Sentences,
+                "Title", form.title, { edit(EditorIntent.TitleChanged(it)) }, autoFocus = form.isNew,
+                    capitalization = KeyboardCapitalization.Sentences,
                 error = if (form.problem == EventDraftProblem.NO_TITLE) "Add a title to save the event" else null
             )
             WhenSection(form, edit)
@@ -66,7 +67,8 @@ internal fun EventEditorPage(state: State, form: EditorState, onIntent: (Intent)
             CalendarSection(state, form, edit, onIntent)
             FormField("Location", form.location, { edit(EditorIntent.LocationChanged(it)) }, capitalization = KeyboardCapitalization.Words)
             FormField(
-                "Notes", form.notes, { edit(EditorIntent.NotesChanged(it)) }, singleLine = false, capitalization = KeyboardCapitalization.Sentences,
+                "Notes", form.notes, { edit(EditorIntent.NotesChanged(it)) }, singleLine = false,
+                    capitalization = KeyboardCapitalization.Sentences,
                 imeAction = ImeAction.Default
             )
             if (form.inSeries) Note("This event repeats. Changes apply to all events in the series.")
@@ -83,7 +85,8 @@ internal fun EventEditorPage(state: State, form: EditorState, onIntent: (Intent)
 
 @Composable
 private fun Note(text: String, error: Boolean = false) {
-    Text(text, style = MaterialTheme.typography.bodySmall, color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary)
+    Text(text, style = MaterialTheme.typography.bodySmall,
+        color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary)
 }
 
 /** "Lunch tomorrow 1pm": typed words, shown as what they mean, and put in the form with one tap. */
@@ -95,7 +98,8 @@ private fun QuickAddField(form: EditorState, edit: (EditorIntent) -> Unit) {
             supporting = form.quickPreview?.let { "Understood: $it" } ?: "Say what and when, then fill the form",
             imeAction = ImeAction.Done
         )
-        if (form.quickText.isNotBlank()) AppButton("Fill the form", { edit(EditorIntent.QuickAddApplied) }, Modifier.fillMaxWidth(), style = ButtonStyle.TONAL)
+        if (form.quickText.isNotBlank()) AppButton("Fill the form", { edit(EditorIntent.QuickAddApplied) }, Modifier.fillMaxWidth(),
+            style = ButtonStyle.TONAL)
     }
 }
 
@@ -153,7 +157,8 @@ private fun RemindersSection(form: EditorState, edit: (EditorIntent) -> Unit) {
         val choices = EventFormat.reminderChoices.filter { it !in form.reminders }
         if (choices.isNotEmpty() && form.reminders.size < MAX_REMINDERS) {
             PickField(
-                "Reminders", choices.map { EventFormat.reminder(it) }, null, { label -> choices.firstOrNull { EventFormat.reminder(it) == label }?.let { edit(EditorIntent.ReminderAdded(it)) } },
+                "Reminders", choices.map { EventFormat.reminder(it) }, null,
+                    { label -> choices.firstOrNull { EventFormat.reminder(it) == label }?.let { edit(EditorIntent.ReminderAdded(it)) } },
                 placeholder = "Add a reminder"
             )
         }
@@ -175,11 +180,13 @@ private fun CalendarSection(state: State, form: EditorState, edit: (EditorIntent
     val labels = writable.map { calendarLabel(it) }
     val current = writable.firstOrNull { it.id == form.calendarId }
     PickField(
-        "Calendar", labels, current?.let { calendarLabel(it) }, { label -> writable.firstOrNull { calendarLabel(it) == label }?.let { edit(EditorIntent.CalendarChosen(it.id)) } },
+        "Calendar", labels, current?.let { calendarLabel(it) },
+            { label -> writable.firstOrNull { calendarLabel(it) == label }?.let { edit(EditorIntent.CalendarChosen(it.id)) } },
         placeholder = "Choose a calendar",
         supporting = if (form.problem == EventDraftProblem.NO_CALENDAR) "Choose a calendar to save into" else null
     )
 }
 
 private fun calendarLabel(calendar: com.zyke.message.domain.calendar.CalendarInfo): String =
-    if (calendar.accountName.isBlank() || calendar.accountName == calendar.name) calendar.name else "${calendar.name} (${calendar.accountName})"
+    if (calendar.accountName.isBlank() || calendar.accountName == calendar.name) calendar.name
+    else "${calendar.name} (${calendar.accountName})"

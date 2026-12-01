@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.zyke.message.presentation.common.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,7 +53,8 @@ internal fun EventDetailPage(state: State, detail: Detail, onIntent: (Intent) ->
         footer = {
             if (canChange) {
                 ResponsiveRow(Modifier.padding(Spacing.lg), spacing = Spacing.sm) {
-                    AppButton("Edit", { onIntent(Intent.EditTapped) }, Modifier.cell(), enabled = detail.loaded || detail.series != null || !event.repeats)
+                    AppButton("Edit", { onIntent(Intent.EditTapped) }, Modifier.cell(),
+                        enabled = detail.loaded || detail.series != null || !event.repeats)
                     AppButton("Delete", { onIntent(Intent.DeleteTapped) }, Modifier.cell(), style = ButtonStyle.DANGER)
                 }
             }
@@ -65,7 +66,8 @@ internal fun EventDetailPage(state: State, detail: Detail, onIntent: (Intent) ->
                 Spacer(Modifier.width(Spacing.md))
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                     Text(
-                        event.title.ifBlank { "(No title)" }, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall,
+                        event.title.ifBlank { "(No title)" }, Modifier.semantics { heading() },
+                            style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
@@ -115,7 +117,8 @@ private fun Muted(text: String) {
 @Composable
 private fun InfoCard(label: String, content: @Composable ColumnScope.() -> Unit) {
     FintechCard {
-        Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.secondary)
+        Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.secondary)
         Column(Modifier.padding(top = Spacing.xs), verticalArrangement = Arrangement.spacedBy(Spacing.xs), content = content)
     }
 }
@@ -125,8 +128,10 @@ private fun NumberCard(action: CalendarContract.NumberAction, onIntent: (Intent)
     InfoCard("Number in this event") {
         Text(action.number, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
         ResponsiveRow(Modifier.padding(top = Spacing.sm), spacing = Spacing.sm) {
-            if (action.canCall) AppButton("Call", { onIntent(Intent.NumberCalled(action.number)) }, Modifier.cell(), style = ButtonStyle.OUTLINE)
-            if (action.canWhatsApp) AppButton("WhatsApp", { onIntent(Intent.NumberWhatsApped(action.number)) }, Modifier.cell(), style = ButtonStyle.OUTLINE)
+            if (action.canCall) AppButton("Call", { onIntent(Intent.NumberCalled(action.number)) }, Modifier.cell(),
+                style = ButtonStyle.OUTLINE)
+            if (action.canWhatsApp) AppButton("WhatsApp", { onIntent(Intent.NumberWhatsApped(action.number)) }, Modifier.cell(),
+                style = ButtonStyle.OUTLINE)
         }
     }
 }
@@ -139,7 +144,8 @@ private fun CalendarLines(detail: Detail, onIntent: (Intent) -> Unit) {
         return
     }
     Text(calendar.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-    Muted(if (calendar.isGoogle) "Google account, ${calendar.accountName}" else "On this phone, ${calendar.accountName.ifBlank { "device" }}")
+    val account = calendar.accountName
+    Muted(if (calendar.isGoogle) "Google account, $account" else "On this phone, ${account.ifBlank { "device" }}")
     if (calendar.isGoogle) Muted("Google syncs changes in its own time; Zyke only writes to the phone's calendar.")
     if (!calendar.writable) Muted("Read only")
     LinkButton("Account settings", { onIntent(Intent.AddAccountTapped) })

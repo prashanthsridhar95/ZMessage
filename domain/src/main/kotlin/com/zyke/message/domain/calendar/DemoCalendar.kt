@@ -1,6 +1,7 @@
 package com.zyke.message.domain.calendar
 
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -18,9 +19,11 @@ class DemoCalendarRepository(
     private val zone: () -> ZoneId = { ZoneId.systemDefault() }
 ) : CalendarRepository {
     private val infos = listOf(
-        CalendarInfo(DEMO_PERSONAL, "Demo personal", "demo@example.com", CalendarInfo.GOOGLE_TYPE, 0xFF4285F4.toInt(), writable = true, primary = true),
-        CalendarInfo(DEMO_WORK, "Demo work", "demo@example.com", CalendarInfo.GOOGLE_TYPE, 0xFF0F9D58.toInt(), writable = true),
-        CalendarInfo(DEMO_HOLIDAYS, "Demo holidays", "Subscribed", "subscribed", 0xFFDB4437.toInt(), writable = false)
+        CalendarInfo(
+            DEMO_PERSONAL, "Demo personal", "demo@example.com", CalendarInfo.GOOGLE_TYPE, BLUE, writable = true, primary = true
+        ),
+        CalendarInfo(DEMO_WORK, "Demo work", "demo@example.com", CalendarInfo.GOOGLE_TYPE, GREEN, writable = true),
+        CalendarInfo(DEMO_HOLIDAYS, "Demo holidays", "Subscribed", "subscribed", RED, writable = false)
     )
     private val added = CopyOnWriteArrayList<DeviceEvent>()
     private val removed = CopyOnWriteArrayList<Long>()
@@ -38,12 +41,16 @@ class DemoCalendarRepository(
 
     override suspend fun get(id: Long): DeviceEvent? {
         val day = today()
-        return events(day.minusDays(SPAN).atStartOfDay(zone()).toInstant().toEpochMilli(), day.plusDays(SPAN).atStartOfDay(zone()).toInstant().toEpochMilli())
+        val from = day.minusDays(SPAN).atStartOfDay(zone()).toInstant().toEpochMilli()
+        val to = day.plusDays(SPAN).atStartOfDay(zone()).toInstant().toEpochMilli()
+        return events(from, to)
             .firstOrNull { it.id == id }
     }
 
     override suspend fun search(query: String, fromMillis: Long, toMillis: Long): List<DeviceEvent> =
-        events(fromMillis, toMillis).filter { it.title.contains(query, ignoreCase = true) || it.location?.contains(query, ignoreCase = true) == true }
+        events(fromMillis, toMillis).filter { event ->
+            event.title.contains(query, ignoreCase = true) || event.location?.contains(query, ignoreCase = true) == true
+        }
 
     override suspend fun create(draft: EventDraft): EventSaveResult {
         EventDrafts.problem(draft, infos.filter { it.writable })?.let { return EventSaveResult.Invalid(it) }
@@ -75,29 +82,42 @@ class DemoCalendarRepository(
         id, calendarId, title, startMillis, endMillis, allDay, this.zone, location, description, repeatRule, reminders = reminders
     )
 
+    /** One made-up event: where it falls and how long it is. */
+    private class Slot(val id: Long, val calendar: Long, val title: String, val hour: Int, val minutes: Int, val place: String? = null)
+
     private fun seeded(fromMillis: Long, toMillis: Long): List<DeviceEvent> {
         val z = zone()
-        val first = java.time.Instant.ofEpochMilli(fromMillis).atZone(z).toLocalDate().minusDays(1)
-        val last = java.time.Instant.ofEpochMilli(toMillis).atZone(z).toLocalDate()
+        val first = Instant.ofEpochMilli(fromMillis).atZone(z).toLocalDate().minusDays(1)
+        val last = Instant.ofEpochMilli(toMillis).atZone(z).toLocalDate()
         val out = ArrayList<DeviceEvent>()
         var day = first
         while (!day.isAfter(last)) {
+            val epoch = day.toEpochDay()
             if (day.dayOfWeek.value <= DayOfWeek.FRIDAY.value) {
-                out += timed(STANDUP_BASE + day.toEpochDay(), DEMO_WORK, "Demo team standup", day, STANDUP_HOUR, 30, "Demo room", WEEKDAYS, z)
+                val standup = Slot(STANDUP_BASE + epoch, DEMO_WORK, "Demo team standup", STANDUP_HOUR, STANDUP_MINUTES, "Demo room")
+                out += timed(standup, day, WEEKDAYS)
             }
-            if (day.dayOfMonth == LUNCH_DAY) out += timed(LUNCH_BASE + day.toEpochDay(), DEMO_PERSONAL, "Demo lunch with a friend", day, 13, 60, "Demo cafe", null, z)
-            if (day.dayOfMonth == HOLIDAY_DAY) out += allDay(HOLIDAY_BASE + day.toEpochDay(), DEMO_HOLIDAYS, "Demo holiday", day)
-            if (day.dayOfWeek == DayOfWeek.SATURDAY) out += timed(GYM_BASE + day.toEpochDay(), DEMO_PERSONAL, "Demo run", day, 7, 45, null, null, z)
+            if (day.dayOfMonth == LUNCH_DAY) {
+                val lunch = Slot(LUNCH_BASE + epoch, DEMO_PERSONAL, "Demo lunch with a friend", LUNCH_HOUR, HOUR_MINUTES, "Demo cafe")
+                out += timed(lunch, day)
+            }
+            if (day.dayOfMonth == HOLIDAY_DAY) out += allDay(HOLIDAY_BASE + epoch, DEMO_HOLIDAYS, "Demo holiday", day)
+            if (day.dayOfWeek == DayOfWeek.SATURDAY) {
+                out += timed(Slot(GYM_BASE + epoch, DEMO_PERSONAL, "Demo run", RUN_HOUR, RUN_MINUTES), day)
+            }
             day = day.plusDays(1)
         }
-        out += timed(TODAY_ID, DEMO_PERSONAL, "Demo dentist", today(), 16, 45, "Demo clinic", null, z)
+        out += timed(Slot(TODAY_ID, DEMO_PERSONAL, "Demo dentist", DENTIST_HOUR, DENTIST_MINUTES, "Demo clinic"), today())
         return out
     }
 
-    private fun timed(id: Long, calendar: Long, title: String, day: LocalDate, hour: Int, minutes: Int, place: String?, rule: String?, z: ZoneId): DeviceEvent {
-        val start = day.atTime(hour, 0).atZone(z).toInstant().toEpochMilli()
-        return DeviceEvent(id, calendar, title, start, start + minutes * MS_PER_MINUTE, zone = z.id, location = place, repeatRule = rule,
-            reminders = listOf(EventReminder(10)))
+    private fun timed(slot: Slot, day: LocalDate, rule: String? = null): DeviceEvent {
+        val z = zone()
+        val start = day.atTime(slot.hour, 0).atZone(z).toInstant().toEpochMilli()
+        return DeviceEvent(
+            slot.id, slot.calendar, slot.title, start, start + slot.minutes * MS_PER_MINUTE, zone = z.id, location = slot.place,
+            repeatRule = rule, reminders = listOf(EventReminder(REMINDER_MINUTES))
+        )
     }
 
     private fun allDay(id: Long, calendar: Long, title: String, day: LocalDate): DeviceEvent {
@@ -109,6 +129,9 @@ class DemoCalendarRepository(
         const val DEMO_PERSONAL = 9_001L
         const val DEMO_WORK = 9_002L
         const val DEMO_HOLIDAYS = 9_003L
+        private val BLUE = 0xFF4285F4.toInt()
+        private val GREEN = 0xFF0F9D58.toInt()
+        private val RED = 0xFFDB4437.toInt()
         private const val FIRST_ADDED_ID = 1_000_000L
         private const val STANDUP_BASE = 100_000L
         private const val LUNCH_BASE = 200_000L
@@ -116,6 +139,14 @@ class DemoCalendarRepository(
         private const val GYM_BASE = 400_000L
         private const val TODAY_ID = 500_000L
         private const val STANDUP_HOUR = 10
+        private const val STANDUP_MINUTES = 30
+        private const val LUNCH_HOUR = 13
+        private const val RUN_HOUR = 7
+        private const val RUN_MINUTES = 45
+        private const val DENTIST_HOUR = 16
+        private const val DENTIST_MINUTES = 45
+        private const val REMINDER_MINUTES = 10
+        private const val HOUR_MINUTES = 60
         private const val LUNCH_DAY = 9
         private const val HOLIDAY_DAY = 25
         private const val SPAN = 60L

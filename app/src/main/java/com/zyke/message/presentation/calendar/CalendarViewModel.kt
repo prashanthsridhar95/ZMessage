@@ -86,7 +86,8 @@ class CalendarViewModel(
             Intent.AgendaReachedEnd, is Intent.Refreshed -> navigate(intent)
             is Intent.EventTapped, Intent.DetailClosed, Intent.EditTapped, is Intent.NewEventTapped, is Intent.Edit, Intent.SaveTapped,
             Intent.EditorClosed -> editing(intent)
-            Intent.DeleteTapped, Intent.DeleteConfirmed, is Intent.DeleteScopeChosen, Intent.DeleteDismissed, Intent.UndoTapped -> deleting(intent)
+            Intent.DeleteTapped, Intent.DeleteConfirmed, is Intent.DeleteScopeChosen, Intent.DeleteDismissed,
+                Intent.UndoTapped -> deleting(intent)
             is Intent.CalendarToggled, Intent.BillsToggled, is Intent.DefaultCalendarChosen, is Intent.WeekStartChosen,
             is Intent.DefaultReminderChosen, is Intent.WeekNumbersToggled, is Intent.DeclinedToggled -> choices(intent)
             else -> other(intent)
@@ -166,7 +167,8 @@ class CalendarViewModel(
         eventsJob = viewModelScope.launch {
             val from = range.startMillis(state.zone) - DAY_MS
             val to = range.endMillis(state.zone) + DAY_MS
-            calendar.observeEvents(from, to).collect { list -> reduce { CalendarContract.rebuilt(copy(rawEvents = list, loading = false)) } }
+            calendar.observeEvents(from, to).collect { list -> reduce { CalendarContract.rebuilt(copy(rawEvents = list,
+                loading = false)) } }
         }
     }
 
@@ -221,7 +223,8 @@ class CalendarViewModel(
             is Intent.EventTapped -> openDetail(intent.event)
             Intent.DetailClosed -> reduce { copy(detail = null) }
             Intent.EditTapped -> reduce { copy(editor = detail?.let { CalendarSteps.editForm(it, zone) } ?: editor) }
-            is Intent.NewEventTapped -> reduce { copy(editor = CalendarSteps.newForm(this, intent.day, LocalDateTime.ofInstant(clock(), zone))) }
+            is Intent.NewEventTapped -> reduce { copy(editor = CalendarSteps.newForm(this, intent.day, LocalDateTime.ofInstant(clock(),
+                zone))) }
             is Intent.Edit -> reduce {
                 val form = editor ?: return@reduce this
                 copy(editor = EditorReducer.reduce(form, intent.change, today, LocalDateTime.ofInstant(clock(), zone)))
@@ -257,8 +260,7 @@ class CalendarViewModel(
         requireWrite {
             reduce { copy(editor = editor?.copy(saving = true)) }
             viewModelScope.launch {
-                val result = if (draft.id == null) calendar.create(draft)
-                else calendar.update(draft, EventScope.ALL, form.instanceStart ?: draft.startMillis)
+                val result = if (draft.id == null) calendar.create(draft) else calendar.update(draft)
                 when (result) {
                     is EventSaveResult.Saved -> {
                         reduce { copy(editor = null, detail = null) }
@@ -292,7 +294,8 @@ class CalendarViewModel(
         reduce { copy(detail = open.copy(askDelete = false, askScope = false)) }
         requireWrite {
             viewModelScope.launch {
-                val done = if (scope == null) calendar.delete(open.event.id) else calendar.delete(open.event.id, scope, open.event.startMillis)
+                val done = if (scope == null) calendar.delete(open.event.id) else calendar.delete(open.event.id, scope,
+                    open.event.startMillis)
                 if (!done) {
                     emitEffect(Effect.Say("Could not delete the event"))
                 } else {
@@ -348,7 +351,12 @@ class CalendarViewModel(
         when (intent) {
             is Intent.NumberCalled -> EventLinks.callLink(intent.number)?.let { emitEffect(Effect.Open(it)) }
             is Intent.NumberWhatsApped -> EventLinks.whatsAppLink(intent.number, null)?.let { emitEffect(Effect.Open(it)) }
-            Intent.ContactOpened -> detail?.let { open -> viewModelScope.launch { emitEffect(findContact(open.birthdayName)?.let { Effect.Open(it) } ?: Effect.OpenApp(SuiteApps.CONTACTS)) } }
+            Intent.ContactOpened -> detail?.let { open ->
+                viewModelScope.launch {
+                    val link = findContact(open.birthdayName)
+                    emitEffect(if (link != null) Effect.Open(link) else Effect.OpenApp(SuiteApps.CONTACTS))
+                }
+            }
             Intent.MapOpened -> EventLinks.mapQuery(detail?.event?.location)?.let { emitEffect(Effect.OpenMap(it)) }
             Intent.AddAccountTapped -> emitEffect(Effect.OpenAccountSettings)
             else -> emitEffect(Effect.OpenApp(SuiteApps.MESSAGES))
@@ -356,7 +364,8 @@ class CalendarViewModel(
     }
 
     private fun search(query: String) {
-        reduce { copy(search = search.copy(query = query, searching = query.trim().length >= MIN_QUERY, results = if (query.isBlank()) emptyList() else search.results)) }
+        reduce { copy(search = search.copy(query = query, searching = query.trim().length >= MIN_QUERY,
+            results = if (query.isBlank()) emptyList() else search.results)) }
         searchJob?.cancel()
         if (query.trim().length < MIN_QUERY) return
         searchJob = viewModelScope.launch {

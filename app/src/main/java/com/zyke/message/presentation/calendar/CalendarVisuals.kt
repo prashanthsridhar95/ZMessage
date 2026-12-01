@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.zyke.message.presentation.common.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,7 +64,8 @@ internal fun eventCaption(event: DeviceEvent, zone: ZoneId): String =
 
 /** One event as a row: its colour as a stripe, the title, the time and place; the whole row opens the event. */
 @Composable
-internal fun EventRow(event: DeviceEvent, color: Color, zone: ZoneId, onClick: () -> Unit, modifier: Modifier = Modifier, dateLine: String? = null) {
+internal fun EventRow(event: DeviceEvent, color: Color, zone: ZoneId, onClick: () -> Unit, modifier: Modifier = Modifier,
+    dateLine: String? = null) {
     val caption = listOfNotNull(dateLine, eventCaption(event, zone)).joinToString(", ")
     Row(
         modifier.fillMaxWidth().clip(AppShapes.control).background(tonalFill(Tonal.Quiet))
@@ -107,7 +108,8 @@ internal fun OverlayRow(item: OverlayItem, onClick: () -> Unit, modifier: Modifi
                 maxLines = 2, overflow = TextOverflow.Ellipsis
             )
             Text(
-                "Bills and payments, " + item.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary,
+                "Bills and payments, " + item.subtitle, style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.secondary,
                 maxLines = 2, overflow = TextOverflow.Ellipsis
             )
         }
@@ -120,13 +122,15 @@ internal fun DayHeading(date: LocalDate, today: LocalDate, count: Int, modifier:
     Row(modifier.fillMaxWidth().padding(top = Spacing.md, bottom = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
         Text(
             EventFormat.dayLabel(date, today), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold, color = if (date == today) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+            fontWeight = FontWeight.Bold,
+                color = if (date == today) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
         )
         if (date == today) {
             Spacer(Modifier.width(Spacing.sm))
             Text("Today", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
         }
         Spacer(Modifier.weight(1f))
-        if (count > 0) Text(if (count == 1) "1 event" else "$count events", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
+        if (count > 0) Text(if (count == 1) "1 event" else "$count events", style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.secondary)
     }
 }

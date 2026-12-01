@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.zyke.message.presentation.common.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.zyke.message.domain.calendar.EventFormat
@@ -17,11 +17,12 @@ import java.time.Instant
 
 /** Finds events by title, place, notes or guest, from a year back to two years ahead. */
 @Composable
-internal fun SearchPage(state: State, onIntent: (Intent) -> Unit) {
+internal fun CalendarSearchPage(state: State, onIntent: (Intent) -> Unit) {
     val search = state.search
     AppPage(title = "Search", onBack = { onIntent(Intent.SheetClosed) }) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            FormField("Search events", search.query, { onIntent(Intent.SearchChanged(it)) }, placeholder = "Title, place or guest", autoFocus = true)
+            FormField("Search events", search.query, { onIntent(Intent.SearchChanged(it)) }, placeholder = "Title, place or guest",
+                autoFocus = true)
             when {
                 search.query.trim().length < 2 -> Hint("Type at least two letters.")
                 search.searching -> Hint("Searching")

@@ -18,8 +18,8 @@ object EventDuration {
     /** "PT1H" or "P3600S" in milliseconds, or null for text that is not a duration. */
     fun parse(text: String?): Long? {
         val value = text?.trim()?.uppercase()?.takeIf { it.length > 1 } ?: return null
-        val seconds = value.removePrefix("P").removeSuffix("S").takeIf { value.endsWith("S") && value.all { c -> c.isDigit() || c == 'P' || c == 'S' } }
-        if (seconds != null) return seconds.toLongOrNull()?.times(SECOND_MS)
+        val digits = value.removePrefix("P").removeSuffix("S")
+        if (value.endsWith("S") && value.startsWith("P") && digits.all { it.isDigit() }) return digits.toLongOrNull()?.times(SECOND_MS)
         val match = pattern.matchEntire(value) ?: return null
         val g = match.groupValues.drop(1).map { it.toLongOrNull() ?: 0L }
         return g[0] * WEEK_MS + g[1] * DAY_MS + g[2] * HOUR_MS + g[3] * MINUTE_MS + g[4] * SECOND_MS
@@ -34,8 +34,11 @@ object EventDuration {
      * everything else kept as it was (so a rule the editor cannot show still works). All-day events end the day before.
      */
     fun endedBefore(rrule: String, instanceStartMillis: Long, allDay: Boolean): String {
-        val kept = rrule.removePrefix("RRULE:").split(';').filter { it.isNotBlank() && !it.uppercase().startsWith("UNTIL=") && !it.uppercase().startsWith("COUNT=") }
-        val until = if (allDay) untilDay.format(Instant.ofEpochMilli(instanceStartMillis - DAY_MS)) else untilStamp.format(Instant.ofEpochMilli(instanceStartMillis - SECOND_MS))
+        val dropped = listOf("UNTIL=", "COUNT=")
+        val parts = rrule.removePrefix("RRULE:").split(';')
+        val kept = parts.filter { part -> part.isNotBlank() && dropped.none { part.uppercase().startsWith(it) } }
+        val until = if (allDay) untilDay.format(Instant.ofEpochMilli(instanceStartMillis - DAY_MS))
+        else untilStamp.format(Instant.ofEpochMilli(instanceStartMillis - SECOND_MS))
         return (kept + "UNTIL=$until").joinToString(";")
     }
 }

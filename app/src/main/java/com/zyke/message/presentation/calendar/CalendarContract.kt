@@ -82,7 +82,8 @@ object CalendarContract {
         val writable: List<CalendarInfo> get() = calendars.filter { it.writable }
         val overlayByDay: Map<LocalDate, List<OverlayItem>>
             get() = if (settings.showBills) overlay.groupBy { it.date } else emptyMap()
-        fun colorOf(event: DeviceEvent): Int = event.colorArgb ?: calendars.firstOrNull { it.id == event.calendarId }?.colorArgb ?: FALLBACK_COLOR
+        fun colorOf(event: DeviceEvent): Int =
+            event.colorArgb ?: calendars.firstOrNull { it.id == event.calendarId }?.colorArgb ?: FALLBACK_COLOR
         fun calendarOf(event: DeviceEvent): CalendarInfo? = calendars.firstOrNull { it.id == event.calendarId }
     }
 

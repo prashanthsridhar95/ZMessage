@@ -16,17 +16,19 @@ object EventLinks {
     /** The phone numbers in [texts] (title, notes, place), in the order found, each once, at most three. */
     fun phoneNumbers(vararg texts: String?): List<String> {
         val found = LinkedHashMap<String, String>()
-        for (text in texts) {
-            if (text.isNullOrBlank()) continue
+        for (text in texts.filterNotNull().filter { it.isNotBlank() }) {
             for (match in phone.findAll(text)) {
-                val raw = match.value.trim()
-                val digits = raw.count { it.isDigit() }
-                if (digits !in MIN_DIGITS..MAX_DIGITS || dateLike.matches(raw)) continue
-                val normal = SuiteLinks.normalizeNumber(raw) ?: continue
+                val normal = accepted(match.value.trim()) ?: continue
                 found.putIfAbsent(SuiteLinks.numberKey(normal) ?: normal, normal)
             }
         }
         return found.values.take(MAX_NUMBERS)
+    }
+
+    /** The normal form of [raw] when it looks like a phone number (not a date, not too short or long), else null. */
+    private fun accepted(raw: String): String? {
+        val digits = raw.count { it.isDigit() }
+        return if (digits !in MIN_DIGITS..MAX_DIGITS || dateLike.matches(raw)) null else SuiteLinks.normalizeNumber(raw)
     }
 
     fun callLink(number: String): SuiteLink.Dial? = SuiteLinks.dial(number)

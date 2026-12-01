@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
+import com.zyke.message.presentation.common.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,28 +47,35 @@ internal fun CalendarSettingsPage(state: State, onIntent: (Intent) -> Unit) {
             PickField(
                 "Week starts on", WeekStartChoice.entries.map { it.label }, settings.weekStart.label,
                 { label -> WeekStartChoice.entries.firstOrNull { it.label == label }?.let { onIntent(Intent.WeekStartChosen(it)) } },
-                supporting = "Phone's default is " + WeekStartChoice.SYSTEM.resolve(Locale.getDefault()).getDisplayName(TextStyle.FULL, Locale.getDefault())
+                supporting = "Phone's default is " + WeekStartChoice.SYSTEM.resolve(Locale.getDefault()).getDisplayName(TextStyle.FULL,
+                    Locale.getDefault())
             )
             val reminderLabels = listOf(NO_REMINDER) + EventFormat.reminderChoices.map { EventFormat.reminder(it) }
             PickField(
                 "Reminder for new events", reminderLabels, settings.defaultReminderMinutes?.let { EventFormat.reminder(it) } ?: NO_REMINDER,
-                { label -> onIntent(Intent.DefaultReminderChosen(EventFormat.reminderChoices.firstOrNull { EventFormat.reminder(it) == label })) }
+                { label ->
+                    val minutes = EventFormat.reminderChoices.firstOrNull { EventFormat.reminder(it) == label }
+                    onIntent(Intent.DefaultReminderChosen(minutes))
+                }
             )
-            SwitchRow("Show week numbers", "Next to each week of the month", settings.showWeekNumbers) { onIntent(Intent.WeekNumbersToggled(it)) }
+            SwitchRow("Show week numbers", "Next to each week of the month",
+                settings.showWeekNumbers) { onIntent(Intent.WeekNumbersToggled(it)) }
             SwitchRow("Show declined events", "Events you answered no to", settings.showDeclined) { onIntent(Intent.DeclinedToggled(it)) }
             Text(
                 "Times are shown in this phone's time zone (${EventFormat.offsetLabel(state.zone, System.currentTimeMillis())}). " +
                     "Google syncs your events in its own time; if sync is off in the phone's account settings, changes stay on this phone.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary
             )
-            AppButton("Account and sync settings", { onIntent(Intent.AddAccountTapped) }, Modifier.fillMaxWidth(), style = ButtonStyle.OUTLINE)
+            AppButton("Account and sync settings", { onIntent(Intent.AddAccountTapped) }, Modifier.fillMaxWidth(),
+                style = ButtonStyle.OUTLINE)
         }
     }
 }
 
 @Composable
 private fun SwitchRow(title: String, caption: String, on: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleRow(on, Role.Switch, onChange), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleRow(on, Role.Switch, onChange),
+        verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
             Text(caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)

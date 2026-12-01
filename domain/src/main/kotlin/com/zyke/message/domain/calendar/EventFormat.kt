@@ -95,7 +95,8 @@ object EventFormat {
         val viewerOffset = viewerZone.rules.getOffset(Instant.ofEpochMilli(event.startMillis))
         if (ownOffset == viewerOffset) return null
         val name = own.getDisplayName(TextStyle.FULL, locale)
-        return "Set in $name (${offsetLabel(own, event.startMillis)}). Shown in your time zone (${offsetLabel(viewerZone, event.startMillis)})."
+        val ownLabel = offsetLabel(own, event.startMillis)
+        return "Set in $name ($ownLabel). Shown in your time zone (${offsetLabel(viewerZone, event.startMillis)})."
     }
 
     /** The line under the date fields of the editor. */

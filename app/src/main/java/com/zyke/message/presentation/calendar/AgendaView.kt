@@ -10,7 +10,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.zyke.message.presentation.common.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -52,11 +52,13 @@ internal fun AgendaView(state: State, onIntent: (Intent) -> Unit, modifier: Modi
             item(key = "h-${day.date}") { DayHeading(day.date, state.today, day.events.size + bills.size) }
             if (day.events.isEmpty() && bills.isEmpty()) {
                 item(key = "n-${day.date}") {
-                    Text("Nothing planned", Modifier.padding(bottom = Spacing.sm), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary)
+                    Text("Nothing planned", Modifier.padding(bottom = Spacing.sm), style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.secondary)
                 }
             }
             items(day.events, key = { "e-${day.date}-${it.id}-${it.startMillis}" }) { event ->
-                EventRow(event, calendarColor(state.colorOf(event)), state.zone, { onIntent(Intent.EventTapped(event)) }, Modifier.padding(bottom = Spacing.sm))
+                EventRow(event, calendarColor(state.colorOf(event)), state.zone, { onIntent(Intent.EventTapped(event)) },
+                    Modifier.padding(bottom = Spacing.sm))
             }
             items(bills, key = { "b-${day.date}-${it.id}" }) { item ->
                 OverlayRow(item, { onIntent(Intent.SheetOpened(CalendarContract.Sheet.Plan(item))) }, Modifier.padding(bottom = Spacing.sm))

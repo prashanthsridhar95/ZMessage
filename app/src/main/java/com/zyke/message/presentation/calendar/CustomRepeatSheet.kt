@@ -108,7 +108,8 @@ private fun MonthlyChips(rule: RepeatRule, start: LocalDate, onChange: (RepeatRu
         "On the ${Recurrence.ordinal(nth)} $weekday" to rule.copy(monthDay = null, nth = nth, days = setOf(start.dayOfWeek))
     ) + if (isLast) listOf("On the last $weekday" to rule.copy(monthDay = null, nth = -1, days = setOf(start.dayOfWeek))) else emptyList()
     FormGroup("On") {
-        Chips(options.map { (label, candidate) -> ChipOption(label, candidate.monthDay == rule.monthDay && candidate.nth == rule.nth) }, { onChange(options[it].second) })
+        Chips(options.map { (label, candidate) -> ChipOption(label, candidate.monthDay == rule.monthDay && candidate.nth == rule.nth) },
+            { onChange(options[it].second) })
     }
 }
 
@@ -130,7 +131,8 @@ private fun EndsSection(rule: RepeatRule, ends: Int, start: LocalDate, onEnds: (
             if (ends == ENDS_AFTER) {
                 FormField(
                     "Number of times", (rule.count ?: 1).toString(),
-                    { text -> text.filter { it.isDigit() }.take(3).toIntOrNull()?.coerceIn(1, MAX_COUNT)?.let { onChange(rule.copy(count = it)) } },
+                    { text -> text.filter { it.isDigit() }.take(3).toIntOrNull()?.coerceIn(1,
+                        MAX_COUNT)?.let { onChange(rule.copy(count = it)) } },
                     keyboardType = KeyboardType.Number
                 )
             }

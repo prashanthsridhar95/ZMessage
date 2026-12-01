@@ -35,6 +35,7 @@ import kotlinx.coroutines.withContext
  */
 class CalendarContractRepository(context: Context) : CalendarRepository {
     private val resolver: ContentResolver = (context.applicationContext ?: context).contentResolver
+    private val sql = CalendarEventSql(resolver)
 
     override suspend fun calendars(): List<CalendarInfo> = withContext(Dispatchers.IO) {
         runCatching {
@@ -46,7 +47,8 @@ class CalendarContractRepository(context: Context) : CalendarRepository {
     }
 
     override suspend fun events(fromMillis: Long, toMillis: Long): List<DeviceEvent> = withContext(Dispatchers.IO) {
-        runCatching { readInstances(CalendarContract.Instances.CONTENT_URI.buildUpon(), fromMillis, toMillis, null) }.getOrDefault(emptyList())
+        runCatching { readInstances(CalendarContract.Instances.CONTENT_URI.buildUpon(), fromMillis, toMillis,
+            null) }.getOrDefault(emptyList())
     }
 
     override suspend fun search(query: String, fromMillis: Long, toMillis: Long): List<DeviceEvent> = withContext(Dispatchers.IO) {
@@ -80,28 +82,19 @@ class CalendarContractRepository(context: Context) : CalendarRepository {
 
     override suspend fun get(id: Long): DeviceEvent? = withContext(Dispatchers.IO) {
         runCatching {
-            val row = resolver.query(eventUri(id), CalendarRows.eventColumns, null, null, null)?.use { c ->
+            val row = resolver.query(sql.eventUri(id), CalendarRows.eventColumns, null, null, null)?.use { c ->
                 if (c.moveToFirst()) CalendarRows.event(c) else null
             } ?: return@runCatching null
-            row.copy(reminders = reminders(id), attendees = attendees(id))
+            row.copy(reminders = sql.reminders(id), attendees = sql.attendees(id))
         }.getOrNull()
     }
-
-    private fun reminders(id: Long) = resolver.query(
-        CalendarContract.Reminders.CONTENT_URI, CalendarRows.reminderColumns, "${CalendarContract.Reminders.EVENT_ID} = ?", arrayOf(id.toString()),
-        "${CalendarContract.Reminders.MINUTES} ASC"
-    )?.use { c -> c.mapRows(CalendarRows::reminder) }.orEmpty()
-
-    private fun attendees(id: Long) = resolver.query(
-        CalendarContract.Attendees.CONTENT_URI, CalendarRows.attendeeColumns, "${CalendarContract.Attendees.EVENT_ID} = ?", arrayOf(id.toString()), null
-    )?.use { c -> c.mapRows(CalendarRows::attendee).filterNotNull() }.orEmpty()
 
     override suspend fun create(draft: EventDraft): EventSaveResult = withContext(Dispatchers.IO) {
         EventDrafts.problem(draft, writableCalendars())?.let { return@withContext EventSaveResult.Invalid(it) }
         runCatching {
-            val uri = resolver.insert(CalendarContract.Events.CONTENT_URI, values(draft)) ?: return@runCatching EventSaveResult.Failed
+            val uri = resolver.insert(CalendarContract.Events.CONTENT_URI, sql.values(draft)) ?: return@runCatching EventSaveResult.Failed
             val id = ContentUris.parseId(uri)
-            writeReminders(id, draft)
+            sql.writeReminders(id, draft)
             EventSaveResult.Saved(id)
         }.getOrDefault(EventSaveResult.Failed)
     }
@@ -110,15 +103,15 @@ class CalendarContractRepository(context: Context) : CalendarRepository {
         val id = draft.id ?: return@withContext EventSaveResult.Invalid(com.zyke.message.domain.calendar.EventDraftProblem.NO_CALENDAR)
         EventDrafts.problem(draft, writableCalendars())?.let { return@withContext EventSaveResult.Invalid(it) }
         runCatching {
-            if (resolver.update(eventUri(id), values(draft), null, null) < 1) return@runCatching EventSaveResult.Failed
+            if (resolver.update(sql.eventUri(id), sql.values(draft), null, null) < 1) return@runCatching EventSaveResult.Failed
             resolver.delete(CalendarContract.Reminders.CONTENT_URI, "${CalendarContract.Reminders.EVENT_ID} = ?", arrayOf(id.toString()))
-            writeReminders(id, draft)
+            sql.writeReminders(id, draft)
             EventSaveResult.Saved(id)
         }.getOrDefault(EventSaveResult.Failed)
     }
 
     override suspend fun delete(id: Long): Boolean = withContext(Dispatchers.IO) {
-        runCatching { resolver.delete(eventUri(id), null, null) > 0 }.getOrDefault(false)
+        runCatching { resolver.delete(sql.eventUri(id), null, null) > 0 }.getOrDefault(false)
     }
 
     /**
@@ -127,7 +120,8 @@ class CalendarContractRepository(context: Context) : CalendarRepository {
      */
     override suspend fun delete(id: Long, scope: EventScope, instanceStartMillis: Long): Boolean = withContext(Dispatchers.IO) {
         val event = runCatching {
-            resolver.query(eventUri(id), CalendarRows.eventColumns, null, null, null)?.use { c -> if (c.moveToFirst()) CalendarRows.event(c) else null }
+            resolver.query(sql.eventUri(id), CalendarRows.eventColumns, null, null,
+                null)?.use { c -> if (c.moveToFirst()) CalendarRows.event(c) else null }
         }.getOrNull()
         val rule = event?.repeatRule
         when {
@@ -148,7 +142,7 @@ class CalendarContractRepository(context: Context) : CalendarRepository {
     }.getOrDefault(false)
 
     private fun endSeries(id: Long, rule: String): Boolean = runCatching {
-        resolver.update(eventUri(id), ContentValues().apply { put(CalendarContract.Events.RRULE, rule) }, null, null) > 0
+        resolver.update(sql.eventUri(id), ContentValues().apply { put(CalendarContract.Events.RRULE, rule) }, null, null) > 0
     }.getOrDefault(false)
 
     override suspend fun setVisible(calendarId: Long, visible: Boolean): Boolean = withContext(Dispatchers.IO) {
@@ -159,38 +153,4 @@ class CalendarContractRepository(context: Context) : CalendarRepository {
     }
 
     private suspend fun writableCalendars(): List<CalendarInfo> = calendars().filter { it.writable }
-
-    private fun eventUri(id: Long): Uri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id)
-
-    /** A repeating event has a DURATION and no end time; a single one the other way round. An all-day event is in UTC. */
-    private fun values(draft: EventDraft): ContentValues = ContentValues().apply {
-        put(CalendarContract.Events.CALENDAR_ID, draft.calendarId)
-        put(CalendarContract.Events.TITLE, draft.title.trim())
-        put(CalendarContract.Events.DTSTART, draft.startMillis)
-        put(CalendarContract.Events.ALL_DAY, if (draft.allDay) 1 else 0)
-        put(CalendarContract.Events.EVENT_TIMEZONE, if (draft.allDay) "UTC" else draft.zone)
-        put(CalendarContract.Events.EVENT_LOCATION, draft.location?.trim()?.takeIf { it.isNotEmpty() })
-        put(CalendarContract.Events.DESCRIPTION, draft.description?.trim()?.takeIf { it.isNotEmpty() })
-        put(CalendarContract.Events.HAS_ALARM, if (draft.reminders.isEmpty()) 0 else 1)
-        val rule = draft.repeatRule?.takeIf { it.isNotBlank() }
-        put(CalendarContract.Events.RRULE, rule)
-        if (rule == null) {
-            put(CalendarContract.Events.DTEND, draft.endMillis)
-            putNull(CalendarContract.Events.DURATION)
-        } else {
-            putNull(CalendarContract.Events.DTEND)
-            put(CalendarContract.Events.DURATION, EventDuration.format(draft.endMillis - draft.startMillis, draft.allDay))
-        }
-    }
-
-    private fun writeReminders(id: Long, draft: EventDraft) {
-        for (reminder in draft.reminders) {
-            val values = ContentValues().apply {
-                put(CalendarContract.Reminders.EVENT_ID, id)
-                put(CalendarContract.Reminders.MINUTES, reminder.minutesBefore)
-                put(CalendarContract.Reminders.METHOD, CalendarRows.reminderMethod(reminder.method))
-            }
-            resolver.insert(CalendarContract.Reminders.CONTENT_URI, values)
-        }
-    }
 }

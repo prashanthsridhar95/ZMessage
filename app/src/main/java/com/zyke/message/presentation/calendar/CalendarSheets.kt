@@ -16,7 +16,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
+import com.zyke.message.presentation.common.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,7 +51,8 @@ internal fun CalendarsSheet(state: State, onIntent: (Intent) -> Unit) {
     AdaptiveSheet(title = "Calendars", onDismiss = close) {
         Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.xl), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             if (state.calendars.isEmpty()) {
-                Text("No calendars on this phone yet.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary)
+                Text("No calendars on this phone yet.", style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.secondary)
             }
             byAccount.forEach { (account, calendars) ->
                 AccountHeading(account.first, account.second)
@@ -59,7 +60,8 @@ internal fun CalendarsSheet(state: State, onIntent: (Intent) -> Unit) {
             }
             LayerRow(state.settings.showBills, onIntent)
             if (state.calendars.none { it.isGoogle }) {
-                AppButton("Add a Google account", { onIntent(Intent.AddAccountTapped) }, Modifier.fillMaxWidth().padding(top = Spacing.md), style = ButtonStyle.OUTLINE)
+                AppButton("Add a Google account", { onIntent(Intent.AddAccountTapped) }, Modifier.fillMaxWidth().padding(top = Spacing.md),
+                    style = ButtonStyle.OUTLINE)
             }
             LinkButton("Calendar settings", { onIntent(Intent.SheetOpened(Sheet.Settings)) }, Modifier.padding(top = Spacing.sm))
         }
@@ -74,7 +76,8 @@ private fun AccountHeading(name: String, type: String) {
         else -> "On this phone"
     }
     Row(Modifier.fillMaxWidth().padding(top = Spacing.md), verticalAlignment = Alignment.CenterVertically) {
-        Text(name.ifBlank { "On this phone" }, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(name.ifBlank { "On this phone" }, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold, maxLines = 1)
         Text(kind, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
     }
 }
@@ -86,7 +89,8 @@ private fun CalendarRow(calendar: CalendarInfo, shown: Boolean, onIntent: (Inten
         Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleRow(shown, Role.Checkbox) { onIntent(Intent.CalendarToggled(calendar.id)) },
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Checkbox(checked = shown, onCheckedChange = null, colors = CheckboxDefaults.colors(checkedColor = color, checkmarkColor = inkOn(color)))
+        Checkbox(checked = shown, onCheckedChange = null, colors = CheckboxDefaults.colors(checkedColor = color,
+            checkmarkColor = inkOn(color)))
         Spacer(Modifier.width(Spacing.md))
         Text(calendar.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 2)
         if (!calendar.writable) Text("Read only", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
@@ -121,7 +125,8 @@ private fun LayerRow(on: Boolean, onIntent: (Intent) -> Unit) {
 internal fun WriteExplainSheet(onIntent: (Intent) -> Unit) {
     val copy = SuitePermissionCopy.forApp(SuiteApps.CALENDAR)
     AdaptiveSheet(title = "Allow changes to your calendar", onDismiss = { onIntent(Intent.ClosedWriteExplain) }, autoPage = false) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.xl).padding(bottom = Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.xl).padding(bottom = Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
             Text(
                 "To add, change or delete an event, Zyke Calendar needs permission to write to the calendars on this phone. " +
                     "Google syncs what is written, in its own time.",
@@ -129,7 +134,8 @@ internal fun WriteExplainSheet(onIntent: (Intent) -> Unit) {
             )
             copy?.let { Text(it.privacy, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary) }
             ResponsiveRow(spacing = Spacing.sm) {
-                AppButton(SuitePermissionCopy.NOT_NOW_LABEL, { onIntent(Intent.ClosedWriteExplain) }, Modifier.cell(), style = ButtonStyle.OUTLINE)
+                AppButton(SuitePermissionCopy.NOT_NOW_LABEL, { onIntent(Intent.ClosedWriteExplain) }, Modifier.cell(),
+                    style = ButtonStyle.OUTLINE)
                 AppButton(SuitePermissionCopy.GRANT_LABEL, { onIntent(Intent.WriteAllowed) }, Modifier.cell())
             }
         }
@@ -140,10 +146,13 @@ internal fun WriteExplainSheet(onIntent: (Intent) -> Unit) {
 @Composable
 internal fun PlanItemSheet(item: OverlayItem, today: java.time.LocalDate, onIntent: (Intent) -> Unit) {
     AdaptiveSheet(title = item.title, onDismiss = { onIntent(Intent.SheetClosed) }, autoPage = false) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.xl).padding(bottom = Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-            Text(EventFormat.dayLabel(item.date, today) + ", " + item.subtitle, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+        Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.xl).padding(bottom = Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            Text(EventFormat.dayLabel(item.date, today) + ", " + item.subtitle, style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold)
             Text(
-                "This comes from the plan ahead in Zyke Message and cannot be changed here. Add it to your calendar to get a reminder on your other devices; " +
+                "This comes from the plan ahead in Zyke Message and cannot be changed here. " +
+                    "Add it to your calendar to get a reminder on your other devices; " +
                     "no amount is put in the event.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary
             )
@@ -159,10 +168,14 @@ internal fun PlanItemSheet(item: OverlayItem, today: java.time.LocalDate, onInte
 @Composable
 internal fun DeleteScopeSheet(title: String, onIntent: (Intent) -> Unit) {
     AdaptiveSheet(title = "Delete repeating event", onDismiss = { onIntent(Intent.DeleteDismissed) }, autoPage = false, subtitle = title) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.xl).padding(bottom = Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            AppButton("This event", { onIntent(Intent.DeleteScopeChosen(EventScope.THIS)) }, Modifier.fillMaxWidth(), style = ButtonStyle.OUTLINE)
-            AppButton("This and following events", { onIntent(Intent.DeleteScopeChosen(EventScope.FOLLOWING)) }, Modifier.fillMaxWidth(), style = ButtonStyle.OUTLINE)
-            AppButton("All events", { onIntent(Intent.DeleteScopeChosen(EventScope.ALL)) }, Modifier.fillMaxWidth(), style = ButtonStyle.DANGER)
+        Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.xl).padding(bottom = Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            AppButton("This event", { onIntent(Intent.DeleteScopeChosen(EventScope.THIS)) }, Modifier.fillMaxWidth(),
+                style = ButtonStyle.OUTLINE)
+            AppButton("This and following events", { onIntent(Intent.DeleteScopeChosen(EventScope.FOLLOWING)) }, Modifier.fillMaxWidth(),
+                style = ButtonStyle.OUTLINE)
+            AppButton("All events", { onIntent(Intent.DeleteScopeChosen(EventScope.ALL)) }, Modifier.fillMaxWidth(),
+                style = ButtonStyle.DANGER)
             AppButton("Cancel", { onIntent(Intent.DeleteDismissed) }, Modifier.fillMaxWidth(), style = ButtonStyle.TEXT)
         }
     }
