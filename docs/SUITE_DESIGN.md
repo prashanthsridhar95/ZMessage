@@ -239,7 +239,7 @@ Motion only through the funnel; detekt-clean (lines at most 140, no unused param
 
 | App | Screens left (after the reference ones) |
 |---|---|
-| Phone | Recents, Favourites, Search, the history sheet, the actions sheet, the country picker, the call-log gate, dialogs |
+| Phone | Done in stage 2: Recents (large title, sticky All / Missed chips, a tray per day, danger-tone missed rows with glyph and word, count chips, call button, long-press menu, search, clear), Favourites (pebble tile grid, Often called tray), Search (pinned pill field, Contacts / Recent calls / Number trays), the call-log gate, history and actions sheets, explanation sheets, empty states; the keypad leaves room for a stacked Call pair. Left: the country picker (shared `CountryPickerSheet`) |
 | Contacts | done (stage 2): list, search, Favourites, Groups, editor, duplicates, settings, permission gate, detail polish; mocks in `mocks_contacts.py` |
 | Calendar | Done in stage 2: Week, Day (long press makes an event), Agenda (date pebbles, tray per day), month (draggable day panel), event detail, event editor, search, settings, sheets, FAB collapse. Left: the permission gate (still `OnboardingHero`) |
 
