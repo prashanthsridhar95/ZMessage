@@ -68,6 +68,8 @@ class AccessibilityPolicyTest {
         "dashboard" to 4,
         // DialerSheet: 2 the chevron of the country chip and the glyph of the backspace key: each is inside a button that speaks its own label
         "dialer" to 2,
+        // PhoneParts: 2 the one decorative icon helper (rows and buttons beside it say what they are) and the contact picture inside an avatar that clears its semantics
+        "phone" to 2,
         // SuitePage: 2 the launcher-icon preview of an app (background and glyph); the app's name is the text beside it
         "suite" to 2
     )

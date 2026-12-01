@@ -135,6 +135,14 @@ class PhoneRecentsTest {
     private fun contact(id: Long, name: String, number: String? = null, starred: Boolean = false) =
         ContactSummary(id, "k$id", name, starred, primaryNumber = number)
 
+    @Test fun aServiceCodeIsDialledAsTypedAndNumbersAreNormalised() {
+        assertEquals("*#06#", CallPlacerRules.numberFor("*#06#"))
+        assertEquals("*123#", CallPlacerRules.numberFor(" *123# "))
+        assertEquals("+919876543210", CallPlacerRules.numberFor("+91 98765 43210"))
+        assertNull(CallPlacerRules.numberFor("*"))
+        assertNull(CallPlacerRules.numberFor("AB*1"))
+    }
+
     @Test fun theKeypadSpellsNamesAndMatchesTheStartOfAnyWord() {
         assertEquals("2742 726", PhoneT9.spell("Asha Rao"))
         assertEquals("2742", PhoneT9.spell("Ásha"))

@@ -1,0 +1,304 @@
+package com.zyke.message.presentation.phone
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.CreationExtras
+import com.zyke.message.domain.contacts.ContactSummary
+import com.zyke.message.domain.contacts.ContactsReader
+import com.zyke.message.domain.dialer.CallingCodes
+import com.zyke.message.domain.phone.CallCapability
+import com.zyke.message.domain.phone.CallLogEntry
+import com.zyke.message.domain.phone.CallLogRepository
+import com.zyke.message.domain.phone.ContactSuggestions
+import com.zyke.message.domain.phone.PhoneT9
+import com.zyke.message.domain.suite.SuiteApps
+import com.zyke.message.domain.suite.SuiteLink
+import com.zyke.message.domain.suite.SuiteLinks
+import com.zyke.message.presentation.dialer.DialerContract
+import com.zyke.message.presentation.dialer.backspaced
+import com.zyke.message.presentation.dialer.cleared
+import com.zyke.message.presentation.dialer.pasted
+import com.zyke.message.presentation.dialer.typing
+import com.zyke.message.presentation.dialer.withCountry
+import com.zyke.message.presentation.dialer.withPlus
+import com.zyke.message.presentation.mvi.MviViewModel
+import com.zyke.message.presentation.phone.PhoneContract.Dialog
+import com.zyke.message.presentation.phone.PhoneContract.Effect
+import com.zyke.message.presentation.phone.PhoneContract.Intent
+import com.zyke.message.presentation.phone.PhoneContract.State
+import com.zyke.message.presentation.phone.PhoneContract.Tab
+import java.time.ZoneId
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.launch
+
+/**
+ * The state holder of Zyke Phone: the dial pad with its contact suggestions, Recents from the call log, Favourites, Search and the
+ * history of a number. It holds no Android type: the call log, the contacts, the call placer and the navigator are domain ports, the
+ * system's own answers (installed WhatsApp apps, "should I explain") come in as lambdas. Deleting is two-step: the calls are hidden at
+ * once and removed from the phone's log only when the Undo chance is over. Nothing about a number or a call is logged or stored.
+ */
+class PhoneViewModel(
+    private val callLog: CallLogRepository,
+    private val contacts: ContactsReader,
+    deps: PhoneDependencies,
+    initialLink: SuiteLink?,
+    simIso: String?,
+    localeIso: String?,
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val zone: () -> ZoneId = { ZoneId.systemDefault() }
+) : MviViewModel<State, Intent, Effect>(
+    initialState(deps, initialLink, simIso, localeIso)
+) {
+    private val actions = PhoneActions(deps, { currentState() }, { reduce(it) }, { emitEffect(it) })
+    private var entries: List<CallLogEntry> = emptyList()
+    private var allContacts: List<ContactSummary> = emptyList()
+    private val resolved = HashMap<String, ContactSummary?>()
+    private var logJob: Job? = null
+    private var suggestJob: Job? = null
+    private var searchJob: Job? = null
+    private var deleteToken = 0
+
+    init {
+        actions.refresh()
+        startLog()
+        collect(contacts.observeContacts()) { list -> allContacts = list; updateSuggestions() }
+        collect(contacts.observeFavourites()) { list -> reduce { copy(favourites = list) }; rebuild() }
+    }
+
+    override fun handleIntent(intent: Intent) {
+        when (intent) {
+            is Intent.SelectTab -> selectTab(intent.tab)
+            is Intent.Digit -> pad { typing(intent.key) }
+            Intent.Plus -> pad { withPlus() }
+            Intent.Backspace -> pad { backspaced() }
+            Intent.Clear -> pad { cleared() }
+            is Intent.Paste -> pad { pasted(intent.text) }
+            Intent.OpenCountries -> reduce { copy(pad = pad.copy(choosingCountry = true)) }
+            Intent.CloseCountries -> reduce { copy(pad = pad.copy(choosingCountry = false)) }
+            is Intent.PickCountry -> pickCountry(intent.iso)
+            Intent.CallTyped -> actions.call(currentState().pad.digits)
+            Intent.WhatsAppTyped -> actions.whatsAppTyped()
+            Intent.MessageTyped -> actions.message(currentState().pad.digits)
+            Intent.SaveTyped -> actions.save(currentState().pad.digits, null)
+            is Intent.UseNumber -> pad { pasted(intent.number) }
+            is Intent.Call -> actions.call(intent.number)
+            is Intent.WhatsApp -> actions.whatsApp(intent.number)
+            is Intent.Message -> actions.message(intent.number)
+            is Intent.Save -> actions.save(intent.number, intent.name)
+            is Intent.OpenContact -> actions.openContact(intent.contact)
+            Intent.OpenContactsApp -> actions.openContactsApp()
+            is Intent.ChooseApp -> actions.chooseApp(intent.app)
+            is Intent.Menu -> reduce { copy(dialog = Dialog.Menu(intent.target)) }
+            is Intent.History -> openHistory(intent.target)
+            Intent.CloseDialog -> { actions.dropPending(); reduce { copy(dialog = null) } }
+            Intent.Refresh -> refreshAccess()
+            is Intent.PermissionAnswered -> { actions.answered(); startLog() }
+            is Intent.AllowRequested -> actions.allow(intent.permission)
+            Intent.CallWithoutPermission -> actions.callWithoutPermission()
+            Intent.OpenAppSettings -> emitEffect(Effect.OpenAppSettings)
+            is Intent.RecentsQuery -> { reduce { copy(recents = recents.copy(query = intent.text)) }; rebuild() }
+            is Intent.SearchQuery -> search(intent.text)
+            is Intent.Delete -> actions.withWriteAccess { delete(intent.ids) }
+            is Intent.UndoDelete -> undo(intent.token)
+            is Intent.CommitDelete -> commit(intent.token)
+            Intent.AskClear -> reduce { copy(dialog = Dialog.ConfirmClear) }
+            Intent.ConfirmClear -> { reduce { copy(dialog = null) }; actions.withWriteAccess { clearAll() } }
+            is Intent.Link -> openLink(intent.link)
+        }
+    }
+
+    private fun collect(flow: Flow<List<ContactSummary>>, onValue: (List<ContactSummary>) -> Unit) {
+        viewModelScope.launch { flow.catch { emit(emptyList()) }.collect { onValue(it) } }
+    }
+
+    // ---- the pad
+
+    private fun pad(change: DialerContract.State.() -> DialerContract.State) {
+        reduce { copy(pad = pad.change()) }
+        updateSuggestions()
+    }
+
+    private fun pickCountry(iso: String) {
+        val chosen = CallingCodes.byIso(iso) ?: return
+        actions.chooseCountry(chosen)
+        reduce { copy(pad = pad.withCountry(chosen)) }
+    }
+
+    private fun openLink(link: SuiteLink) {
+        if (link is SuiteLink.Dial) {
+            reduce { copy(tab = Tab.KEYPAD) }
+            pad { pasted(link.number) }
+        }
+    }
+
+    private fun updateSuggestions() {
+        suggestJob?.cancel()
+        val typed = currentState().pad.digits
+        val digits = PhoneT9.typedDigits(typed)
+        if (digits == null) {
+            reduce { copy(suggestions = emptyList()) }
+            return
+        }
+        suggestJob = viewModelScope.launch {
+            val byNumber = if (digits.length >= PhoneT9.MIN_NUMBER_DIGITS) {
+                runCatching { contacts.search(digits, NUMBER_MATCHES) }.getOrDefault(emptyList())
+            } else {
+                emptyList()
+            }
+            reduce { copy(suggestions = ContactSuggestions.pick(allContacts, typed, byNumber)) }
+        }
+    }
+
+    // ---- recents
+
+    private fun selectTab(tab: Tab) {
+        reduce { copy(tab = tab, recents = if (tab == Tab.RECENTS) recents else recents.copy(highlighted = emptySet())) }
+        if (tab == Tab.RECENTS) seen()
+    }
+
+    /** Opening Recents: the new missed calls stay highlighted for this visit, and are marked as seen for the badge. */
+    private fun seen() {
+        val newOnes = entries.filter { it.newMissed }.map { it.id }.toSet()
+        if (newOnes.isEmpty() && currentState().recents.badge == 0) return
+        reduce { copy(recents = recents.copy(highlighted = recents.highlighted + newOnes)) }
+        viewModelScope.launch { callLog.markSeen() }
+    }
+
+    private fun startLog() {
+        logJob?.cancel()
+        if (!currentState().access.canReadLog) {
+            entries = emptyList()
+            rebuild()
+            return
+        }
+        logJob = viewModelScope.launch {
+            callLog.observeRecents().catch { emit(emptyList()) }.collect { list ->
+                entries = list
+                resolveNames(list)
+                rebuild()
+                if (currentState().tab == Tab.RECENTS && list.any { it.newMissed }) seen()
+            }
+        }
+    }
+
+    private suspend fun resolveNames(list: List<CallLogEntry>) {
+        val missing = list.map { it.number }.filter { it.isNotBlank() && SuiteLinks.numberKey(it) !in resolved }.distinct()
+        if (missing.isEmpty()) return
+        val found = runCatching { contacts.findByNumbers(missing) }.getOrDefault(emptyMap())
+        for (number in missing) {
+            val key = SuiteLinks.numberKey(number) ?: continue
+            resolved[key] = found[number] ?: found.entries.firstOrNull { SuiteLinks.sameNumber(it.key, number) }?.value
+        }
+    }
+
+    private fun rebuild() {
+        val names = resolved.entries.mapNotNull { (key, value) -> value?.let { key to it } }.toMap()
+        val now = clock()
+        val where = zone()
+        reduce { PhoneState.withLog(this, entries, names, now, where) }
+    }
+
+    private fun refreshAccess() {
+        val before = currentState().access
+        actions.refresh()
+        resolved.clear()
+        if (before.canReadLog != currentState().access.canReadLog) startLog() else rebuild()
+    }
+
+    // ---- search
+
+    private fun search(text: String) {
+        reduce { copy(searchQuery = text) }
+        searchJob?.cancel()
+        if (text.isBlank()) {
+            reduce { copy(searchContacts = emptyList(), searchCalls = emptyList()) }
+            return
+        }
+        searchJob = viewModelScope.launch {
+            delay(SEARCH_DELAY_MS)
+            val found = runCatching { contacts.search(text, SEARCH_LIMIT) }.getOrDefault(emptyList())
+            reduce { copy(searchContacts = found) }
+            rebuild()
+        }
+    }
+
+    // ---- delete
+
+    private fun delete(ids: List<Long>) {
+        if (ids.isEmpty()) return
+        val waiting = currentState().pendingDelete
+        if (waiting.isNotEmpty()) removeForGood(waiting.toList())
+        deleteToken += 1
+        reduce { copy(pendingDelete = ids.toSet(), dialog = if (dialog is Dialog.Menu) null else dialog) }
+        rebuild()
+        emitEffect(Effect.ShowUndo(if (ids.size == 1) "Call removed" else "${ids.size} calls removed", deleteToken))
+    }
+
+    private fun undo(token: Int) {
+        if (token != deleteToken) return
+        reduce { copy(pendingDelete = emptySet()) }
+        rebuild()
+    }
+
+    private fun commit(token: Int) {
+        if (token != deleteToken && token != PhoneContract.FORCE) return
+        val ids = currentState().pendingDelete.toList()
+        if (ids.isEmpty()) return
+        removeForGood(ids)
+    }
+
+    private fun removeForGood(ids: List<Long>) {
+        viewModelScope.launch {
+            val ok = callLog.delete(ids)
+            reduce { copy(pendingDelete = pendingDelete - ids.toSet()) }
+            rebuild()
+            if (!ok) emitEffect(Effect.ShowMessage("Could not delete from the call log"))
+        }
+    }
+
+    private fun clearAll() {
+        viewModelScope.launch {
+            val ok = callLog.clear()
+            emitEffect(Effect.ShowMessage(if (ok) "Call history cleared" else "Could not clear the call log"))
+        }
+    }
+
+    private fun openHistory(target: PhoneContract.Target) {
+        val live = currentState().pendingDelete
+        val mine = entries.filter { it.id !in live && (it.number == target.number || SuiteLinks.sameNumber(it.number, target.number)) }
+        reduce { copy(dialog = Dialog.History(target.copy(entries = mine))) }
+    }
+
+    class Factory(
+        private val callLog: CallLogRepository,
+        private val contacts: ContactsReader,
+        private val deps: PhoneDependencies,
+        private val link: SuiteLink?,
+        private val simIso: String?,
+        private val localeIso: String?
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T =
+            PhoneViewModel(callLog, contacts, deps, link, simIso, localeIso) as T
+    }
+
+    private companion object {
+        const val NUMBER_MATCHES = 10
+        const val SEARCH_LIMIT = 20
+        const val SEARCH_DELAY_MS = 150L
+
+        fun initialState(deps: PhoneDependencies, link: SuiteLink?, simIso: String?, localeIso: String?): State {
+            val country = CallingCodes.byIso(deps.preferences.countryIso()) ?: CallingCodes.defaultFor(simIso, localeIso)
+            val pad = DialerContract.State(country = country)
+            val typed = (link as? SuiteLink.Dial)?.let { pad.pasted(it.number) } ?: pad
+            return State(
+                demo = deps.demo, pad = typed, contactsReady = SuiteApps.CONTACTS.ready,
+                canCall = deps.placer.capability() != CallCapability.NONE
+            )
+        }
+    }
+}

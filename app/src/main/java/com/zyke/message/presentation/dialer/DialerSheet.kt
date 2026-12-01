@@ -122,7 +122,7 @@ private fun DialerBody(state: State, onIntent: (Intent) -> Unit) {
 
 /** The country code the number will be dialled with. One button: it says the country and what it does, and opens the list. */
 @Composable
-private fun CountryChip(country: CallingCountry, onClick: () -> Unit) {
+internal fun CountryChip(country: CallingCountry, onClick: () -> Unit) {
     val spoken = "Country code: ${country.name}, plus ${country.code}"
     Row(
         Modifier
@@ -149,7 +149,7 @@ private fun CountryChip(country: CallingCountry, onClick: () -> Unit) {
  * digit by digit.
  */
 @Composable
-private fun NumberDisplay(display: String, modifier: Modifier) {
+internal fun NumberDisplay(display: String, modifier: Modifier) {
     val style = MaterialTheme.typography.headlineLarge.copy(fontSize = 32.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = TABULAR)
     val measurer = rememberTextMeasurer()
     val spoken = remember(display) { DialNumber.spoken(display) }

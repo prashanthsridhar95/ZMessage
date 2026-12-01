@@ -41,8 +41,15 @@ object CallPlacerRules {
         else -> CallCapability.NONE
     }
 
-    /** The normalised number to call for [raw], or null when it is not a number. */
-    fun numberFor(raw: String): String? = SuiteLinks.normalizeNumber(raw)
+    /** The normalised number to call for [raw] (or a service code as typed), or null when it is not a number. */
+    fun numberFor(raw: String): String? {
+        val code = raw.trim()
+        // A service code typed on the pad (*#06#, *123#) is dialled exactly as typed; every other number is normalised.
+        if (code.length >= 2 && code.any { it == '*' || it == '#' } && code.all { it.isDigit() || it in DIAL_CODE_MARKS }) return code
+        return SuiteLinks.normalizeNumber(raw)
+    }
+
+    private const val DIAL_CODE_MARKS = "+*#"
 
     fun resultFor(capability: CallCapability): PlaceCallResult = when (capability) {
         CallCapability.DIRECT -> PlaceCallResult.PLACED
