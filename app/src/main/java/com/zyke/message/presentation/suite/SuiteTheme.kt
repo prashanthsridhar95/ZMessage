@@ -130,6 +130,11 @@ object SuiteType {
         @Composable @ReadOnlyComposable
         get() = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium)
 
+    /** A small button or chip label (14 sp, bold). */
+    val label: TextStyle
+        @Composable @ReadOnlyComposable
+        get() = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+
     /** Running text. */
     val body: TextStyle @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyLarge
 

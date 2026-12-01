@@ -74,6 +74,7 @@ Plus Jakarta Sans only (regular, medium, bold). `SuiteType` names the roles; a s
 | `display` | headline large, bold (32 sp) | the large title; it shrinks to 62 % when the page scrolls |
 | `headline` | headline small, bold (24 sp) | a name on a detail page, an empty state's title |
 | `number` | headline medium, bold, tabular figures | the dialled number, a time column |
+| `label` | label large, bold (14 sp) | a small button or chip label |
 | `title` | title medium (16 sp) | a row's title, a button label, a chip label |
 | `body` | body large | running text |
 | `caption` | body small | the quiet line under a title, in `muted` |
@@ -113,7 +114,7 @@ Stateless, MVI-agnostic, no previews needed. **This API is stable: stage-2 agent
 | `PebbleShape` / `pebblePath(size)` | `Shape` / `Path` | the superellipse, for clipping and drawing |
 | `SuiteIcons` | object | the drawable ids of the set |
 | `SuiteIcon` | `SuiteIcon(res, modifier, tint = LocalContentColor, size = 24.dp)` | a decorative glyph |
-| `SuiteGlyphButton` | `SuiteGlyphButton(res, description, onClick, modifier, tint)` | a 48 dp round button holding one glyph; `description` is spoken |
+| `SuiteGlyphButton` | `SuiteGlyphButton(res, description, onClick, modifier, tint, dot = false)` | a 48 dp round button holding one glyph; `description` is spoken; `dot` shows an accent dot (filters on) |
 | `SuiteAvatar` | `SuiteAvatar(name: String?, modifier, size = 44.dp, photo: ImageBitmap? = null)` | the pebble avatar: photo, else initials on a deterministic tint, else a person glyph for a blank name. The caller loads the photo |
 | `SuiteDock` | `SuiteDock(items: List<SuiteDockItem>, selected: Int, onSelect: (Int) -> Unit, modifier)` with `SuiteDockItem(icon, label, description = label, badge = 0)` | the floating pill navigation: the selected item shows its label, the others are 48 dp glyphs; up to four items on 320 dp. Place at `Alignment.BottomCenter` of a `Box`; it adds the system bar inset |
 | `SuiteTopBar` | `SuiteTopBar(title, collapse: () -> Float, modifier, subtitle: String? = null, onBack: (() -> Unit)? = null, actions: RowScope.() -> Unit = {})` | the large collapsing title (32 sp to a 56 dp bar). Adds the status bar inset; floats over the content |
@@ -125,6 +126,7 @@ Stateless, MVI-agnostic, no previews needed. **This API is stable: stage-2 agent
 | `SuiteActionPair` | `SuiteActionPair(primary: SuiteAction, secondary: SuiteAction, modifier)` with `SuiteAction(label, onClick, icon, enabled, description)` | two equal-width bold buttons that stack on a narrow phone or at large text (Call and WhatsApp) |
 | `SuiteKey` | `SuiteKey(digit, letters, spoken, onClick, modifier, onLongClick, longClickLabel, showLetters)` | a keypad pebble that fills its cell, with tonal depth and an accent ring on press |
 | `SuiteChip` | `SuiteChip(label, selected, onClick, modifier, icon, badge = 0, description = label)` | a single-choice filter chip, 36 dp pill in a 48 dp target |
+| `SuiteActionChip` | `SuiteActionChip(label, icon, onClick, modifier, description = label)` | a small action pill for a row in a tray (Call, SMS, WhatsApp under a number); a button, not a choice |
 | `SuiteEmptyState` | `SuiteEmptyState(title, body, art: SuiteArt, modifier, actionLabel, onAction)` | the empty page with a vector illustration (`Dial`, `People`, `Calendar`, `Search`, `Calls`) |
 | `SuiteFab` | `SuiteFab(label, icon, onClick, modifier, expanded = true)` and `Modifier.aboveDock()` | the accent floating action button and its placement above the dock |
 

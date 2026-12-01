@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.zyke.message.presentation.common.Text
+import com.zyke.message.presentation.common.tappable
 import com.zyke.message.presentation.motion.Motion
 import com.zyke.message.presentation.motion.pressFeedback
 import com.zyke.message.presentation.motion.rememberHaptics
@@ -79,3 +80,26 @@ fun SuiteChip(
 }
 
 private const val MAX_BADGE = 99
+
+/**
+ * A small action pill for a row inside a tray (Call, SMS and WhatsApp under a phone number): a glyph and a short label on the strong wash, a 36 dp pill in
+ * a 48 dp target. Unlike [SuiteChip] it is a button, not a choice. Give each action its own glyph and say what it acts on in [description].
+ */
+@Composable
+fun SuiteActionChip(label: String, icon: Int, onClick: () -> Unit, modifier: Modifier = Modifier, description: String = label) {
+    val colors = SuiteTheme.colors
+    Box(
+        modifier.heightIn(min = SuiteMetrics.target).tappable(onClick, onClickLabel = description, tick = true)
+            .clearAndSetSemantics { contentDescription = description },
+        contentAlignment = Alignment.Center
+    ) {
+        Row(
+            Modifier.heightIn(min = ChipHeight).clip(CircleShape).background(colors.washStrong).padding(horizontal = Spacing.md),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            SuiteIcon(icon, tint = colors.accentInk, size = IconSize.sm)
+            Text(label, color = colors.accentInk, style = SuiteType.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}

@@ -1,5 +1,7 @@
 package com.zyke.message.domain.contacts
 
+import com.zyke.message.domain.suite.SuiteLinks
+
 /** The pure parts of how a contact is drawn: initials, a stable tint, and the A-Z sections of a list. */
 object ContactPresentation {
     const val TINT_COUNT = 8
@@ -40,6 +42,39 @@ object ContactPresentation {
         }
     }
 
+    /**
+     * The phones of a contact with each number once. Two spellings of one number ("+91 90036 13030" and "+919003613030") are one number
+     * ([SuiteLinks.numberKey]); the one marked primary is the spelling that stays (else the first), it stays where the first of them was,
+     * and it is primary when any of them was. Text that is not a number (a short code with letters) is compared as written, ignoring case.
+     */
+    fun distinctPhones(phones: List<ContactPhone>): List<ContactPhone> {
+        val groups = LinkedHashMap<String, MutableList<ContactPhone>>()
+        phones.forEach { phone -> groups.getOrPut(phoneKey(phone.number)) { mutableListOf() }.add(phone) }
+        return groups.values.map { group ->
+            (group.firstOrNull { it.primary } ?: group.first()).copy(primary = group.any { it.primary })
+        }
+    }
+
+    private fun phoneKey(number: String): String = SuiteLinks.numberKey(number) ?: number.filter { it.isLetterOrDigit() }.lowercase()
+
+    /**
+     * Where a contact is saved, for the "Saved in" row: the accounts a person recognises (Google, SIM, the phone itself) in [SavedIn.shown] and
+     * the sync accounts of other apps (WhatsApp, 3CX, Meet) in [SavedIn.others], each name once and in the order given. A contact with no
+     * account is "On this phone". When only other apps hold the contact they are shown, so the row is never empty.
+     */
+    fun savedIn(accounts: List<ContactAccount>): SavedIn {
+        val distinct = accounts.distinctBy { it.title }
+        if (distinct.isEmpty()) return SavedIn(listOf(ON_THIS_PHONE), emptyList())
+        val (known, apps) = distinct.partition { it.kind != AccountKind.OTHER }
+        return if (known.isEmpty()) SavedIn(apps.map { it.title }, emptyList()) else SavedIn(known.map { it.title }, apps.map { it.title })
+    }
+
+    /** What the "Saved in" row shows ([shown]) and what hides behind its disclosure ([others]). */
+    data class SavedIn(val shown: List<String>, val others: List<String>) {
+        val hasOthers: Boolean get() = others.isNotEmpty()
+    }
+
+    private const val ON_THIS_PHONE = "On this phone"
     private const val HASH_MULTIPLIER = 31
     private const val HASH_MASK = 0x7FFFFFFF
 }

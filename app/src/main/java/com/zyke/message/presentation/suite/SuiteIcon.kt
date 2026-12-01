@@ -1,7 +1,9 @@
 package com.zyke.message.presentation.suite
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LocalContentColor
@@ -15,9 +17,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.zyke.message.R
 import com.zyke.message.presentation.common.tappable
 import com.zyke.message.presentation.theme.IconSize
+import com.zyke.message.presentation.theme.Spacing
 
 /**
  * The icon set of the suite: rounded Material glyphs on a 24 dp grid, filled, one tint. The SMS and the chat glyphs have different
@@ -47,6 +51,13 @@ object SuiteIcons {
     val Week = R.drawable.ic_suite_week_24
     val Day = R.drawable.ic_suite_day_24
     val Agenda = R.drawable.ic_suite_agenda_24
+    val Email = R.drawable.ic_contacts_email_24
+    val Business = R.drawable.ic_contacts_business_24
+    val Place = R.drawable.ic_place_24
+    val Cake = R.drawable.ic_contacts_cake_24
+    val Event = R.drawable.baseline_event_24
+    val Link = R.drawable.ic_contacts_link_24
+    val Notes = R.drawable.ic_contacts_notes_24
 }
 
 /**
@@ -58,14 +69,18 @@ fun SuiteIcon(res: Int, modifier: Modifier = Modifier, tint: Color = LocalConten
     Image(painterResource(res), contentDescription = null, modifier = modifier.size(size), colorFilter = ColorFilter.tint(tint))
 }
 
-/** A round 48 dp button holding one glyph; [description] is what a screen reader says ("Call Asha", "Search events"). */
+/**
+ * A round 48 dp button holding one glyph; [description] is what a screen reader says ("Call Asha", "Search events"). [dot] draws a small
+ * accent dot at its corner (filters are active, something is new): say so in [description] too.
+ */
 @Composable
 fun SuiteGlyphButton(
     res: Int,
     description: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    tint: Color = LocalContentColor.current
+    tint: Color = LocalContentColor.current,
+    dot: Boolean = false
 ) {
     Box(
         modifier.size(SuiteMetrics.target).clip(CircleShape).tappable(onClick, onClickLabel = description)
@@ -73,5 +88,13 @@ fun SuiteGlyphButton(
         contentAlignment = Alignment.Center
     ) {
         SuiteIcon(res, tint = tint)
+        if (dot) {
+            Box(
+                Modifier.align(Alignment.TopEnd).padding(top = Spacing.md, end = Spacing.md).size(DotSize).clip(CircleShape)
+                    .background(SuiteTheme.colors.accent)
+            )
+        }
     }
 }
+
+private val DotSize = 8.dp
