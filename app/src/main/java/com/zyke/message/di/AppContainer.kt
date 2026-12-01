@@ -40,7 +40,7 @@ class AppContainer private constructor(context: Context, val demo: Boolean, priv
     fun storeIncomingSms(sms: com.zyke.message.domain.messaging.IncomingSms) = storeIncomingSmsUseCase(sms)
 
     /** The checks of Settings, Developer options (never in the demo): see [com.zyke.message.domain.diag.DeveloperChecks]. */
-    val developerChecks: com.zyke.message.domain.diag.DeveloperChecks by lazy { com.zyke.message.data.diag.DevToolsChecks(this) }
+    val developerChecks: com.zyke.message.domain.diag.DeveloperChecks by lazy { DevToolsChecks(this) }
     /** The parts of the person's own setup the Settings screen does not hold, for the export file. */
     fun setupExport(): org.json.JSONObject = com.zyke.message.data.export.SetupExport.extras(goals, reminders, calendarEvents, manualEntries)
     /** How many UPI Lite top-ups the RCS reader caught from Google Pay, for Settings. */

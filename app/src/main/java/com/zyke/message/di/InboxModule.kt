@@ -17,7 +17,7 @@ internal class InboxModule(
         messaging.smsRepository, messaging.messageClassifier,
         categoryOverrides = settings.categoryOverrides, tokenRules = settings.tokenRules, cardRepository = money.cards, senderImages = logos.imageStore, mutedSenders = settings.mutedSenders, nicknameRepository = settings.nicknames, mergeRepository = settings.merges,
         classificationCache = messaging.classificationCache, userState = settings.userMessageState, scope = appScope,
-        isReadingPaused = { settings.settings.value.readingPaused },
+        isReadingPaused = { settings.settings.settings.value.readingPaused },
         manualEntries = money.manualEntries, emailAlerts = email.emailAlerts, setAsides = money.setAsides, learnedTemplates = settings.learnedTemplates, paymentNotes = settings.paymentNotes, customCategories = settings.customCategories, cardBills = money.cardBills, samePayments = money.samePayments,
         legacyKeys = if (demo) null else com.zyke.message.domain.categories.LegacyKeyMigration(settings.categoryOverrides, settings.nicknames, settings.customCategories, logos.imageStore)
     ) }
