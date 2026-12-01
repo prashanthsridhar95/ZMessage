@@ -33,7 +33,8 @@ class BalanceCheckPolicyTest {
         // The second caller is the refresh before the digest (see theRefreshBeforeTheDigest...).
         // The sheet and the tap reach it through the balance check view model and the BalanceSender port (its adapter is in BalanceRequester.kt).
         assertEquals(listOf(path("object BalanceRefresher"), path("object BalanceRequester")).sorted(), callers.sorted())
-        val page = text(ui)
+        // The sheet and its footer (split into BalanceCheckSheetParts.kt) are one page.
+        val page = Sources.declaringAll(ui, "fun CheckBalanceFooter").text
         assertFalse("the page never names the requester", page.contains("BalanceRequester"))
         // One Send button; it reaches the requester only through onSend, which asks for permission first if it has none.
         assertEquals(1, Regex("""AppButton\("Send", \{ onSend\(plan\) \}""").findAll(page).count())

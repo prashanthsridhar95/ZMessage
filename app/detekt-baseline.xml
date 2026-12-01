@@ -286,7 +286,7 @@
     <ID>MaxLineLength:BalanceCheckRepositoryImpl.kt$BalanceCheckRepositoryImpl$entries.put(JSONObject().put("key", e.key).put("label", e.label).put("at", e.askedAt ?: 0L).put("skip", e.skip?.name.orEmpty()).put("failed", e.failed))</ID>
     <ID>MaxLineLength:BalanceCheckRepositoryImpl.kt$BalanceCheckRepositoryImpl$if (current == null || current.sentAt != sentAt) all else all + (key to current.copy(status = BalanceRequests.advance(current.status, incoming)))</ID>
     <ID>MaxLineLength:BalanceCheckRepositoryImpl.kt$BalanceCheckRepositoryImpl$updated.forEach { (key, e) -&gt; array.put(JSONObject().put("key", key).put("number", e.number).put("template", e.template).put("name", e.name)) }</ID>
-    <ID>MaxLineLength:BalanceCheckUi.kt$"Zyke has no balance-check number for this bank. If your bank answers a text, add its number and the words to send. "</ID>
+    <ID>MaxLineLength:BalanceCheckSheetParts.kt$"Zyke has no balance-check number for this bank. If your bank answers a text, add its number and the words to send. "</ID>
     <ID>MaxLineLength:BalanceCheckUi.kt$AppButton("Change number or words", onChange, Modifier.padding(top = Spacing.xs), style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)</ID>
     <ID>MaxLineLength:BalanceCheckUi.kt$AppButton("Send from my messages app instead", onMessages, Modifier.fillMaxWidth(), style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)</ID>
     <ID>MaxLineLength:BalanceCheckUi.kt$BalanceSendResult.TOO_SOON -&gt; snackbar.showSnackbar("One request per account every 2 minutes", duration = SnackbarDuration.Short)</ID>
@@ -307,13 +307,18 @@
     <ID>MaxLineLength:BalanceCheckUi.kt$Text(plan.text, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)</ID>
     <ID>MaxLineLength:BalanceCheckUi.kt$context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + ready.number)).putExtra("sms_body", ready.text).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))</ID>
     <ID>MaxLineLength:BalanceCheckUi.kt$else</ID>
+    <ID>MaxLineLength:BalanceCheckSheetParts.kt$else</ID>
     <ID>MaxLineLength:BalanceCheckUi.kt$if</ID>
+    <ID>MaxLineLength:BalanceCheckSheetParts.kt$if</ID>
     <ID>MaxLineLength:BalanceCheckUi.kt$if (started &amp;&amp; !AppDemo.active) viewModel.onIntent(BalanceIntent.RecordRequest(BalanceRequest(target.requestKey, System.currentTimeMillis(), RequestStatus.SENT)))</ID>
     <ID>MaxLineLength:BalanceCheckUi.kt$if (target.isProvidentFund) Caption("UAN ${Uan.mask(Uan.clean(plan.text.filter { it.isDigit() || it == ' ' }.split(' ').firstOrNull { it.length == BalanceEnquiry.UAN_LENGTH }.orEmpty()))} · the reply is shown in Messages and, when it states a balance, under Investments.", maxLines = 3)</ID>
     <ID>MaxLineLength:BalanceCheckUi.kt$internal</ID>
+    <ID>MaxLineLength:BalanceCheckSheetParts.kt$internal</ID>
     <ID>MaxLineLength:BalanceCheckUi.kt$plan</ID>
+    <ID>MaxLineLength:BalanceCheckSheetParts.kt$plan</ID>
     <ID>MaxLineLength:BalanceCheckUi.kt$private</ID>
     <ID>MaxLineLength:BalanceCheckUi.kt$val</ID>
+    <ID>MaxLineLength:BalanceCheckSheetParts.kt$val</ID>
     <ID>MaxLineLength:BalanceCheckUi.kt$val watcher = androidx.lifecycle.LifecycleEventObserver { _, event -&gt; if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) recheck += 1 }</ID>
     <ID>MaxLineLength:BalanceCheckUi.kt${ runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }</ID>
     <ID>MaxLineLength:BalanceCheckViewModel.kt$BalanceCheckViewModel.Factory$override</ID>
