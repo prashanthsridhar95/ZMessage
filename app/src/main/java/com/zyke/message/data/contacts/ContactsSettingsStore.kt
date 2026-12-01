@@ -27,6 +27,10 @@ class ContactsSettingsStore(context: Context) : ContactsSettings {
         state.value = next
     }
 
+    override val permissionAsked: Boolean get() = prefs.getBoolean(ASKED, false)
+
+    override fun markPermissionAsked() { prefs.edit().putBoolean(ASKED, true).apply() }
+
     private fun read(): ContactsPreferences {
         val type = prefs.getString(ACCOUNT_TYPE, null)
         val name = prefs.getString(ACCOUNT_NAME, null)
@@ -45,5 +49,6 @@ class ContactsSettingsStore(context: Context) : ContactsSettings {
         const val DISPLAY = "display_as"
         const val ACCOUNT_NAME = "account_name"
         const val ACCOUNT_TYPE = "account_type"
+        const val ASKED = "permission_asked"
     }
 }

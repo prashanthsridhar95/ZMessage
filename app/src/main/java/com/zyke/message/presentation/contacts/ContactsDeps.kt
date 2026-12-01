@@ -1,0 +1,19 @@
+package com.zyke.message.presentation.contacts
+
+import com.zyke.message.domain.contacts.ContactFiles
+import com.zyke.message.domain.contacts.ContactsRepository
+import com.zyke.message.domain.contacts.ContactsSettings
+import com.zyke.message.domain.phone.CallLogRepository
+import com.zyke.message.domain.suite.SuiteNavigator
+import com.zyke.message.domain.suite.SuitePermissionStates
+
+/** Everything the Contacts screens' view models are built from: domain ports only, assembled once by [ContactsActivity]. */
+class ContactsDeps(
+    val repository: ContactsRepository,
+    val settings: ContactsSettings,
+    val files: ContactFiles,
+    val navigator: SuiteNavigator,
+    val callLog: CallLogRepository,
+    val permissions: SuitePermissionStates,
+    val demo: Boolean
+)

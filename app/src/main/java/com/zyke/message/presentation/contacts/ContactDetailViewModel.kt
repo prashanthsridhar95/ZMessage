@@ -1,0 +1,130 @@
+package com.zyke.message.presentation.contacts
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.CreationExtras
+import com.zyke.message.domain.contacts.Contact
+import com.zyke.message.domain.contacts.ContactRestore
+import com.zyke.message.domain.contacts.VCards
+import com.zyke.message.domain.suite.ContactRef
+import com.zyke.message.domain.suite.PermissionState
+import com.zyke.message.domain.suite.SuiteLink
+import com.zyke.message.domain.suite.SuiteLinks
+import com.zyke.message.domain.suite.SuiteOpenResult
+import com.zyke.message.domain.suite.SuitePermission
+import com.zyke.message.presentation.contacts.ContactDetailContract.Effect
+import com.zyke.message.presentation.contacts.ContactDetailContract.Intent
+import com.zyke.message.presentation.contacts.ContactDetailContract.State
+import com.zyke.message.presentation.mvi.MviViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
+
+/**
+ * One contact's page. Calls, messages and WhatsApp are links handed to the suite navigator (nothing starts without a tap); star, delete and
+ * edit need WRITE_CONTACTS, which is asked for the first time the person does one of them. A delete is confirmed first and comes back with
+ * the draft that undoes it.
+ */
+class ContactDetailViewModel(private val deps: ContactsDeps) : MviViewModel<State, Intent, Effect>(State(demo = deps.demo)) {
+    private var ref: ContactRef? = null
+    private var watching: Job? = null
+    private var history: Job? = null
+
+    override fun handleIntent(intent: Intent) {
+        when (intent) {
+            is Intent.Started -> start(intent.ref)
+            is Intent.CallTapped -> open(SuiteLinks.dial(intent.number))
+            is Intent.MessageTapped -> open(SuiteLinks.message(intent.number))
+            is Intent.WhatsAppTapped -> open(SuiteLinks.whatsApp(intent.number), ContactDetailContract.WHATSAPP_NEEDS_CODE)
+            is Intent.EmailTapped -> emitEffect(Effect.WriteEmail(intent.address))
+            Intent.StarTapped -> write(intent) { contact -> deps.repository.setStarred(contact.id, !contact.starred) }
+            Intent.EditTapped -> withContact { emitEffect(Effect.Edit(it.id)) }
+            Intent.ShareTapped -> withContact { emitEffect(Effect.Share(it.displayName, VCards.write(listOf(it)))) }
+            Intent.DeleteTapped -> reduce { copy(confirmDelete = true) }
+            Intent.DeleteDismissed -> reduce { copy(confirmDelete = false) }
+            Intent.DeleteConfirmed -> delete()
+            Intent.AddAccountTapped -> if (!deps.navigator.openAccountSettings()) emitEffect(Effect.ShowMessage(ContactsHomeContract.ACCOUNTS_FAILED))
+        }
+    }
+
+    private fun start(target: ContactRef) {
+        ref = target
+        watching?.cancel()
+        watching = deps.repository.observeContacts().onEach { load() }.launchIn(viewModelScope)
+    }
+
+    private fun load() {
+        val target = ref ?: return
+        viewModelScope.launch {
+            val contact = when (target) {
+                is ContactRef.Id -> deps.repository.get(target.value)
+                is ContactRef.LookupKey -> deps.repository.getByLookupKey(target.value)
+            }
+            reduce { copy(loading = false, contact = contact) }
+            watchCalls(contact?.primaryNumber)
+        }
+    }
+
+    private fun watchCalls(number: String?) {
+        history?.cancel()
+        if (number == null) {
+            reduce { copy(recentCalls = emptyList()) }
+            return
+        }
+        history = deps.callLog.observeHistory(number).onEach { list -> reduce { copy(recentCalls = list.take(RECENT_CALLS)) } }.launchIn(viewModelScope)
+    }
+
+    private fun open(link: SuiteLink?, missing: String = ContactDetailContract.OPEN_FAILED) {
+        if (link == null) {
+            emitEffect(Effect.ShowMessage(missing))
+        } else if (deps.navigator.open(link) == SuiteOpenResult.UNAVAILABLE) {
+            emitEffect(Effect.ShowMessage(ContactDetailContract.OPEN_FAILED))
+        }
+    }
+
+    private fun withContact(action: (Contact) -> Unit) {
+        currentState().contact?.let(action)
+    }
+
+    private fun canWrite(): Boolean = deps.demo || deps.permissions.state(SuitePermission.WRITE_CONTACTS) == PermissionState.GRANTED
+
+    private fun write(again: Intent, change: suspend (Contact) -> Boolean) {
+        val contact = currentState().contact ?: return
+        if (!canWrite()) {
+            emitEffect(Effect.NeedWrite(again))
+            return
+        }
+        viewModelScope.launch {
+            if (!change(contact)) emitEffect(Effect.ShowMessage(ContactDetailContract.WRITE_FAILED))
+        }
+    }
+
+    private fun delete() {
+        reduce { copy(confirmDelete = false) }
+        val contact = currentState().contact ?: return
+        if (!canWrite()) {
+            emitEffect(Effect.NeedWrite(Intent.DeleteConfirmed))
+            return
+        }
+        viewModelScope.launch {
+            watching?.cancel()
+            if (deps.repository.delete(contact.id)) {
+                emitEffect(Effect.Deleted(contact.displayName, ContactRestore.draftOf(contact)))
+            } else {
+                start(ContactRef.Id(contact.id))
+                emitEffect(Effect.ShowMessage(ContactDetailContract.WRITE_FAILED))
+            }
+        }
+    }
+
+    class Factory(private val deps: ContactsDeps) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T = ContactDetailViewModel(deps) as T
+    }
+
+    private companion object {
+        const val RECENT_CALLS = 3
+    }
+}

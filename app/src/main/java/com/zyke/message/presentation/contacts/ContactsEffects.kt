@@ -1,0 +1,61 @@
+package com.zyke.message.presentation.contacts
+
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+
+private const val WRITE_CONTACTS = "android.permission.WRITE_CONTACTS"
+
+/**
+ * The first time a screen needs to change a contact it calls the returned function with what to do once allowed: the system dialog for
+ * WRITE_CONTACTS opens, and [onGranted] gets that value back when the person says yes ([onDenied] otherwise). Never asked earlier.
+ */
+@Composable
+fun <T : Any> rememberWriteGate(onGranted: (T) -> Unit, onDenied: () -> Unit): (T) -> Unit {
+    var pending by remember { mutableStateOf<T?>(null) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val then = pending
+        pending = null
+        if (granted && then != null) onGranted(then) else onDenied()
+    }
+    return { then ->
+        pending = then
+        launcher.launch(WRITE_CONTACTS)
+    }
+}
+
+/** Opens the system page of this app's permissions. */
+internal fun openAppSettings(context: Context) {
+    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+    startQuietly(context, intent)
+}
+
+/** Writes a message to [address] in the person's email app; nothing is sent until they send it there. */
+internal fun writeEmail(context: Context, address: String) {
+    startQuietly(context, Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", address, null)))
+}
+
+/** Offers the contact's vCard text to the system share sheet. */
+internal fun shareContact(context: Context, name: String, vcard: String) {
+    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, name).putExtra(Intent.EXTRA_TEXT, vcard)
+    startQuietly(context, Intent.createChooser(send, name))
+}
+
+private fun startQuietly(context: Context, intent: Intent) {
+    if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    try {
+        context.startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+        // No app for it on this phone: nothing to show, nothing to log.
+    }
+}

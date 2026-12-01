@@ -19,15 +19,25 @@ interface ContactsSettings {
     val preferences: StateFlow<ContactsPreferences>
 
     fun update(change: (ContactsPreferences) -> ContactsPreferences)
+
+    /** Whether the system's contacts permission dialog was shown before (it tells "never asked" from "refused for good"). */
+    val permissionAsked: Boolean
+
+    fun markPermissionAsked()
 }
 
 object NoContactsSettings : ContactsSettings {
     override val preferences: StateFlow<ContactsPreferences> = MutableStateFlow(ContactsPreferences())
     override fun update(change: (ContactsPreferences) -> ContactsPreferences) = Unit
+    override val permissionAsked: Boolean = false
+    override fun markPermissionAsked() = Unit
 }
 
 class InMemoryContactsSettings(initial: ContactsPreferences = ContactsPreferences()) : ContactsSettings {
     private val state = MutableStateFlow(initial)
+    override var permissionAsked: Boolean = false
+        private set
+    override fun markPermissionAsked() { permissionAsked = true }
     override val preferences: StateFlow<ContactsPreferences> get() = state
     override fun update(change: (ContactsPreferences) -> ContactsPreferences) { state.value = change(state.value) }
 }
