@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.zyke.message.domain.contacts.Contact
 import com.zyke.message.presentation.common.AppFullPage
@@ -60,6 +61,10 @@ import com.zyke.message.presentation.theme.Spacing
 
 private val BarHeight = 56.dp
 private val HeroHeight = 184.dp
+
+/** What the name and the organisation add to the hero at twice the text size (they scale with it; the avatar does not). */
+private val HeroTextExtra = 56.dp
+private const val MAX_FONT_SCALE = 2f
 private val AvatarSize = 96.dp
 private const val NAME_FADE_FROM = 0.6f
 
@@ -106,9 +111,11 @@ private fun Gone(notFound: Boolean, leave: () -> Unit) {
 @Composable
 private fun BoxScope.DetailPage(contact: Contact, state: State, onIntent: (Intent) -> Unit, leave: () -> Unit) {
     val scroll = rememberScrollState()
-    val heroPx = with(LocalDensity.current) { HeroHeight.toPx() }
+    val density = LocalDensity.current
+    val heroHeight = HeroHeight + HeroTextExtra * (density.fontScale.coerceIn(1f, MAX_FONT_SCALE) - 1f)
+    val heroPx = with(density) { heroHeight.toPx() }
     val collapse: () -> Float = remember(scroll, heroPx) { { (scroll.value / heroPx).coerceIn(0f, 1f) } }
-    val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + BarHeight + HeroHeight
+    val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + BarHeight + heroHeight
     Column(
         Modifier.fillMaxSize().verticalScroll(scroll).navigationBarsPadding().padding(horizontal = SuiteMetrics.gutter),
         verticalArrangement = Arrangement.spacedBy(SuiteMetrics.blockGap)
@@ -117,7 +124,7 @@ private fun BoxScope.DetailPage(contact: Contact, state: State, onIntent: (Inten
         DetailBody(contact, state, onIntent)
         Spacer(Modifier.height(Spacing.xxl))
     }
-    ContactHeader(contact, collapse, leave) { DetailActions(contact, onIntent) }
+    ContactHeader(contact, collapse, heroHeight, leave) { DetailActions(contact, onIntent) }
 }
 
 @Composable
@@ -125,8 +132,10 @@ private fun DetailBody(contact: Contact, state: State, onIntent: (Intent) -> Uni
     QuickActions(contact, onIntent)
     NumbersTray(contact, onIntent)
     EmailsTray(contact, onIntent)
+    DatesTray(contact)
     AboutTray(contact)
-    ActivityTray(contact, state.recentCalls) { contact.primaryNumber?.let { onIntent(Intent.MessageTapped(it)) } }
+    RecentCallsTray(contact, state.recentCalls) { onIntent(Intent.CallTapped(it)) }
+    MessagesTray(contact) { contact.primaryNumber?.let { onIntent(Intent.MessageTapped(it)) } }
     SavedInRow(contact) { onIntent(Intent.AddAccountTapped) }
     DeleteRow(contact.displayName.ifEmpty { "this contact" }) { onIntent(Intent.DeleteTapped) }
 }
@@ -136,7 +145,13 @@ private fun DetailBody(contact: Contact, state: State, onIntent: (Intent) -> Uni
  * over the content and adds the status bar inset itself.
  */
 @Composable
-private fun BoxScope.ContactHeader(contact: Contact, collapse: () -> Float, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit) {
+private fun BoxScope.ContactHeader(
+    contact: Contact,
+    collapse: () -> Float,
+    heroHeight: Dp,
+    onBack: () -> Unit,
+    actions: @Composable RowScope.() -> Unit
+) {
     val colors = SuiteTheme.colors
     val shape = RoundedCornerShape(bottomStart = Radius.hero, bottomEnd = Radius.hero)
     Column(Modifier.align(Alignment.TopCenter).fillMaxWidth().clip(shape).background(colors.wash).statusBarsPadding()) {
@@ -151,13 +166,13 @@ private fun BoxScope.ContactHeader(contact: Contact, collapse: () -> Float, onBa
             )
             actions()
         }
-        Hero(contact, collapse)
+        Hero(contact, collapse, heroHeight)
     }
 }
 
 /** The avatar, the name and the organisation; the box shrinks to nothing as [collapse] reaches 1, and what is inside fades. */
 @Composable
-private fun Hero(contact: Contact, collapse: () -> Float) {
+private fun Hero(contact: Contact, collapse: () -> Float, heroHeight: Dp) {
     Box(
         Modifier.fillMaxWidth().clipToBounds().layout { measurable, constraints ->
             val placeable = measurable.measure(constraints)
@@ -166,7 +181,7 @@ private fun Hero(contact: Contact, collapse: () -> Float) {
         }
     ) {
         Column(
-            Modifier.fillMaxWidth().height(HeroHeight).padding(horizontal = SuiteMetrics.gutter)
+            Modifier.fillMaxWidth().height(heroHeight).padding(horizontal = SuiteMetrics.gutter)
                 .graphicsLayer { alpha = 1f - collapse().coerceIn(0f, 1f) },
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
         ) {
@@ -194,7 +209,9 @@ private fun RowScope.DetailActions(contact: Contact, onIntent: (Intent) -> Unit)
         SuiteGlyphButton(SuiteIcons.More, "More", { menu = true })
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             DropdownMenuItem(text = { Text("Share") }, onClick = { menu = false; onIntent(Intent.ShareTapped) })
-            DropdownMenuItem(text = { Text("Delete") }, onClick = { menu = false; onIntent(Intent.DeleteTapped) })
+            DropdownMenuItem(
+                text = { Text("Delete", color = SuiteTheme.colors.danger) }, onClick = { menu = false; onIntent(Intent.DeleteTapped) }
+            )
         }
     }
 }

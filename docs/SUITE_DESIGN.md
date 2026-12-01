@@ -166,6 +166,14 @@ Every mock shows light and dark at 360 dp and 320 dp (left to right: 360 light, 
 
 ![contacts-detail](design/suite/contacts-detail.png)
 
+![contacts-search](design/suite/contacts-search.png)
+
+![contacts-favourites](design/suite/contacts-favourites.png)
+
+![contacts-editor](design/suite/contacts-editor.png)
+
+![contacts-duplicates](design/suite/contacts-duplicates.png)
+
 ![calendar-month](design/suite/calendar-month.png)
 
 ![calendar-week](design/suite/calendar-week.png)
@@ -189,13 +197,27 @@ Every mock shows light and dark at 360 dp and 320 dp (left to right: 360 light, 
 
 ### Contacts
 
-- **List** (`contacts-list.png`): large title with "N people"; add and more at the end; a chip row with the **account switcher** ("All accounts" opens the choice of account); a pill search field; **Your card**
-  (wash tray with your avatar and name); a **Favourites** strip (pebbles with first names); then A to Z, each letter a small wash pebble badge, one tray per letter, rows of avatar, name and number; the alphabet rail at the end.
-  Dock: People, Favourites, Labels.
-- **Detail** (`contacts-detail.png`): a wash header with Back, Star, Edit and More, the **avatar fully inside the header** (never clipped: the header is part of the layout, not an offset), the name (`headline`) and organisation;
-  the bold pair Call and WhatsApp; a **Phone** tray with each number once (`ContactPresentation.distinctPhones`: numbers that normalise to the same digits are one number, the primary flag is kept), its kind, and
-  three labelled actions with different glyphs: Call, SMS, WhatsApp; an **About** tray (organisation, address, birthday, websites, notes); a **Recent** tray; and a one-line **Saved in** row that shows the Google or phone
-  account and a "+3 apps" disclosure: the raw names of WhatsApp, 3CX, Meet and the like are behind it (`ContactPresentation.savedIn`). Delete is a quiet danger text at the very end.
+- **List** (`contacts-list.png`): large title with "N people"; the menu (Find duplicates, Settings) at the end; a pill **search** field that lives in the list; the **account switcher** (a chip row: All accounts, Google, On this phone,
+  SIM, Other); a **Favourites** strip (pebbles with first names); then A to Z, each letter a small wash pebble badge that sticks, its people as a stack of rows that reads as one tray but stays lazy; the alphabet rail at the end;
+  the **New contact** button (`SuiteFab`, a pill that shrinks to its glyph on scroll) above the dock. Dock: Contacts, Favourites, Groups. A large address book stays smooth: the sections are computed off the main thread
+  (`produceState` + `Dispatchers.Default`), rows have stable keys (the contact id; `f`/`c` prefixes in search so a favourite in both groups cannot clash) and nothing is composed that is not on screen.
+  There is no "Your card" tray: Zyke has no port for the device owner's profile, so it is not drawn.
+- **Search** (`contacts-search.png`): typing replaces the A to Z in the same list (the cursor stays); the dock and the button step aside and the list uses the full height above the keyboard; results are grouped, Favourites first, then
+  Contacts, each a stack of rows; nothing found is `SuiteEmptyState(Search)`.
+- **Favourites** (`contacts-favourites.png`): large title and count; tiles (big pebble, name, number) two to a row, three on a wide screen, equal height; empty is `SuiteEmptyState`.
+- **Groups**: a stack of rows (a wash pebble with the label glyph, name, "N contacts", chevron); opening one gives it the title (with Back) and lists its members A to Z.
+- **Editor** (`contacts-editor.png`): a full page with the large title and Back; a pebble photo tray (Add or Change photo); a tray per section (Name, Phone, Email, More with the birthday and notes, and for a new contact "Save to"
+  as account chips); each field is a tray row with its label above (`EditorField`), a number or address has its kind as single-choice chips and a Remove; **Save and Cancel are one equal pair pinned above the keyboard**.
+  Leaving with unsaved changes asks first. Removing a photo is not offered: the contacts port has no way to clear one.
+- **Duplicates** (`contacts-duplicates.png`): per group a merge card: the reason as the tray title, **Before** (the cards as they are), **After** (one contact, every number and email kept) and the bold pair Join and Keep separate.
+- **Settings**: trays of chips (sort by, show names as, where new contacts are saved), the sync note with the way to add a Google account, and Import and Export as an equal pair.
+- **Permission gate**: `SuiteEmptyState(People)`, a tray of what the app reads and writes, one bold button and the privacy line; centred when it fits, scrolls when it does not.
+- **Detail** (`contacts-detail.png`): a wash header with Back, Star, Edit and More (Share, Delete in danger), the **avatar fully inside the header** (never clipped: the header is part of the layout, not an offset, and it grows with the
+  text size), the name (`headline`) and organisation; the bold pair Call and WhatsApp; a **Phone** tray with each number once (`ContactPresentation.distinctPhones`: numbers that normalise to the same digits are one number, the primary flag
+  is kept), its kind, and three labelled actions with different glyphs: Call, SMS, WhatsApp; **Email**; **Dates** (birthday and other dates, "in 12 days" when within a month: `ContactFormat.untilNext`); **About** (organisation,
+  address, websites, notes); **Recent calls** (from the call log when its permission is granted: kind, when, how long, a call-back button; missed in danger); **Messages** (the way to the conversation in Zyke Message: the contacts
+  app has no port to the message store, so there is no preview); and a one-line **Saved in** row that shows the Google or phone account and a "+3 apps" disclosure: the raw names of WhatsApp, 3CX, Meet and the like are behind it
+  (`ContactPresentation.savedIn`). Delete is a quiet danger text at the very end.
 
 ### Calendar
 
@@ -218,7 +240,7 @@ Motion only through the funnel; detekt-clean (lines at most 140, no unused param
 | App | Screens left (after the reference ones) |
 |---|---|
 | Phone | Recents, Favourites, Search, the history sheet, the actions sheet, the country picker, the call-log gate, dialogs |
-| Contacts | list (favourites strip, Your card, account switcher), Favourites, Labels, search, editor, duplicates, settings, permission gate |
+| Contacts | done (stage 2): list, search, Favourites, Groups, editor, duplicates, settings, permission gate, detail polish; mocks in `mocks_contacts.py` |
 | Calendar | Done in stage 2: Week, Day (long press makes an event), Agenda (date pebbles, tray per day), month (draggable day panel), event detail, event editor, search, settings, sheets, FAB collapse. Left: the permission gate (still `OnboardingHero`) |
 
 ## 11. What is not verified

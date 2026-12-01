@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.zyke.message.domain.contacts.Contact
@@ -25,11 +26,13 @@ import com.zyke.message.domain.contacts.ContactPhone
 import com.zyke.message.domain.contacts.ContactPresentation
 import com.zyke.message.domain.phone.CallFormat
 import com.zyke.message.domain.phone.CallLogEntry
+import com.zyke.message.domain.phone.CallType
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.common.tappable
 import com.zyke.message.presentation.suite.SuiteActionButton
 import com.zyke.message.presentation.suite.SuiteActionChip
 import com.zyke.message.presentation.suite.SuiteActionStyle
+import com.zyke.message.presentation.suite.SuiteGlyphButton
 import com.zyke.message.presentation.suite.SuiteIcon
 import com.zyke.message.presentation.suite.SuiteIcons
 import com.zyke.message.presentation.suite.SuiteLedger
@@ -40,6 +43,7 @@ import com.zyke.message.presentation.suite.SuiteType
 import com.zyke.message.presentation.theme.IconSize
 import com.zyke.message.presentation.theme.Spacing
 import java.text.DateFormat
+import java.time.LocalDate
 import java.util.Date
 
 private const val DISCLOSURE_OPEN_DEGREES = 90f
@@ -116,13 +120,28 @@ internal fun EmailsTray(contact: Contact, onIntent: (ContactDetailContract.Inten
     }
 }
 
-/** Birthday, other dates, addresses, websites: facts with a label, no action. */
+/** The birthday and the other dates, each with how soon it comes round when that is within a month ("Birthday, in 12 days"). */
+@Composable
+internal fun DatesTray(contact: Contact) {
+    val today = remember { LocalDate.now() }
+    val rows = buildList {
+        contact.birthday?.let { add(Triple(SuiteIcons.Cake, it, "Birthday")) }
+        contact.events.forEach { add(Triple(SuiteIcons.Event, it.date, ContactFormat.eventLabel(it))) }
+    }
+    if (rows.isEmpty()) return
+    SuiteTray(title = "Dates") {
+        rows.forEach { (icon, date, label) ->
+            val soon = ContactFormat.untilNext(date, today)
+            DetailRow(icon, ContactFormat.date(date), if (soon == null) label else "$label, ${soon.replaceFirstChar { it.lowercase() }}")
+        }
+    }
+}
+
+/** Organisation, addresses, websites and notes: facts with a label, no action. */
 @Composable
 internal fun AboutTray(contact: Contact) {
     val rows = buildList {
         contact.organization?.let { add(Triple(SuiteIcons.Business, it, "Organisation")) }
-        contact.birthday?.let { add(Triple(SuiteIcons.Cake, ContactFormat.date(it), "Birthday")) }
-        contact.events.forEach { add(Triple(SuiteIcons.Event, ContactFormat.date(it.date), ContactFormat.eventLabel(it))) }
         contact.addresses.forEach { add(Triple(SuiteIcons.Place, it.formatted, it.label ?: "Address")) }
         contact.websites.forEach { add(Triple(SuiteIcons.Link, it, "Website")) }
         contact.note?.let { add(Triple(SuiteIcons.Notes, it, "Notes")) }
@@ -133,29 +152,45 @@ internal fun AboutTray(contact: Contact) {
     }
 }
 
-/** The last calls with this number (from the call log, when its permission is granted) and the way to Zyke Message. */
+/** The last calls with this person (from the call log, when its permission is granted): the kind in words, when, how long, and a call-back button. */
 @Composable
-internal fun ActivityTray(contact: Contact, calls: List<CallLogEntry>, onMessages: () -> Unit) {
-    if (calls.isEmpty() && contact.primaryNumber == null) return
-    SuiteTray(title = "Recent") {
-        calls.forEach { entry ->
+internal fun RecentCallsTray(contact: Contact, calls: List<CallLogEntry>, onCall: (String) -> Unit) {
+    if (calls.isEmpty()) return
+    val name = contact.displayName.ifEmpty { "this contact" }
+    SuiteTray(title = "Recent calls") {
+        calls.forEachIndexed { index, entry ->
+            if (index > 0) SuiteLedger(inset = SuiteMetrics.gutter)
+            val missed = entry.type == CallType.MISSED
             Row(
-                Modifier.fillMaxWidth().heightIn(min = SuiteMetrics.target).padding(horizontal = SuiteMetrics.gutter),
+                Modifier.fillMaxWidth().heightIn(min = SuiteMetrics.target).padding(start = SuiteMetrics.gutter, end = Spacing.xs),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(CallFormat.summary(entry), Modifier.weight(1f), style = SuiteType.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(entry.dateMillis)),
-                    style = SuiteType.caption, color = SuiteTheme.colors.muted, maxLines = 1
-                )
+                Column(Modifier.weight(1f).padding(vertical = Spacing.sm)) {
+                    Text(
+                        CallFormat.summary(entry), style = SuiteType.body,
+                        color = if (missed) SuiteTheme.colors.danger else Color.Unspecified, maxLines = 2, overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(entry.dateMillis)),
+                        style = SuiteType.caption, color = SuiteTheme.colors.muted, maxLines = 1
+                    )
+                }
+                SuiteGlyphButton(SuiteIcons.Call, "Call $name back", { onCall(entry.number) }, tint = SuiteTheme.colors.accentInk)
             }
         }
-        if (contact.primaryNumber != null) {
-            DetailRow(
-                SuiteIcons.Sms, "Messages with ${contact.displayName}", null,
-                Modifier.tappable(onMessages, onClickLabel = "Open messages with ${contact.displayName}"), lines = 2
-            )
-        }
+    }
+}
+
+/** The way to the conversation in Zyke Message: one row in a tray of its own (the messages themselves live in that app). */
+@Composable
+internal fun MessagesTray(contact: Contact, onMessages: () -> Unit) {
+    if (contact.primaryNumber == null) return
+    val name = contact.displayName.ifEmpty { "this contact" }
+    SuiteTray(title = "Messages") {
+        DetailRow(
+            SuiteIcons.Sms, "Messages with $name", "Open the conversation in Zyke Message",
+            Modifier.tappable(onMessages, onClickLabel = "Open messages with $name"), lines = 2
+        )
     }
 }
 

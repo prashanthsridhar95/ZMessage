@@ -170,19 +170,18 @@ NAMES = [("A", [("Aadidev Garage", "+91 90036 13030", True), ("Aamir Wani Srinag
          ("B", [("Bala Electricals", "+91 98430 22110", False), ("Bhavna Iyer", "+91 99620 71234", False)])]
 
 def contacts_tabs(i):
-    return dock([("baseline_person_24", "People"), ("ic_star_24", "Favourites"), ("baseline_group_24", "Labels")], i)
+    return dock([("baseline_person_24", "Contacts"), ("ic_star_24", "Favourites"), ("baseline_group_24", "Groups")], i, fab="New contact" if i == 0 else None)
 
 def contacts_list(W, H):
-    me = ('<div class="me">%s<div class="rt"><b>Your card</b><small>Prashanth Sridhar</small></div>%s</div>' % (avatar("Prashanth Sridhar", 48), ic("baseline_chevron_right_24", 22)))
     favs = '<div class="fvrow pad20">%s</div>' % "".join('<div class="fv">%s<small>%s</small></div>' % (avatar(n, 52), n) for n in ["Amma", "Dev", "Meera", "Garage", "Vik"][: (4 if W < 360 else 5)])
     rows = ""
     for letter, people in NAMES:
         rows += '<div class="letter"><span class="peb">%s</span></div>' % letter
         rows += tray("", "".join(row(avatar(n, 44, photo=p), n, " " + num) for n, num, p in people))
     rail = '<div class="rail">%s</div>' % "".join("<i>%s</i>" % c for c in "ABCDEFGHIJKLMNO#")
-    body = (topbar("Contacts", "1,248 people", ["ic_contacts_add_24", "ic_more_vert_24"]) +
+    body = (topbar("Contacts", "1,248 people", ["ic_more_vert_24"]) +
             '<div class="chips">%s</div>' % chip("All accounts", True, "baseline_group_24") +
-            '<div class="search peb2">%s Search names, numbers, emails</div>' % ic("ic_search_24", 20) + me +
+            '<div class="search peb2">%s Search names, numbers, emails</div>' % ic("ic_search_24", 20) +
             '<div class="dayh">Favourites</div>' + favs + rows)
     return status() + '<div class="col scroll">%s</div>%s' % (body, rail) + contacts_tabs(0)
 
