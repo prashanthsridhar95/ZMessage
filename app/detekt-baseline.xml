@@ -13,7 +13,6 @@
     <ID>ComplexCondition:LogoFetcher.kt$LogoFetcher$!next.protocol.equals("https", ignoreCase = true) || !next.host.equals(host, ignoreCase = true) || next.userInfo != null || (next.port != -1 &amp;&amp; next.port != HTTPS_PORT)</ID>
     <ID>ComplexCondition:LogoFetcher.kt$LogoFetcher$bounds.outWidth &lt; MIN_SIDE || bounds.outHeight &lt; MIN_SIDE || bounds.outWidth &gt; LISTED_MAX_SIDE || bounds.outHeight &gt; LISTED_MAX_SIDE</ID>
     <ID>ComplexCondition:MainActivity.kt$MainActivity$emailKind != com.zyke.message.domain.email.EmailPromptKind.NONE &amp;&amp; placesKind == com.zyke.message.domain.places.PlacesPromptKind.NONE &amp;&amp; !locked &amp;&amp; !welcomePending</ID>
-    <ID>ComplexCondition:MessageDetailSheet.kt$query.isBlank() &amp;&amp; item.category == MessageCategory.OTHERS &amp;&amp; !chosenHere &amp;&amp; suggestion == null</ID>
     <ID>ComplexCondition:NetWorthPages.kt$principal != null &amp;&amp; rate != null &amp;&amp; months != null &amp;&amp; principal.signum() &gt; 0 &amp;&amp; months &gt; 0</ID>
     <ID>ComplexCondition:PlaceWhere.kt$state.settings.enabled &amp;&amp; payeeKey != null &amp;&amp; !com.zyke.message.domain.demo.AppDemo.active &amp;&amp; PlaceCapture.decide(item, state.settings) == CaptureDecision.Skip("online payee")</ID>
     <ID>ComplexCondition:SheetHost.kt$&lt;no name provided&gt;$source != NestedScrollSource.UserInput || available.y &gt;= 0f || hidden.value &lt;= 0f || sheetHeight == 0</ID>
@@ -59,7 +58,6 @@
     <ID>LongParameterList:DashboardItems.kt$( state: State, dashboard: Dashboard, onIntent: (Intent) -&gt; Unit, gate: EnterGate, order: CardOrder, reviewYear: Int?, onOpenYear: () -&gt; Unit, aiMonthVisible: Boolean, aiWhyVisible: Boolean )</ID>
     <ID>LongParameterList:DashboardViewModel.kt$DashboardViewModel.Ready$( val categoryDetail: com.zyke.message.domain.dashboard.Dashboard?, val dashboard: com.zyke.message.domain.dashboard.Dashboard, val expenseTrend: List&lt;com.zyke.message.domain.dashboard.TrendPoint&gt;, val incomeTrend: List&lt;com.zyke.message.domain.dashboard.TrendPoint&gt;, val reportCard: com.zyke.message.domain.dashboard.ReportCard, val monthlySummary: com.zyke.message.domain.dashboard.MonthlySummary, val cardBills: List&lt;com.zyke.message.domain.dashboard.CardBills&gt;, val cardCycles: List&lt;com.zyke.message.domain.cards.CardCycles&gt;, val limits: List&lt;com.zyke.message.domain.dashboard.CategoryLimits&gt;, val sourceOptions: List&lt;com.zyke.message.domain.dashboard.SourceOption&gt;, val forecast: com.zyke.message.domain.forecast.SpendForecast? )</ID>
     <ID>LongParameterList:HomeDerivation.kt$HomeDerivation.Parts$( val dashboard: com.zyke.message.domain.dashboard.Dashboard, val limits: List&lt;com.zyke.message.domain.dashboard.CategoryLimits&gt;, val balances: List&lt;com.zyke.message.domain.insights.AccountBalance&gt;, val insights: com.zyke.message.domain.plan.PlanInsights?, val accounts: com.zyke.message.domain.accounts.AccountsOverview, val quickAdds: List&lt;QuickAdd&gt;, val attention: List&lt;com.zyke.message.domain.feed.AttentionItem&gt;, val flights: List&lt;com.zyke.message.domain.flight.BookedFlight&gt;, val trains: List&lt;com.zyke.message.domain.train.BookedTrain&gt;, val upcoming: List&lt;com.zyke.message.domain.home.UpcomingItem&gt;, val review: com.zyke.message.domain.ledger.ReviewQueue, val providentFund: com.zyke.message.domain.pf.ProvidentFund?, val refunds: List&lt;com.zyke.message.domain.insights.RefundItem&gt;, val owed: List&lt;com.zyke.message.domain.split.SplitShare&gt;, val subscriptions: List&lt;com.zyke.message.domain.insights.Subscription&gt;, val recent: List&lt;com.zyke.message.domain.model.ClassifiedMessage&gt;, val alerts: List&lt;com.zyke.message.domain.insights.SpendAlert&gt;, val agenda: List&lt;com.zyke.message.domain.life.AgendaItem&gt;, val unread: Int )</ID>
-    <ID>LongParameterList:InvestmentFormState.kt$InvestmentFormState$( val kindName: MutableState&lt;String&gt;, val name: MutableState&lt;String&gt;, val institution: MutableState&lt;String&gt;, val investedText: MutableState&lt;String&gt;, val currentText: MutableState&lt;String&gt;, val asOfText: MutableState&lt;String&gt;, val startText: MutableState&lt;String&gt;, val notes: MutableState&lt;String&gt;, val receipt: MutableState&lt;String&gt;, val rateText: MutableState&lt;String&gt;, val compoundingName: MutableState&lt;String&gt;, val byDate: MutableState&lt;Boolean&gt;, val inYears: MutableState&lt;Boolean&gt;, val tenureText: MutableState&lt;String&gt;, val maturityText: MutableState&lt;String&gt;, val givenText: MutableState&lt;String&gt;, val payoutName: MutableState&lt;String&gt;, val leads: MutableState&lt;String&gt;, val installmentText: MutableState&lt;String&gt;, val dayText: MutableState&lt;String&gt;, val paidText: MutableState&lt;String&gt;, val rdReminder: MutableState&lt;Boolean&gt; )</ID>
     <ID>LongParameterList:JourneyUi.kt$( progress: Float, t: Float, w: Float, h: Float, ground: Float, u: Float, lift: Float, ink: Color, sky: Color, soft: Color, wide: Boolean )</ID>
     <ID>LongParameterList:JourneyUi.kt$(progress: Float, t: Float, w: Float, ground: Float, u: Float, lift: Float, ink: Color, sky: Color, soft: Color)</ID>
     <ID>LongParameterList:JourneyUi.kt$(progress: Float, t: Float, w: Float, h: Float, ground: Float, u: Float, ink: Color, sky: Color, faint: Color)</ID>
@@ -401,6 +399,21 @@
     <ID>MaxLineLength:CardsTab.kt$return if (left.signum() &lt; 0) "${DisplayFormatters.rupees(left.negate())} over the limit$tail" else "${DisplayFormatters.rupees(left)} left$tail"</ID>
     <ID>MaxLineLength:CategoryOverrideRepositoryImpl.kt$CategoryOverrideRepositoryImpl$"set key=${com.zyke.message.domain.diag.DiagLog.key(key)} category=$category count $before -&gt; ${_overrides.value.size} storedNow=${prefs.contains(key)}"</ID>
     <ID>MaxLineLength:CategoryOverrideRepositoryImpl.kt$CategoryOverrideRepositoryImpl$if (category == null) { editor.remove(key); next = next - key } else { editor.putString(key, category.name); next = next + (key to category) }</ID>
+    <ID>MaxLineLength:CategorySheet.kt$"Bills and services" to listOf(MessageCategory.UTILITIES, MessageCategory.CREDIT_CARDS, MessageCategory.PAY_LATER, MessageCategory.NETWORK_CARRIERS, MessageCategory.INSURANCE, MessageCategory.FASTAG, MessageCategory.COURIER, MessageCategory.LOYALTY_PROGRAMMES)</ID>
+    <ID>MaxLineLength:CategorySheet.kt$"Everyday" to listOf(MessageCategory.FOOD, MessageCategory.GROCERIES, MessageCategory.SHOPPING, MessageCategory.FUEL, MessageCategory.TRAVEL, MessageCategory.ENTERTAINMENT, MessageCategory.UPI_PAYMENT)</ID>
+    <ID>MaxLineLength:CategorySheet.kt$Chips(inGroup.map { ChipOption(it.displayString, chosenHere &amp;&amp; customHere == null &amp;&amp; item.category == it) }, onSelect = { onChoose(inGroup[it]) })</ID>
+    <ID>MaxLineLength:CategorySheet.kt$Chips(listOf(ChipOption(com.zyke.message.presentation.common.lookText(CustomCategories.look(MessageCategory.OTHERS, nowCustom.id, customs)), true)), onSelect = { onChooseCustom(nowCustom) })</ID>
+    <ID>MaxLineLength:CategorySheet.kt$Chips(matches.map { ChipOption(it.displayString, chosenHere &amp;&amp; customHere == null &amp;&amp; item.category == it) }, onSelect = { onChoose(matches[it]) })</ID>
+    <ID>MaxLineLength:CategorySheet.kt$Chips(rest.map { ChipOption(it.displayString, chosenHere &amp;&amp; customHere == null &amp;&amp; item.category == it) }, onSelect = { onChoose(rest[it]) })</ID>
+    <ID>MaxLineLength:CategorySheet.kt$SwitchRow("Also file the $sameNameCount other \"$nick\" ${if (sameNameCount == 1) "payment" else "payments"} here", alsoSameName) { alsoSameName = !alsoSameName }</ID>
+    <ID>MaxLineLength:CategorySheet.kt$com.zyke.message.domain.diag.AppLog.d("category") { "category sheet: chose custom ${category.id} id=${item.id} forTransaction=$forTransaction alreadyChosen=${customHere == category.id}" }</ID>
+    <ID>MaxLineLength:CategorySheet.kt$com.zyke.message.domain.diag.AppLog.d("ui") { "category sheet: chose $category id=${item.id} forTransaction=$forTransaction alreadyChosen=${chosenHere &amp;&amp; item.category == category}" }</ID>
+    <ID>MaxLineLength:CategorySheet.kt$customMatches.map { ChipOption(com.zyke.message.presentation.common.lookText(CustomCategories.look(MessageCategory.OTHERS, it.id, customs)), customHere == it.id) }</ID>
+    <ID>MaxLineLength:CategorySheet.kt$customs.map { ChipOption(com.zyke.message.presentation.common.lookText(CustomCategories.look(MessageCategory.OTHERS, it.id, customs)), customHere == it.id) }</ID>
+    <ID>MaxLineLength:CategorySheet.kt$if (forTransaction || fileKey == null) setOf(item.id) else messages.filter { CategoryKey.of(it) == fileKey }.mapTo(HashSet()) { it.id }</ID>
+    <ID>MaxLineLength:CategorySheet.kt$ledger</ID>
+    <ID>MaxLineLength:CategorySheet.kt$sameName.map { com.zyke.message.domain.nickname.NamingEdits.Target(it.key, it.messageIds) }</ID>
+    <ID>MaxLineLength:CategorySheet.kt$summary = "Also filed $sameNameCount other \"$nick\" ${if (sameNameCount == 1) "payment" else "payments"} under ${choice.label(customs)}"</ID>
     <ID>MaxLineLength:ChatSourceUi.kt$context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MESSAGING).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))</ID>
     <ID>MaxLineLength:Choices.kt$.</ID>
     <ID>MaxLineLength:Choices.kt$if (chosen) Text("✓", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)</ID>
@@ -409,56 +422,58 @@
     <ID>MaxLineLength:CodeSharer.kt$CodeSharer$private</ID>
     <ID>MaxLineLength:CodeSharer.kt$CodeSharer$val</ID>
     <ID>MaxLineLength:CodeSharer.kt$CodeSharer.Adapter$override fun sendTestCode(contact: TrustedContact, serviceId: String): String</ID>
-    <ID>MaxLineLength:CodeSharingRepositoryImpl.kt$CodeSharingRepositoryImpl$SeenOutcome.valueOf(o.getString("outcome"))</ID>
     <ID>MaxLineLength:CodeSharingDialogs.kt$"A made-up code goes through the same steps as a real one and is texted from your SIM to ${PhoneNumbers.mask(person.number)}: "</ID>
-    <ID>MaxLineLength:CodeSharingSections.kt$"Anyone who gets a code can sign in to that account while it works. Only the code and the service name are sent, never the message. "</ID>
-    <ID>MaxLineLength:CodeSharingHistory.kt$"Each code-like text Zyke heard, with its sender name, the service it was taken for and what happened. Never the code or the message."</ID>
-    <ID>MaxLineLength:CodeSharingSections.kt$"Pick from the senders that texted you a login code in the last 90 days. Bank and payment senders are listed but can't be chosen."</ID>
-    <ID>MaxLineLength:CodeSharingSections.kt$"When a login code from a sender you chose arrives on this phone, it is texted to the people you choose, so they can sign in while you are asleep or busy."</ID>
     <ID>MaxLineLength:CodeSharingDialogs.kt$"\u201cZyke TEST - ${ShareSources.find(chosen.orEmpty(), rules.sources)?.label ?: "Netflix"} code ${CodeSharing.TEST_CODE}\u201d. "</ID>
-    <ID>MaxLineLength:CodeSharingUi.kt$.</ID>
-    <ID>MaxLineLength:CodeSharingSections.kt$AppButton("Remove", { removing = source.id }, Modifier.cell(), style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)</ID>
-    <ID>MaxLineLength:CodeSharingSections.kt$AppButton("Rename", { renameText = source.label; renaming = source.id }, Modifier.cell(), style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)</ID>
     <ID>MaxLineLength:CodeSharingDialogs.kt$AppButton("Save", { viewModel.onIntent(CodeIntent.RenameSource(id, renameText)); renaming = null }, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT, enabled = ShareSources.cleanLabel(renameText).isNotEmpty())</ID>
-    <ID>MaxLineLength:CodeSharingUi.kt$AppButton("Select all", { services = every.sorted() }, Modifier.cell(), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
-    <ID>MaxLineLength:CodeSharingHistory.kt$AppButton("Share this sender's codes", { shareTargets = emptyList(); sharing = entry.id }, Modifier.cell(), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
-    <ID>MaxLineLength:CodeSharingSections.kt$Caption("Add the people who share your account. You choose which senders each one gets.", Modifier.padding(top = 4.dp), maxLines = 3)</ID>
-    <ID>MaxLineLength:CodeSharingUi.kt$Caption("Demo mode never sends a text and never reads your contacts. Leave Demo mode to set this up.", Modifier.padding(top = 4.dp), maxLines = 4)</ID>
-    <ID>MaxLineLength:CodeSharingUi.kt$Caption("Hotstar covers Disney+ Hotstar and JioHotstar. Prime Video covers Amazon Prime.", Modifier.padding(top = 4.dp), maxLines = 3)</ID>
-    <ID>MaxLineLength:CodeSharingUi.kt$Caption("Send a login code from any service you choose, such as Netflix, JioHotstar or Swiggy, on to family, so they can sign in while you are busy", maxLines = 4)</ID>
     <ID>MaxLineLength:CodeSharingDialogs.kt$Chips(choices.map { ChipOption(it.label, it.id == chosen) }, onSelect = { index -&gt; codeTestService = choices[index].id })</ID>
     <ID>MaxLineLength:CodeSharingDialogs.kt$Chips(rules.contacts.map { ChipOption(it.name, it.id == person.id) }, onSelect = { index -&gt; pickFor = rules.contacts[index].id })</ID>
-    <ID>MaxLineLength:CodeSharingSections.kt$CodeSharingProblem.NOBODY_ADDED -&gt; { title = "Add someone"; detail = "Nothing is sent until you add at least one person."; action = null; run = {} }</ID>
-    <ID>MaxLineLength:CodeSharingState.kt$Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", context.packageName, null))</ID>
-    <ID>MaxLineLength:CodeSharingUi.kt$Modifier.clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)).padding(horizontal = 10.dp, vertical = 6.dp)</ID>
-    <ID>MaxLineLength:CodeSharingUi.kt$Modifier.fillMaxWidth()</ID>
-    <ID>MaxLineLength:CodeSharingUi.kt$Modifier.fillMaxWidth().fullWidthClickable(role = Role.Button, onClickLabel = "Open share codes with trusted people") { open = true }</ID>
-    <ID>MaxLineLength:CodeSharingUi.kt$Modifier.size(48.dp).clickable(role = Role.Button, onClickLabel = "Remove $label from this person") { haptics.tick(); onRemove() }</ID>
-    <ID>MaxLineLength:CodeSharingSections.kt$Text("People", Modifier.padding(start = 4.dp, top = 8.dp).heading(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary)</ID>
+    <ID>MaxLineLength:CodeSharingDialogs.kt$body</ID>
+    <ID>MaxLineLength:CodeSharingDialogs.kt$else</ID>
+    <ID>MaxLineLength:CodeSharingDialogs.kt$internal</ID>
+    <ID>MaxLineLength:CodeSharingDialogs.kt$onConfirm = { if (seenList) viewModel.onIntent(CodeIntent.ClearSeen) else viewModel.onIntent(CodeIntent.ClearLog); clearing = 0 }</ID>
+    <ID>MaxLineLength:CodeSharingDialogs.kt$supporting = "They see: \u201c" + CodeSharing.text(source.copy(label = ShareSources.cleanLabel(renameText).ifEmpty { source.label }), "482913", rules.senderName) + "\u201d"</ID>
+    <ID>MaxLineLength:CodeSharingDialogs.kt$viewModel.onIntent(CodeIntent.SaveContact(person.copy(services = if (on) person.services + source.id else person.services - source.id)))</ID>
+    <ID>MaxLineLength:CodeSharingHistory.kt$"Each code-like text Zyke heard, with its sender name, the service it was taken for and what happened. Never the code or the message."</ID>
+    <ID>MaxLineLength:CodeSharingHistory.kt$AppButton("Share this sender's codes", { shareTargets = emptyList(); sharing = entry.id }, Modifier.cell(), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
     <ID>MaxLineLength:CodeSharingHistory.kt$Text("Recent codes seen", Modifier.padding(start = 4.dp, top = 8.dp).heading(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary)</ID>
     <ID>MaxLineLength:CodeSharingHistory.kt$Text("Recent", Modifier.padding(start = 4.dp, top = 8.dp).heading(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary)</ID>
+    <ID>MaxLineLength:CodeSharingHistory.kt$val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager</ID>
+    <ID>MaxLineLength:CodeSharingRepositoryImpl.kt$CodeSharingRepositoryImpl$SeenOutcome.valueOf(o.getString("outcome"))</ID>
+    <ID>MaxLineLength:CodeSharingSections.kt$"Anyone who gets a code can sign in to that account while it works. Only the code and the service name are sent, never the message. "</ID>
+    <ID>MaxLineLength:CodeSharingSections.kt$"Pick from the senders that texted you a login code in the last 90 days. Bank and payment senders are listed but can't be chosen."</ID>
+    <ID>MaxLineLength:CodeSharingSections.kt$"When a login code from a sender you chose arrives on this phone, it is texted to the people you choose, so they can sign in while you are asleep or busy."</ID>
+    <ID>MaxLineLength:CodeSharingSections.kt$AppButton("Remove", { removing = source.id }, Modifier.cell(), style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)</ID>
+    <ID>MaxLineLength:CodeSharingSections.kt$AppButton("Rename", { renameText = source.label; renaming = source.id }, Modifier.cell(), style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)</ID>
+    <ID>MaxLineLength:CodeSharingSections.kt$Caption("Add the people who share your account. You choose which senders each one gets.", Modifier.padding(top = 4.dp), maxLines = 3)</ID>
+    <ID>MaxLineLength:CodeSharingSections.kt$CodeSharingProblem.NOBODY_ADDED -&gt; { title = "Add someone"; detail = "Nothing is sent until you add at least one person."; action = null; run = {} }</ID>
+    <ID>MaxLineLength:CodeSharingSections.kt$Text("People", Modifier.padding(start = 4.dp, top = 8.dp).heading(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary)</ID>
     <ID>MaxLineLength:CodeSharingSections.kt$Text("Senders", Modifier.padding(start = 4.dp, top = 8.dp).heading(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary)</ID>
-    <ID>MaxLineLength:CodeSharingSections.kt$body</ID>
     <ID>MaxLineLength:CodeSharingSections.kt$detail = "A code from a sender you chose will be sent to ${rules.activePeople} ${if (rules.activePeople == 1) "person" else "people"}, within a few minutes of arriving."</ID>
-    <ID>MaxLineLength:CodeSharingUi.kt$else</ID>
     <ID>MaxLineLength:CodeSharingSections.kt$enabled = SeenCodes.noServicesWarning(person, rules.sources) == null &amp;&amp; ShareSources.all(rules.sources).any { it.id in person.services &amp;&amp; !it.isPhone }</ID>
-    <ID>MaxLineLength:CodeSharingUi.kt$error = numberError ?: if (duplicate) TrustedContacts.explain(com.zyke.message.domain.sharing.ContactProblem.DUPLICATE_NUMBER) else null</ID>
     <ID>MaxLineLength:CodeSharingSections.kt$if (granted(Manifest.permission.SEND_SMS)) codeTesting = person.id else { pendingTest = person.id; pendingCode = true; askToTest.launch(Manifest.permission.SEND_SMS) }</ID>
     <ID>MaxLineLength:CodeSharingSections.kt$if (hours != null) viewModel.onIntent(CodeIntent.SetPausedUntil(CodeSharing.pausedUntil(System.currentTimeMillis(), hours))) else viewModel.onIntent(CodeIntent.SetPausedUntil(0L))</ID>
     <ID>MaxLineLength:CodeSharingSections.kt$if (picked != null) viewModel.onIntent(CodeIntent.SetWindow(ShareWindow(picked.hour * 60 + picked.minute, window.endMinute)))</ID>
     <ID>MaxLineLength:CodeSharingSections.kt$if (picked != null) viewModel.onIntent(CodeIntent.SetWindow(ShareWindow(window.startMinute, picked.hour * 60 + picked.minute)))</ID>
-    <ID>MaxLineLength:CodeSharingDialogs.kt$onConfirm = { if (seenList) viewModel.onIntent(CodeIntent.ClearSeen) else viewModel.onIntent(CodeIntent.ClearLog); clearing = 0 }</ID>
-    <ID>MaxLineLength:CodeSharingUi.kt$onPrimary = { (built as? ContactResult.Ok)?.let { ok -&gt; onSave(ok.contact, pending.filter { p -&gt; p.id in ok.contact.services &amp;&amp; sources.none { it.id == p.id } }) } }</ID>
-    <ID>MaxLineLength:CodeSharingUi.kt$private</ID>
-    <ID>MaxLineLength:CodeSharingUi.kt$style = MaterialTheme.typography.labelMedium</ID>
-    <ID>MaxLineLength:CodeSharingDialogs.kt$supporting = "They see: \u201c" + CodeSharing.text(source.copy(label = ShareSources.cleanLabel(renameText).ifEmpty { source.label }), "482913", rules.senderName) + "\u201d"</ID>
-    <ID>MaxLineLength:CodeSharingUi.kt$supporting = if (normalised != null) "Texts go to ${PhoneNumbers.pretty(normalised)}" else "10 digits, or with + and the country code"</ID>
+    <ID>MaxLineLength:CodeSharingSections.kt$internal</ID>
     <ID>MaxLineLength:CodeSharingSections.kt$title = "Paused: reading is paused"</ID>
-    <ID>MaxLineLength:CodeSharingUi.kt$uri</ID>
-    <ID>MaxLineLength:CodeSharingHistory.kt$val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager</ID>
-    <ID>MaxLineLength:CodeSharingUi.kt$val numberError = if (number.isNotBlank() &amp;&amp; PhoneNumbers.normalise(number) == null) TrustedContacts.explain(com.zyke.message.domain.sharing.ContactProblem.NUMBER_INVALID) else null</ID>
-    <ID>MaxLineLength:CodeSharingDialogs.kt$viewModel.onIntent(CodeIntent.SaveContact(person.copy(services = if (on) person.services + source.id else person.services - source.id)))</ID>
     <ID>MaxLineLength:CodeSharingSections.kt${ if (granted(Manifest.permission.SEND_SMS)) testing = person.id else { pendingTest = person.id; pendingCode = false; askToTest.launch(Manifest.permission.SEND_SMS) } }</ID>
+    <ID>MaxLineLength:CodeSharingState.kt$Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", context.packageName, null))</ID>
+    <ID>MaxLineLength:CodeSharingUi.kt$.</ID>
+    <ID>MaxLineLength:CodeSharingUi.kt$AppButton("Select all", { services = every.sorted() }, Modifier.cell(), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
+    <ID>MaxLineLength:CodeSharingUi.kt$Caption("Demo mode never sends a text and never reads your contacts. Leave Demo mode to set this up.", Modifier.padding(top = 4.dp), maxLines = 4)</ID>
+    <ID>MaxLineLength:CodeSharingUi.kt$Caption("Hotstar covers Disney+ Hotstar and JioHotstar. Prime Video covers Amazon Prime.", Modifier.padding(top = 4.dp), maxLines = 3)</ID>
+    <ID>MaxLineLength:CodeSharingUi.kt$Caption("Send a login code from any service you choose, such as Netflix, JioHotstar or Swiggy, on to family, so they can sign in while you are busy", maxLines = 4)</ID>
+    <ID>MaxLineLength:CodeSharingUi.kt$Modifier.clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)).padding(horizontal = 10.dp, vertical = 6.dp)</ID>
+    <ID>MaxLineLength:CodeSharingUi.kt$Modifier.fillMaxWidth()</ID>
+    <ID>MaxLineLength:CodeSharingUi.kt$Modifier.fillMaxWidth().fullWidthClickable(role = Role.Button, onClickLabel = "Open share codes with trusted people") { open = true }</ID>
+    <ID>MaxLineLength:CodeSharingUi.kt$Modifier.size(48.dp).clickable(role = Role.Button, onClickLabel = "Remove $label from this person") { haptics.tick(); onRemove() }</ID>
+    <ID>MaxLineLength:CodeSharingUi.kt$error = numberError ?: if (duplicate) TrustedContacts.explain(com.zyke.message.domain.sharing.ContactProblem.DUPLICATE_NUMBER) else null</ID>
+    <ID>MaxLineLength:CodeSharingUi.kt$internal</ID>
+    <ID>MaxLineLength:CodeSharingUi.kt$onPrimary = { (built as? ContactResult.Ok)?.let { ok -&gt; onSave(ok.contact, pending.filter { p -&gt; p.id in ok.contact.services &amp;&amp; sources.none { it.id == p.id } }) } }</ID>
+    <ID>MaxLineLength:CodeSharingUi.kt$style = MaterialTheme.typography.labelMedium</ID>
+    <ID>MaxLineLength:CodeSharingUi.kt$supporting = if (normalised != null) "Texts go to ${PhoneNumbers.pretty(normalised)}" else "10 digits, or with + and the country code"</ID>
+    <ID>MaxLineLength:CodeSharingUi.kt$uri</ID>
+    <ID>MaxLineLength:CodeSharingUi.kt$val numberError = if (number.isNotBlank() &amp;&amp; PhoneNumbers.normalise(number) == null) TrustedContacts.explain(com.zyke.message.domain.sharing.ContactProblem.NUMBER_INVALID) else null</ID>
     <ID>MaxLineLength:CodeSharingViewModel.kt$CodeSharingViewModel$suspend</ID>
     <ID>MaxLineLength:CodeUi.kt$Caption("For a payment of ${DisplayFormatters.rupees(it)}" + (otp.cardNumber?.let { card -&gt; " · card •• $card" } ?: ""), Modifier.padding(top = 10.dp), maxLines = 1)</ID>
     <ID>MaxLineLength:CodeUi.kt$HorizontalPager</ID>
@@ -953,9 +968,7 @@
     <ID>MaxLineLength:InvestmentDetail.kt$var valueText by rememberSaveable { mutableStateOf((h.currentValue ?: Portfolio.value(h, m.today).current.takeIf { !h.isDeposit })?.stripTrailingZeros()?.toPlainString().orEmpty()) }</ID>
     <ID>MaxLineLength:InvestmentForm.kt$DateField("Maturity date", maturity, { maturityText = it?.toString().orEmpty() }, supporting = errors["maturity"] ?: errors["tenure"])</ID>
     <ID>MaxLineLength:InvestmentForm.kt$DateField("Start date", start, { startText = it?.toString().orEmpty() }, presets = listOf("Today" to today), supporting = errors["startDate"])</ID>
-    <ID>MaxLineLength:InvestmentForm.kt$MoneyField("Current value", currentText, { currentText = it }, errors.shown("currentValue", currentText), supporting = "What it is worth today")</ID>
     <ID>MaxLineLength:InvestmentForm.kt$val given = h.terms.maturityAmountGiven != null &amp;&amp; h.terms.payout == Payout.CUMULATIVE || (h.kind == InvestmentKind.RECURRING_DEPOSIT &amp;&amp; h.terms.maturityAmountGiven != null)</ID>
-    <ID>MaxLineLength:InvestmentFormState.kt$mutableStateOf(startTenure?.let { if (it % 12 == 0) (it / 12).toString() else it.toString() } ?: if (initial == null) "12" else "")</ID>
     <ID>MaxLineLength:InvestmentUi.kt$Text(kind.short.take(5), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, maxLines = 1)</ID>
     <ID>MaxLineLength:InvestmentUi.kt$caption = { Caption(listOf(h.institution.takeIf { it.isNotBlank() }, maturityPhrase(item.days)).filterNotNull().joinToString(" · "), maxLines = 2) }</ID>
     <ID>MaxLineLength:InvestmentsTab.kt$.</ID>
@@ -996,10 +1009,7 @@
     <ID>MaxLineLength:LegalPages.kt$Text(notice.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)</ID>
     <ID>MaxLineLength:LifeCard.kt$item.merchant.logo</ID>
     <ID>MaxLineLength:LifeCard.kt$val title = if (item.merchant.renamed || content.title.none { it.isLetter() }) item.merchant.displayName.ifBlank { content.title } else content.title</ID>
-    <ID>MaxLineLength:LimitsSection.kt$.</ID>
-    <ID>MaxLineLength:LimitsSection.kt$AppButton(if (cardSpend == null) "Set" else "Edit", { editingCardLimit = true }, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)</ID>
     <ID>MaxLineLength:LimitsSection.kt$Caption("Usually ${DisplayFormatters.rupees(s.usual)}" + (s.current?.let { " \u00B7 now ${DisplayFormatters.rupees(it)}" } ?: ""))</ID>
-    <ID>MaxLineLength:LimitsSection.kt$Modifier.fillMaxWidth().fullWidthClickable(role = Role.Button, onClickLabel = "Set the credit card limit") { editingCardLimit = true }.padding(top = 18.dp)</ID>
     <ID>MaxLineLength:LimitsSection.kt$Text("Suggested for your plan", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)</ID>
     <ID>MaxLineLength:LimitsSection.kt$Text(DisplayFormatters.rupees(s.suggested), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)</ID>
     <ID>MaxLineLength:LimitsSection.kt$color = if (cardSpend.isOver) MaterialTheme.colorScheme.error else com.zyke.message.presentation.messages.components.mutedColor()</ID>
@@ -1029,9 +1039,7 @@
     <ID>MaxLineLength:MainActivity.kt$MainActivity$ZykeMessageTheme</ID>
     <ID>MaxLineLength:MainActivity.kt$MainActivity$com.zyke.message.domain.diag.AppLog.d("lifecycle") { "MainActivity started (SMS permission=${has(Manifest.permission.READ_SMS)}, notification access=${hasNotificationAccess()}, paused=${container.settings.settings.value.readingPaused})" }</ID>
     <ID>MaxLineLength:MainActivity.kt$MainActivity$com.zyke.message.domain.model.LiteMode.resolve(container.settings.settings.value.performanceMode, com.zyke.message.domain.device.AppTier.lowEndDetected.value)</ID>
-    <ID>MaxLineLength:MainActivity.kt$MainActivity$com.zyke.message.domain.search.SearchPages.SUBSCRIPTIONS -&gt; home(HomeContract.Intent.OpenSubscriptions)</ID>
     <ID>MaxLineLength:MainActivity.kt$MainActivity$com.zyke.message.presentation.home.EntryRequests.fromIntent(intent)?.let { com.zyke.message.presentation.home.EntryRequests.pending.value = it }</ID>
-    <ID>MaxLineLength:MainActivity.kt$MainActivity$com.zyke.message.presentation.investments.InvestmentRequests.pending.value = com.zyke.message.presentation.investments.InvestmentRequest(null)</ID>
     <ID>MaxLineLength:MainActivity.kt$MainActivity$if</ID>
     <ID>MaxLineLength:MainActivity.kt$MainActivity$if (kind != com.zyke.message.domain.email.EmailPromptKind.NONE) emailPrompt.value = kind else permissionsSettled.value = true</ID>
     <ID>MaxLineLength:MainActivity.kt$MainActivity$if (savedInstanceState == null) com.zyke.message.presentation.home.EntryRequests.fromIntent(intent)?.let { com.zyke.message.presentation.home.EntryRequests.pending.value = it }</ID>
@@ -1119,53 +1127,28 @@
     <ID>MaxLineLength:MessageActions.kt$MessageActions$"$screen: sender/receiver id=$messageId -&gt; $category messageFound=${message != null} key=${com.zyke.message.domain.diag.DiagLog.key(key)} messagesInState=${messages().size}"</ID>
     <ID>MaxLineLength:MessageActions.kt$MessageActions$com.zyke.message.domain.diag.DiagLog.d("category") { "change shown in ${(System.nanoTime() - started) / 1_000_000} ms (${messages().size} messages)" }</ID>
     <ID>MaxLineLength:MessageCommon.kt$colorFilter = if (logo.isTinted) ColorFilter.tint(if (plate) PLATE_INK else MaterialTheme.colorScheme.onTertiary) else null</ID>
-    <ID>MaxLineLength:CategorySheet.kt$"Bills and services" to listOf(MessageCategory.UTILITIES, MessageCategory.CREDIT_CARDS, MessageCategory.PAY_LATER, MessageCategory.NETWORK_CARRIERS, MessageCategory.INSURANCE, MessageCategory.FASTAG, MessageCategory.COURIER, MessageCategory.LOYALTY_PROGRAMMES)</ID>
-    <ID>MaxLineLength:CategorySheet.kt$"Everyday" to listOf(MessageCategory.FOOD, MessageCategory.GROCERIES, MessageCategory.SHOPPING, MessageCategory.FUEL, MessageCategory.TRAVEL, MessageCategory.ENTERTAINMENT, MessageCategory.UPI_PAYMENT)</ID>
-    <ID>MaxLineLength:MessageDetailSections.kt$AppButton("Delete", { haptics.reject(); confirmDelete = false; ledger.deleteEntry(item.id); onDismiss() }, style = ButtonStyle.TEXT)</ID>
-    <ID>MaxLineLength:MessageDetailSections.kt$Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight().background(MaterialTheme.colorScheme.primary))</ID>
-    <ID>MaxLineLength:MessageDetailSections.kt$Caption("${DateFormatters.detailTimestamp(message.date)} · ${com.zyke.message.presentation.common.categoryText(item)}", maxLines = 1)</ID>
-    <ID>MaxLineLength:MessageDetailSheet.kt$Chips(inGroup.map { ChipOption(it.displayString, chosenHere &amp;&amp; customHere == null &amp;&amp; item.category == it) }, onSelect = { choose(inGroup[it]) })</ID>
-    <ID>MaxLineLength:MessageDetailSheet.kt$Chips(listOf(ChipOption("\uFF0B Add \"${CustomCategories.tidy(query)}\" as a category", false)), onSelect = { adding = true })</ID>
-    <ID>MaxLineLength:MessageDetailSheet.kt$Chips(listOf(ChipOption(com.zyke.message.presentation.common.lookText(CustomCategories.look(MessageCategory.OTHERS, nowCustom.id, customs)), true)), onSelect = { chooseCustom(nowCustom) })</ID>
-    <ID>MaxLineLength:MessageDetailSheet.kt$Chips(matches.map { ChipOption(it.displayString, chosenHere &amp;&amp; customHere == null &amp;&amp; item.category == it) }, onSelect = { choose(matches[it]) })</ID>
-    <ID>MaxLineLength:MessageDetailSheet.kt$Chips(rest.map { ChipOption(it.displayString, chosenHere &amp;&amp; customHere == null &amp;&amp; item.category == it) }, onSelect = { choose(rest[it]) })</ID>
-    <ID>MaxLineLength:MessageDetailSheet.kt$DetailRow("Category", if (item.categoryOwn) com.zyke.message.presentation.common.categoryText(item) else "Same as $title") { categoryScope = true }</ID>
-    <ID>MaxLineLength:MessageDetailSheet.kt$DetailRow("Nickname", if (item.merchant.renamed &amp;&amp; !item.nicknameOwn) item.merchant.name else "None") { nameScope = false }</ID>
     <ID>MaxLineLength:MessageDetailRows.kt$Modifier.fillMaxWidth().fullWidthClickable(role = Role.Button, onClickLabel = label, onClick = onClick).padding(vertical = Spacing.md)</ID>
     <ID>MaxLineLength:MessageDetailRows.kt$Modifier.fillMaxWidth().fullWidthClickable(role = Role.Switch, onClickLabel = label, onClick = { tick(); shown = !shown; onToggle() }).padding(vertical = 8.dp)</ID>
-    <ID>MaxLineLength:MessageDetailSheet.kt$RelatedMessages(related, onOpen = actions.onOpenMessage, onNotTheSame = { relatedLedger.answerSamePayment(listOf(it), false, false) })</ID>
-    <ID>MaxLineLength:MessageDetailSections.kt$SettingsGroup</ID>
     <ID>MaxLineLength:MessageDetailRows.kt$SourceRow("Category", com.zyke.message.presentation.common.categoryText(item), TransactionRules.sourceText(categorySource, payeeTitle), onCategory)</ID>
-    <ID>MaxLineLength:CategorySheet.kt$SwitchRow("Also file the $sameNameCount other \"$nick\" ${if (sameNameCount == 1) "payment" else "payments"} here", alsoSameName) { alsoSameName = !alsoSameName }</ID>
     <ID>MaxLineLength:MessageDetailRows.kt$Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary, maxLines = 1)</ID>
-    <ID>MaxLineLength:MessageDetailSheet.kt$categoryScope?.let { forTransaction -&gt; CategorySheet(item, actions, forTransaction, namingLedger, payeeTitle.takeIf { payeeCase }, shownName = title) { categoryScope = null } }</ID>
-    <ID>MaxLineLength:NicknameSheet.kt$com.zyke.message.domain.conversation.SenderGroups.alsoUsedBy(com.zyke.message.domain.conversation.SenderGroups.index(messages), item.message.sender)</ID>
-    <ID>MaxLineLength:CategorySheet.kt$com.zyke.message.domain.diag.AppLog.d("category") { "category sheet: chose custom ${category.id} id=${item.id} forTransaction=$forTransaction alreadyChosen=${customHere == category.id}" }</ID>
-    <ID>MaxLineLength:CategorySheet.kt$com.zyke.message.domain.diag.AppLog.d("ui") { "category sheet: chose $category id=${item.id} forTransaction=$forTransaction alreadyChosen=${chosenHere &amp;&amp; item.category == category}" }</ID>
-    <ID>MaxLineLength:NicknameSheet.kt$com.zyke.message.domain.diag.AppLog.d("ui") { "name sheet: save id=${item.id} forTransaction=$forTransaction nameLength=${name.length} inherits=${profile != null &amp;&amp; !keepCategory}" }</ID>
-    <ID>MaxLineLength:CategorySheet.kt$customMatches.map { ChipOption(com.zyke.message.presentation.common.lookText(CustomCategories.look(MessageCategory.OTHERS, it.id, customs)), customHere == it.id) }</ID>
-    <ID>MaxLineLength:CategorySheet.kt$customs.map { ChipOption(com.zyke.message.presentation.common.lookText(CustomCategories.look(MessageCategory.OTHERS, it.id, customs)), customHere == it.id) }</ID>
-    <ID>MaxLineLength:MessageDetailSections.kt$else -&gt; com.zyke.message.presentation.common.categoryText(item) + if (item.categoryOverridden) "" else " · auto"</ID>
-    <ID>MaxLineLength:MessageDetailSheet.kt$if (canPayee &amp;&amp; canThis) ScopeChoice(payeeTitle, onlyThis, TransactionRules.othersWithSamePayee(item, messages).size) { onlyThis = it }</ID>
-    <ID>MaxLineLength:MessageDetailSections.kt$if (factInstrument == PaymentInstrument.UNKNOWN) fact.label else factInstrument.spoken.replaceFirstChar { it.uppercase() }</ID>
-    <ID>MaxLineLength:CategorySheet.kt$if (forTransaction || fileKey == null) setOf(item.id) else messages.filter { CategoryKey.of(it) == fileKey }.mapTo(HashSet()) { it.id }</ID>
-    <ID>MaxLineLength:NicknameSheet.kt$if (forTransaction || targetKey == null) setOf(item.id) else messages.filter { CategoryKey.of(it) == targetKey }.mapTo(HashSet()) { it.id }</ID>
     <ID>MaxLineLength:MessageDetailRows.kt$if (nameSource == RuleSource.AUTOMATIC) "Shown as in the message" else TransactionRules.sourceText(nameSource, payeeTitle)</ID>
     <ID>MaxLineLength:MessageDetailRows.kt$if (onlyThis) "Other payments to $payee are not changed" else (TransactionRules.alsoChanges(others)?.let { "$it to $payee" } ?: "This is the only payment to $payee so far")</ID>
     <ID>MaxLineLength:MessageDetailRows.kt$if (others &gt; 0) Caption("$others other ${if (others == 1) "payment" else "payments"} with this payee", Modifier.padding(top = Spacing.sm), maxLines = 1)</ID>
-    <ID>MaxLineLength:NicknameSheet.kt$if (scopePayee != null) ScopeChoice(scopePayee, forTransaction, TransactionRules.othersWithSamePayee(item, messages).size) { forTransaction = it }</ID>
-    <ID>MaxLineLength:MessageDetailSheet.kt$item = item</ID>
-    <ID>MaxLineLength:MessageDetailSheet.kt$item.merchant.logo</ID>
-    <ID>MaxLineLength:MessageDetailSheet.kt$ledger</ID>
     <ID>MaxLineLength:MessageDetailRows.kt$ledgerVm.onIntent(Intent.Clear(keysFor(categorySource), names = false, categories = true, undoText = "Category back to automatic"))</ID>
-    <ID>MaxLineLength:MessageDetailSheet.kt$modifier = if (pickPicture != null) Modifier.clip(RoundedCornerShape(13.dp)).clickable(role = Role.Button, onClickLabel = "Change picture", onClick = pickPicture) else Modifier</ID>
-    <ID>MaxLineLength:MessageDetailSheet.kt$nameScope?.let { forTransaction -&gt; NicknameSheet(item, title, forTransaction, namingLedger, payeeTitle.takeIf { payeeCase }) { nameScope = null } }</ID>
-    <ID>MaxLineLength:CategorySheet.kt$sameName.map { com.zyke.message.domain.nickname.NamingEdits.Target(it.key, it.messageIds) }</ID>
     <ID>MaxLineLength:MessageDetailRows.kt$store.logoTurnedOff(name, original) &amp;&amp; hidden.isNotEmpty() -&gt; DetailRow("Show the logo again", null) { store.showLogo(name, original) }</ID>
-    <ID>MaxLineLength:CategorySheet.kt$summary = "Also filed $sameNameCount other \"$nick\" ${if (sameNameCount == 1) "payment" else "payments"} under ${choice.label(customs)}"</ID>
-    <ID>MaxLineLength:NicknameSheet.kt$summary = if (inheritedCategory != null &amp;&amp; !keepCategory) null else "Called \"${name.trim()}\"${if (forTransaction) " for this transaction" else ""}"</ID>
-    <ID>MaxLineLength:NicknameSheet.kt$supporting = if (forTransaction) "Only this payment is shown with this name" else "Shown wherever ${CategoryKey.label(item)} appears"</ID>
-    <ID>MaxLineLength:MessageDetailSections.kt$val bare = if (content is MessageContent.DataUsage) TelecomNotices.topUpLink(message.body)?.takeIf { it !in written } else null</ID>
+    <ID>MaxLineLength:MessageDetailSections.kt$AppButton("Delete", { haptics.reject(); confirmDelete = false; ledger.deleteEntry(item.id); onDismiss() }, style = ButtonStyle.TEXT)</ID>
+    <ID>MaxLineLength:MessageDetailSections.kt$Caption("${DateFormatters.detailTimestamp(message.date)} · ${com.zyke.message.presentation.common.categoryText(item)}", maxLines = 1)</ID>
+    <ID>MaxLineLength:MessageDetailSections.kt$DetailRow("Category", if (item.categoryOwn) com.zyke.message.presentation.common.categoryText(item) else "Same as $title") { onCategoryScope(true) }</ID>
+    <ID>MaxLineLength:MessageDetailSections.kt$SettingsGroup</ID>
+    <ID>MaxLineLength:MessageDetailSections.kt$if (factInstrument == PaymentInstrument.UNKNOWN) fact.label else factInstrument.spoken.replaceFirstChar { it.uppercase() }</ID>
+    <ID>MaxLineLength:MessageDetailSections.kt$internal</ID>
+    <ID>MaxLineLength:MessageDetailSections.kt$item.merchant.logo</ID>
+    <ID>MaxLineLength:MessageDetailSections.kt$modifier = if (onChangePicture != null) Modifier.clip(RoundedCornerShape(13.dp)).clickable(role = Role.Button, onClickLabel = "Change picture", onClick = onChangePicture) else Modifier</ID>
+    <ID>MaxLineLength:MessageDetailSheet.kt$RelatedMessages(related, onOpen = actions.onOpenMessage, onNotTheSame = { relatedLedger.answerSamePayment(listOf(it), false, false) })</ID>
+    <ID>MaxLineLength:MessageDetailSheet.kt$categoryScope?.let { forTransaction -&gt; CategorySheet(item, actions, forTransaction, namingLedger, payeeTitle.takeIf { payeeCase }, shownName = title) { categoryScope = null } }</ID>
+    <ID>MaxLineLength:MessageDetailSheet.kt$if (canPayee &amp;&amp; canThis) ScopeChoice(payeeTitle, onlyThis, TransactionRules.othersWithSamePayee(item, messages).size) { onlyThis = it }</ID>
+    <ID>MaxLineLength:MessageDetailSheet.kt$item = item</ID>
+    <ID>MaxLineLength:MessageDetailSheet.kt$nameScope?.let { forTransaction -&gt; NicknameSheet(item, title, forTransaction, namingLedger, payeeTitle.takeIf { payeeCase }) { nameScope = null } }</ID>
     <ID>MaxLineLength:MessageDetailSheet.kt$val logoShown = remember(item.merchant.name, item.merchant.originalName, hiddenLogos) { imageStore?.showsLogo(item.merchant.name, item.merchant.originalName) == true }</ID>
     <ID>MaxLineLength:MessageDetailSheet.kt$val pickPicture = CategoryKey.of(item)?.let { rememberPicturePicker(it, payeeSearch.primary, payeeSearch.alternative, logoName = if (payeeCase) it else null) }</ID>
     <ID>MaxLineLength:MessageDetailSheet.kt$val pickThisPicture = if (canTag &amp;&amp; content is MessageContent.Transaction) rememberPicturePicker(thisMessageKey, thisSearch.primary, thisSearch.alternative) else null</ID>
@@ -1276,6 +1259,12 @@
     <ID>MaxLineLength:NetWorthPull.kt${ from, update -&gt; animate(from, 0f, animationSpec = spec.value.tween&lt;Float&gt;(Motion.QUICK_MS, Motion.Standard)) { value, _ -&gt; update(value) } }</ID>
     <ID>MaxLineLength:NicknameRepositoryImpl.kt$NicknameRepositoryImpl$"set key=${com.zyke.message.domain.diag.DiagLog.key(key)} nameLength=${clean.length} cleared=${clean.isEmpty()} count $before -&gt; ${_nicknames.value.size} storedNow=${prefs.contains(key)}"</ID>
     <ID>MaxLineLength:NicknameRepositoryImpl.kt$NicknameRepositoryImpl$if (clean.isEmpty()) { editor.remove(key); next = next - key } else { editor.putString(key, clean); next = next + (key to clean) }</ID>
+    <ID>MaxLineLength:NicknameSheet.kt$com.zyke.message.domain.conversation.SenderGroups.alsoUsedBy(com.zyke.message.domain.conversation.SenderGroups.index(messages), item.message.sender)</ID>
+    <ID>MaxLineLength:NicknameSheet.kt$com.zyke.message.domain.diag.AppLog.d("ui") { "name sheet: save id=${item.id} forTransaction=$forTransaction nameLength=${name.length} inherits=${profile != null &amp;&amp; !keepCategory}" }</ID>
+    <ID>MaxLineLength:NicknameSheet.kt$if (forTransaction || targetKey == null) setOf(item.id) else messages.filter { CategoryKey.of(it) == targetKey }.mapTo(HashSet()) { it.id }</ID>
+    <ID>MaxLineLength:NicknameSheet.kt$if (scopePayee != null) ScopeChoice(scopePayee, forTransaction, TransactionRules.othersWithSamePayee(item, messages).size) { forTransaction = it }</ID>
+    <ID>MaxLineLength:NicknameSheet.kt$summary = if (inheritedCategory != null &amp;&amp; !keepCategory) null else "Called \"${name.trim()}\"${if (forTransaction) " for this transaction" else ""}"</ID>
+    <ID>MaxLineLength:NicknameSheet.kt$supporting = if (forTransaction) "Only this payment is shown with this name" else "Shown wherever ${CategoryKey.label(item)} appears"</ID>
     <ID>MaxLineLength:OnboardingHero.kt$val color = if (state == DotState.UPCOMING) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f) else MaterialTheme.colorScheme.primary</ID>
     <ID>MaxLineLength:OnboardingHero.kt$val width: Dp by animateDpAsState(if (state == DotState.CURRENT) Spacing.xxl else Spacing.sm, motion.tween(Motion.QUICK_MS), label = "dot")</ID>
     <ID>MaxLineLength:OtpCard.kt$MerchantChip(item.merchant.logo, size = RowTile, imageKey = item.merchant.imageKey, name = item.merchant.name, originalName = item.merchant.originalName, description = content.senderName, isUnread = isUnread)</ID>
@@ -1319,8 +1308,6 @@
     <ID>MaxLineLength:PlacesSettings.kt$"${s.captureOverrides.size} shops always get a place, ${s.skipOverrides.size} never do. Online shops and subscriptions are skipped unless you say otherwise on a payment."</ID>
     <ID>MaxLineLength:PlacesSettings.kt$"Map pictures come from OpenStreetMap; only the tile coordinates being viewed are requested. Off, the pins and heat still work on a blank grid."</ID>
     <ID>MaxLineLength:PlacesSettings.kt$"The phone's own geocoder turns a position into a name. On some phones it asks a remote service (often Google's), which then sees the position. Turn this off to see coordinates instead."</ID>
-    <ID>MaxLineLength:PlacesSettings.kt$AppButton("Delete all places", { onDeleteAll() }, Modifier.fillMaxWidth().padding(top = Spacing.md), style = ButtonStyle.DANGER, enabled = hasData)</ID>
-    <ID>MaxLineLength:PlacesSettings.kt$AppButton("Forget these choices", { onIntent(PlacesIntent.ForgetShopChoices) }, Modifier.fillMaxWidth().padding(top = Spacing.md), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
     <ID>MaxLineLength:PlacesSettings.kt$AppButton("Open the Spending map", { SpendMapRequests.show() }, Modifier.fillMaxWidth().padding(top = Spacing.md), style = ButtonStyle.TONAL)</ID>
     <ID>MaxLineLength:PlacesSettings.kt$Caption("A backup is encrypted with your passphrase. Places travel in it only if you turn this on.", Modifier.padding(top = Spacing.xs), maxLines = 3)</ID>
     <ID>MaxLineLength:PlacesSettings.kt$Caption("Heat when zoomed out, price tags when zoomed in, from the places saved on this phone.", Modifier.padding(top = Spacing.xs), maxLines = 3)</ID>
@@ -1446,6 +1433,25 @@
     <ID>MaxLineLength:SendersList.kt$SenderTitle(remember(conversation.key, conversation.merchant, newest.date) { conversation.senderLabel() }, Modifier.weight(1f))</ID>
     <ID>MaxLineLength:SentTextsRepositoryImpl.kt$SentTextsRepositoryImpl$arrayOf(Telephony.Sms._ID, Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.TYPE, Telephony.Sms.STATUS)</ID>
     <ID>MaxLineLength:SetAsideRepositoryImpl.kt$SetAsideRepositoryImpl.Companion$state.transfers.forEach { transfers.put(JSONObject().put("out", it.outId ?: JSONObject.NULL).put("in", it.inId ?: JSONObject.NULL)) }</ID>
+    <ID>MaxLineLength:SettingsAbout.kt$AppButton("Clear", { com.zyke.message.domain.diag.AppDeveloper.clear(); refresh += 1 }, Modifier.weight(1f), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
+    <ID>MaxLineLength:SettingsAbout.kt$Caption("Stops the log and hides this page. Tap the version seven times to bring it back.", Modifier.padding(top = Spacing.sm), maxLines = 2)</ID>
+    <ID>MaxLineLength:SettingsAbout.kt$LearnMore("A small text file of start-up steps and crash details (screen and function names, line numbers, how earlier runs ended). Never message text, amounts or names. It goes nowhere unless you pick an app to send it with. If the app crashes on launch, long-press its icon and choose Share logs.")</ID>
+    <ID>MaxLineLength:SettingsAbout.kt$Text(line, Modifier.padding(top = Spacing.xs), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)</ID>
+    <ID>MaxLineLength:SettingsAbout.kt$Toast.makeText(context, message, if (result == com.zyke.message.domain.diag.LogShareResult.NOTHING_YET) Toast.LENGTH_SHORT else Toast.LENGTH_LONG).show()</ID>
+    <ID>MaxLineLength:SettingsAbout.kt$learnMore = "Records what the app does while you use it: when things happen, counts and ids. Never message text, amounts, account numbers or names."</ID>
+    <ID>MaxLineLength:SettingsAbout.kt$style = MaterialTheme.typography.bodySmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, fontSize = androidx.compose.ui.unit.TextUnit(10f, androidx.compose.ui.unit.TextUnitType.Sp))</ID>
+    <ID>MaxLineLength:SettingsAbout.kt$taps &gt;= TAPS_TO_UNLOCK - 3 -&gt; Toast.makeText(context, "${TAPS_TO_UNLOCK - taps} more taps to become a developer", Toast.LENGTH_SHORT).show()</ID>
+    <ID>MaxLineLength:SettingsCardsSection.kt$Modifier.fillMaxWidth().fullWidthClickable(role = Role.Button, onClickLabel = "Edit ${account.title}", onClick = edit).padding(top = Spacing.md)</ID>
+    <ID>MaxLineLength:SettingsGroups.kt$AppLockToggle(enabled = state.settings.appLock, onChange = { onIntent(Intent.SetAppLock(it)) }, modifier = Modifier.padding(top = Spacing.md))</ID>
+    <ID>MaxLineLength:SettingsGroups.kt$LearnMore("The colour of the icon on your home screen. Only these colours are possible: Android cannot recolour an icon freely.")</ID>
+    <ID>MaxLineLength:SettingsGroups.kt$LiveAlertsToggle(enabled = state.settings.liveAlerts, onChange = { onIntent(Intent.SetLiveAlerts(it)) }, modifier = Modifier.padding(top = Spacing.md))</ID>
+    <ID>MaxLineLength:SettingsGroups.kt$else</ID>
+    <ID>MaxLineLength:SettingsGroups.kt$if (diagnostics.unrecognised &gt; 0) LearnMore("Share a report as a file, with numbers, names and links masked, so these messages can be taught.")</ID>
+    <ID>MaxLineLength:SettingsGroups.kt$learnMore = "A light tick when you flip a switch or choose an option, and a firmer one when you confirm something that cannot be undone."</ID>
+    <ID>MaxLineLength:SettingsGroups.kt$learnMore = "A quiet note when a payment is far above usual or leaves an account low. Needs the Copy-code and Pay buttons above to be on."</ID>
+    <ID>MaxLineLength:SettingsGroups.kt$learnMore = "Every money amount in the app shows as dots, including in messages and notifications. Tap one to show them for a short while."</ID>
+    <ID>MaxLineLength:SettingsGroups.kt$learnMore = "Looks up logos of well-known brands from the internet, once each. Only the brand name is sent: never message text, amounts or numbers."</ID>
+    <ID>MaxLineLength:SettingsGroups.kt$learnMore = "Stops reading your messages and listening for new ones. What was already read stays, and you can carry on any time."</ID>
     <ID>MaxLineLength:SettingsHub.kt$Text(shownSummary, style = MaterialTheme.typography.bodySmall, color = mutedColor(), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)</ID>
     <ID>MaxLineLength:SettingsHub.kt$Text(shownTitle, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)</ID>
     <ID>MaxLineLength:SettingsHub.kt$painter = painterResource(icon)</ID>
@@ -1463,16 +1469,8 @@
     <ID>MaxLineLength:SettingsModule.kt$SettingsModule$override val tokenRules: com.zyke.message.domain.repository.TokenRuleRepository by lazy { com.zyke.message.data.repository.TokenRuleRepositoryImpl(context) }</ID>
     <ID>MaxLineLength:SettingsModule.kt$SettingsModule$override val tourSeen: com.zyke.message.domain.tour.TourSeenRepository by lazy { com.zyke.message.data.repository.TourSeenRepositoryImpl(context) }</ID>
     <ID>MaxLineLength:SettingsScreen.kt$"Removes the transactions read from your messages, your plan, limits, cards, goals, reminders, events, entries, names, categories, pictures and settings from this app. Your messages on the phone are not touched."</ID>
-    <ID>MaxLineLength:SettingsAbout.kt$AppButton("Clear", { com.zyke.message.domain.diag.AppDeveloper.clear(); refresh += 1 }, Modifier.weight(1f), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
-    <ID>MaxLineLength:SettingsGroups.kt$AppLockToggle(enabled = state.settings.appLock, onChange = { onIntent(Intent.SetAppLock(it)) }, modifier = Modifier.padding(top = Spacing.md))</ID>
-    <ID>MaxLineLength:SettingsGroups.kt$Caption("Plan, limits, cards, goals, reminders, events and entries you added.", Modifier.padding(top = Spacing.xs), maxLines = 2)</ID>
-    <ID>MaxLineLength:SettingsAbout.kt$Caption("Stops the log and hides this page. Tap the version seven times to bring it back.", Modifier.padding(top = Spacing.sm), maxLines = 2)</ID>
     <ID>MaxLineLength:SettingsScreen.kt$Column</ID>
     <ID>MaxLineLength:SettingsScreen.kt$GroupContent(group, state, versionName, onIntent, onDeleteAll = { deleting = true }, onOpenGroup = { openName = it.name })</ID>
-    <ID>MaxLineLength:SettingsAbout.kt$LearnMore("A small text file of start-up steps and crash details (screen and function names, line numbers, how earlier runs ended). Never message text, amounts or names. It goes nowhere unless you pick an app to send it with. If the app crashes on launch, long-press its icon and choose Share logs.")</ID>
-    <ID>MaxLineLength:SettingsGroups.kt$LearnMore("The colour of the icon on your home screen. Only these colours are possible: Android cannot recolour an icon freely.")</ID>
-    <ID>MaxLineLength:SettingsGroups.kt$LiveAlertsToggle(enabled = state.settings.liveAlerts, onChange = { onIntent(Intent.SetLiveAlerts(it)) }, modifier = Modifier.padding(top = Spacing.md))</ID>
-    <ID>MaxLineLength:SettingsCardsSection.kt$Modifier.fillMaxWidth().fullWidthClickable(role = Role.Button, onClickLabel = "Edit ${account.title}", onClick = edit).padding(top = Spacing.md)</ID>
     <ID>MaxLineLength:SettingsScreen.kt$SettingsGroup.AI -&gt; when { demoOn -&gt; "Not used in the demo"; aiSettings.master &amp;&amp; aiSettings.explained -&gt; "On \u00B7 " + com.zyke.message.presentation.ai.availabilityLabel(aiAvailability); else -&gt; "Off" }</ID>
     <ID>MaxLineLength:SettingsScreen.kt$SettingsGroup.APPEARANCE -&gt; state.settings.themeMode.label + if (state.settings.accent != com.zyke.message.domain.model.AccentColor.DEFAULT) ", ${state.settings.accent.label}" else ""</ID>
     <ID>MaxLineLength:SettingsScreen.kt$SettingsGroup.CARDS -&gt; CardsSection(state.accounts, state.cards, onSave = { onIntent(Intent.SaveCard(it)) }, onDelete = { onIntent(Intent.DeleteCard(it)) })</ID>
@@ -1480,33 +1478,22 @@
     <ID>MaxLineLength:SettingsScreen.kt$SettingsGroup.FLIGHTS -&gt; when { flightsOn &amp;&amp; trainsOn -&gt; "Flights and trains on"; flightsOn -&gt; "Flights on"; trainsOn -&gt; "Trains on"; else -&gt; "Off" }</ID>
     <ID>MaxLineLength:SettingsScreen.kt$SettingsGroup.MARKETS -&gt; if (watch.enabled) "On \u00B7 " + com.zyke.message.presentation.format.DisplayFormatters.count(watch.symbols.size, "share", "shares") else "Off"</ID>
     <ID>MaxLineLength:SettingsScreen.kt$SettingsGroup.PLACES -&gt; when { demoOn -&gt; "Made-up places in the demo"; placesState.settings.enabled -&gt; "On \u00B7 " + com.zyke.message.presentation.format.DisplayFormatters.count(placesState.places.size, "place", "places"); else -&gt; "Off" }</ID>
-    <ID>MaxLineLength:SettingsAbout.kt$Text(line, Modifier.padding(top = Spacing.xs), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)</ID>
-    <ID>MaxLineLength:SettingsAbout.kt$Toast.makeText(context, message, if (result == com.zyke.message.domain.diag.LogShareResult.NOTHING_YET) Toast.LENGTH_SHORT else Toast.LENGTH_LONG).show()</ID>
     <ID>MaxLineLength:SettingsScreen.kt$add(Triple("Set budgets", if (state.limitSuggestions.isNotEmpty()) "Suggestions are ready for you" else "Keep a category within what you choose", SettingsGroup.LIMITS))</ID>
-    <ID>MaxLineLength:SettingsToggles.kt$android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", context.packageName, null))</ID>
     <ID>MaxLineLength:SettingsScreen.kt$androidx.compose.runtime</ID>
     <ID>MaxLineLength:SettingsScreen.kt$body = "This clears your read, pinned and archived marks, dismissed tips and every budget. Your messages are not touched. It can't be undone."</ID>
     <ID>MaxLineLength:SettingsScreen.kt$com.zyke.message.presentation.common.FormField("Type DELETE to confirm", typed, { typed = it }, placeholder = "DELETE", imeAction = androidx.compose.ui.text.input.ImeAction.Done, autoFocus = true)</ID>
     <ID>MaxLineLength:SettingsScreen.kt$context</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$else</ID>
     <ID>MaxLineLength:SettingsScreen.kt$if (com.zyke.message.presentation.tour.TourSettingsRequest.active) openName = com.zyke.message.presentation.tour.TourSettingsRequest.group</ID>
-    <ID>MaxLineLength:SettingsGroups.kt$if (diagnostics.unrecognised &gt; 0) LearnMore("Share a report as a file, with numbers, names and links masked, so these messages can be taught.")</ID>
     <ID>MaxLineLength:SettingsScreen.kt$is Effect.ShareData</ID>
-    <ID>MaxLineLength:SettingsGroups.kt$learnMore = "A light tick when you flip a switch or choose an option, and a firmer one when you confirm something that cannot be undone."</ID>
-    <ID>MaxLineLength:SettingsGroups.kt$learnMore = "A quiet note when a payment is far above usual or leaves an account low. Needs the Copy-code and Pay buttons above to be on."</ID>
-    <ID>MaxLineLength:SettingsGroups.kt$learnMore = "Every money amount in the app shows as dots, including in messages and notifications. Tap one to show them for a short while."</ID>
-    <ID>MaxLineLength:SettingsGroups.kt$learnMore = "Looks up logos of well-known brands from the internet, once each. Only the brand name is sent: never message text, amounts or numbers."</ID>
-    <ID>MaxLineLength:SettingsAbout.kt$learnMore = "Records what the app does while you use it: when things happen, counts and ids. Never message text, amounts, account numbers or names."</ID>
-    <ID>MaxLineLength:SettingsGroups.kt$learnMore = "Stops reading your messages and listening for new ones. What was already read stays, and you can carry on any time."</ID>
+    <ID>MaxLineLength:SettingsScreen.kt$val</ID>
+    <ID>MaxLineLength:SettingsToggles.kt$android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", context.packageName, null))</ID>
+    <ID>MaxLineLength:SettingsToggles.kt$else</ID>
+    <ID>MaxLineLength:SettingsToggles.kt$internal</ID>
     <ID>MaxLineLength:SettingsToggles.kt$null -&gt; { title = "Code alerts are on"; detail = "A one-time code is announced with a Copy code button the moment it arrives."; action = null; run = {} }</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$private</ID>
-    <ID>MaxLineLength:SettingsAbout.kt$style = MaterialTheme.typography.bodySmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, fontSize = androidx.compose.ui.unit.TextUnit(10f, androidx.compose.ui.unit.TextUnitType.Sp))</ID>
-    <ID>MaxLineLength:SettingsAbout.kt$taps &gt;= TAPS_TO_UNLOCK - 3 -&gt; Toast.makeText(context, "${TAPS_TO_UNLOCK - taps} more taps to become a developer", Toast.LENGTH_SHORT).show()</ID>
     <ID>MaxLineLength:SettingsToggles.kt$title = "Code alerts are off: notifications are blocked"</ID>
     <ID>MaxLineLength:SettingsToggles.kt$title = "Code alerts are off: the code channel is muted"</ID>
     <ID>MaxLineLength:SettingsToggles.kt$title = "Code alerts are paused"</ID>
     <ID>MaxLineLength:SettingsToggles.kt$title = "Code alerts cannot hear new texts"</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$val</ID>
     <ID>MaxLineLength:SettingsToggles.kt$val watcher = androidx.lifecycle.LifecycleEventObserver { _, event -&gt; if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) recheck += 1 }</ID>
     <ID>MaxLineLength:SettingsViewModel.kt$SettingsViewModel$Effect.ShowMessage(if (testCodeAlert()) "Test code sent: look in your notifications" else "Could not send: notifications are blocked")</ID>
     <ID>MaxLineLength:SettingsViewModel.kt$SettingsViewModel$budgetRepository.saveAdjustments(Budgets.setCarry(budgetRepository.adjustments.value, intent.category, CarryOver.RESET, it))</ID>
@@ -1662,12 +1649,8 @@
     <ID>MaxLineLength:TileFetcher.kt$TileFetcher$val</ID>
     <ID>MaxLineLength:Tokens.kt$TypeRole$val</ID>
     <ID>MaxLineLength:TourHelp.kt$"A guided tour of every part of Zyke Message, about 3 minutes. It opens each screen for you and points out what is there. Nothing on your phone is changed."</ID>
-    <ID>MaxLineLength:TourHost.kt$Modifier.semantics { contentDescription = if (controller.autoPlay) "Pause auto-advance" else "Play auto-advance" }</ID>
-    <ID>MaxLineLength:TourHost.kt$Text(step.group.chapter, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
     <ID>MaxLineLength:TourHost.kt$confirmButton = { AppButton("Leave", { confirmLeave = false; controller.skip() }, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT) }</ID>
-    <ID>MaxLineLength:TourHost.kt$contentDescription = if (progress.remaining(steps) == 0) "Finish the tour" else "Next, step ${number + 1} of $total"</ID>
     <ID>MaxLineLength:TourHost.kt$if (!controller.autoPlay || controller.preparing || touchExploration || step.needsAction || confirmLeave || isLast) return@LaunchedEffect</ID>
-    <ID>MaxLineLength:TourHost.kt$style = MaterialTheme.typography.labelLarge</ID>
     <ID>MaxLineLength:TourLaunch.kt$Text("Take the app tour", Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)</ID>
     <ID>MaxLineLength:TourPreview.kt$Box</ID>
     <ID>MaxLineLength:TourPreview.kt$if (value.isNotEmpty()) Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)</ID>
@@ -1844,6 +1827,7 @@
     <ID>TooManyFunctions:TrainTrackingControl.kt$TrainTrackingControl : TripTrackingControl</ID>
     <ID>TooManyFunctions:TripTrackingControl.kt$TripTrackingControl&lt;B : Any, D : Any&gt;</ID>
     <ID>UnusedParameter:BalanceCheckUi.kt$uan: String</ID>
+    <ID>UnusedParameter:CodeSharingSections.kt$shared: CodeSharingContract.State</ID>
     <ID>UnusedParameter:JourneyUi.kt$h: Float</ID>
     <ID>UnusedParameter:MessagesScreen.kt$snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }</ID>
     <ID>UnusedParameter:MonthlySummaryCard.kt$widest: BigDecimal</ID>
@@ -1853,7 +1837,6 @@
     <ID>UnusedParameter:StockSheet.kt$range: ChartRange</ID>
     <ID>UnusedParameter:SubscriptionsPage.kt$today: LocalDate</ID>
     <ID>UnusedParameter:TriageScreen.kt$total: Int</ID>
-    <ID>UnusedPrivateMember:SubscriptionsPage.kt$private fun plural(count: Int, one: String, many: String)</ID>
     <ID>UnusedPrivateProperty:BackupRunner.kt$BackupRunner$context: Context</ID>
     <ID>UnusedPrivateProperty:FirstRun.kt$FirstRun$val action = FirstRunDecision.decide(setupFiles, done, leftover, shows)</ID>
     <ID>UnusedPrivateProperty:MarketTicker.kt$MarketTicker$private val scope: CoroutineScope</ID>
