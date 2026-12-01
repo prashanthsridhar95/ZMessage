@@ -70,8 +70,8 @@ internal fun AgendaView(state: State, onIntent: (Intent) -> Unit, modifier: Modi
     }
     if (days.isEmpty()) {
         SuiteEmptyState(
-            if (state.loading) "Loading" else "Nothing planned", "No events in the next ${state.agendaDays} days. Add one with the button below.",
-            SuiteArt.Calendar, modifier.fillMaxSize()
+            if (state.loading) "Loading" else "Nothing planned",
+            "No events in the next ${state.agendaDays} days. Add one with the button below.", SuiteArt.Calendar, modifier.fillMaxSize()
         )
         return
     }
