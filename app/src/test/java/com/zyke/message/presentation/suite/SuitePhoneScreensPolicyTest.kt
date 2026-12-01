@@ -71,8 +71,10 @@ class SuitePhoneScreensPolicyTest {
     @Test
     fun theKeypadKeysStayAtLeast48dpAndOnlyTheSuggestionsScroll() {
         val panel = set.files.single { it.name == "DialPadPanel.kt" }.code
-        val keyHeight = Regex("""KeyHeight = (\d+)\.dp""").find(panel)!!.groupValues[1].toInt()
-        assertTrue("a key is at least 48 dp tall (and grows with the text)", keyHeight >= 48 && "heightIn(min = KeyHeight)" in panel)
+        val tab = set.files.single { it.name == "DialPadTab.kt" }.code
+        val tall = Regex("""TallKey = (\d+)\.dp""").find(tab)!!.groupValues[1].toInt()
+        assertTrue("a key is 56 dp tall, 48 dp (the least target) on a short phone, and grows with the text",
+            tall >= 56 && "ShortKey = SuiteMetrics.target" in tab && "heightIn(min = keyHeight)" in panel)
         assertTrue("a row is as tall as its tallest key", "IntrinsicSize.Min" in panel)
         val row = set.declaring("fun SuggestionRow").code
         assertTrue("the suggestions are a lazy list; tap calls, long press has the actions, the end glyph opens the contact", "LazyColumn(" in set.declaring("fun SuggestionList").code &&

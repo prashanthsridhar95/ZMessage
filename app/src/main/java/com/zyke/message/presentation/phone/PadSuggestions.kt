@@ -51,11 +51,20 @@ internal object PadSuggestions {
                 val contact = SuiteLinks.numberKey(group.number)?.let { state.recents.contacts[it] }
                 PadSuggestion(group.number, contact?.displayName ?: group.name, contact, past, group.entries, group.latest.dateMillis)
             }
-        return (people + often + calls).distinctBy { identity(it) }.take(LIMIT)
+        return once(people + often + calls).take(LIMIT)
     }
 
-    /** Who a row is: the contact when there is one (a person with two numbers is one row), else the number as the phone sees it. */
-    private fun identity(row: PadSuggestion): String = row.contact?.id?.let { "c$it" } ?: SuiteLinks.numberKey(row.number) ?: row.number
+    /** Each person once (a contact with two numbers is one row) and each number once, however it is written; the first row of either wins. */
+    private fun once(rows: List<PadSuggestion>): List<PadSuggestion> {
+        val people = HashSet<Long>()
+        val numbers = HashSet<String>()
+        return rows.filter { row ->
+            val key = SuiteLinks.numberKey(row.number) ?: row.number
+            val newPerson = row.contact?.let { people.add(it.id) } ?: true
+            val newNumber = numbers.add(key)
+            newPerson && newNumber
+        }
+    }
 
     /** The part of [number] (as written, spaces and all) that holds the typed [digits], to show it in bold; null when it does not. */
     fun matchRange(number: String, digits: String): IntRange? {

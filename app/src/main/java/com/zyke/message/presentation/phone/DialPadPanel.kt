@@ -102,7 +102,7 @@ internal fun KeypadPanel(state: State, keyHeight: Dp, pasteable: Boolean, onHide
             verticalArrangement = Arrangement.spacedBy(KeyGap)
         ) {
             Handle(onHide)
-            NumberRow(state, typed, pasteable, onIntent)
+            DigitsRow(state, typed, pasteable, onIntent)
             KeyGrid(keyHeight, onIntent)
             CallRow(state, typed, onIntent)
         }
@@ -136,7 +136,7 @@ private fun Handle(onHide: () -> Unit) {
 
 /** The number: Paste at the start (only when useful), the digits between, backspace at the end; always visible. */
 @Composable
-private fun NumberRow(state: State, typed: Boolean, pasteable: Boolean, onIntent: (Intent) -> Unit) {
+private fun DigitsRow(state: State, typed: Boolean, pasteable: Boolean, onIntent: (Intent) -> Unit) {
     val clipboard = LocalClipboardManager.current
     val colors = SuiteTheme.colors
     val spoken = remember(state.pad.display) { if (state.pad.display.isEmpty()) "Enter number" else DialNumber.spoken(state.pad.display) }

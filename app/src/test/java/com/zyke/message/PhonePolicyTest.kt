@@ -112,7 +112,7 @@ class PhonePolicyTest {
         assertFalse(Regex("""AppLog|Log\.[dwei]\(|Toast""").containsMatchIn(Sources.presentation("phone").files.filter { it.name != "PhoneActivity.kt" }.joinToString("\n") { it.code } + Sources.data("phone").code))
         val phone = Sources.presentation("phone")
         assertTrue("the clipboard text is read only in the number row, on the Paste tap", phone.code.count { false } == 0 &&
-            Regex("""clipboard\.getText\(\)""").findAll(phone.code).count() == 1 && "clipboard.getText()" in phone.declaring("fun NumberRow").text)
+            Regex("""clipboard\.getText\(\)""").findAll(phone.code).count() == 1 && "clipboard.getText()" in phone.declaring("fun DigitsRow").text)
         val gate = phone.files.single { it.name == "PadClipboard.kt" }.code
         assertTrue("Paste is shown from the clipboard's description, which needs no read and shows no notice on Android 12+",
             "hasPrimaryClip()" in gate && "primaryClipDescription" in gate && "MIMETYPE_TEXT_PLAIN" in gate)

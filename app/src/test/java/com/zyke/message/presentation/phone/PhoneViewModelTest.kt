@@ -25,6 +25,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -129,7 +131,25 @@ class PhoneViewModelTest {
         val rig = rig()
         rig.type("9876543210")
         rig.vm.onIntent(Intent.WhatsAppTyped)
+        val effects = rig.vm.effects.take(2).toList()
+        assertTrue("the first time, the code that was used is said", (effects[0] as Effect.ShowMessage).text.startsWith("Opening with +91"))
+        assertEquals(Effect.LaunchWhatsApp("https://wa.me/919876543210", "com.whatsapp"), effects[1])
+    }
+
+    @Test fun aNumberTypedWithAPlusOpensWhatsAppWithoutAnyHintAndPasteAnswersWhenThereIsNoNumber() = runTest {
+        val rig = rig()
+        rig.type("5")
+        rig.vm.onIntent(Intent.Clear)
+        rig.vm.onIntent(Intent.Plus)
+        "919876543210".forEach { rig.vm.onIntent(Intent.Digit(it)) }
+        rig.vm.onIntent(Intent.WhatsAppTyped)
         assertEquals(Effect.LaunchWhatsApp("https://wa.me/919876543210", "com.whatsapp"), rig.vm.effects.first())
+        rig.vm.onIntent(Intent.Clear)
+        rig.vm.onIntent(Intent.Paste("nothing to dial here"))
+        assertEquals(Effect.ShowMessage("No phone number on the clipboard"), rig.vm.effects.first())
+        assertEquals("", rig.vm.state.value.pad.digits)
+        rig.vm.onIntent(Intent.Paste("Call me on +91 98765-43210"))
+        assertEquals("+919876543210", rig.vm.state.value.pad.digits)
     }
 
     @Test fun messageAndAddToContactsGoThroughTheSuiteLinks() {
