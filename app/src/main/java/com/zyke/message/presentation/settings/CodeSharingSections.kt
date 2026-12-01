@@ -47,7 +47,7 @@ import kotlinx.coroutines.launch
 
 /** What it is, and the care it needs. */
 @Composable
-internal fun CodeSharingIntro(viewModel: CodeSharingViewModel, shared: CodeSharingContract.State, ui: CodeSharingUi, perms: SharePermissions) {
+internal fun CodeSharingIntro(shared: CodeSharingContract.State) {
     FintechCard {
         RowTitle("Pass a login code on, automatically")
         Caption(
@@ -78,7 +78,7 @@ internal fun CodeSharingIntro(viewModel: CodeSharingViewModel, shared: CodeShari
 
 /** The master switch. */
 @Composable
-internal fun CodeSharingSwitch(viewModel: CodeSharingViewModel, shared: CodeSharingContract.State, ui: CodeSharingUi, perms: SharePermissions) {
+internal fun CodeSharingSwitch(viewModel: CodeSharingViewModel, shared: CodeSharingContract.State, perms: SharePermissions) {
     val rules = shared.rules
     val granted = perms.granted
     val needed = perms.needed
@@ -233,7 +233,7 @@ internal fun CodeSharingPeople(viewModel: CodeSharingViewModel, shared: CodeShar
 
 /** The senders chosen from the codes received. */
 @Composable
-internal fun CodeSharingSenders(viewModel: CodeSharingViewModel, shared: CodeSharingContract.State, ui: CodeSharingUi, perms: SharePermissions) {
+internal fun CodeSharingSenders(shared: CodeSharingContract.State, ui: CodeSharingUi) {
     val rules = shared.rules
     var picking by ui.picking
     var pickFor by ui.pickFor
@@ -280,7 +280,7 @@ internal fun CodeSharingSenders(viewModel: CodeSharingViewModel, shared: CodeSha
 
 /** Quick pause, hours and the name the texts carry. */
 @Composable
-internal fun CodeSharingPauseAndHours(viewModel: CodeSharingViewModel, shared: CodeSharingContract.State, ui: CodeSharingUi, perms: SharePermissions) {
+internal fun CodeSharingPauseAndHours(viewModel: CodeSharingViewModel, shared: CodeSharingContract.State, ui: CodeSharingUi) {
     val rules = shared.rules
     var now by ui.now
     val sharing by ui.sharing

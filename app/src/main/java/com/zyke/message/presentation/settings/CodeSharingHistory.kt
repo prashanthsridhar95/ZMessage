@@ -29,7 +29,7 @@ import com.zyke.message.presentation.messages.components.mutedColor
 
 /** Recent codes seen: why was it (not) sent? */
 @Composable
-internal fun CodeSharingSeen(viewModel: CodeSharingViewModel, shared: CodeSharingContract.State, ui: CodeSharingUi, perms: SharePermissions) {
+internal fun CodeSharingSeen(shared: CodeSharingContract.State, ui: CodeSharingUi, perms: SharePermissions) {
     val rules = shared.rules
     val seen = shared.seen
     var clearing by ui.clearing
@@ -86,7 +86,7 @@ internal fun CodeSharingSeen(viewModel: CodeSharingViewModel, shared: CodeSharin
 
 /** What was passed on, never the code itself. */
 @Composable
-internal fun CodeSharingRecent(viewModel: CodeSharingViewModel, shared: CodeSharingContract.State, ui: CodeSharingUi, perms: SharePermissions) {
+internal fun CodeSharingRecent(shared: CodeSharingContract.State, ui: CodeSharingUi) {
     val log = shared.log
     val now by ui.now
     var clearing by ui.clearing

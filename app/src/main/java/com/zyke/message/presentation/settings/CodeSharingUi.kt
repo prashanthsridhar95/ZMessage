@@ -136,14 +136,14 @@ private fun CodeSharingContent() {
     }
     val perms = rememberSharePermissions(viewModel, ui)
 
-    CodeSharingIntro(viewModel, shared, ui, perms)
-    CodeSharingSwitch(viewModel, shared, ui, perms)
+    CodeSharingIntro(shared)
+    CodeSharingSwitch(viewModel, shared, perms)
     CodeSharingStatusCard(viewModel, shared, ui, perms)
     CodeSharingPeople(viewModel, shared, ui, perms)
-    CodeSharingSenders(viewModel, shared, ui, perms)
-    CodeSharingPauseAndHours(viewModel, shared, ui, perms)
-    CodeSharingSeen(viewModel, shared, ui, perms)
-    CodeSharingRecent(viewModel, shared, ui, perms)
+    CodeSharingSenders(shared, ui)
+    CodeSharingPauseAndHours(viewModel, shared, ui)
+    CodeSharingSeen(shared, ui, perms)
+    CodeSharingRecent(shared, ui)
     CodeSharingDialogsA(viewModel, shared, ui, perms)
     CodeSharingDialogsB(viewModel, shared, ui, perms)
 }

@@ -28,6 +28,7 @@ import kotlinx.coroutines.launch
  * What the code sharing page keeps while it is open: which sheet or dialog is showing and what it is for, and the clock the
  * page reads. Saveable, so a rotation keeps the open sheet; [now] and [recheck] are re-read when the page comes back to the front.
  */
+@Suppress("LongParameterList") // one saveable holder for every sheet and dialog the page can show
 internal class CodeSharingUi(
     val now: MutableLongState,
     val recheck: MutableLongState,

@@ -250,7 +250,12 @@ internal fun AppearanceGroup(state: State, onIntent: (Intent) -> Unit) {
 
 /** Settings, About: exporting data, backups, clearing data, the version and the legal pages. */
 @Composable
-internal fun AboutGroup(state: State, versionName: String, onIntent: (Intent) -> Unit, onDeleteAll: () -> Unit, onOpenGroup: (SettingsGroup) -> Unit) {
+internal fun AboutGroup(
+    versionName: String,
+    onIntent: (Intent) -> Unit,
+    onDeleteAll: () -> Unit,
+    onOpenGroup: (SettingsGroup) -> Unit
+) {
     SectionCard("Take your data with you") {
         Caption("Nothing leaves the phone unless you share the file yourself.", maxLines = 2)
         AppButton(

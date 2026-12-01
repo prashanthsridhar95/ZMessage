@@ -334,7 +334,7 @@ private fun GroupContent(
         SettingsGroup.DEVELOPER -> DeveloperContent()
         SettingsGroup.LEGAL -> LegalContent(onOpenLicences = { onOpenGroup(SettingsGroup.LICENCES) })
         SettingsGroup.LICENCES -> LicencesContent()
-        SettingsGroup.ABOUT -> AboutGroup(state, versionName, onIntent, onDeleteAll, onOpenGroup)
+        SettingsGroup.ABOUT -> AboutGroup(versionName, onIntent, onDeleteAll, onOpenGroup)
     }
 }
 
