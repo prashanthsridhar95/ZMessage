@@ -42,4 +42,8 @@
     <string name="shortcut_share_logs">Share logs</string>
     <string name="shortcut_demo_mode">Demo mode</string>
     <string name="tile_add_entry">Add entry</string>
+    <!-- The launcher labels of the other apps of the Zyke suite (docs/SUITE.md). Their icons stay hidden until each app is ready. -->
+    <string name="suite_phone_label">Zyke Phone</string>
+    <string name="suite_contacts_label">Zyke Contacts</string>
+    <string name="suite_calendar_label">Zyke Calendar</string>
 </resources>

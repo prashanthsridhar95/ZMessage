@@ -34,6 +34,8 @@ class ZykeMessagesApplication : Application() {
         com.zyke.message.domain.device.AppCodeAlerts.install(com.zyke.message.notifications.CodeAlertsAdapter(this))
         com.zyke.message.domain.scheduling.AppSystemSchedules.install(com.zyke.message.notifications.SystemSchedulesAdapter(this))
         com.zyke.message.domain.diag.AppLogSharing.install(com.zyke.message.data.diag.LogShareAdapter(this))
+        com.zyke.message.domain.suite.AppSuiteNavigator.install(com.zyke.message.presentation.suite.SuiteLauncher(this))
+        com.zyke.message.domain.suite.AppSuiteIcons.install(com.zyke.message.data.suite.SuiteIconsAdapter(this))
     }
 
     override fun onTrimMemory(level: Int) {

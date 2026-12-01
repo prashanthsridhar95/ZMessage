@@ -217,6 +217,8 @@ class MainActivity : ComponentActivity() {
         val savedIcon = container.settings.settings.value.appIcon
         val appContext = applicationContext
         Thread({ com.zyke.message.presentation.settings.AppIconSwitcher.reconcile(appContext, savedIcon) }, "app-icon-reconcile").start()
+        // A finished suite app whose icon was never touched is shown; one the person hid stays hidden (docs/SUITE.md, section 7).
+        Thread({ runCatching { com.zyke.message.domain.suite.AppSuiteIcons.reconcile() } }, "suite-icons-reconcile").start()
         observeScreenProtection()
         // The receiver that hears new texts follows the saved switch, even after a restore or an update.
         // It is also wanted while "Share codes with trusted people" is on.
@@ -274,6 +276,7 @@ class MainActivity : ComponentActivity() {
                 LocalImageStore provides container.imageStore,
                 com.zyke.message.presentation.backup.LocalBackupHost provides backupHost,
                 com.zyke.message.presentation.messaging.LocalDefaultSms provides shell.defaultSms,
+                com.zyke.message.presentation.suite.LocalSuite provides shell.suite,
                 com.zyke.message.presentation.flights.LocalFlights provides shell.flights,
                 com.zyke.message.presentation.trains.LocalTrains provides shell.trains,
                 com.zyke.message.presentation.email.LocalEmail provides shell.email,

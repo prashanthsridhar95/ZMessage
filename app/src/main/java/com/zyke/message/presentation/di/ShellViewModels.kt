@@ -64,6 +64,16 @@ class ShellViewModels(private val activity: ComponentActivity, private val conta
         )
     }
 
+    /** Settings, Zyke suite: the four apps, their launcher icons and the buttons that open them (ports installed by the Application). */
+    val suite: com.zyke.message.presentation.suite.SuiteViewModel by lazy {
+        of(
+            com.zyke.message.presentation.suite.SuiteViewModel::class.java,
+            com.zyke.message.presentation.suite.SuiteViewModel.Factory(
+                com.zyke.message.domain.suite.AppSuiteIcons, com.zyke.message.domain.suite.AppSuiteNavigator, container.demo
+            )
+        )
+    }
+
     val flights: com.zyke.message.presentation.flights.FlightsViewModel by lazy {
         of(
             com.zyke.message.presentation.flights.FlightsViewModel::class.java,

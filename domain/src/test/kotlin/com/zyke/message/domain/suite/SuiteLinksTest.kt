@@ -116,4 +116,13 @@ class SuiteLinksTest {
         assertEquals(emptyMap<String, String>(), SuiteLinks.encode(SuiteLink.NewContact()).extras)
         assertEquals(mapOf(SuiteLinks.EXTRA_TITLE to "T"), SuiteLinks.encode(SuiteLink.NewEvent(title = "T")).extras)
     }
+
+    @Test fun everyExtraAWireCanCarryIsListed() {
+        assertEquals(SuiteLinks.EXTRA_KEYS.size, SuiteLinks.EXTRA_KEYS.toSet().size)
+        val links = listOf(
+            SuiteLink.Dial("+919876543210"), SuiteLink.WhatsApp("919876543210"), SuiteLinks.contactByLookupKey("k")!!,
+            SuiteLinks.newContact("98765 43210", "A"), SuiteLink.Event(1), SuiteLinks.newEvent(1, "t", "n"), SuiteLink.Day(LocalDate.of(2026, 1, 2))
+        )
+        for (link in links) assertTrue(SuiteLinks.EXTRA_KEYS.containsAll(SuiteLinks.encode(link).extras.keys))
+    }
 }

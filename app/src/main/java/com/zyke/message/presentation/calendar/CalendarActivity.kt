@@ -1,0 +1,10 @@
+package com.zyke.message.presentation.calendar
+
+import com.zyke.message.domain.suite.SuiteApps
+import com.zyke.message.presentation.suite.SuiteAppActivity
+
+/**
+ * The Calendar app's screen (docs/SUITE.md). A placeholder until its feature is built: override `Content` in [SuiteAppActivity] to replace it.
+ * Not exported and with a task of its own; its launcher icon is the `CalendarLauncher` alias, disabled until `SuiteApps.CALENDAR.ready`.
+ */
+class CalendarActivity : SuiteAppActivity(SuiteApps.CALENDAR)

@@ -1,6 +1,6 @@
 # Privacy: data inventory and threat model
 
-*Last updated 30 November 2026 (text version 6). This is a technical description written by the developers, not legal advice and not reviewed by a lawyer. The plain-language version people read is in the app, Settings, Privacy and terms (`LegalText` in `:domain`); a test keeps its hosts and permissions the same as the ones below. See [LEGAL_NOTES.md](LEGAL_NOTES.md).*
+*Last updated 1 December 2026 (text version 7). This is a technical description written by the developers, not legal advice and not reviewed by a lawyer. The plain-language version people read is in the app, Settings, Privacy and terms (`LegalText` in `:domain`); a test keeps its hosts and permissions the same as the ones below. See [LEGAL_NOTES.md](LEGAL_NOTES.md).*
 
 ## Where the app talks to the internet
 
@@ -61,6 +61,32 @@ Settings, Messages, Default messaging app. Off until the person taps "Make Zyke 
 - **Notifications.** The lock screen shows "New message, unlock to read it" unless "Show message text on lock screen" (off by default) is on; amounts are masked when Hide amounts is on. A muted sender's texts are stored without a notification. Copy code puts the code on the clipboard only: codes are never passed on from a message notification, and the code-sharing rules (including the hard block on bank and payment codes) are untouched.
 - **Sending.** Only on a tap: Send or Retry in the composer, the reply box of a notification (to the number that notification is about), or the phone app's quick "reply by message" (to the one number in its request). An `sms:`/`smsto:` link only fills in the composer; nothing is sent from a link. Premium or short-code costs are the carrier's and the system's prompts' to handle. The SIM is the one chosen for texts in the phone's settings: Zyke does not list SIMs (that needs `READ_PHONE_STATE`, which it does not ask for).
 - **Not supported yet (Phase 1).** RCS chats (they live in Google Messages only) and picture or group messages (MMS). When the announcement of an MMS arrives, Zyke stores a plain-text note ("Picture or group message received. Zyke cannot open these yet."), posts a notification and counts it on the page; it does not download or read the message, so the sender is not known and the carrier may drop it later. RichMerge (notification copies of RCS and MMS from another app) keeps working for people who keep another default app. Phase 2 is described in ARCHITECTURE.md.
+
+## Planned: Zyke suite permissions (not requested yet)
+
+The Zyke suite (docs/SUITE.md) puts Phone, Contacts and Calendar in the same install, each as its own launcher app. **None of them exists yet and the manifest
+asks for none of the permissions below.** Each feature adds its permissions together with its code, a `ManifestPolicyTest` line, a `LegalText` entry and a move of its row
+out of this section into the table above (`SuitePolicyTest` fails when a permission is in the manifest and still listed here, or in neither place).
+
+| Permission | App | Why, and when it is asked |
+|---|---|---|
+| `READ_CONTACTS` | Contacts | Show the phone's contacts (including those of the person's Google account) and the name behind a number; asked on the first open of Contacts, after an explanation screen |
+| `WRITE_CONTACTS` | Contacts | Save, edit, delete and merge contacts, in the account the person chose; asked at the first save |
+| `READ_CALENDAR` | Calendar | Show the phone's calendars and events (including Google calendars synced to the phone); asked on the first open of Calendar |
+| `WRITE_CALENDAR` | Calendar | Add and change events, in the calendar the person chose; asked at the first save |
+| `CALL_PHONE` | Phone | Place a call the moment the person taps Call; without it the dial pad opens with the number filled in; asked at the first tap on Call |
+| `READ_CALL_LOG` | Phone | Show recent calls and the history with one number; asked on the first open of Phone |
+| `WRITE_CALL_LOG` | Phone | Delete entries of the call log on the person's command; asked at the first delete |
+
+- **What is not asked.** `GET_ACCOUNTS` (account names come from the contacts and calendar providers' own columns) and `READ_PHONE_STATE`. The suite apps add no network code; the
+  existing `INTERNET` permission is not used by them. A Google account is read through the phone's providers, which Google's own sync adapter fills; Zyke has no Google sign-in for
+  them, no API key and no server, and Google syncs a change the person makes only if the phone's own account sync is on.
+- **Where it stays.** Contacts, events and the call log are read on request and held in memory; none is copied into Zyke's files, backups, logs, diagnostics or the on-device AI, and
+  none is sent anywhere. What a person saves goes to the phone's provider, as it would from the phone's own contacts or calendar app.
+- **Just in time.** Each app asks the first time that app is opened (a write permission at the first write), never at first launch of Zyke Message, and never more than the
+  one screen of explanation before the system's own dialog. Refusing leaves the app usable in a reduced form (the dial pad still opens; Contacts and Calendar show an empty state that says why).
+- **The launcher icons** of the three apps are `activity-alias` components that are disabled in the manifest and shown only when the app is ready and the person has not hidden
+  them (Settings, Zyke suite). Showing or hiding an icon changes no data and requests nothing.
 
 ## Data the app touches
 

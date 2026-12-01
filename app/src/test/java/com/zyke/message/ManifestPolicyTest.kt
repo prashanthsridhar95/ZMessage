@@ -161,7 +161,7 @@ class ManifestPolicyTest {
     @Test
     fun onlyTheLauncherActivityIsExported_andTheOnlyServiceIsTheSystemBoundRcsListener() {
         val activities = manifest.getElementsByTagName("activity")
-        assertEquals(6, activities.length) // the launcher activity, three helpers, the WhatsApp widget sheet and the compose entry (SmsDefaultPolicyTest pins that one)
+        assertEquals(9, activities.length) // the launcher activity, three helpers, the WhatsApp widget sheet, the compose entry (SmsDefaultPolicyTest pins that one) and the three suite apps (SuitePolicyTest pins those)
         val main = (0 until activities.length).map { activities.item(it) as Element }
             .single { it.getAttributeNS(android, "name") == ".presentation.MainActivity" }
         assertEquals("true", main.getAttributeNS(android, "exported"))
@@ -195,7 +195,9 @@ class ManifestPolicyTest {
             .single { it.getAttributeNS(android, "name") == ".presentation.RestartActivity" }.getAttributeNS(android, "process"))
         // The launcher entry is an activity-alias per icon colour (see AppIconChoice); MainActivity itself has none.
         assertEquals(0, main.getElementsByTagName("intent-filter").length)
+        // The three suite apps have aliases of their own (SuitePolicyTest); the icon colours are the aliases that target MainActivity.
         val aliases = manifest.getElementsByTagName("activity-alias").let { list -> (0 until list.length).map { list.item(it) as Element } }
+            .filter { it.getAttributeNS(android, "targetActivity") == ".presentation.MainActivity" }
         assertEquals(AppIconChoice.entries.size, aliases.size)
         aliases.forEach { alias ->
             val name = alias.getAttributeNS(android, "name")
@@ -368,7 +370,9 @@ class ManifestPolicyTest {
     /** Every icon colour in the enum has its alias in the manifest and a launcher icon, and the manifest has no others. */
     @Test
     fun launcherAliasesMatchTheAppIconChoices() {
-        val aliases = manifest.getElementsByTagName("activity-alias").names("name").map { "com.zyke.message$it" }
+        val aliases = manifest.getElementsByTagName("activity-alias").let { list -> (0 until list.length).map { list.item(it) as Element } }
+            .filter { it.getAttributeNS(android, "targetActivity") == ".presentation.MainActivity" }
+            .map { "com.zyke.message" + it.getAttributeNS(android, "name") }
         assertEquals(AppIconChoice.entries.map { it.aliasName }.sorted(), aliases.sorted())
         assertEquals(1, AppIconChoice.entries.count { it.aliasName.endsWith(".IconDefault") })
         AppIconChoice.entries.forEach { choice ->

@@ -9,6 +9,7 @@ enum class SettingsGroupId(val title: String) {
     MONEY("Money and budgets"),
     ACCOUNTS("Accounts and cards"),
     MESSAGES("Messages and senders"),
+    SUITE("Zyke suite"),
     TRAVEL("Travel"),
     BACKUP("Backup and data"),
     PRIVACY("Privacy and security"),
@@ -40,7 +41,8 @@ enum class SettingsPageId(val title: String) {
     DEVELOPER("Developer options"),
     AI("On-device AI"),
     EMAIL("Email alerts"),
-    DEFAULT_SMS("Default messaging app")
+    DEFAULT_SMS("Default messaging app"),
+    SUITE("Zyke suite")
 }
 
 /**
@@ -76,6 +78,7 @@ object SettingsLayout {
         SettingsGroupId.MONEY to listOf(SettingsPageId.MONEY, SettingsPageId.LIMITS, SettingsPageId.MARKETS),
         SettingsGroupId.ACCOUNTS to listOf(SettingsPageId.CARDS),
         SettingsGroupId.MESSAGES to listOf(SettingsPageId.MESSAGES, SettingsPageId.RULES, SettingsPageId.AI, SettingsPageId.EMAIL, SettingsPageId.DEFAULT_SMS),
+        SettingsGroupId.SUITE to listOf(SettingsPageId.SUITE),
         SettingsGroupId.TRAVEL to listOf(SettingsPageId.FLIGHTS),
         SettingsGroupId.BACKUP to listOf(SettingsPageId.ABOUT),
         SettingsGroupId.PRIVACY to listOf(SettingsPageId.PRIVACY, SettingsPageId.PLACES),
@@ -162,6 +165,10 @@ object SettingsIndex {
         // Default messaging app
         e("sms.default", "Default messaging app", "Make Zyke the app that receives, stores and sends your texts", SettingsGroupId.MESSAGES, SettingsPageId.DEFAULT_SMS, "sms", "default sms app", "texts", "text messages", "messaging app", "google messages", "role", "send", "reply", "mms", "rcs", "switch back", hiddenInDemo = true),
         e("sms.default.lock", "Show message text on lock screen", "Off: the lock screen says only that a message arrived", SettingsGroupId.MESSAGES, SettingsPageId.DEFAULT_SMS, "lock screen", "notification", "private", "preview", "hide", "sms", hiddenInDemo = true),
+        // Zyke suite
+        e("suite.icons", "Show or hide app icons", "Phone, Contacts and Calendar on your launcher", SettingsGroupId.SUITE, SettingsPageId.SUITE, "launcher", "icon", "hide", "show", "phone", "contacts", "calendar", "apps", hiddenInDemo = true),
+        e("suite.open", "Zyke Phone, Contacts and Calendar", "The other apps that come in this install", SettingsGroupId.SUITE, SettingsPageId.SUITE, "dialer", "address book", "agenda", "open", "suite"),
+        e("suite.accounts", "Google accounts for contacts and events", "Uses the accounts already on this phone", SettingsGroupId.SUITE, SettingsPageId.SUITE, "google", "account", "sync", "gmail", "add account"),
         e("email.master", "Read bank alert emails", "Payments from bank alert emails join your messages", SettingsGroupId.MESSAGES, SettingsPageId.EMAIL, "email", "mail", "gmail", "imap", "hdfc", "upi", "alerts", "sms", "inbox", hiddenInDemo = true),
         e("email.connect", "Connect your mailbox", "Gmail, Outlook, Yahoo or iCloud, with an app password", SettingsGroupId.MESSAGES, SettingsPageId.EMAIL, "email", "app password", "gmail", "outlook", "yahoo", "icloud", "provider", "sign in", "login", hiddenInDemo = true),
         e("email.sync", "Sync email alerts", "Read the mailbox now, or when the app opens", SettingsGroupId.MESSAGES, SettingsPageId.EMAIL, "email", "sync", "refresh", "interval", "how often", "mailbox", hiddenInDemo = true),

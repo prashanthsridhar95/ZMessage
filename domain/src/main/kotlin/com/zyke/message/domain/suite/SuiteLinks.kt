@@ -52,6 +52,11 @@ object SuiteLinks {
     const val EXTRA_NOTE = "note"
     const val EXTRA_DATE = "date"
 
+    /** Every extra name a link can carry, so an intent reader can collect them all and hand them to [decode]. */
+    val EXTRA_KEYS: List<String> = listOf(
+        EXTRA_NUMBER, EXTRA_DIGITS, EXTRA_ID, EXTRA_LOOKUP_KEY, EXTRA_NAME, EXTRA_START, EXTRA_TITLE, EXTRA_NOTE, EXTRA_DATE
+    )
+
     /** [raw] as a dialable number: an optional leading `+` and digits, no spaces or dashes, extension tail dropped. Null when it is not a number. */
     fun normalizeNumber(raw: String): String? {
         val trimmed = raw.trim()

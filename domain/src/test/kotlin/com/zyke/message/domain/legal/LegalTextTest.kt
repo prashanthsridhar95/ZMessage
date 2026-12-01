@@ -56,4 +56,12 @@ class LegalTextTest {
         assertTrue("those two package names only" in leaves)
         assertFalse("wa.me" in LegalText.networkHosts)
     }
+
+    @Test fun theSuiteIsAnnouncedAsComingAndAsksForNothingYet() {
+        val control = LegalText.sections.first { it.id == "control" }.let { s -> s.items.joinToString(" ") { (it.heading ?: "") + " " + it.body } }
+        assertTrue("Zyke suite (coming)" in control)
+        assertTrue("none adds a permission today" in control)
+        assertTrue("sends nothing anywhere" in control)
+        assertTrue(LegalText.permissions.none { it.contains("CONTACTS") || it.contains("CALENDAR") || it.contains("CALL_LOG") })
+    }
 }

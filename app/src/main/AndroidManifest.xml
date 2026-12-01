@@ -262,6 +262,93 @@
             android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.ZykeMessage.DialerSheet" />
 
+        <!-- Zyke Phone (docs/SUITE.md): the app's own screen, in a task of its own so it is its own app in Recents. Not exported and no
+             filter: nothing but this app's code starts it, by class name, with a validated link (SuiteIntents). It stays enabled whatever its
+             launcher icon does, so links keep working when the icon is hidden. -->
+        <activity
+            android:name=".presentation.phone.PhoneActivity"
+            android:exported="false"
+            android:icon="@mipmap/ic_launcher_phone"
+            android:roundIcon="@mipmap/ic_launcher_phone_round"
+            android:label="@string/suite_phone_label"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.zyke.message.phone"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.ZykeMessage" />
+        <!-- Its launcher icon: disabled until the app is ready (SuiteApps.ready); Settings, Zyke suite shows and hides it with PackageManager. -->
+        <activity-alias
+            android:name=".PhoneLauncher"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_phone"
+            android:roundIcon="@mipmap/ic_launcher_phone_round"
+            android:label="@string/suite_phone_label"
+            android:targetActivity=".presentation.phone.PhoneActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- Zyke Contacts (docs/SUITE.md): the app's own screen, in a task of its own so it is its own app in Recents. Not exported and no
+             filter: nothing but this app's code starts it, by class name, with a validated link (SuiteIntents). It stays enabled whatever its
+             launcher icon does, so links keep working when the icon is hidden. -->
+        <activity
+            android:name=".presentation.contacts.ContactsActivity"
+            android:exported="false"
+            android:icon="@mipmap/ic_launcher_contacts"
+            android:roundIcon="@mipmap/ic_launcher_contacts_round"
+            android:label="@string/suite_contacts_label"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.zyke.message.contacts"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.ZykeMessage" />
+        <!-- Its launcher icon: disabled until the app is ready (SuiteApps.ready); Settings, Zyke suite shows and hides it with PackageManager. -->
+        <activity-alias
+            android:name=".ContactsLauncher"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_contacts"
+            android:roundIcon="@mipmap/ic_launcher_contacts_round"
+            android:label="@string/suite_contacts_label"
+            android:targetActivity=".presentation.contacts.ContactsActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- Zyke Calendar (docs/SUITE.md): the app's own screen, in a task of its own so it is its own app in Recents. Not exported and no
+             filter: nothing but this app's code starts it, by class name, with a validated link (SuiteIntents). It stays enabled whatever its
+             launcher icon does, so links keep working when the icon is hidden. -->
+        <activity
+            android:name=".presentation.calendar.CalendarActivity"
+            android:exported="false"
+            android:icon="@mipmap/ic_launcher_calendar"
+            android:roundIcon="@mipmap/ic_launcher_calendar_round"
+            android:label="@string/suite_calendar_label"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.zyke.message.calendar"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.ZykeMessage" />
+        <!-- Its launcher icon: disabled until the app is ready (SuiteApps.ready); Settings, Zyke suite shows and hides it with PackageManager. -->
+        <activity-alias
+            android:name=".CalendarLauncher"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_calendar"
+            android:roundIcon="@mipmap/ic_launcher_calendar_round"
+            android:label="@string/suite_calendar_label"
+            android:targetActivity=".presentation.calendar.CalendarActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
         <!-- "Default messaging app" (opt-in): the compose entry. Other apps open it with sms:, smsto:, mms: and mmsto: links; it has no screen of its
              own, it only opens Zyke's compose screen with the number and text from the link, which are checked first. Nothing is sent from it. -->
         <activity

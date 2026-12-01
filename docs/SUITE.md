@@ -41,7 +41,7 @@ Rules that hold for every app:
   account a contact or event lives in and let the person open the system account page.
 - **No Google account on the phone, no Google data.** The apps then show device-only and SIM contacts and any local or
   other-account calendars, and offer "Add a Google account" which opens Android's own add-account screen
-  (`Settings.ACTION_ADD_ACCOUNT` with `account_types = com.google`, falling back to `ACTION_SYNC_SETTINGS`).
+  (`Settings.ACTION_SYNC_SETTINGS`, the account list with its "Add account" button, falling back to `ACTION_SETTINGS`).
 - **Writes need a writable target.** New contacts go to an account the person chose (default: first Google account, else the
   device); new events go to a calendar with write access. Read-only calendars (holidays, subscribed) are shown but never offered.
 - **Calling.** `TelecomManager.placeCall` needs `CALL_PHONE`; without it we open the dial pad with the number filled in
@@ -145,9 +145,9 @@ Listed in `domain/suite/SuitePermissions.kt` (`SuitePermission`, `SuitePermissio
 | `READ_CALL_LOG` | Phone | recents and per-number history | first open of Phone |
 | `WRITE_CALL_LOG` | Phone | delete or clear entries | the first time the person deletes |
 
-Deliberately **not** requested: `GET_ACCOUNTS` (account names come from the providers' columns), `READ_PHONE_STATE` (not needed to
-call or read the log; `SuitePermission.deliberatelyNotRequested` says so and `SuitePolicyTest` keeps it out), `INTERNET` for these
-apps, anything background or foreground-service related.
+Deliberately **not** requested: `GET_ACCOUNTS` (account names come from the providers' columns) and `READ_PHONE_STATE` (not needed to
+call or read the log; `SuitePermission.deliberatelyNotRequested` says so and `SuitePolicyTest` keeps them out). The three apps add no network
+code and do not use the existing `INTERNET` permission (`SuitePolicyTest` scans their packages); nothing background or foreground-service related.
 
 Flow per app (the same for all three): app opens, `SuitePermissions.overall(app, states)`; if the essential permissions are not
 granted, show the explanation screen (`SuitePermissionCopy.forApp(app)`: title, one sentence, a bullet per permission, the privacy

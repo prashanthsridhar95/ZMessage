@@ -18,8 +18,7 @@ enum class SuitePermission(val androidName: String, val group: PermissionGroup, 
         /** Permissions the suite deliberately does not use, with the reason: a person reading the list should see what is NOT asked. */
         val deliberatelyNotRequested: Map<String, String> = mapOf(
             "android.permission.GET_ACCOUNTS" to "account names come from the contact and calendar providers' own columns",
-            "android.permission.READ_PHONE_STATE" to "not needed to place a call or read the call log",
-            "android.permission.INTERNET" to "the suite adds no network code; Google's sync adapter does the syncing"
+            "android.permission.READ_PHONE_STATE" to "not needed to place a call or read the call log"
         )
     }
 }

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Zyke Calendar launcher glyph (white), drawn inside the 66dp adaptive-icon safe zone; also the monochrome layer for themed icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M39,36 L69,36 C72.87,36 76,39.13 76,43 L76,71 C76,74.87 72.87,78 69,78 L39,78 C35.13,78 32,74.87 32,71 L32,43 C32,39.13 35.13,36 39,36 Z M40,49 L68,49 C69.66,49 71,50.34 71,52 L71,70 C71,71.66 69.66,73 68,73 L40,73 C38.34,73 37,71.66 37,70 L37,52 C37,50.34 38.34,49 40,49 Z M58,57 L64,57 C65.1,57 66,57.9 66,59 L66,65 C66,66.1 65.1,67 64,67 L58,67 C56.9,67 56,66.1 56,65 L56,59 C56,57.9 56.9,57 58,57 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M43.5,29 L43.5,29 C44.88,29 46,30.12 46,31.5 L46,38.5 C46,39.88 44.88,41 43.5,41 L43.5,41 C42.12,41 41,39.88 41,38.5 L41,31.5 C41,30.12 42.12,29 43.5,29 Z M64.5,29 L64.5,29 C65.88,29 67,30.12 67,31.5 L67,38.5 C67,39.88 65.88,41 64.5,41 L64.5,41 C63.12,41 62,39.88 62,38.5 L62,31.5 C62,30.12 63.12,29 64.5,29 Z" />
+</vector>
