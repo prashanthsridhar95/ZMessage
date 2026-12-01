@@ -203,7 +203,6 @@ class AiPolicyTest {
         val page = text("fun AskZykePage")
         val bubbles = text("class ChatActions")
         val chat = text("class AskChatViewModel")
-        val replies = text("object AskChatContract")
         assertFalse("the old sheet is gone", Sources.presentation("ai").files.any { it.name == "AskHomeSheet.kt" } || "AskResultPane" in ui + page + chat || "AskMoneySheet" in ui + page + chat)
         assertTrue("visible only through the same gate as Search's Ask (master and feature on, not Demo); Demo shows labelled examples", "rememberAiVisible(AiFeature.ASK)" in ui && "visible || ai.demo" in ui)
         assertTrue("one parser and one executor, both in the chat holder", "asking.ask(" in chat && "AskExecutor.run(" in chat && "ai.ask(" !in page + bubbles + ui && "asking.ask(" !in page + bubbles + ui && "AskExecutor" !in page + bubbles + ui)
