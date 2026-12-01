@@ -84,8 +84,8 @@ class CalendarViewModel(
                 permissions(intent)
             is Intent.ViewChosen, Intent.PagedForward, Intent.PagedBack, Intent.TodayTapped, is Intent.DayTapped,
             Intent.AgendaReachedEnd, is Intent.Refreshed -> navigate(intent)
-            is Intent.EventTapped, Intent.DetailClosed, Intent.EditTapped, is Intent.NewEventTapped, is Intent.Edit, Intent.SaveTapped,
-            Intent.EditorClosed -> editing(intent)
+            is Intent.EventTapped, Intent.DetailClosed, Intent.EditTapped, is Intent.NewEventTapped, is Intent.NewEventAt,
+            is Intent.Edit, Intent.SaveTapped, Intent.EditorClosed -> editing(intent)
             Intent.DeleteTapped, Intent.DeleteConfirmed, is Intent.DeleteScopeChosen, Intent.DeleteDismissed,
                 Intent.UndoTapped -> deleting(intent)
             is Intent.CalendarToggled, Intent.BillsToggled, is Intent.DefaultCalendarChosen, is Intent.WeekStartChosen,
@@ -225,6 +225,11 @@ class CalendarViewModel(
             Intent.EditTapped -> reduce { copy(editor = detail?.let { CalendarSteps.editForm(it, zone) } ?: editor) }
             is Intent.NewEventTapped -> reduce { copy(editor = CalendarSteps.newForm(this, intent.day, LocalDateTime.ofInstant(clock(),
                 zone))) }
+            is Intent.NewEventAt -> reduce {
+                val now = LocalDateTime.ofInstant(clock(), zone)
+                val form = CalendarSteps.newForm(this, intent.day, now)
+                copy(editor = EditorReducer.reduce(form, EditorIntent.StartTimeChanged(intent.time), today, now))
+            }
             is Intent.Edit -> reduce {
                 val form = editor ?: return@reduce this
                 copy(editor = EditorReducer.reduce(form, intent.change, today, LocalDateTime.ofInstant(clock(), zone)))

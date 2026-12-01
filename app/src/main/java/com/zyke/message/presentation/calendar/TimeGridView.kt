@@ -3,11 +3,13 @@ package com.zyke.message.presentation.calendar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,7 +20,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import com.zyke.message.presentation.common.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,25 +48,34 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zyke.message.domain.calendar.CalendarPaging
+import com.zyke.message.domain.calendar.EventFormat
 import com.zyke.message.domain.calendar.EventLayout
 import com.zyke.message.domain.calendar.PageDirection
 import com.zyke.message.domain.calendar.PlacedEvent
+import com.zyke.message.domain.calendar.ViewMode
 import com.zyke.message.presentation.calendar.CalendarContract.Intent
 import com.zyke.message.presentation.calendar.CalendarContract.State
 import com.zyke.message.presentation.common.LocalResponsive
+import com.zyke.message.presentation.suite.PebbleShape
+import com.zyke.message.presentation.suite.SuiteLedger
+import com.zyke.message.presentation.suite.SuiteTheme
+import com.zyke.message.presentation.suite.SuiteType
 import com.zyke.message.presentation.theme.Spacing
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlinx.coroutines.delay
 
 private val HOUR_HEIGHT = 52.dp
 private val GUTTER = 44.dp
+private val DatePebble = 36.dp
 private const val MINUTES_PER_HOUR = 60f
 private const val FIRST_VISIBLE_HOUR = 7
 private const val CLOCK_TICK_MS = 60_000L
 private const val MAX_ALL_DAY_SHOWN = 2
+private const val WASH_ALPHA = 0.22f
 
 /** The days of a week, or one day, as a time grid: overlapping events side by side, an all-day row, and a line at the current time. */
 @Composable
@@ -104,6 +114,7 @@ internal fun TimeGridView(state: State, days: List<LocalDate>, onIntent: (Intent
 
 @Composable
 private fun DayHeadings(state: State, days: List<LocalDate>, onIntent: (Intent) -> Unit) {
+    val colors = SuiteTheme.colors
     Row(Modifier.fillMaxWidth().padding(end = Spacing.sm)) {
         Box(Modifier.width(GUTTER))
         days.forEach { date ->
@@ -112,28 +123,27 @@ private fun DayHeadings(state: State, days: List<LocalDate>, onIntent: (Intent) 
             Column(
                 Modifier.weight(1f).clickable(role = Role.Button, onClickLabel = "Show this day") {
                     onIntent(Intent.DayTapped(date))
-                    if (days.size > 1) onIntent(Intent.ViewChosen(com.zyke.message.domain.calendar.ViewMode.DAY))
+                    if (days.size > 1) onIntent(Intent.ViewChosen(ViewMode.DAY))
                 }.padding(vertical = Spacing.xs).semantics { contentDescription = spoken },
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()), Modifier.clearAndSetSemantics { },
-                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary, maxLines = 1
+                    date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()).uppercase(), Modifier.clearAndSetSemantics { },
+                    style = SuiteType.overline, color = if (isToday) colors.accentInk else colors.muted, maxLines = 1
                 )
                 Box(
-                    Modifier.size(30.dp).clip(CircleShape)
-                        .background(if (isToday) MaterialTheme.colorScheme.primary else Color.Transparent),
+                    Modifier.size(DatePebble).clip(PebbleShape).background(if (isToday) colors.accent else Color.Transparent),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        date.dayOfMonth.toString(), Modifier.clearAndSetSemantics { }, style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold,
-                            color = if (isToday) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                        date.dayOfMonth.toString(), Modifier.clearAndSetSemantics { }, style = SuiteType.title,
+                        fontWeight = FontWeight.Bold, color = if (isToday) colors.onAccent else colors.ink
                     )
                 }
             }
         }
     }
+    SuiteLedger()
 }
 
 /** Whole-day events and the money layer, above the hours. */
@@ -145,8 +155,8 @@ private fun AllDayRow(state: State, days: List<LocalDate>, onIntent: (Intent) ->
     val bills = days.map { state.overlayByDay[it].orEmpty() }
     if (perDay.all { it.isEmpty() } && bills.all { it.isEmpty() }) return
     Row(Modifier.fillMaxWidth().padding(end = Spacing.sm, bottom = Spacing.xs)) {
-        Text("All day", Modifier.width(GUTTER).padding(start = 4.dp, top = 4.dp), style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.secondary, maxLines = 2)
+        Text("All day", Modifier.width(GUTTER).padding(start = 4.dp, top = 4.dp), style = SuiteType.caption,
+            color = SuiteTheme.colors.muted, maxLines = 2)
         days.indices.forEach { index ->
             Column(Modifier.weight(1f).padding(horizontal = 1.dp),
                 verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp)) {
@@ -155,24 +165,22 @@ private fun AllDayRow(state: State, days: List<LocalDate>, onIntent: (Intent) ->
                     val color = calendarColor(state.colorOf(event))
                     Text(
                         event.title.ifBlank { "(No title)" },
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(color)
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(color.copy(alpha = WASH_ALPHA))
                             .clickable(role = Role.Button) { onIntent(Intent.EventTapped(event)) }
-                            .padding(horizontal = 4.dp, vertical = 2.dp),
-                        style = MaterialTheme.typography.labelSmall, color = inkOn(color), maxLines = 1, overflow = TextOverflow.Ellipsis
+                            .padding(horizontal = 6.dp, vertical = 3.dp),
+                        style = SuiteType.caption, fontWeight = FontWeight.SemiBold, color = SuiteTheme.colors.ink, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 val extra = events.size - MAX_ALL_DAY_SHOWN
-                if (extra > 0) Text("+$extra more", style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.secondary)
+                if (extra > 0) Text("+$extra more", style = SuiteType.caption, color = SuiteTheme.colors.muted)
                 bills[index].take(MAX_ALL_DAY_SHOWN).forEach { item ->
-                    val tint = MaterialTheme.colorScheme.tertiary
                     Text(
                         item.title,
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(tint.copy(alpha = 0.18f))
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(SuiteTheme.colors.washStrong)
                             .clickable(role = Role.Button) { onIntent(Intent.SheetOpened(CalendarContract.Sheet.Plan(item))) }
-                            .padding(horizontal = 4.dp, vertical = 2.dp),
-                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            .padding(horizontal = 6.dp, vertical = 3.dp),
+                        style = SuiteType.caption, color = SuiteTheme.colors.accentInk, maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -193,8 +201,8 @@ private fun Grid(state: State, days: List<LocalDate>, onIntent: (Intent) -> Unit
             nowMillis = Instant.now().toEpochMilli()
         }
     }
-    val lineColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
-    val nowColor = MaterialTheme.colorScheme.error
+    val lineColor = SuiteTheme.colors.hairline
+    val nowColor = SuiteTheme.colors.accent
     Box(Modifier.fillMaxSize().verticalScroll(scroll)) {
         BoxWithConstraints(Modifier.fillMaxWidth().height(HOUR_HEIGHT * HOURS).padding(end = Spacing.sm)) {
             val dayWidth = (maxWidth - GUTTER) / days.size
@@ -209,7 +217,14 @@ private fun Grid(state: State, days: List<LocalDate>, onIntent: (Intent) -> Unit
             HourLabels()
             days.forEachIndexed { index, date ->
                 val placed = EventLayout.place(state.byDay[date].orEmpty(), date, state.zone)
-                Box(Modifier.absoluteOffset(x = GUTTER + dayWidth * index).width(dayWidth).height(HOUR_HEIGHT * HOURS)) {
+                Box(
+                    Modifier.absoluteOffset(x = GUTTER + dayWidth * index).width(dayWidth).height(HOUR_HEIGHT * HOURS)
+                        .pointerInput(date, hourPx) {
+                            detectTapGestures(onLongPress = { at ->
+                                onIntent(Intent.NewEventAt(date, LocalTime.of((at.y / hourPx).toInt().coerceIn(0, HOURS - 1), 0)))
+                            })
+                        }
+                ) {
                     if (index > 0) Box(Modifier.width(1.dp).fillMaxSize().background(lineColor))
                     placed.forEach { PlacedBlock(state, it, dayWidth, onIntent) }
                     if (date == state.today) NowLine(nowMillis, state, nowColor)
@@ -227,8 +242,8 @@ private fun HourLabels() {
         val text = java.time.LocalTime.of(hour, 0).format(java.time.format.DateTimeFormatter.ofPattern("h a", Locale.getDefault()))
         Text(
             text, Modifier.absoluteOffset(y = HOUR_HEIGHT * hour - 7.dp).width(GUTTER - 6.dp).clearAndSetSemantics { },
-            textAlign = TextAlign.End, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                color = MaterialTheme.colorScheme.secondary, maxLines = 1
+            textAlign = TextAlign.End, style = SuiteType.caption.copy(fontSize = 10.sp),
+                color = SuiteTheme.colors.muted, maxLines = 1
         )
     }
 }
@@ -248,16 +263,22 @@ private fun PlacedBlock(state: State, placed: PlacedEvent, dayWidth: androidx.co
     val width = dayWidth / placed.columns
     val top = HOUR_HEIGHT * (placed.startMinute / MINUTES_PER_HOUR)
     val height = HOUR_HEIGHT * ((placed.endMinute - placed.startMinute) / MINUTES_PER_HOUR)
-    Column(
-        Modifier.absoluteOffset(x = width * placed.column, y = top).width(width - 1.dp).height(height - 1.dp)
-            .clip(RoundedCornerShape(5.dp)).background(color)
+    val long = placed.endMinute - placed.startMinute >= MINUTES_PER_HOUR
+    Row(
+        Modifier.absoluteOffset(x = width * placed.column, y = top).width(width - 2.dp).height(height - 2.dp)
+            .clip(RoundedCornerShape(8.dp)).background(color.copy(alpha = WASH_ALPHA))
             .clickable(role = Role.Button, onClickLabel = "Open ${event.title.ifBlank { "event" }}") { onIntent(Intent.EventTapped(event)) }
-            .padding(horizontal = 3.dp, vertical = 2.dp)
     ) {
-        Text(
-            event.title.ifBlank { "(No title)" }, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold,
-                color = inkOn(color),
-            maxLines = if (placed.endMinute - placed.startMinute >= 60) 3 else 1, overflow = TextOverflow.Ellipsis
-        )
+        Box(Modifier.width(3.dp).fillMaxHeight().background(color))
+        Column(Modifier.padding(horizontal = 4.dp, vertical = 2.dp)) {
+            Text(
+                event.title.ifBlank { "(No title)" }, style = SuiteType.caption, fontWeight = FontWeight.SemiBold,
+                color = SuiteTheme.colors.ink, maxLines = if (long) 3 else 1, overflow = TextOverflow.Ellipsis
+            )
+            if (long) {
+                Text(EventFormat.clock(event.startMillis, state.zone), style = SuiteType.caption.copy(fontSize = 10.sp),
+                    color = SuiteTheme.colors.muted, maxLines = 1)
+            }
+        }
     }
 }

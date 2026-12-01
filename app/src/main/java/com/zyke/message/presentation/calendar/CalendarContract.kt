@@ -17,6 +17,7 @@ import com.zyke.message.domain.suite.SuiteLink
 import com.zyke.message.domain.suite.SuitePermission
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 
 /** The calendar screens: what they show ([State]), what the person does ([Intent]) and what must happen once ([Effect]). */
@@ -106,6 +107,9 @@ object CalendarContract {
         data object DetailClosed : Intent
         data object EditTapped : Intent
         data class NewEventTapped(val day: LocalDate) : Intent
+
+        /** A long press on a free slot of the week or day grid: a new event starting at [time] on [day]. */
+        data class NewEventAt(val day: LocalDate, val time: LocalTime) : Intent
         data class Edit(val change: EditorIntent) : Intent
         data object SaveTapped : Intent
         data object EditorClosed : Intent
