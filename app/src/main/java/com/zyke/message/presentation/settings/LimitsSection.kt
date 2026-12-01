@@ -82,97 +82,11 @@ internal fun LimitsSection(
         }
 
         // Worked out from the plan: what is left to spend, shared out by what is usually spent.
-        if (suggestions.isNotEmpty()) {
-            Column(Modifier.padding(top = 14.dp)) {
-                Text("Suggested for your plan", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
-                Caption(
-                    spendable?.let { "Your plan leaves about ${DisplayFormatters.rupees(it)} a month to spend. These fit within it." }
-                        ?: "A little under what you usually spend. Fill in your money plan to fit them to your income.",
-                    Modifier.padding(top = 2.dp), maxLines = 3
-                )
-                suggestions.take(MAX_SUGGESTIONS).forEach { s ->
-                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            RowTitle(s.category.displayString)
-                            Caption("Usually ${DisplayFormatters.rupees(s.usual)}" + (s.current?.let { " \u00B7 now ${DisplayFormatters.rupees(it)}" } ?: ""))
-                        }
-                        Text(DisplayFormatters.rupees(s.suggested), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                        AppButton(
-                            "Set",
-                            { onSave(s.category, limits.firstOrNull { it.category == s.category }?.daily?.limit?.stripTrailingZeros()?.toPlainString().orEmpty(), s.suggested.toPlainString(), null) },
-                            style = ButtonStyle.TEXT, size = ButtonSize.COMPACT
-                        )
-                    }
-                }
-                AppButton(
-                    "Set all suggested",
-                    {
-                        suggestions.forEach { s ->
-                            onSave(s.category, limits.firstOrNull { it.category == s.category }?.daily?.limit?.stripTrailingZeros()?.toPlainString().orEmpty(), s.suggested.toPlainString(), null)
-                        }
-                    },
-                    Modifier.padding(top = 8.dp), style = ButtonStyle.TONAL, size = ButtonSize.COMPACT
-                )
-            }
-        }
+        SuggestedLimits(suggestions, limits, spendable, onSave)
 
         // One limit for every credit card together.
-        Column(
-            Modifier.fillMaxWidth().fullWidthClickable(role = Role.Button, onClickLabel = "Set the credit card limit") { editingCardLimit = true }.padding(top = 18.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    RowTitle("Credit cards, all together")
-                    Caption(
-                        if (cardSpend == null) "One monthly limit that applies across all your cards"
-                        else "${DisplayFormatters.rupees(cardSpend.used)} of ${DisplayFormatters.rupees(cardSpend.limit)} this month",
-                        maxLines = 2
-                    )
-                }
-                AppButton(if (cardSpend == null) "Set" else "Edit", { editingCardLimit = true }, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)
-            }
-            if (cardSpend != null) {
-                com.zyke.message.presentation.dashboard.components.ShareBar(
-                    cardSpend.fraction,
-                    color = when {
-                        cardSpend.isOver -> MaterialTheme.colorScheme.error
-                        cardSpend.isNear -> com.zyke.message.presentation.dashboard.components.ChartColors.warning
-                        else -> MaterialTheme.colorScheme.primary
-                    }
-                )
-                Caption(
-                    if (cardSpend.isOver) "${DisplayFormatters.rupees(cardSpend.over)} over the limit"
-                    else "${DisplayFormatters.rupees(cardSpend.remaining)} left across your cards",
-                    Modifier.padding(top = 4.dp),
-                    color = if (cardSpend.isOver) MaterialTheme.colorScheme.error else com.zyke.message.presentation.messages.components.mutedColor()
-                )
-            }
-        }
-        limits.forEach { entry ->
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .fullWidthClickable(role = Role.Button, onClickLabel = "Edit budget for ${entry.category.displayString}") { editing = entry }
-                    .padding(top = 14.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    RowTitle(entry.category.displayString, Modifier.weight(1f))
-                    AppButton("Edit", { editing = entry }, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)
-                }
-                entry.daily?.let { LimitStatus(it, Modifier.padding(top = 4.dp)) }
-                entry.monthly?.let { LimitStatus(it, Modifier.padding(top = 8.dp)) }
-                com.zyke.message.presentation.dashboard.components.carryNote(entry)?.let {
-                    Caption(it, Modifier.padding(top = 6.dp), maxLines = 2)
-                }
-                entry.perDayLeft?.let {
-                    Caption(
-                        "${DisplayFormatters.rupees(it)} a day keeps you within",
-                        Modifier.padding(top = 6.dp),
-                        maxLines = 3
-                    )
-                }
-            }
-        }
+        CardLimitRow(cardSpend) { editingCardLimit = true }
+        limits.forEach { entry -> LimitEntryRow(entry) { editing = entry } }
         Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AppButton(text = "Add a budget", onClick = { adding = true }, style = ButtonStyle.OUTLINE)
             if (limits.count { it.monthly != null } >= 2) AppButton(text = "Move money", onClick = { moving = true }, style = ButtonStyle.TONAL)
@@ -298,5 +212,112 @@ private fun LimitDialog(
             supporting = "Leave blank for no daily limit. You'll see green while there's room and red once you're over.",
             quickAdds = listOf(100, 500)
         )
+    }
+}
+
+/** Worked out from the plan: what is left to spend, shared out by what is usually spent. */
+@Composable
+private fun SuggestedLimits(
+    suggestions: List<com.zyke.message.domain.forecast.LimitSuggestion>,
+    limits: List<CategoryLimits>,
+    spendable: BigDecimal?,
+    onSave: (MessageCategory, daily: String, monthly: String, carry: CarryOver?) -> Unit
+) {
+    if (suggestions.isNotEmpty()) {
+        Column(Modifier.padding(top = 14.dp)) {
+            Text("Suggested for your plan", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+            Caption(
+                spendable?.let { "Your plan leaves about ${DisplayFormatters.rupees(it)} a month to spend. These fit within it." }
+                    ?: "A little under what you usually spend. Fill in your money plan to fit them to your income.",
+                Modifier.padding(top = 2.dp), maxLines = 3
+            )
+            suggestions.take(MAX_SUGGESTIONS).forEach { s ->
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        RowTitle(s.category.displayString)
+                        Caption("Usually ${DisplayFormatters.rupees(s.usual)}" + (s.current?.let { " \u00B7 now ${DisplayFormatters.rupees(it)}" } ?: ""))
+                    }
+                    Text(DisplayFormatters.rupees(s.suggested), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    AppButton(
+                        "Set",
+                        { onSave(s.category, limits.firstOrNull { it.category == s.category }?.daily?.limit?.stripTrailingZeros()?.toPlainString().orEmpty(), s.suggested.toPlainString(), null) },
+                        style = ButtonStyle.TEXT, size = ButtonSize.COMPACT
+                    )
+                }
+            }
+            AppButton(
+                "Set all suggested",
+                {
+                    suggestions.forEach { s ->
+                        onSave(s.category, limits.firstOrNull { it.category == s.category }?.daily?.limit?.stripTrailingZeros()?.toPlainString().orEmpty(), s.suggested.toPlainString(), null)
+                    }
+                },
+                Modifier.padding(top = 8.dp), style = ButtonStyle.TONAL, size = ButtonSize.COMPACT
+            )
+        }
+    }
+}
+
+/** One limit for every credit card together. */
+@Composable
+private fun CardLimitRow(cardSpend: com.zyke.message.domain.accounts.CardSpendLimitStatus?, onEdit: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().fullWidthClickable(role = Role.Button, onClickLabel = "Set the credit card limit") { onEdit() }
+            .padding(top = 18.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                RowTitle("Credit cards, all together")
+                Caption(
+                    if (cardSpend == null) "One monthly limit that applies across all your cards"
+                    else "${DisplayFormatters.rupees(cardSpend.used)} of ${DisplayFormatters.rupees(cardSpend.limit)} this month",
+                    maxLines = 2
+                )
+            }
+            AppButton(if (cardSpend == null) "Set" else "Edit", onEdit, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)
+        }
+        if (cardSpend != null) {
+            com.zyke.message.presentation.dashboard.components.ShareBar(
+                cardSpend.fraction,
+                color = when {
+                    cardSpend.isOver -> MaterialTheme.colorScheme.error
+                    cardSpend.isNear -> com.zyke.message.presentation.dashboard.components.ChartColors.warning
+                    else -> MaterialTheme.colorScheme.primary
+                }
+            )
+            Caption(
+                if (cardSpend.isOver) "${DisplayFormatters.rupees(cardSpend.over)} over the limit"
+                else "${DisplayFormatters.rupees(cardSpend.remaining)} left across your cards",
+                Modifier.padding(top = 4.dp),
+                color = if (cardSpend.isOver) MaterialTheme.colorScheme.error else com.zyke.message.presentation.messages.components.mutedColor()
+            )
+        }
+    }
+}
+
+@Composable
+private fun LimitEntryRow(entry: CategoryLimits, onEdit: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .fullWidthClickable(role = Role.Button, onClickLabel = "Edit budget for ${entry.category.displayString}") { onEdit() }
+            .padding(top = 14.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            RowTitle(entry.category.displayString, Modifier.weight(1f))
+            AppButton("Edit", onEdit, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)
+        }
+        entry.daily?.let { LimitStatus(it, Modifier.padding(top = 4.dp)) }
+        entry.monthly?.let { LimitStatus(it, Modifier.padding(top = 8.dp)) }
+        com.zyke.message.presentation.dashboard.components.carryNote(entry)?.let {
+            Caption(it, Modifier.padding(top = 6.dp), maxLines = 2)
+        }
+        entry.perDayLeft?.let {
+            Caption(
+                "${DisplayFormatters.rupees(it)} a day keeps you within",
+                Modifier.padding(top = 6.dp),
+                maxLines = 3
+            )
+        }
     }
 }

@@ -12,6 +12,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -219,52 +220,7 @@ fun MessagesScreen(
 
     Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            val ready = state.permission == PermissionStatus.GRANTED && !state.isLoading && !state.hasError
-            if (ready) {
-                InboxModeBar(
-                    mode = state.viewMode,
-                    onMode = { onIntent(Intent.SetViewMode(it)) },
-                    modifier = Modifier.tourAnchor(TourAnchor.MESSAGES_FEED)
-                ) {
-                    when {
-                        state.viewMode == ViewMode.TIMELINE && !state.isSearching -> QuickFilterTabs(
-                            feed = state.feed,
-                            selected = state.filter.smart,
-                            onSelect = { onIntent(Intent.SelectSmartFilter(it)) }
-                        )
-                        // Type tabs don't apply here, so say what is being shown instead.
-                        state.viewMode == ViewMode.SENDERS -> ModeSummary(
-                            DisplayFormatters.count(state.conversations.size, "sender", "senders")
-                        )
-                        else -> ModeSummary(DisplayFormatters.count(state.feed.visibleCount, "result", "results"))
-                    }
-                }
-                val staleIds = remember(state.messages, state.userState, state.filter.smart, state.now) {
-                    Cleanup.staleIds(state.messages, state.userState, state.now, state.filter.smart)
-                }
-                // Each of these opens and closes lightly instead of popping in and pushing the list down.
-                AppearVisibility(staleIds.isNotEmpty() && !state.isSearching && state.viewMode == ViewMode.TIMELINE) {
-                    CleanupBar(
-                        text = if (state.filter.smart == SmartFilter.PROMOS) {
-                            "${staleIds.size} promotions older than 30 days"
-                        } else {
-                            "${staleIds.size} one-time codes older than a day"
-                        },
-                        onArchive = { onIntent(Intent.ArchiveMany(staleIds)) }
-                    )
-                }
-                state.feed.searchNote?.takeIf { state.isSearching }?.let {
-                    Caption("Showing: $it", Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.xs), maxLines = 2)
-                }
-                AppearVisibility(state.viewMode == ViewMode.TIMELINE && !state.isSearching && state.filter.hasExtras) {
-                    ActiveFilterBar(
-                        summary = state.filter.extrasSummary(),
-                        resultCount = state.feed.visibleCount,
-                        onChange = { onIntent(Intent.OpenFilters) },
-                        onClear = { onIntent(Intent.ResetExtras) }
-                    )
-                }
-            }
+            MessagesHeader(state, onIntent)
 
             // Loading, the list, empty and error swap with a short crossfade (instant when motion is reduced); the
             // permission gate and the error appear at once because they are not content arriving.
@@ -323,51 +279,105 @@ fun MessagesScreen(
         }
 
 
-        state.mergeRequest?.let { (primaryId, duplicateId) ->
-            val primary = state.messages.firstOrNull { it.id == primaryId }
-            val duplicate = state.messages.firstOrNull { it.id == duplicateId }
-            if (primary != null && duplicate != null) {
-                com.zyke.message.presentation.messages.components.MergeSheet(
-                    primary, duplicate,
-                    onSwap = { onIntent(Intent.SwapMerge) },
-                    onConfirm = { onIntent(Intent.ConfirmMerge) },
-                    onCancel = { onIntent(Intent.CancelMerge) }
+        MessagesSheets(state, actions, onIntent)
+    }
+}
+
+@Composable
+private fun ColumnScope.MessagesHeader(state: State, onIntent: (Intent) -> Unit) {
+    val ready = state.permission == PermissionStatus.GRANTED && !state.isLoading && !state.hasError
+    if (ready) {
+        InboxModeBar(
+            mode = state.viewMode,
+            onMode = { onIntent(Intent.SetViewMode(it)) },
+            modifier = Modifier.tourAnchor(TourAnchor.MESSAGES_FEED)
+        ) {
+            when {
+                state.viewMode == ViewMode.TIMELINE && !state.isSearching -> QuickFilterTabs(
+                    feed = state.feed,
+                    selected = state.filter.smart,
+                    onSelect = { onIntent(Intent.SelectSmartFilter(it)) }
                 )
+                // Type tabs don't apply here, so say what is being shown instead.
+                state.viewMode == ViewMode.SENDERS -> ModeSummary(
+                    DisplayFormatters.count(state.conversations.size, "sender", "senders")
+                )
+                else -> ModeSummary(DisplayFormatters.count(state.feed.visibleCount, "result", "results"))
             }
         }
-
-        state.detail?.let { detail ->
-            MessageDetailSheet(
-                item = detail,
-                isPinned = detail.id in state.userState.pinnedIds,
-                isArchived = detail.id in state.userState.archivedIds,
-                inConversation = state.thread != null,
-                actions = actions,
-                onMoreFromSender = { onIntent(Intent.OpenThreadFor(detail.id)) },
-                canDelete = state.isDefaultApp,
-                onDismiss = { onIntent(Intent.CloseDetail) },
-                mergeCandidates = remember(detail.id, state.messages) { com.zyke.message.domain.merge.MergeCandidates.find(detail, state.messages) },
-                related = remember(detail.id, state.messages) { com.zyke.message.domain.ledger.PaymentGroups.of(state.messages).followersOf(detail.id) }
+        val staleIds = remember(state.messages, state.userState, state.filter.smart, state.now) {
+            Cleanup.staleIds(state.messages, state.userState, state.now, state.filter.smart)
+        }
+        // Each of these opens and closes lightly instead of popping in and pushing the list down.
+        AppearVisibility(staleIds.isNotEmpty() && !state.isSearching && state.viewMode == ViewMode.TIMELINE) {
+            CleanupBar(
+                text = if (state.filter.smart == SmartFilter.PROMOS) {
+                    "${staleIds.size} promotions older than 30 days"
+                } else {
+                    "${staleIds.size} one-time codes older than a day"
+                },
+                onArchive = { onIntent(Intent.ArchiveMany(staleIds)) }
             )
         }
-
-        val summary = state.feed.summary
-        if (state.showSummarySheet && summary != null) {
-            SpendSummarySheet(summary, onDismiss = { onIntent(Intent.CloseSummary) })
+        state.feed.searchNote?.takeIf { state.isSearching }?.let {
+            Caption("Showing: $it", Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.xs), maxLines = 2)
         }
-
-        if (state.showFilterSheet) {
-            MessagesFilterSheet(
-                filter = state.filter,
-                feed = state.feed,
-                onSelectCategory = { onIntent(Intent.SelectCategory(it)) },
-                onSelectStatus = { onIntent(Intent.SelectStatus(it)) },
-                onSelectWindow = { onIntent(Intent.SelectWindow(it)) },
-                onReset = { onIntent(Intent.ResetExtras) },
-                onDismiss = { onIntent(Intent.CloseFilters) }
+        AppearVisibility(state.viewMode == ViewMode.TIMELINE && !state.isSearching && state.filter.hasExtras) {
+            ActiveFilterBar(
+                summary = state.filter.extrasSummary(),
+                resultCount = state.feed.visibleCount,
+                onChange = { onIntent(Intent.OpenFilters) },
+                onClear = { onIntent(Intent.ResetExtras) }
             )
         }
+    }
+}
 
+@Composable
+private fun MessagesSheets(state: State, actions: FeedActions, onIntent: (Intent) -> Unit) {
+    state.mergeRequest?.let { (primaryId, duplicateId) ->
+        val primary = state.messages.firstOrNull { it.id == primaryId }
+        val duplicate = state.messages.firstOrNull { it.id == duplicateId }
+        if (primary != null && duplicate != null) {
+            com.zyke.message.presentation.messages.components.MergeSheet(
+                primary, duplicate,
+                onSwap = { onIntent(Intent.SwapMerge) },
+                onConfirm = { onIntent(Intent.ConfirmMerge) },
+                onCancel = { onIntent(Intent.CancelMerge) }
+            )
+        }
+    }
+
+    state.detail?.let { detail ->
+        MessageDetailSheet(
+            item = detail,
+            isPinned = detail.id in state.userState.pinnedIds,
+            isArchived = detail.id in state.userState.archivedIds,
+            inConversation = state.thread != null,
+            actions = actions,
+            onMoreFromSender = { onIntent(Intent.OpenThreadFor(detail.id)) },
+            canDelete = state.isDefaultApp,
+            onDismiss = { onIntent(Intent.CloseDetail) },
+            mergeCandidates = remember(detail.id, state.messages) { com.zyke.message.domain.merge.MergeCandidates.find(detail, state.messages) },
+            related = remember(detail.id, state.messages) { com.zyke.message.domain.ledger.PaymentGroups.of(state.messages).followersOf(detail.id) }
+        )
+    }
+
+    val summary = state.feed.summary
+    if (state.showSummarySheet && summary != null) {
+        SpendSummarySheet(summary, onDismiss = { onIntent(Intent.CloseSummary) })
+    }
+
+    if (state.showFilterSheet) {
+        MessagesFilterSheet(
+            filter = state.filter,
+            feed = state.feed,
+            onSelectCategory = { onIntent(Intent.SelectCategory(it)) },
+            onSelectStatus = { onIntent(Intent.SelectStatus(it)) },
+            onSelectWindow = { onIntent(Intent.SelectWindow(it)) },
+            onReset = { onIntent(Intent.ResetExtras) },
+            onDismiss = { onIntent(Intent.CloseFilters) }
+        )
     }
 }
 

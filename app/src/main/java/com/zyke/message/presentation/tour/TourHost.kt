@@ -85,6 +85,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.zyke.message.domain.tour.TourGroup
+import com.zyke.message.domain.tour.TourProgress
 import com.zyke.message.domain.tour.TourStep
 import com.zyke.message.domain.tour.TourTiming
 import com.zyke.message.presentation.common.AppButton
@@ -248,14 +249,11 @@ private fun CoachCard(
 ) {
     val steps = controller.steps
     val progress = controller.progress ?: return
-    val total = steps.size
-    val number = progress.index + 1
     val cardColor = MaterialTheme.colorScheme.surface
     val direction = LocalLayoutDirection.current
     val swipePx = with(LocalDensity.current) { SWIPE_DP.dp.toPx() }
     var cardLeft by remember { mutableStateOf(0f) }
     var cardWidth by remember { mutableStateOf(0f) }
-    var menuOpen by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(step.id, controller.preparing) {
         if (!controller.preparing) runCatching { focus.requestFocus() }
@@ -297,104 +295,10 @@ private fun CoachCard(
         ) {
             Column(Modifier.heightIn(max = maxCardHeight).padding(horizontal = Spacing.xl, vertical = Spacing.lg)) {
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            "Step $number of $total",
-                            Modifier.weight(1f),
-                            style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(step.group.chapter, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    GroupBar(steps, progress.index, Modifier.padding(top = Spacing.sm, bottom = Spacing.md))
-                    Text(
-                        step.title,
-                        Modifier.focusRequester(focus).focusable().semantics { heading() },
-                        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        step.body, Modifier.padding(top = 6.dp),
-                        style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface
-                    )
-                    step.tip?.let {
-                        Text(
-                            "Tip: $it", Modifier.padding(top = Spacing.sm),
-                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    step.actionLabel?.let {
-                        Text(
-                            it, Modifier.padding(top = Spacing.sm),
-                            style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                    val missing = !controller.preparing && controller.target.anchor == null && step.anchor != null
-                    if (missing && step.preview == null) {
-                        Text(
-                            step.spotlightHint ?: "This shows up here once there is something to show.", Modifier.padding(top = Spacing.sm),
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    val preview = step.preview
-                    if (preview != null && controller.target.placeholder && !controller.preparing) {
-                        TourPreview(preview, Modifier.padding(top = Spacing.md))
-                    }
+                    CoachStepText(controller, step, steps, progress, focus)
                 }
-                FlowRow(
-                    Modifier.fillMaxWidth().padding(top = Spacing.sm),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-                    verticalArrangement = Arrangement.spacedBy(0.dp)
-                ) {
-                    AppButton(
-                        "Skip tour", { if (progress.remaining(steps) > 2) onLeave() else controller.skip() },
-                        Modifier.semantics { contentDescription = "Skip the tour" },
-                        style = ButtonStyle.TEXT, size = ButtonSize.COMPACT
-                    )
-                    Box {
-                        AppButton(
-                            "Jump to", { menuOpen = true },
-                            Modifier.semantics { contentDescription = "Jump to a chapter" },
-                            style = ButtonStyle.TEXT, size = ButtonSize.COMPACT
-                        )
-                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                            TourGroup.entries.filter { g -> steps.any { it.group == g } }.forEach { group ->
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            group.chapter,
-                                            fontWeight = if (group == step.group) FontWeight.Bold else FontWeight.Normal
-                                        )
-                                    },
-                                    onClick = { menuOpen = false; controller.jumpTo(group) },
-                                    modifier = Modifier.heightIn(min = 48.dp)
-                                )
-                            }
-                        }
-                    }
-                    // A screen reader user moves at their own pace: no timer to pause, so the control is not offered.
-                    if (!touchExploration) {
-                        AppButton(
-                            if (controller.autoPlay) "Pause" else "Auto-play",
-                            { controller.updateAutoPlay(!controller.autoPlay) },
-                            Modifier.semantics { contentDescription = if (controller.autoPlay) "Pause auto-advance" else "Play auto-advance" },
-                            style = ButtonStyle.TEXT, size = ButtonSize.COMPACT
-                        )
-                    }
-                }
-                Row(Modifier.fillMaxWidth().padding(top = Spacing.sm), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                    AppButton(
-                        "Back", controller::back,
-                        Modifier.weight(1f).semantics { contentDescription = "Back, to step ${(number - 1).coerceAtLeast(1)} of $total" },
-                        style = ButtonStyle.OUTLINE, enabled = progress.index > 0
-                    )
-                    AppButton(
-                        if (progress.remaining(steps) == 0) "Finish" else "Next", controller::next,
-                        Modifier.weight(1f).semantics {
-                            contentDescription = if (progress.remaining(steps) == 0) "Finish the tour" else "Next, step ${number + 1} of $total"
-                        }
-                    )
-                }
+                CoachControls(controller, step, steps, progress, touchExploration, onLeave)
+                CoachNavRow(controller, steps, progress)
             }
         }
         if (caretOnBottom) Caret(targetCenterX, cardLeft, cardWidth, cardColor, pointUp = false)
@@ -457,4 +361,131 @@ private fun rememberTouchExploration(): Boolean {
         onDispose { runCatching { manager?.removeTouchExplorationStateChangeListener(listener) } }
     }
     return on
+}
+
+@Composable
+private fun CoachStepText(
+    controller: TourController,
+    step: TourStep,
+    steps: List<TourStep>,
+    progress: TourProgress,
+    focus: FocusRequester
+) {
+    val number = progress.index + 1
+    val total = steps.size
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            "Step $number of $total",
+            Modifier.weight(1f),
+            style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Text(step.group.chapter, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    GroupBar(steps, progress.index, Modifier.padding(top = Spacing.sm, bottom = Spacing.md))
+    Text(
+        step.title,
+        Modifier.focusRequester(focus).focusable().semantics { heading() },
+        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onSurface
+    )
+    Text(
+        step.body, Modifier.padding(top = 6.dp),
+        style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface
+    )
+    step.tip?.let {
+        Text(
+            "Tip: $it", Modifier.padding(top = Spacing.sm),
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+    step.actionLabel?.let {
+        Text(
+            it, Modifier.padding(top = Spacing.sm),
+            style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary
+        )
+    }
+    val missing = !controller.preparing && controller.target.anchor == null && step.anchor != null
+    if (missing && step.preview == null) {
+        Text(
+            step.spotlightHint ?: "This shows up here once there is something to show.", Modifier.padding(top = Spacing.sm),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+    val preview = step.preview
+    if (preview != null && controller.target.placeholder && !controller.preparing) {
+        TourPreview(preview, Modifier.padding(top = Spacing.md))
+    }
+}
+
+@Composable
+private fun CoachControls(
+    controller: TourController,
+    step: TourStep,
+    steps: List<TourStep>,
+    progress: TourProgress,
+    touchExploration: Boolean,
+    onLeave: () -> Unit
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    FlowRow(
+        Modifier.fillMaxWidth().padding(top = Spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+        verticalArrangement = Arrangement.spacedBy(0.dp)
+    ) {
+        AppButton(
+            "Skip tour", { if (progress.remaining(steps) > 2) onLeave() else controller.skip() },
+            Modifier.semantics { contentDescription = "Skip the tour" },
+            style = ButtonStyle.TEXT, size = ButtonSize.COMPACT
+        )
+        Box {
+            AppButton(
+                "Jump to", { menuOpen = true },
+                Modifier.semantics { contentDescription = "Jump to a chapter" },
+                style = ButtonStyle.TEXT, size = ButtonSize.COMPACT
+            )
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                TourGroup.entries.filter { g -> steps.any { it.group == g } }.forEach { group ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                group.chapter,
+                                fontWeight = if (group == step.group) FontWeight.Bold else FontWeight.Normal
+                            )
+                        },
+                        onClick = { menuOpen = false; controller.jumpTo(group) },
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    )
+                }
+            }
+        }
+        // A screen reader user moves at their own pace: no timer to pause, so the control is not offered.
+        if (!touchExploration) {
+            AppButton(
+                if (controller.autoPlay) "Pause" else "Auto-play",
+                { controller.updateAutoPlay(!controller.autoPlay) },
+                Modifier.semantics { contentDescription = if (controller.autoPlay) "Pause auto-advance" else "Play auto-advance" },
+                style = ButtonStyle.TEXT, size = ButtonSize.COMPACT
+            )
+        }
+    }
+}
+
+@Composable
+private fun CoachNavRow(controller: TourController, steps: List<TourStep>, progress: TourProgress) {
+    val number = progress.index + 1
+    val total = steps.size
+    Row(Modifier.fillMaxWidth().padding(top = Spacing.sm), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+        AppButton(
+            "Back", controller::back,
+            Modifier.weight(1f).semantics { contentDescription = "Back, to step ${(number - 1).coerceAtLeast(1)} of $total" },
+            style = ButtonStyle.OUTLINE, enabled = progress.index > 0
+        )
+        AppButton(
+            if (progress.remaining(steps) == 0) "Finish" else "Next", controller::next,
+            Modifier.weight(1f).semantics {
+                contentDescription = if (progress.remaining(steps) == 0) "Finish the tour" else "Next, step ${number + 1} of $total"
+            }
+        )
+    }
 }
