@@ -163,6 +163,7 @@
     <ID>MaxLineLength:AiHub.kt$AiHub$override fun knownExplanation(sender: String, body: String): String?</ID>
     <ID>MaxLineLength:AiHub.kt$AiHub$return if (ok) gateway.run(AiPrompts.free(text), maxTokens = TRY_TOKENS, ignoreStatus = true) else AiResult.Failure(AiFailure.UNAVAILABLE)</ID>
     <ID>MaxLineLength:AiHub.kt$AiHub$warmJob = scope.launch { gateway.run(AiPrompts.free(WARM_PROMPT), maxTokens = WARM_TOKENS, timeoutMs = WARM_TIMEOUT_MS, retries = 0, quiet = true) }</ID>
+    <ID>MaxLineLength:AiModule.kt$AiModule$internal</ID>
     <ID>MaxLineLength:AiSettingsPage.kt$"Each answer is checked against your own figures or the message before it is shown. The morning digest line is prepared while the app is open and used only if Morning digest is on in Alerts."</ID>
     <ID>MaxLineLength:AiSettingsPage.kt$"It never counts your money. Totals and answers are worked out by the app from your messages; the AI only reads a question or words a sentence around figures the app gives it."</ID>
     <ID>MaxLineLength:AiSettingsPage.kt$"Only for trying it out. What you type here is not saved or logged. The first answer after the app starts can take several seconds while the model wakes up."</ID>
@@ -207,46 +208,9 @@
     <ID>MaxLineLength:AmountReveal.kt$contentDescription = if (openEnded) "Amounts visible. Double tap to hide now" else "Amounts visible, hide in $label. Double tap to hide now"</ID>
     <ID>MaxLineLength:AppBottomSheet.kt$fun</ID>
     <ID>MaxLineLength:AppContainer.kt$AppContainer$!demo &amp;&amp; com.zyke.message.data.backup.FirstRun.step("welcome state", false) { needsWelcome &amp;&amp; !com.zyke.message.data.backup.FirstRun.isDone(appContext) }</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$categoryOverrides = categoryOverrides</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$com.zyke.message.data.backup.BackupHub(context, imageStore, if (demo) null else com.zyke.message.data.backup.FirstRun.step("drive auth", null) { com.zyke.message.data.backup.GmsDriveAuth(context) })</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$com.zyke.message.data.backup.FirstRun.step&lt;com.zyke.message.domain.backup.BackupService&gt;("welcome hub", com.zyke.message.data.backup.WelcomeOnlyBackupService(context)) { backupService }</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$com.zyke.message.domain.email.EmailSync(emailAlerts, emailCredentials, if (demo) com.zyke.message.domain.email.NoMailSource else com.zyke.message.data.email.ImapClient())</ID>
+    <ID>MaxLineLength:AppContainer.kt$AppContainer$MarketsParts by m.markets</ID>
     <ID>MaxLineLength:AppContainer.kt$AppContainer$fun</ID>
     <ID>MaxLineLength:AppContainer.kt$AppContainer$init</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$legacyKeys = if (demo) null else com.zyke.message.domain.categories.LegacyKeyMigration(categoryOverrides, nicknames, customCategories, imageStore)</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$manualEntries = manualEntries</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$val</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$val accountOverrides: com.zyke.message.domain.accounts.AccountOverrideRepository by lazy { com.zyke.message.data.repository.AccountOverrideRepositoryImpl(context) }</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$val balanceCheck: com.zyke.message.domain.balance.BalanceCheckRepository by lazy { if (demo) com.zyke.message.domain.balance.InMemoryBalanceCheck() else com.zyke.message.data.repository.BalanceCheckRepositoryImpl(context) }</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$val calendarEvents: com.zyke.message.domain.repository.CalendarEventRepository by lazy { com.zyke.message.data.repository.CalendarEventRepositoryImpl(context) }</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$val cancelledSubscriptions: com.zyke.message.domain.repository.CancelledSubscriptionRepository by lazy { com.zyke.message.data.repository.CancelledSubscriptionRepositoryImpl(context) }</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$val cardBills: com.zyke.message.domain.ledger.CardBillRepository by lazy { com.zyke.message.data.repository.CardBillRepositoryImpl(context) }</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$val customCategories: com.zyke.message.domain.repository.CustomCategoryRepository by lazy { com.zyke.message.data.repository.CustomCategoryRepositoryImpl(context) }</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$val dailyBudgetOverride: com.zyke.message.domain.budget.DailyBudgetOverrideRepository by lazy { com.zyke.message.data.repository.DailyBudgetOverrideRepositoryImpl(context) }</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$val emailCredentials: com.zyke.message.domain.email.EmailCredentialStore by lazy { if (demo) com.zyke.message.domain.email.NoEmailCredentials else com.zyke.message.data.email.EmailPasswordVault(context) }</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$val goalContributions: com.zyke.message.domain.goals.GoalContributionRepository by lazy { com.zyke.message.data.repository.GoalContributionRepositoryImpl(context) }</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$val hiddenAccounts: com.zyke.message.domain.repository.HiddenAccountRepository by lazy { com.zyke.message.data.repository.HiddenAccountRepositoryImpl(context) }</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$val insightsFilter: com.zyke.message.domain.repository.InsightsFilterRepository by lazy { com.zyke.message.data.repository.InsightsFilterRepositoryImpl(context) }</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$val investments: com.zyke.message.domain.investments.HoldingRepository by lazy { com.zyke.message.data.repository.HoldingRepositoryImpl(context) }</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$val learnedTemplates: com.zyke.message.domain.repository.LearnedTemplateRepository by lazy { com.zyke.message.data.repository.LearnedTemplateRepositoryImpl(context) }</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$val manualEntries: com.zyke.message.domain.ledger.ManualEntryRepository by lazy { com.zyke.message.data.repository.ManualEntryRepositoryImpl(context) }</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$val messagingSettings: com.zyke.message.domain.messaging.MessagingSettingsRepository by lazy { if (demo) com.zyke.message.domain.messaging.InMemoryMessagingSettings() else com.zyke.message.data.repository.MessagingSettingsRepositoryImpl(context) }</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$val netWorth: com.zyke.message.domain.repository.NetWorthRepository by lazy { com.zyke.message.data.repository.NetWorthRepositoryImpl(context) }</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$val paidBills: com.zyke.message.domain.home.PaidBillRepository by lazy { com.zyke.message.data.repository.PaidBillRepositoryImpl(context) }</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$val planActions: com.zyke.message.domain.repository.PlanActionRepository by lazy { com.zyke.message.data.repository.PlanActionRepositoryImpl(context) }</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$val providentFundAccounts: com.zyke.message.domain.repository.ProvidentFundAccountRepository by lazy { com.zyke.message.data.repository.ProvidentFundAccountRepositoryImpl(context) }</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$val receivedRefunds: com.zyke.message.domain.repository.ReceivedRefundRepository by lazy { com.zyke.message.data.repository.ReceivedRefundRepositoryImpl(context) }</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$val recentSearches: com.zyke.message.domain.search.RecentSearchStore by lazy { com.zyke.message.data.repository.RecentSearchStoreImpl(context) }</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$val recurringGroups: com.zyke.message.domain.repository.RecurringGroupRepository by lazy { com.zyke.message.data.repository.RecurringGroupRepositoryImpl(context) }</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$val recurringMerges: com.zyke.message.domain.repository.RecurringMergeRepository by lazy { com.zyke.message.data.repository.RecurringMergeRepositoryImpl(context) }</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$val recurringPayments: com.zyke.message.domain.repository.RecurringConfirmationRepository by lazy { com.zyke.message.data.repository.RecurringConfirmationRepositoryImpl(context) }</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$val samePayments: com.zyke.message.domain.ledger.SamePaymentRepository by lazy { com.zyke.message.data.repository.SamePaymentRepositoryImpl(context) }</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$val setAsides: com.zyke.message.domain.ledger.SetAsideRepository by lazy { com.zyke.message.data.repository.SetAsideRepositoryImpl(context) }</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$val smsDataSource by lazy { SmsDataSource(context.applicationContext.contentResolver, rcsStore, com.zyke.message.data.sms.MmsDataSource(context.applicationContext.contentResolver)) }</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$val smsOutbox: com.zyke.message.domain.messaging.SmsOutbox by lazy { if (demo) com.zyke.message.domain.messaging.NoSmsOutbox else com.zyke.message.data.sms.SmsSender(context) }</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$val tokenRules: com.zyke.message.domain.repository.TokenRuleRepository by lazy { com.zyke.message.data.repository.TokenRuleRepositoryImpl(context) }</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$val tourSeen: com.zyke.message.domain.tour.TourSeenRepository by lazy { com.zyke.message.data.repository.TourSeenRepositoryImpl(context) }</ID>
-    <ID>MaxLineLength:AppContainer.kt$AppContainer$val watchlist: com.zyke.message.domain.markets.WatchlistRepository by lazy { com.zyke.message.data.repository.WatchlistRepositoryImpl(context) }</ID>
     <ID>MaxLineLength:AppContainer.kt$AppContainer${ merges }</ID>
     <ID>MaxLineLength:AppContainer.kt$AppContainer${ providentFundAccounts }</ID>
     <ID>MaxLineLength:AppRoot.kt$bottomBar = { AppBottomBar(selected = tab, inboxBadge = inboxBadge, onSelect = { tab = it }, modifier = Modifier.tourAnchor(TourAnchor.NAV_BAR)) }</ID>
@@ -301,6 +265,10 @@
     <ID>MaxLineLength:AutoBackupViewModel.kt$AutoBackupViewModel$val driveNeedsSignIn = view.driveEnabled &amp;&amp; (failure == BackupFailure.AUTH_EXPIRED || failure == BackupFailure.NOT_SIGNED_IN)</ID>
     <ID>MaxLineLength:BackupHub.kt$BackupHub$val drive: DriveSync? = driveAuth?.let { GoogleDriveSync(it, DriveBackupClient(), { prefs.driveConsented }, { prefs.driveConsented = true }) }</ID>
     <ID>MaxLineLength:BackupHubService.kt$BackupHubService$override suspend fun readChosenFile(uri: String): ChosenFile</ID>
+    <ID>MaxLineLength:BackupModule.kt$BackupModule$com.zyke.message.data.backup.BackupHub(context, imageStore(), if (demo) null else com.zyke.message.data.backup.FirstRun.step("drive auth", null) { com.zyke.message.data.backup.GmsDriveAuth(context) })</ID>
+    <ID>MaxLineLength:BackupModule.kt$BackupModule$com.zyke.message.data.backup.FirstRun.step&lt;com.zyke.message.domain.backup.BackupService&gt;("welcome hub", com.zyke.message.data.backup.WelcomeOnlyBackupService(context)) { backupService }</ID>
+    <ID>MaxLineLength:BackupModule.kt$BackupModule$internal</ID>
+    <ID>MaxLineLength:BackupModule.kt$BackupModule$override val backupService: com.zyke.message.domain.backup.BackupService by lazy { com.zyke.message.data.backup.BackupHubService(backup, context) }</ID>
     <ID>MaxLineLength:BackupPrefs.kt$BackupPrefs$frequency = BackupFrequency.valueOf(settings.getString("frequency", BackupFrequency.DAILY.name) ?: BackupFrequency.DAILY.name)</ID>
     <ID>MaxLineLength:BackupPrefs.kt$BackupPrefs$state.getLong("${prefix}_at", 0L).takeIf { it &gt; 0 }?.let { BackupResult(Instant.ofEpochMilli(it), state.getLong("${prefix}_size", 0L)) }</ID>
     <ID>MaxLineLength:BackupRestorer.kt$BackupRestorer$runCatching { keys.save(prepared.material) }.onFailure { DevLog.d("backup") { "restore: key not kept: ${it.javaClass.simpleName}" } }</ID>
@@ -644,6 +612,9 @@
     <ID>MaxLineLength:EditAccountSheet.kt$val typedBefore = if (account.balanceByYou &amp;&amp; shownBalance != null) (shownBalance - (shownAdjustment ?: BigDecimal.ZERO)).stripTrailingZeros().toPlainString() else ""</ID>
     <ID>MaxLineLength:EmailAlertRepositoryImpl.kt$EmailAlertRepositoryImpl$.</ID>
     <ID>MaxLineLength:EmailAlertRepositoryImpl.kt$EmailAlertRepositoryImpl$JSONObject().put("k", a.key).put("s", a.senderId).put("b", a.bank.name).put("n", a.senderName).put("t", a.at).put("d", a.kind.name)</ID>
+    <ID>MaxLineLength:EmailModule.kt$EmailModule$com.zyke.message.domain.email.EmailSync(emailAlerts, emailCredentials, if (demo) com.zyke.message.domain.email.NoMailSource else com.zyke.message.data.email.ImapClient())</ID>
+    <ID>MaxLineLength:EmailModule.kt$EmailModule$override val emailAlerts: com.zyke.message.domain.email.EmailAlertRepository by lazy { if (demo) com.zyke.message.domain.email.NoEmailAlerts else com.zyke.message.data.repository.EmailAlertRepositoryImpl(context) }</ID>
+    <ID>MaxLineLength:EmailModule.kt$EmailModule$override val emailCredentials: com.zyke.message.domain.email.EmailCredentialStore by lazy { if (demo) com.zyke.message.domain.email.NoEmailCredentials else com.zyke.message.data.email.EmailPasswordVault(context) }</ID>
     <ID>MaxLineLength:EmailSettings.kt$"Nothing leaves your phone except talking to your mail provider over a secure connection. The emails are read here and never sent anywhere."</ID>
     <ID>MaxLineLength:EmailSettings.kt$"Only emails from exactly these addresses are looked for and read. Nothing else in your mailbox is ever fetched. The list is fixed in the app "</ID>
     <ID>MaxLineLength:EmailSettings.kt$"Removes every alert read from email. Your mailbox is not touched. ${DisplayFormatters.count(state.alerts.size, "alert", "alerts")} on this phone."</ID>
@@ -990,6 +961,9 @@
     <ID>MaxLineLength:InboxAuditCard.kt$"Developer tool. Counts the messages on the phone and says where each one is in Zyke, or why it is not shown. No message text is read out or shared; senders are masked."</ID>
     <ID>MaxLineLength:InboxModeBar.kt$val ink by animateColorAsState(if (selected) MaterialTheme.colorScheme.onPrimary else mutedColor(), motion.tween(Motion.QUICK_MS), label = "mode-ink")</ID>
     <ID>MaxLineLength:InboxModeBar.kt$val pill by animateColorAsState(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent, motion.tween(Motion.QUICK_MS), label = "mode-pill")</ID>
+    <ID>MaxLineLength:InboxModule.kt$InboxModule$categoryOverrides = settings.categoryOverrides</ID>
+    <ID>MaxLineLength:InboxModule.kt$InboxModule$legacyKeys = if (demo) null else com.zyke.message.domain.categories.LegacyKeyMigration(settings.categoryOverrides, settings.nicknames, settings.customCategories, logos.imageStore)</ID>
+    <ID>MaxLineLength:InboxModule.kt$InboxModule$manualEntries = money.manualEntries</ID>
     <ID>MaxLineLength:IncomeExpenseCard.kt$"${dayFmt.format(dates[at])} \u00B7 Spent ${DisplayFormatters.rupees(spent[at])} \u00B7 Received ${DisplayFormatters.rupees(received[at])}"</ID>
     <ID>MaxLineLength:IncomeExpenseCard.kt$"${dayFmt.format(dates[at])}, spent ${DisplayFormatters.rupees(spent[at])}, received ${DisplayFormatters.rupees(received[at])}"</ID>
     <ID>MaxLineLength:IncomeExpenseCard.kt$AppButton("+", { zoom = (zoom * ZOOM_STEP).coerceIn(1f, maxZoom) }, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT, enabled = zoom &lt; maxZoom)</ID>
@@ -1115,6 +1089,8 @@
     <ID>MaxLineLength:LogoFetcher.kt$LogoFetcher$if (bounds.outWidth &lt; MIN_SIDE || bounds.outHeight &lt; MIN_SIDE || bounds.outWidth &gt; LISTED_MAX_SIDE || bounds.outHeight &gt; LISTED_MAX_SIDE) return null</ID>
     <ID>MaxLineLength:LogoListUi.kt$"Share the shop names and web addresses of the pictures you chose, so they can show for everyone. Only those two things go in the file: no pictures, messages, amounts or numbers."</ID>
     <ID>MaxLineLength:LogoListUi.kt$Caption("Remove a line if it is a person rather than a shop. This only takes it off the list: the picture stays.", maxLines = 3)</ID>
+    <ID>MaxLineLength:LogosModule.kt$LogosModule$internal</ID>
+    <ID>MaxLineLength:LogosModule.kt$LogosModule$override val logoList: com.zyke.message.domain.repository.LogoListRepository by lazy { if (demo) com.zyke.message.domain.repository.NoLogoList else com.zyke.message.data.repository.LogoListRepositoryImpl(context) }</ID>
     <ID>MaxLineLength:MainActivity.kt$MainActivity$1</ID>
     <ID>MaxLineLength:MainActivity.kt$MainActivity$ZykeMessageTheme</ID>
     <ID>MaxLineLength:MainActivity.kt$MainActivity$com.zyke.message.domain.diag.AppLog.d("lifecycle") { "MainActivity started (SMS permission=${has(Manifest.permission.READ_SMS)}, notification access=${hasNotificationAccess()}, paused=${container.settings.settings.value.readingPaused})" }</ID>
@@ -1181,6 +1157,8 @@
     <ID>MaxLineLength:MarketUi.kt$if (hint != null) Text(hint, style = MaterialTheme.typography.labelMedium, color = mutedColor(), maxLines = 2, overflow = TextOverflow.Ellipsis)</ID>
     <ID>MaxLineLength:MarketUi.kt$percent</ID>
     <ID>MaxLineLength:MarketUi.kt$priceText(row)</ID>
+    <ID>MaxLineLength:MarketsModule.kt$MarketsModule$internal</ID>
+    <ID>MaxLineLength:MarketsModule.kt$MarketsModule$override val watchlist: com.zyke.message.domain.markets.WatchlistRepository by lazy { com.zyke.message.data.repository.WatchlistRepositoryImpl(context) }</ID>
     <ID>MaxLineLength:MemoryPrefs.kt$MemoryPrefs$@Synchronized override fun registerOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener)</ID>
     <ID>MaxLineLength:MemoryPrefs.kt$MemoryPrefs$@Synchronized override fun unregisterOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener)</ID>
     <ID>MaxLineLength:MergeUi.kt$"${pairs.size} ${if (pairs.size == 1) "pair" else "pairs"} will each count once: ${DisplayFormatters.rupees(yearly)} a year (not ${DisplayFormatters.rupees(would)})"</ID>
@@ -1284,6 +1262,16 @@
     <ID>MaxLineLength:MessagesViewModel.kt$MessagesViewModel$val newer = if (messages === updated.messages) emptyMap() else com.zyke.message.domain.feed.FeedPatch.changed(updated.messages, messages)</ID>
     <ID>MaxLineLength:MessagesViewModel.kt$MessagesViewModel$val unread = conversation.messages.filter { !it.message.isRead &amp;&amp; !it.message.isRcs &amp;&amp; !it.message.isEmail }.map { it.message.sender }.distinct()</ID>
     <ID>MaxLineLength:MessagesViewModel.kt$MessagesViewModel.Factory$observeMessages</ID>
+    <ID>MaxLineLength:MessagingModule.kt$MessagingModule$internal</ID>
+    <ID>MaxLineLength:MessagingModule.kt$MessagingModule$override</ID>
+    <ID>MaxLineLength:MessagingModule.kt$MessagingModule$override val dialerPreferences: com.zyke.message.domain.dialer.DialerPreferences by lazy { com.zyke.message.data.dialer.DialerPreferencesImpl(context) }</ID>
+    <ID>MaxLineLength:MessagingModule.kt$MessagingModule$override val dialerWidgetPinner: com.zyke.message.domain.dialer.DialerWidgetPinner by lazy { com.zyke.message.data.dialer.DialerWidgetPinnerImpl(context) }</ID>
+    <ID>MaxLineLength:MessagingModule.kt$MessagingModule$override val messagingSettings: com.zyke.message.domain.messaging.MessagingSettingsRepository by lazy { if (demo) com.zyke.message.domain.messaging.InMemoryMessagingSettings() else com.zyke.message.data.repository.MessagingSettingsRepositoryImpl(context) }</ID>
+    <ID>MaxLineLength:MessagingModule.kt$MessagingModule$override val mmsPictures: com.zyke.message.domain.mms.MmsPictureSource by lazy { com.zyke.message.data.sms.MmsPictureReader(context.applicationContext.contentResolver) }</ID>
+    <ID>MaxLineLength:MessagingModule.kt$MessagingModule$override val sentTexts: com.zyke.message.domain.messaging.SentTextsRepository by lazy { if (demo) com.zyke.message.domain.messaging.NoSentTexts else com.zyke.message.data.repository.SentTextsRepositoryImpl(context) }</ID>
+    <ID>MaxLineLength:MessagingModule.kt$MessagingModule$override val smsDataSource by lazy { SmsDataSource(context.applicationContext.contentResolver, rcsStore, com.zyke.message.data.sms.MmsDataSource(context.applicationContext.contentResolver)) }</ID>
+    <ID>MaxLineLength:MessagingModule.kt$MessagingModule$override val smsOutbox: com.zyke.message.domain.messaging.SmsOutbox by lazy { if (demo) com.zyke.message.domain.messaging.NoSmsOutbox else com.zyke.message.data.sms.SmsSender(context) }</ID>
+    <ID>MaxLineLength:MessagingModule.kt$MessagingModule$override val smsRepository: SmsRepository by lazy { if (demo) DemoSmsRepository(demoData().messages) else SmsRepositoryImpl(smsDataSource) }</ID>
     <ID>MaxLineLength:MiscCards.kt$MerchantChip(item.merchant.logo, size = RowTile, imageKey = item.merchant.imageKey, name = item.merchant.name, originalName = item.merchant.originalName, description = item.merchant.name, isUnread = isUnread)</ID>
     <ID>MaxLineLength:MiscCards.kt$MerchantChip(item.merchant.logo, size = RowTile, imageKey = item.merchant.imageKey, name = item.merchant.name, originalName = item.merchant.originalName, description = null, isUnread = isUnread)</ID>
     <ID>MaxLineLength:MiscCards.kt$SenderTitle(rememberSenderLabel(item.message.sender, item.merchant.name.takeIf { item.merchant.renamed }, body = item.message.body))</ID>
@@ -1297,7 +1285,26 @@
     <ID>MaxLineLength:MmsDataSource.kt$MmsDataSource$val readable = MmsMessages.textKind(MmsPart(0, ct, "x")) != MmsMessages.TextKind.NONE || ct.lowercase().startsWith("application/")</ID>
     <ID>MaxLineLength:MmsDeliverReceiver.kt$MmsDeliverReceiver$container.smsWriter.insertPlaceholder(PLACEHOLDER_ADDRESS, PlaceholderTexts.PICTURE_RECEIVED, System.currentTimeMillis())</ID>
     <ID>MaxLineLength:MmsPictureReader.kt$MmsPictureReader$override suspend fun structureDump(messageId: Long): String?</ID>
+    <ID>MaxLineLength:Modules.kt$Modules$val</ID>
     <ID>MaxLineLength:MoneyLine.kt$FlowRow</ID>
+    <ID>MaxLineLength:MoneyModule.kt$MoneyModule$override val balanceCheck: com.zyke.message.domain.balance.BalanceCheckRepository by lazy { if (demo) com.zyke.message.domain.balance.InMemoryBalanceCheck() else com.zyke.message.data.repository.BalanceCheckRepositoryImpl(context) }</ID>
+    <ID>MaxLineLength:MoneyModule.kt$MoneyModule$override val cancelledSubscriptions: com.zyke.message.domain.repository.CancelledSubscriptionRepository by lazy { com.zyke.message.data.repository.CancelledSubscriptionRepositoryImpl(context) }</ID>
+    <ID>MaxLineLength:MoneyModule.kt$MoneyModule$override val cardBills: com.zyke.message.domain.ledger.CardBillRepository by lazy { com.zyke.message.data.repository.CardBillRepositoryImpl(context) }</ID>
+    <ID>MaxLineLength:MoneyModule.kt$MoneyModule$override val cardLimits: com.zyke.message.domain.cards.CardLimitsRepository by lazy { if (demo) com.zyke.message.domain.cards.InMemoryCardLimits() else com.zyke.message.data.repository.CardLimitsRepositoryImpl(context) }</ID>
+    <ID>MaxLineLength:MoneyModule.kt$MoneyModule$override val goalContributions: com.zyke.message.domain.goals.GoalContributionRepository by lazy { com.zyke.message.data.repository.GoalContributionRepositoryImpl(context) }</ID>
+    <ID>MaxLineLength:MoneyModule.kt$MoneyModule$override val goalSavings: com.zyke.message.domain.goals.GoalSavings by lazy { com.zyke.message.domain.goals.GoalSavings(goals, goalContributions) }</ID>
+    <ID>MaxLineLength:MoneyModule.kt$MoneyModule$override val investments: com.zyke.message.domain.investments.HoldingRepository by lazy { com.zyke.message.data.repository.HoldingRepositoryImpl(context) }</ID>
+    <ID>MaxLineLength:MoneyModule.kt$MoneyModule$override val loans: com.zyke.message.domain.repository.LoanRepository by lazy { com.zyke.message.data.repository.LoanRepositoryImpl(context) }</ID>
+    <ID>MaxLineLength:MoneyModule.kt$MoneyModule$override val manualEntries: com.zyke.message.domain.ledger.ManualEntryRepository by lazy { com.zyke.message.data.repository.ManualEntryRepositoryImpl(context) }</ID>
+    <ID>MaxLineLength:MoneyModule.kt$MoneyModule$override val netWorth: com.zyke.message.domain.repository.NetWorthRepository by lazy { com.zyke.message.data.repository.NetWorthRepositoryImpl(context) }</ID>
+    <ID>MaxLineLength:MoneyModule.kt$MoneyModule$override val paidBills: com.zyke.message.domain.home.PaidBillRepository by lazy { com.zyke.message.data.repository.PaidBillRepositoryImpl(context) }</ID>
+    <ID>MaxLineLength:MoneyModule.kt$MoneyModule$override val providentFundAccounts: com.zyke.message.domain.repository.ProvidentFundAccountRepository by lazy { com.zyke.message.data.repository.ProvidentFundAccountRepositoryImpl(context) }</ID>
+    <ID>MaxLineLength:MoneyModule.kt$MoneyModule$override val receivedRefunds: com.zyke.message.domain.repository.ReceivedRefundRepository by lazy { com.zyke.message.data.repository.ReceivedRefundRepositoryImpl(context) }</ID>
+    <ID>MaxLineLength:MoneyModule.kt$MoneyModule$override val recurringGroups: com.zyke.message.domain.repository.RecurringGroupRepository by lazy { com.zyke.message.data.repository.RecurringGroupRepositoryImpl(context) }</ID>
+    <ID>MaxLineLength:MoneyModule.kt$MoneyModule$override val recurringMerges: com.zyke.message.domain.repository.RecurringMergeRepository by lazy { com.zyke.message.data.repository.RecurringMergeRepositoryImpl(context) }</ID>
+    <ID>MaxLineLength:MoneyModule.kt$MoneyModule$override val recurringPayments: com.zyke.message.domain.repository.RecurringConfirmationRepository by lazy { com.zyke.message.data.repository.RecurringConfirmationRepositoryImpl(context) }</ID>
+    <ID>MaxLineLength:MoneyModule.kt$MoneyModule$override val samePayments: com.zyke.message.domain.ledger.SamePaymentRepository by lazy { com.zyke.message.data.repository.SamePaymentRepositoryImpl(context) }</ID>
+    <ID>MaxLineLength:MoneyModule.kt$MoneyModule$override val setAsides: com.zyke.message.domain.ledger.SetAsideRepository by lazy { com.zyke.message.data.repository.SetAsideRepositoryImpl(context) }</ID>
     <ID>MaxLineLength:MonthlySummaryCard.kt$.</ID>
     <ID>MaxLineLength:MonthlySummaryCard.kt$Caption("Not right? Open the payment and choose \"This is not a card bill payment\".", Modifier.padding(top = 12.dp), maxLines = 3)</ID>
     <ID>MaxLineLength:MonthlySummaryCard.kt$Caption("These paid off your credit card. They are not counted as spending, because each swipe was already counted on the day you made it.", maxLines = 4)</ID>
@@ -1371,6 +1378,8 @@
     <ID>MaxLineLength:PlaceWhere.kt$private</ID>
     <ID>MaxLineLength:PlaceWhere.kt$val place = remember(item.message.sender, item.message.body, item.message.date, state.places) { SpendPoints.placeOf(item, state.places) }</ID>
     <ID>MaxLineLength:PlaceWhere.kt$val tail = Path().apply { moveTo(c.x - r * 0.8f, c.y - r * 1.2f); lineTo(c.x + r * 0.8f, c.y - r * 1.2f); lineTo(c.x, c.y); close() }</ID>
+    <ID>MaxLineLength:PlacesModule.kt$PlacesModule$override val mapTiles: com.zyke.message.domain.places.MapTileProvider by lazy { com.zyke.message.data.maps.MapTileProviderImpl(context) }</ID>
+    <ID>MaxLineLength:PlacesModule.kt$PlacesModule$override val spendPlaces: com.zyke.message.domain.places.SpendPlaceRepository by lazy { if (demo) com.zyke.message.domain.places.SpendPlaceStore() else com.zyke.message.data.repository.SpendPlaceRepositoryImpl(context) }</ID>
     <ID>MaxLineLength:PlacesPrompt.kt$Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", context.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)</ID>
     <ID>MaxLineLength:PlacesPrompt.kt$if (event == Lifecycle.Event.ON_RESUME &amp;&amp; current == PlacesPromptPhase.ALL_THE_TIME &amp;&amp; AppPlaces.system.permissionFacts().second) onDone()</ID>
     <ID>MaxLineLength:PlacesSettings.kt$"${s.captureOverrides.size} shops always get a place, ${s.skipOverrides.size} never do. Online shops and subscriptions are skipped unless you say otherwise on a payment."</ID>
@@ -1486,6 +1495,19 @@
     <ID>MaxLineLength:SettingsHub.kt$Text(shownSummary, style = MaterialTheme.typography.bodySmall, color = mutedColor(), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)</ID>
     <ID>MaxLineLength:SettingsHub.kt$Text(shownTitle, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)</ID>
     <ID>MaxLineLength:SettingsHub.kt$painter = painterResource(icon)</ID>
+    <ID>MaxLineLength:SettingsModule.kt$SettingsModule$override</ID>
+    <ID>MaxLineLength:SettingsModule.kt$SettingsModule$override val accountOverrides: com.zyke.message.domain.accounts.AccountOverrideRepository by lazy { com.zyke.message.data.repository.AccountOverrideRepositoryImpl(context) }</ID>
+    <ID>MaxLineLength:SettingsModule.kt$SettingsModule$override val calendarEvents: com.zyke.message.domain.repository.CalendarEventRepository by lazy { com.zyke.message.data.repository.CalendarEventRepositoryImpl(context) }</ID>
+    <ID>MaxLineLength:SettingsModule.kt$SettingsModule$override val codeSharing: com.zyke.message.domain.sharing.CodeSharingRepository by lazy { if (demo) com.zyke.message.domain.sharing.NoCodeSharing else com.zyke.message.data.repository.CodeSharingRepositoryImpl(context) }</ID>
+    <ID>MaxLineLength:SettingsModule.kt$SettingsModule$override val customCategories: com.zyke.message.domain.repository.CustomCategoryRepository by lazy { com.zyke.message.data.repository.CustomCategoryRepositoryImpl(context) }</ID>
+    <ID>MaxLineLength:SettingsModule.kt$SettingsModule$override val dailyBudgetOverride: com.zyke.message.domain.budget.DailyBudgetOverrideRepository by lazy { com.zyke.message.data.repository.DailyBudgetOverrideRepositoryImpl(context) }</ID>
+    <ID>MaxLineLength:SettingsModule.kt$SettingsModule$override val hiddenAccounts: com.zyke.message.domain.repository.HiddenAccountRepository by lazy { com.zyke.message.data.repository.HiddenAccountRepositoryImpl(context) }</ID>
+    <ID>MaxLineLength:SettingsModule.kt$SettingsModule$override val insightsFilter: com.zyke.message.domain.repository.InsightsFilterRepository by lazy { com.zyke.message.data.repository.InsightsFilterRepositoryImpl(context) }</ID>
+    <ID>MaxLineLength:SettingsModule.kt$SettingsModule$override val learnedTemplates: com.zyke.message.domain.repository.LearnedTemplateRepository by lazy { com.zyke.message.data.repository.LearnedTemplateRepositoryImpl(context) }</ID>
+    <ID>MaxLineLength:SettingsModule.kt$SettingsModule$override val planActions: com.zyke.message.domain.repository.PlanActionRepository by lazy { com.zyke.message.data.repository.PlanActionRepositoryImpl(context) }</ID>
+    <ID>MaxLineLength:SettingsModule.kt$SettingsModule$override val recentSearches: com.zyke.message.domain.search.RecentSearchStore by lazy { com.zyke.message.data.repository.RecentSearchStoreImpl(context) }</ID>
+    <ID>MaxLineLength:SettingsModule.kt$SettingsModule$override val tokenRules: com.zyke.message.domain.repository.TokenRuleRepository by lazy { com.zyke.message.data.repository.TokenRuleRepositoryImpl(context) }</ID>
+    <ID>MaxLineLength:SettingsModule.kt$SettingsModule$override val tourSeen: com.zyke.message.domain.tour.TourSeenRepository by lazy { com.zyke.message.data.repository.TourSeenRepositoryImpl(context) }</ID>
     <ID>MaxLineLength:SettingsScreen.kt$"Removes the transactions read from your messages, your plan, limits, cards, goals, reminders, events, entries, names, categories, pictures and settings from this app. Your messages on the phone are not touched."</ID>
     <ID>MaxLineLength:SettingsScreen.kt$AppButton("Clear", { com.zyke.message.domain.diag.AppDeveloper.clear(); refresh += 1 }, Modifier.weight(1f), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
     <ID>MaxLineLength:SettingsScreen.kt$AppLockToggle(enabled = state.settings.appLock, onChange = { onIntent(Intent.SetAppLock(it)) }, modifier = Modifier.padding(top = Spacing.md))</ID>
@@ -1779,6 +1801,9 @@
     <ID>MaxLineLength:TripTrackingControl.kt$TripTrackingControl$abstract fun stopReason(container: AppContainer, liveOn: Boolean, trackingOn: Boolean, canNotify: Boolean, ds: List&lt;D&gt;, runMs: Long): StopReason?</ID>
     <ID>MaxLineLength:TripTrackingService.kt$TripTrackingService$val anchorKey = active.firstOrNull { ids[control.key(it)] == foregroundId }?.let { control.key(it) } ?: active.firstOrNull()?.let { control.key(it) }</ID>
     <ID>MaxLineLength:TripTrackingService.kt$TripTrackingService$val notification = first?.let { notifier.ongoing(this, control.key(it), id, noticeFor(it, container, Instant.now())) } ?: notifier.placeholder(this)</ID>
+    <ID>MaxLineLength:TripsModule.kt$TripsModule$override val flights by lazy { com.zyke.message.data.flights.FlightService(com.zyke.message.data.flights.FlightSettings(context), demo) }</ID>
+    <ID>MaxLineLength:TripsModule.kt$TripsModule$override val manualFlights: com.zyke.message.domain.flight.ManualFlightRepository by lazy { com.zyke.message.data.repository.ManualFlightRepositoryImpl(context) }</ID>
+    <ID>MaxLineLength:TripsModule.kt$TripsModule$override val manualTrains: com.zyke.message.domain.train.ManualTrainRepository by lazy { com.zyke.message.data.repository.ManualTrainRepositoryImpl(context) }</ID>
     <ID>MaxLineLength:UnderlineTabs.kt$val divider: @Composable () -&gt; Unit = { if (showDivider) HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)) }</ID>
     <ID>MaxLineLength:UserMessageStateRepositoryImpl.kt$UserMessageStateRepositoryImpl$.</ID>
     <ID>MaxLineLength:WatchSnapshots.kt$WatchSnapshots$fun</ID>
@@ -1875,6 +1900,7 @@
     <ID>UnusedParameter:StockSheet.kt$range: ChartRange</ID>
     <ID>UnusedParameter:SubscriptionsPage.kt$today: LocalDate</ID>
     <ID>UnusedParameter:TriageScreen.kt$total: Int</ID>
+    <ID>UnusedPrivateMember:SmsDefaultPolicyTest.kt$SmsDefaultPolicyTest$private fun text(path: String)</ID>
     <ID>UnusedPrivateProperty:AiPolicyTest.kt$AiPolicyTest$val replies = text("presentation/ai/AskChatContract.kt")</ID>
     <ID>UnusedPrivateProperty:BackupRunner.kt$BackupRunner$context: Context</ID>
     <ID>UnusedPrivateProperty:FirstRun.kt$FirstRun$val action = FirstRunDecision.decide(setupFiles, done, leftover, shows)</ID>
