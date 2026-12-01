@@ -96,7 +96,13 @@ data class Contact(
     val starred: Boolean = false,
     val hasPhoto: Boolean = false,
     /** The accounts its raw contacts live in (more than one after a merge). */
-    val accounts: List<ContactAccount> = emptyList()
+    val accounts: List<ContactAccount> = emptyList(),
+    val addresses: List<ContactAddress> = emptyList(),
+    /** Dates other than the birthday (an anniversary, a custom date). */
+    val events: List<ContactEvent> = emptyList(),
+    val websites: List<String> = emptyList(),
+    /** The ids of the [ContactGroup]s (labels) it belongs to. */
+    val groupIds: List<Long> = emptyList()
 ) {
     /** The number to call first: the one marked primary, else the first. */
     val primaryNumber: String? get() = (phones.firstOrNull { it.primary } ?: phones.firstOrNull())?.number
@@ -105,6 +111,14 @@ data class Contact(
         id, lookupKey, displayName, starred, hasPhoto, primaryNumber, accounts.firstOrNull()?.kind ?: AccountKind.DEVICE
     )
 }
+
+/** A postal address as one written block of text; [label] is the person's own name for it ("Home", "Work") when there is one. */
+data class ContactAddress(val formatted: String, val label: String? = null)
+
+enum class EventKind { ANNIVERSARY, OTHER }
+
+/** A date on a contact besides the birthday. */
+data class ContactEvent(val date: PartialDate, val kind: EventKind = EventKind.OTHER, val label: String? = null)
 
 /** A contact group, called a label in Google Contacts. */
 data class ContactGroup(val id: Long, val title: String, val account: ContactAccount, val memberCount: Int = 0)

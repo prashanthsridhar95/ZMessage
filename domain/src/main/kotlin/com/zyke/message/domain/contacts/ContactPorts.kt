@@ -38,6 +38,16 @@ interface ContactsReader {
     /** The accounts contacts can be saved in, the phone itself included. */
     suspend fun accounts(): List<ContactAccount>
 
+    /** The contacts that belong to the group (label) [groupId]. Additive: a reader that has no groups answers with an empty list. */
+    suspend fun membersOf(groupId: Long): List<ContactSummary> = emptyList()
+
+    /**
+     * Names for many numbers at once (a call log, a thread list): the contact for each number that has one, keyed by the number as given.
+     * The default asks [findByNumber] one by one; an implementation may do better.
+     */
+    suspend fun findByNumbers(numbers: List<String>): Map<String, ContactSummary> =
+        numbers.distinct().mapNotNull { number -> findByNumber(number)?.let { number to it } }.toMap()
+
     companion object {
         const val DEFAULT_LIMIT = 50
     }
@@ -59,6 +69,12 @@ interface ContactsWriter {
 
     /** Joins the contacts [ids] into one. */
     suspend fun merge(ids: List<Long>): Boolean
+
+    /** Sets the photo of contact [id] from the bytes of an image (JPEG or PNG). Additive: a writer that cannot answers false. */
+    suspend fun setPhoto(id: Long, image: ByteArray): Boolean = false
+
+    /** Puts contact [id] into the group (label) [groupId], or takes it out. Additive: false when it cannot. */
+    suspend fun setGroupMember(id: Long, groupId: Long, member: Boolean): Boolean = false
 }
 
 /** Everything about contacts one screen needs. */

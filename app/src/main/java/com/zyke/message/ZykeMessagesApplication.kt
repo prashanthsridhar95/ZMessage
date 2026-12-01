@@ -36,6 +36,9 @@ class ZykeMessagesApplication : Application() {
         com.zyke.message.domain.diag.AppLogSharing.install(com.zyke.message.data.diag.LogShareAdapter(this))
         com.zyke.message.domain.suite.AppSuiteNavigator.install(com.zyke.message.presentation.suite.SuiteLauncher(this))
         com.zyke.message.domain.suite.AppSuiteIcons.install(com.zyke.message.data.suite.SuiteIconsAdapter(this))
+        val contactSettings = com.zyke.message.data.contacts.ContactsSettingsStore(this)
+        com.zyke.message.domain.contacts.AppContacts.install(com.zyke.message.data.contacts.ContactsProviderReader(this, contactSettings))
+        com.zyke.message.domain.contacts.AppContactPhotos.install(com.zyke.message.data.contacts.ContactPhotoAdapter(this))
     }
 
     override fun onTrimMemory(level: Int) {
