@@ -276,7 +276,6 @@ class MainActivity : ComponentActivity() {
                 LocalImageStore provides container.imageStore,
                 com.zyke.message.presentation.backup.LocalBackupHost provides backupHost,
                 com.zyke.message.presentation.messaging.LocalDefaultSms provides shell.defaultSms,
-                com.zyke.message.presentation.suite.LocalSuite provides shell.suite,
                 com.zyke.message.presentation.flights.LocalFlights provides shell.flights,
                 com.zyke.message.presentation.trains.LocalTrains provides shell.trains,
                 com.zyke.message.presentation.email.LocalEmail provides shell.email,

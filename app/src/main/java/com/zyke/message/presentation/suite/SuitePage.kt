@@ -1,6 +1,9 @@
 package com.zyke.message.presentation.suite
 
+import android.content.Context
+import android.content.ContextWrapper
 import android.widget.Toast
+import androidx.activity.ComponentActivity
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,7 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,9 +34,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zyke.message.R
+import com.zyke.message.domain.demo.AppDemo
+import com.zyke.message.domain.suite.AppSuiteIcons
+import com.zyke.message.domain.suite.AppSuiteNavigator
 import com.zyke.message.domain.suite.SuiteApps
 import com.zyke.message.domain.suite.SuiteCopy
 import com.zyke.message.presentation.common.AppButton
@@ -48,15 +55,21 @@ import com.zyke.message.presentation.suite.SuiteContract.Intent
 import com.zyke.message.presentation.suite.SuiteContract.State
 import com.zyke.message.presentation.theme.Spacing
 
-/** The view model of the Zyke suite page, provided by MainActivity so no composable reaches the container. */
-val LocalSuite = compositionLocalOf<SuiteViewModel?> { null }
-
-/** The page's body for Settings: nothing until the activity has provided the view model. */
+/**
+ * The page's body for Settings. Its view model needs only domain ports that the Application installed (`AppSuiteIcons`, `AppSuiteNavigator`),
+ * so it is made here, in the activity's store, and no container is involved.
+ */
 @Composable
 fun SuiteSettingsContent() {
-    val viewModel = LocalSuite.current
-    if (viewModel != null) SuiteRoute(viewModel)
+    val activity = findActivity(LocalContext.current) ?: return
+    val viewModel = remember(activity) {
+        ViewModelProvider(activity, SuiteViewModel.Factory(AppSuiteIcons, AppSuiteNavigator, AppDemo.active))[SuiteViewModel::class.java]
+    }
+    SuiteRoute(viewModel)
 }
+
+private fun findActivity(context: Context): ComponentActivity? = generateSequence(context) { (it as? ContextWrapper)?.baseContext }
+    .filterIsInstance<ComponentActivity>().firstOrNull()
 
 @Composable
 fun SuiteRoute(viewModel: SuiteViewModel) {

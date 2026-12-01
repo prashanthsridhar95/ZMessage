@@ -166,7 +166,15 @@ object LegalText {
             LegalItem("Backups", "Backups are off until you switch them on. Switching Drive backup off does not delete files already in your Drive; remove them in Google Drive settings, Manage apps."),
             LegalItem("Delete all my data", "Settings, Your data and about, Delete all my data removes everything the app has saved on the phone, after you type a word to confirm. It cannot remove a copy that Android or Google already holds, or a file you shared."),
             LegalItem("Default messaging app", "Zyke asks to be your default messaging app only when you tap \"Make Zyke my default\" in Settings, Messages. You can switch back at any time in Android settings. While Zyke is the default, RCS chats and group or picture messages (MMS) do not work in Zyke, and RCS works only in Google Messages."),
-            LegalItem("Zyke suite (coming)", "Phone, Contacts and Calendar apps are planned to come in this same install, each with its own icon that you can show or hide in Settings, Zyke suite. None is built yet, none adds a permission today and their icons stay hidden. When one arrives it asks for its own permissions only the first time you open it, after a screen that says why (contacts, calendar, calls and your call log), reads and writes only the phone's own contacts, calendar and call log (including what your Google account has already synced to the phone), has no server and sends nothing anywhere."),
+            LegalItem(
+                "Zyke suite (coming)",
+                "Phone, Contacts and Calendar apps are planned to come in this same install, each with its own icon that you can show " +
+                    "or hide in Settings, Zyke suite. None is built yet, none adds a permission today and their icons stay hidden. " +
+                    "When one arrives it asks for its own permissions only the first time you open it, after a screen that says why " +
+                    "(contacts, calendar, calls and your call log), reads and writes only the phone's own contacts, " +
+                    "calendar and call log (including what your Google account has already synced to the phone), " +
+                    "has no server and sends nothing anywhere."
+            ),
             LegalItem("Demo mode", "Shows the app with sample data. It reads none of your messages and sends no requests for logos, prices or flights.")
         )
     )

@@ -281,5 +281,14 @@ widgets (favourites, next event). **Phase 3 (maybe).** The default phone app (se
   `ContactGroup`, `ContactDraft`, `ContactDrafts`, `ContactSaveResult`, `ContactPhotoSource`, `MergeSuggestions`, `PartialDate`
 - `calendar/CalendarRepository`, `CalendarInfo`, `DeviceEvent`, `EventDraft`, `EventDrafts`, `EventReminder`, `EventAttendee`, `EventSaveResult`
 
-`:app`: `presentation/suite/SuiteLauncher`, `SuiteIntents`, `SuitePlaceholder`, `SuiteViewModel` (`LocalSuite`), `data/suite/SuiteIconsAdapter`;
-installed in `ZykeMessagesApplication.installPorts()`.
+- `suite/SuiteCopy` (the words of Settings, Zyke suite), `settings/SettingsPageId.SUITE` and three `suite.*` search entries
+
+`:app`: `presentation/suite/SuiteLauncher` (the `SuiteNavigator`), `SuiteIntents` (`intentFor`, `linkOf`), `SuiteSystemIntents` (the fallbacks),
+`SuiteAppActivity` (the shell of the three activities: theme, `link`, `open fun Content(link)` to override), `SuitePlaceholder`,
+`SuiteContract` / `SuiteViewModel` / `SuitePage` (`SuiteSettingsContent` makes the view model from the `AppSuiteIcons` and `AppSuiteNavigator` holders, so it needs no container and no `LocalXxx`), `data/suite/SuiteIconsAdapter` (the
+`SuiteIcons`). `ZykeMessagesApplication.installPorts()` installs the launcher and the adapter; `MainActivity` calls `AppSuiteIcons.reconcile()`
+on a background thread at start.
+
+How a feature takes over its activity: in `presentation/<app>/<App>Activity.kt` add
+`@Composable override fun Content(link: SuiteLink?) { ... }` (the link is `Dial`, `Contact`, `Day`, ... or null for the home screen), build its
+view models in a `presentation/di`-style factory the activity calls once, and flip `SuiteApps.<APP>.ready` in the same change as its permissions.

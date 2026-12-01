@@ -67,7 +67,9 @@ class AccessibilityPolicyTest {
         // InsightKit: 1 the one Chevron of the Insights tab, at the end of a tile that says what it opens
         "dashboard" to 4,
         // DialerSheet: 2 the chevron of the country chip and the glyph of the backspace key: each is inside a button that speaks its own label
-        "dialer" to 2
+        "dialer" to 2,
+        // SuitePage: 2 the launcher-icon preview of an app (background and glyph); the app's name is the text beside it
+        "suite" to 2
     )
 
     @Test

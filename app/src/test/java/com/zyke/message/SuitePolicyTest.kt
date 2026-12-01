@@ -154,9 +154,8 @@ class SuitePolicyTest {
         val route = Sources.declaring("fun SettingsRoute").text
         assertTrue("SettingsGroup.SUITE -> com.zyke.message.presentation.suite.SuiteSettingsContent()" in route)
         assertTrue(SettingsIndex.all.count { it.page == SettingsPageId.SUITE } >= 3)
-        val shell = Sources.declaring("class ShellViewModels").text
-        assertTrue("val suite:" in shell && "AppSuiteIcons" in shell && "AppSuiteNavigator" in shell)
-        assertTrue("LocalSuite provides shell.suite" in Sources.declaring("class MainActivity").text)
+        val content = Sources.declaring("fun SuiteSettingsContent").text
+        assertTrue("AppSuiteIcons" in content && "AppSuiteNavigator" in content)
         val application = Sources.declaring("class ZykeMessagesApplication").text
         assertTrue("AppSuiteNavigator.install(" in application && "AppSuiteIcons.install(" in application)
     }
