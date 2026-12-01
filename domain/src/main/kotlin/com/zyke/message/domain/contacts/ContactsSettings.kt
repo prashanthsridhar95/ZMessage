@@ -50,5 +50,5 @@ object ContactAccounts {
 
     /** The accounts as chips would list them: Google first, then the phone, then the others by name. */
     fun ordered(accounts: List<ContactAccount>): List<ContactAccount> =
-        accounts.distinct().sortedWith(compareBy({ it.kind.ordinal }, { it.name.lowercase() }))
+        accounts.distinct().sortedWith(compareBy({ it.kind == AccountKind.SIM }, { it.kind.ordinal }, { it.name.lowercase() }))
 }
