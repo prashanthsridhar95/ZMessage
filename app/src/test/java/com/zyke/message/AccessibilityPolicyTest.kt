@@ -38,7 +38,8 @@ class AccessibilityPolicyTest {
         // HeaderRegion: 1 the icon in an ActionCircleRow circle; the label under it (or the action's description) is what is read
         // Buttons: 1 chevron inside LinkButton, whose text is the label
         // SearchField: 1 magnifier inside the search field
-        "common" to 8,
+        // AppBottomBar: 2 the two layers of a bottom-bar icon (moved here from AppRoot); the item has the label
+        "common" to 10,
         // SettingsHub: 2 the icon tile and the chevron of a settings row, whose title and summary are read
         "settings" to 2,
         // TriageScreen: 2 the archive and check glyphs of the swipe hint, which is cleared from semantics (the card offers Sweep it and Got it as actions)
@@ -50,8 +51,6 @@ class AccessibilityPolicyTest {
         // GoalsAndReminders: 1 icon of a ShortcutTile, whose text is the label
         // AccountsUi: 1 leading icon of a menu item, whose text is the label
         "home" to 10,
-        // AppRoot: 2 the two layers of a bottom-bar icon; the item has the label
-        "(root)" to 2,
         // SwipeActions: 1 the icon beside its label behind a swiped row; the row offers the same actions to a screen reader
         // PaymentInstrumentCaption: 1 the instrument glyph before the masked number; the row's spoken summary names the instrument ("from credit card ending 8065")
         // MessageDetailSheet: 1 the same glyph before the card or account number; its row label already says "Credit card", "Bank account"...

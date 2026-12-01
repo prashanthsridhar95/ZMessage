@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -33,12 +34,15 @@ import com.zyke.message.presentation.motion.rememberMotion
 import com.zyke.message.presentation.theme.Spacing
 
 private val Ring = 2.dp
+private const val DIGIT = 28
+private const val COMPACT_DIGIT = 24
 
 /**
  * A key of the dial pad: a soft pebble with a little tonal depth (lighter at the top, no shadow) that dips while held and shows a thin
  * accent ring; the digit in tabular figures and, when [showLetters], its letters under it. It fills the cell it is given, so a pad of
  * twelve keys uses the screen height by weight. [spoken] is what a screen reader says ("5", "star", "zero, plus on long press"); a long
- * press (if [onLongClick] is given) buzzes and is announced with [longClickLabel]. A tap ticks.
+ * press (if [onLongClick] is given) buzzes and is announced with [longClickLabel]. A tap ticks. [compact] makes it a pill with a smaller digit,
+ * for a keypad that shares the screen with a list (Zyke Phone's keypad); the 48 dp target stays.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -50,8 +54,10 @@ fun SuiteKey(
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
     longClickLabel: String? = null,
-    showLetters: Boolean = true
+    showLetters: Boolean = true,
+    compact: Boolean = false
 ) {
+    val shape = if (compact) CircleShape else PebbleShape
     val colors = SuiteTheme.colors
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
@@ -61,9 +67,9 @@ fun SuiteKey(
     Column(
         modifier.heightIn(min = SuiteMetrics.target)
             .pressFeedback(source, pressedScale = Motion.PRESSED_SCALE)
-            .clip(PebbleShape)
+            .clip(shape)
             .background(Brush.verticalGradient(listOf(colors.keyTop, colors.key)))
-            .border(Ring, colors.accent.copy(alpha = ring), PebbleShape)
+            .border(Ring, colors.accent.copy(alpha = ring), shape)
             .combinedClickable(
                 interactionSource = source, indication = LocalIndication.current, role = Role.Button,
                 onClick = { haptics.tick(); onClick() },
@@ -74,7 +80,8 @@ fun SuiteKey(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(digit, style = SuiteType.number.copy(fontSize = 28.sp), fontWeight = FontWeight.Medium, maxLines = 1)
+        val size = if (compact) COMPACT_DIGIT.sp else DIGIT.sp
+        Text(digit, style = SuiteType.number.copy(fontSize = size), fontWeight = FontWeight.Medium, maxLines = 1)
         if (showLetters && letters.isNotEmpty()) {
             Text(letters, Modifier.padding(top = Spacing.xs / 2), style = SuiteType.overline, color = colors.muted, maxLines = 1)
         }

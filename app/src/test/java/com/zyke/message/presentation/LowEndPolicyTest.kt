@@ -101,11 +101,11 @@ class LowEndPolicyTest {
         assertTrue("Fixed sizes over $MAX_FIXED_DP dp overflow a 320 dp phone:\n" + offenders.joinToString("\n"), offenders.isEmpty())
     }
 
-    /** The five bottom tabs share 320 to 411 dp: their labels shrink to fit and follow text size only up to 1.3. */
+    /** The bottom tabs (Zyke Message's five, and the suite apps' three or four, all one `AppBottomBar`) share 320 to 411 dp: labels shrink to fit and follow text size only up to 1.3. */
     @Test
     fun bottomBarLabelsFitAndTheBarCapsTextSize() {
-        val text = Sources.declaring("fun AppRoot").text
-        assertTrue("nav labels must use FitText", "FitText(tab.label" in text)
+        val text = Sources.declaring("fun AppBottomBar").text
+        assertTrue("nav labels must use FitText", "FitText(" in text && "item.label" in text)
         assertTrue("the nav bar must sit in ChromeScale", Regex("""ChromeScale\s*\{\s*NavigationBar\(""").containsMatchIn(text))
     }
 

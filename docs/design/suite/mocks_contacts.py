@@ -3,7 +3,7 @@
 Usage: python3 mocks_contacts.py [outdir]   (run from docs/design/suite; needs Google Chrome and Pillow)."""
 import sys
 import mocks
-from mocks import ic, avatar, status, dock, topbar, chip, tray, row, contacts_tabs
+from mocks import ic, avatar, status, bar, topbar, chip, tray, row, contacts_tabs
 
 mocks.CSS += """
 .ftile{display:flex;flex-direction:column;align-items:center;background:var(--tray);border-radius:24px;padding:16px 8px 14px;gap:4px;text-align:center}

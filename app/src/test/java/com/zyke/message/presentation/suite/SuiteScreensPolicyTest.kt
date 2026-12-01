@@ -13,16 +13,21 @@ import org.junit.Test
  */
 class SuiteScreensPolicyTest {
     @Test
-    fun theKeypadIsAnchoredToTheBottomAndTakesTheRemainingHeightByWeight() {
-        val phone = Sources.presentation("phone").code
-        val pad = Sources.presentation("phone").body("fun KeyPad")
-        assertTrue("keys are SuiteKey pebbles", "SuiteKey(" in pad)
-        assertTrue("the rows and the pad share the height by weight", pad.count { it == '\n' } > 0 && Regex("""weight\(1f\)""").findAll(pad).count() >= 2)
-        assertTrue("the pad takes the rest of the column", "keysModifier" in Sources.presentation("phone").body("fun PadBody"))
-        assertTrue("it scrolls only when the keys would fall under 48 dp", "scrolls" in phone && "LeastKey" in phone)
-        assertFalse("no fixed chrome estimate any more", "FixedChrome" in phone)
-        assertTrue("the bold pair and the slim row", "SuiteActionPair(" in phone && "SlimRow(" in phone)
-        assertTrue("the number display and the country chip of the dialer are shared", "NumberDisplay(" in phone && "CountryChip(" in phone)
+    fun theKeypadIsSuggestionsOnTopAndACompactPanelAtTheBottom() {
+        val phone = Sources.presentation("phone")
+        val tab = phone.body("fun DialPadTab")
+        assertTrue("the suggestions take what the panel leaves, by weight", "SuggestionList(" in tab && "Modifier.weight(1f)" in tab && "KeypadPanel(" in tab)
+        assertTrue("it starts open and a floating Keypad button brings it back", "rememberSaveable { mutableStateOf(true) }" in tab && "SuiteFab(\"Keypad\"" in tab)
+        val panel = phone.body("fun KeypadPanel")
+        assertTrue("the number and its backspace show only while something is typed", "if (typed) {" in panel && "NumberDisplay(" in panel)
+        assertTrue("the panel never scrolls: only the suggestions do", "verticalScroll" !in phone.files.single { it.name == "DialPadPanel.kt" }.code)
+        val keys = phone.body("fun KeyGrid")
+        assertTrue("keys are compact SuiteKey pills", "SuiteKey(" in keys && "compact = true" in keys)
+        val calls = phone.body("fun CallRow")
+        assertTrue("WhatsApp and Call side by side, both in words", "\"WhatsApp\"" in calls && "\"Call\"" in calls && "SuiteActionStyle.Secondary" in calls)
+        assertTrue("the country chip and Paste, and the typed number's Message and Add to contacts", "CountryChip(" in phone.code && "\"Paste\"" in phone.code &&
+            "Intent.MessageTyped" in phone.code && "Intent.SaveTyped" in phone.code)
+        assertFalse("no giant pebbles and no scrolling pad any more", "FixedChrome" in phone.code || "PadBody" in phone.code)
     }
 
     @Test

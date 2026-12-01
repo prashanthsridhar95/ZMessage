@@ -5,20 +5,20 @@ The design of Zyke Phone, Zyke Contacts and Zyke Calendar (and, later, a shared 
 replace them: it says what makes the three apps **Zyke** and not a copy of Google's Phone, Contacts and Calendar or a generic Material app.
 
 > **Status.** The shared components (`presentation/suite`) and the palette (`presentation/theme/SuitePalette.kt`) are built and tested
-> (`SuiteDesignPolicyTest`). The reference screens are done: **Phone keypad**, **Calendar month** and **Contact detail** (section 9). Every other screen
+> (`SuiteDesignPolicyTest`). The reference screens are done: **Phone keypad** (suggestions on top, compact keypad below), **Calendar month** and **Contact detail** (section 9). Every other screen
 > still has to be rolled onto the language, one app at a time (section 10). The mocks in `docs/design/suite/` are the target: match them.
 
 ## 1. Why a language, and what was wrong
 
-The first versions of the three apps reused the money app's cards and the Material bottom bar, and it showed: a keypad floating mid-screen with
+The first versions of the three apps reused the money app's cards and the Material bottom bar, and it showed: a keypad of giant keys that filled the whole screen, a keypad floating mid-screen with
 dead space above and below, a month grid that was a small block of dots over an empty page, a contact photo clipped under the top bar, the same
 number twice, two identical chat icons, raw account names, heavy cards and one blue for everything. The person's verdict: it looks like a clone
-of Google's apps, and the layout is bad. The language below fixes both: **every screen fills the height it is given, one thing leads, the rest is quiet**,
+of Google's apps, and the layout is bad. A later round asked for two more things: the three apps' bottom navigation must be Zyke Message's own bar (the floating pill is gone), and the keypad must be like Google's dialer (suggestions above, a compact keypad below) instead of giant keys. The language below fixes all of it: **every screen fills the height it is given, one thing leads, the rest is quiet**,
 and the look (pebbles, trays, Zyke Message's own bottom bar, warm paper, per-app accent, a large collapsing title) is recognisably ours.
 
 ## 2. Principles
 
-1. **Use the whole screen.** Anchor the primary control to the bottom, give the middle to weights, never leave a third of the page empty
+1. **Use the whole screen.** Anchor the primary control to the bottom (above the bottom bar), give the middle to weights, never leave a third of the page empty
    (an empty page gets an illustration and one action, section 8). Below a minimum height the page scrolls; it never squashes a 48 dp target.
 2. **One lead, one action.** A screen has one thing it is about (the number being dialled, the month, the person) and one bold primary action.
 3. **Quiet surfaces, no outlines.** Depth comes from tone (paper, tray, wash), never from a shadow or blur (`LowEndPolicyTest`) and never from a heavy outline.
@@ -124,7 +124,7 @@ Stateless, MVI-agnostic, no previews needed. **This API is stable: stage-2 agent
 | `SuiteLedger` | `SuiteLedger(modifier, inset = 0.dp)` | the hairline |
 | `SuiteActionButton` | `SuiteActionButton(label, onClick, modifier, icon: Int? = null, style = SuiteActionStyle.Primary, enabled = true, description = label)` | the pill button: `Primary` (accent), `Secondary` (strong wash), `Quiet` (words only) |
 | `SuiteActionPair` | `SuiteActionPair(primary: SuiteAction, secondary: SuiteAction, modifier)` with `SuiteAction(label, onClick, icon, enabled, description)` | two equal-width bold buttons that stack on a narrow phone or at large text (Call and WhatsApp) |
-| `SuiteKey` | `SuiteKey(digit, letters, spoken, onClick, modifier, onLongClick, longClickLabel, showLetters)` | a keypad pebble that fills its cell, with tonal depth and an accent ring on press |
+| `SuiteKey` | `SuiteKey(digit, letters, spoken, onClick, modifier, onLongClick, longClickLabel, showLetters, compact = false)` | a keypad key that fills its cell, with tonal depth and an accent ring on press; `compact` makes it a pill with a smaller digit (Phone's keypad) |
 | `SuiteChip` | `SuiteChip(label, selected, onClick, modifier, icon, badge = 0, description = label)` | a single-choice filter chip, 36 dp pill in a 48 dp target |
 | `SuiteActionChip` | `SuiteActionChip(label, icon, onClick, modifier, description = label)` | a small action pill for a row in a tray (Call, SMS, WhatsApp under a number); a button, not a choice |
 | `SuiteEmptyState` | `SuiteEmptyState(title, body, art: SuiteArt, modifier, actionLabel, onAction)` | the empty page with a vector illustration (`Dial`, `People`, `Calendar`, `Search`, `Calls`) |
@@ -186,10 +186,15 @@ Every mock shows light and dark at 360 dp and 320 dp (left to right: 360 light, 
 
 ### Phone
 
-- **Keypad** (`phone-keypad-empty.png`, `phone-keypad-typed.png`): from the top: country chip and Paste; a **suggestions** strip (favourites while empty, matching contacts as cards while typing); the number in large
-  tabular figures with the contact's name as a wash chip and the backspace at the end; the **keypad, which takes all the remaining height by weight** (`SuiteKey`, 4 rows of 3, letters shown when a key is 56 dp or taller);
-  the **bold pair** Call (filled) and WhatsApp (wash, chat glyph); a slim row (Message, Add to contacts; a quiet hint while nothing is typed, so nothing looks disabled); the dock at the bottom.
-  On a short phone the metrics tighten (smaller number, shorter suggestions) so keys stay at least 48 dp; below that the page scrolls.
+- **Keypad** (`phone-keypad-empty.png`, `phone-keypad-typed.png`), laid out like a phone's own dialer, with Zyke's tokens: the **suggestions on top**, the **keypad at the bottom**,
+  Call under the keys. The top part is a scrolling list titled "Suggested" (one tray row each: pebble avatar, name, the number or "Missed / Outgoing · number", a call button at the end): the favourites,
+  then the often-called numbers, then the recent calls, a number once (`PadSuggestions`); while typing it is "Matching": the contacts the dial pad's own T9 / number match picked
+  (`State.suggestions`), then the recent calls whose number holds the digits; nothing found is a small empty state. A tap fills the keypad with the number, a long press opens the actions, the end button calls.
+  The bottom part is the **compact keypad panel** (`KeypadPanel`: a tray with rounded top corners, only as tall as it needs, so the list gets the rest, roughly 55 / 45): the typed number in tabular figures with its
+  backspace (only while something is typed; held, it clears), a chip row that scrolls sideways (the country chip, Paste and, once typed, Message and Add to contacts) with the **hide-keypad** button at its end,
+  twelve **pill keys** in three columns (`SuiteKey(compact = true)`: 52 dp or more, growing with the text, digit and letters, 0 held types a plus; never giant pebbles), and under them **WhatsApp** (wash, chat glyph)
+  and **Call** (filled) side by side, both labelled in words. The keypad starts open; hiding it lets the suggestions take the whole screen and a floating **Keypad** button (the grid glyph, `SuiteFab`) brings it back.
+  Only the suggestions scroll, never the keys. Bottom bar: the same as Zyke Message's (see below).
 - **Recents** (`phone-recents.png`): large title with a subtitle; filter chips (All, Missed with a count, Outgoing); one tray per day (Today, Yesterday), rows of avatar, name (missed in danger with the missed glyph and the word),
   direction glyph, kind, time, duration; a call button at the end of each row.
 - **Favourites** (`phone-favourites.png`): large title; a grid of tray tiles (big pebble avatar, first name, number kind), then "Often called" in a tray.
@@ -240,7 +245,7 @@ Motion only through the funnel; detekt-clean (lines at most 140, no unused param
 
 | App | Screens left (after the reference ones) |
 |---|---|
-| Phone | Done in stage 2: Recents (large title, sticky All / Missed chips, a tray per day, danger-tone missed rows with glyph and word, count chips, call button, long-press menu, search, clear), Favourites (pebble tile grid, Often called tray), Search (pinned pill field, Contacts / Recent calls / Number trays), the call-log gate, history and actions sheets, explanation sheets, empty states; the keypad leaves room for a stacked Call pair. Left: the country picker (shared `CountryPickerSheet`) |
+| Phone | Done in stage 2: Recents (large title, sticky All / Missed chips, a tray per day, danger-tone missed rows with glyph and word, count chips, call button, long-press menu, search, clear), Favourites (pebble tile grid, Often called tray), Search (pinned pill field, Contacts / Recent calls / Number trays), the call-log gate, history and actions sheets, explanation sheets, empty states; the keypad is the dialer layout (suggestions on top, compact keypad below). Left: the country picker (shared `CountryPickerSheet`) |
 | Contacts | done (stage 2): list, search, Favourites, Groups, editor, duplicates, settings, permission gate, detail polish; mocks in `mocks_contacts.py` |
 | Calendar | Done in stage 2: Week, Day (long press makes an event), Agenda (date pebbles, tray per day), month (draggable day panel), event detail, event editor, search, settings, sheets, FAB collapse. Left: the permission gate (still `OnboardingHero`) |
 

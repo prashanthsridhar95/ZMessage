@@ -105,9 +105,10 @@ Time zones: an all-day event is stored in UTC midnights, so `DeviceEvent.startDa
 
 ### Phone, as built (phase 1)
 
-- **Screens** (`presentation/phone`): a bottom bar Keypad, Recents (missed-call badge), Favourites, Search. *Keypad*: country chip and Paste (the WhatsApp dialer's `DialNumber`,
-  `CallingCodes` and `CountryChip`), up to three contact suggestions (T9 on names via `PhoneT9`, number matches via `ContactsReader.search`), the number with backspace (long press clears,
-  long press on 0 types a plus), large keys that give way to the screen height, then **Call** and **WhatsApp** (equal width) and **Message** and **Add to contacts** (equal width).
+- **Screens** (`presentation/phone`): a bottom bar Keypad, Recents (missed-call badge), Favourites, Search. *Keypad*, like a phone's own dialer: a scrolling **suggestions** list on top (favourites, often-called numbers and recent calls; while typing, the matching contacts
+  (T9 on names via `PhoneT9`, number matches via `ContactsReader.search`) and the recent calls with the digits), a compact **keypad panel** at the bottom (the number with backspace, long press clears; a chip row with the country chip
+  and Paste (the WhatsApp dialer's `DialNumber`, `CallingCodes` and `CountryChip`) and, once typed, **Message** and **Add to contacts**; pill keys, long press on 0 types a plus; **WhatsApp** and **Call** side by side), and a button that
+  hides the keypad so the suggestions fill the screen.
   *Recents*: the call log grouped by day and by consecutive same-number same-outcome calls ("Asha (3)"), missed calls in the error tone **and** with their own icon and word, duration,
   the number's kind label, contact name and picture through `AppContacts`; tap calls, long press opens the actions (Call, WhatsApp, Message, Open contact or Add to contacts, History, Copy,
   Remove), the trailing "i" opens the history sheet (all calls, actions, Delete with Undo); search; Clear with a confirmation. *Favourites*: starred contacts, then the numbers called

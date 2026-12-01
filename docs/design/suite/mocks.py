@@ -29,21 +29,17 @@ def theme(app, dark):
         paper, ink, muted = "#FBF8F1", "#1D1A14", "#6B6458"
         acc, on = lb, lo
         acci = mix(lb, "#000000", 0.18)
-        dock, dockink = "#26221B", "#F4EEE2"
-        dacc, don = db, do
         tray = mix(paper, lb, 0.07); wash = mix(paper, lb, 0.12); wash2 = mix(paper, lb, 0.2)
         key = mix(paper, lb, 0.12); keytop = mix(key, "#FFFFFF", 0.5)
     else:
         paper, ink, muted = "#15120D", "#F4EEE2", "#A89F8F"
         acc, on = db, do
         acci = db
-        dock, dockink = "#2B261D", "#F4EEE2"
-        dacc, don = db, do
         tray = mix(paper, db, 0.10); wash = mix(paper, db, 0.16); wash2 = mix(paper, db, 0.26)
         key = mix(mix(paper, ink, 0.09), db, 0.07); keytop = mix(key, ink, 0.07)
     red = "#B3261E" if not dark else "#FF8A80"
     hair = mix(paper, ink, 0.12)
-    return dict(paper=paper, ink=ink, muted=muted, acc=acc, on=on, acci=acci, dock=dock, dockink=dockink, dacc=dacc, don=don,
+    return dict(paper=paper, ink=ink, muted=muted, acc=acc, on=on, acci=acci,
                 tray=tray, wash=wash, wash2=wash2, key=key, keytop=keytop, red=red, hair=hair, dark=dark)
 
 def css_vars(t):
@@ -80,17 +76,17 @@ def status():
     return ('<div class="status"><span>9:41</span><span class="sicons">%s</span></div>' %
             '<i></i><i></i><b></b>')
 
-def dock(items, active, fab=None):
+def bar(items, active, fab=None, badges=None):
+    """Zyke Message's bottom bar (Material navigation bar under a hairline): the indicator pill holds the filled glyph, labels under every item."""
     parts = []
     for i, (icon, label) in enumerate(items):
-        if i == active:
-            parts.append('<div class="ditem on">%s<span>%s</span></div>' % (ic(icon, 22), label))
-        else:
-            parts.append('<div class="ditem">%s</div>' % ic(icon, 22))
+        badge = (badges or {}).get(i)
+        bd = '<u class="bd">%s</u>' % badge if badge else ""
+        parts.append('<div class="bi%s"><div class="pill">%s%s</div><span>%s</span></div>' % (" on" if i == active else "", ic(icon, 24), bd, label))
     f = ""
     if fab:
         f = '<div class="fab">%s<span>%s</span></div>' % (ic("ic_contacts_add_24", 22), fab)
-    return f + '<div class="dock">%s</div>' % "".join(parts)
+    return f + '<div class="bar">%s</div>' % "".join(parts)
 
 def topbar(title, sub=None, actions=(), two=None):
     t = html.escape(title)
@@ -111,31 +107,30 @@ def tray(title, body, cls=""):
 # ---- Phone ---------------------------------------------------------------------------------------
 KEYS = [("1", ""), ("2", "ABC"), ("3", "DEF"), ("4", "GHI"), ("5", "JKL"), ("6", "MNO"), ("7", "PQRS"), ("8", "TUV"), ("9", "WXYZ"), ("*", ""), ("0", "+"), ("#", "")]
 
-def keypad(w, h):
-    keys = "".join('<div class="key peb"><b>%s</b><small>%s</small></div>' % k for k in KEYS)
-    return '<div class="pad" style="height:%dpx">%s</div>' % (h, keys)
+def sugrow(name, line, miss=False):
+    call = '<div class="ib acc">%s</div>' % ic("ic_contacts_call_24", 22)
+    return '<div class="sr">%s<div class="rt"><b>%s</b><small>%s</small></div>%s</div>' % (avatar(name, 44), name, line, call)
 
 def phone_keypad(W, H, typed):
-    compact = H < 700
-    dock_zone = 12 + 64 if compact else 12 + 64 + 8
-    fixed = 28 + (44 if compact else 52) + (56 if compact else 72) + (60 if compact else 80) + (52 if compact else 56) + 48 + dock_zone + 6 * (6 if compact else 8)
-    pad_h = H - fixed
-    top = '<div class="prow"><div class="chip">IN +91 %s</div><div class="chip on">Paste</div></div>' % ic("baseline_chevron_right_24", 16)
+    """Phone's dialer like a phone's own: suggestions on top, the compact keypad panel at the bottom, WhatsApp and Call under the keys."""
     if typed:
-        sugg = ('<div class="sug">' + "".join(
-            '<div class="sc">%s<div><b>%s</b><small>%s</small></div></div>' % (avatar(n, 36), n, num)
-            for n, num in [("Asha Rao", "+91 98765 43210"), ("Ashok Kumar", "+91 98765 40021")]) + '</div>')
-        disp = ('<div class="disp"><div class="num%s">+91 98765 4<span>3210</span></div><div class="who">%s Asha Rao, Mobile</div>'
-                '<div class="bk">%s</div></div>' % (" sm" if compact else "", ic("baseline_person_24", 14), ic("ic_backspace_24", 24)))
-        sec = ('<div class="slim"><div>%s Message</div><div>%s Add to contacts</div></div>' % (ic("ic_suite_sms_24", 18), ic("ic_person_add_24", 18)))
+        rows = (sugrow("Asha Rao", "+91 98765 43210") + sugrow("Ashok Kumar", "+91 98765 40021") + sugrow("+91 98765 40999", "Missed · +91 98765 40999") +
+                sugrow("Asha Electricals", "Outgoing · +91 98765 49000"))
+        title = "Matching"
+        disp = ('<div class="kdisp"><span></span><div class="knum">+91 98765 4<span>3210</span></div><div class="ib">%s</div></div>' % ic("ic_backspace_24", 24))
+        chips = (chip("IN +91", icon=None) + '<div class="paste">Paste</div>' + chip("Message", True, "ic_suite_sms_24") + chip("Add to contacts", True, "ic_person_add_24"))
     else:
-        favs = "".join('<div class="fv">%s<small>%s</small></div>' % (avatar(n, 44), n) for n in ["Amma", "Dev", "Meera", "Garage", "Vik"][: (4 if W < 360 else 5)])
-        sugg = '<div class="sug fvs"><div class="cap">Favourites</div><div class="fvrow">%s</div></div>' % favs
-        disp = '<div class="disp"><div class="num hint">Type or paste a number</div></div>'
-        sec = '<div class="slim hintrow">Hold 0 for + &nbsp;·&nbsp; hold the backspace to clear</div>'
-    pair = ('<div class="pair%s"><div class="btn p">%s Call</div><div class="btn s">%s WhatsApp</div></div>' % ("" if typed else " dis", ic("ic_contacts_call_24", 22), ic("ic_suite_chat_call_24", 22)))
-    body = top + sugg + disp + keypad(W, pad_h) + pair + sec
-    return status() + '<div class="col">%s</div>' % body + dock([("ic_dialpad_24", "Keypad"), ("ic_history_24", "Recents"), ("ic_star_24", "Favourites"), ("ic_search_24", "Search")], 0)
+        rows = (sugrow("Papu", "+91 87789 48123") + sugrow("Amma", "+91 96774 84215") + sugrow("Meera Nair", "+91 90036 13030") +
+                sugrow("Aadidev Garage", "Missed · +91 90036 13031") + sugrow("Kiran Rao", "+91 98430 11221") + sugrow("Office Desk", "+91 44 4000 1000"))
+        title = "Suggested"
+        disp = ""
+        chips = chip("IN +91") + '<div class="paste">Paste</div>'
+    keys = "".join('<div class="kk"><b>%s</b><small>%s</small></div>' % k for k in KEYS)
+    panel = ('<div class="kpanel">%s<div class="kchips"><div class="kcs">%s</div><div class="ib acc">%s</div></div><div class="kgrid">%s</div>'
+             '<div class="kcall"><div class="btn s%s">%s WhatsApp</div><div class="btn p%s">%s Call</div></div></div>' %
+             (disp, chips, ic("ic_dialpad_24", 24), keys, "" if typed else " dis", ic("ic_suite_chat_call_24", 22), "" if typed else " dis", ic("ic_contacts_call_24", 22)))
+    body = '<div class="ksug"><div class="sh">%s</div>%s</div>%s' % (title, rows, panel)
+    return status() + '<div class="col kp">%s</div>' % body + bar([("ic_dialpad_24", "Keypad"), ("ic_history_24", "Recents"), ("ic_star_24", "Favourites"), ("ic_search_24", "Search")], 0, badges={1: 2})
 
 def row(av, title, cap, trail="", miss=False, dir_icon=None):
     d = ic(dir_icon, 14) if dir_icon else ""
@@ -154,7 +149,7 @@ def phone_recents(W, H):
     chips = '<div class="chips">%s%s%s</div>' % (chip("All", True), chip("Missed", badge="2"), chip("Outgoing"))
     body = (topbar("Recents", "5 calls this week", ["ic_search_24", "ic_more_vert_24"]) + chips +
             '<div class="dayh">Today</div>' + tray("", today) + '<div class="dayh">Yesterday</div>' + tray("", yday))
-    return status() + '<div class="col scroll">%s</div>' % body + dock([("ic_dialpad_24", "Keypad"), ("ic_history_24", "Recents"), ("ic_star_24", "Favourites"), ("ic_search_24", "Search")], 1)
+    return status() + '<div class="col scroll">%s</div>' % body + bar([("ic_dialpad_24", "Keypad"), ("ic_history_24", "Recents"), ("ic_star_24", "Favourites"), ("ic_search_24", "Search")], 1, badges={1: 2})
 
 def phone_favs(W, H):
     cols = 3
@@ -163,14 +158,14 @@ def phone_favs(W, H):
     freq = "".join([row(avatar("Kiran Rao", 44), "Kiran Rao", " 12 calls this month", '<div class="ib acc">%s</div>' % ic("ic_contacts_call_24", 22)),
                     row(avatar("Office Desk", 44), "Office Desk", " 9 calls this month", '<div class="ib acc">%s</div>' % ic("ic_contacts_call_24", 22))])
     body = topbar("Favourites", "Starred people, one tap away", ["ic_search_24"]) + '<div class="grid3">%s</div>' % tiles + '<div class="dayh">Often called</div>' + tray("", freq)
-    return status() + '<div class="col scroll">%s</div>' % body + dock([("ic_dialpad_24", "Keypad"), ("ic_history_24", "Recents"), ("ic_star_24", "Favourites"), ("ic_search_24", "Search")], 2)
+    return status() + '<div class="col scroll">%s</div>' % body + bar([("ic_dialpad_24", "Keypad"), ("ic_history_24", "Recents"), ("ic_star_24", "Favourites"), ("ic_search_24", "Search")], 2)
 
 # ---- Contacts ------------------------------------------------------------------------------------
 NAMES = [("A", [("Aadidev Garage", "+91 90036 13030", True), ("Aamir Wani Srinagar", "+91 96224 49004", False), ("Abhijay Jayaram", "+91 95005 54408", False), ("Abrar Kashmir Driver", "+91 70062 90431", False)]),
          ("B", [("Bala Electricals", "+91 98430 22110", False), ("Bhavna Iyer", "+91 99620 71234", False)])]
 
 def contacts_tabs(i):
-    return dock([("baseline_person_24", "Contacts"), ("ic_star_24", "Favourites"), ("baseline_group_24", "Groups")], i, fab="New contact" if i == 0 else None)
+    return bar([("baseline_person_24", "Contacts"), ("ic_star_24", "Favourites"), ("baseline_group_24", "Groups")], i, fab="New contact" if i == 0 else None)
 
 def contacts_list(W, H):
     favs = '<div class="fvrow pad20">%s</div>' % "".join('<div class="fv">%s<small>%s</small></div>' % (avatar(n, 52), n) for n in ["Amma", "Dev", "Meera", "Garage", "Vik"][: (4 if W < 360 else 5)])
@@ -212,8 +207,8 @@ def month_events():
             11: [("Offsite", "work"), ("Offsite d2", "work"), ("Gym", "home")], 18: [("Board call", "work")], 23: [("Leave", "home")], 24: [("Christmas Eve", "home")],
             25: [("Christmas", "home"), ("Dinner", "fun")], 1: [("Standup", "work"), ("Electricity", "bill")], 29: [("Flight", "work")], 30: [("Flight", "work")]}
 
-def cal_dock(i, fab=True):
-    return dock([("ic_suite_month_24", "Month"), ("ic_suite_week_24", "Week"), ("ic_suite_day_24", "Day"), ("ic_suite_agenda_24", "Agenda")], i, fab="Event" if fab else None)
+def cal_bar(i, fab=True):
+    return bar([("ic_suite_month_24", "Month"), ("ic_suite_week_24", "Week"), ("ic_suite_day_24", "Day"), ("ic_suite_agenda_24", "Agenda")], i, fab="Event" if fab else None)
 
 def calendar_month(W, H, t):
     dark = t["dark"]
@@ -230,7 +225,7 @@ def calendar_month(W, H, t):
     lw = W - 0
     panel = 230 if H >= 700 else 214
     head = 28 + 70 + 28
-    grid_h = H - head - (panel + 40)
+    grid_h = H - head - panel - 80
     rh = grid_h / 5
     maxe = 2 if rh >= 62 else 1
     out = ""
@@ -249,8 +244,8 @@ def calendar_month(W, H, t):
     ag = ('<div class="panel" style="height:%dpx"><div class="phd"><div><b>Tue 1 Dec</b><small>Today · 2 things</small></div><div class="chip on">%s Add</div></div>'
           '<div class="ev"><span class="tm">9:30</span><i style="--c:%s"></i><div><b>Standup</b><small>Work · Room 4</small></div></div>'
           '<div class="ev"><span class="tm">12:00</span><i style="--c:%s"></i><div><b>Electricity bill due</b><small>Bills · from Zyke Message</small></div></div>'
-          '</div>' % (panel + 40, ic("ic_contacts_add_24", 16), evc(dark, "work"), evc(dark, "bill")))
-    return status() + top + grid + ag + cal_dock(0, fab=False)
+          '</div>' % (panel, ic("ic_contacts_add_24", 16), evc(dark, "work"), evc(dark, "bill")))
+    return status() + top + grid + ag + cal_bar(0, fab=False)
 
 def calendar_week(W, H, t):
     dark = t["dark"]
@@ -271,7 +266,7 @@ def calendar_week(W, H, t):
     top = topbar("29 Nov – 5 Dec", "2026 · week 49", ["ic_search_24", "ic_tune_24"])
     body = ('<div class="wdays">%s</div><div class="allday"><small>All day</small><div class="chip">Priya\'s birthday</div></div>'
             '<div class="tg" style="height:%dpx">%s%s%s</div>' % (days, hours * hh, ticks, blks, now))
-    return status() + '<div class="col scroll nopad">%s<div class="pad20">%s</div></div>' % (top, body) + cal_dock(1)
+    return status() + '<div class="col scroll nopad">%s<div class="pad20">%s</div></div>' % (top, body) + cal_bar(1)
 
 def calendar_day(W, H, t):
     dark = t["dark"]
@@ -283,7 +278,7 @@ def calendar_day(W, H, t):
     now = '<div class="now" style="top:%.1fpx"></div>' % ((10.4 - 8) * hh)
     top = topbar("Tue 1 Dec", "Today · 3 things", ["ic_search_24", "ic_tune_24"])
     return (status() + '<div class="col scroll nopad">' + top + '<div class="pad20"><div class="allday"><small>All day</small><div class="chip">Christmas countdown: 24 days</div></div>'
-            '<div class="tg" style="height:%dpx">%s%s%s</div></div></div>' % (8 * hh, ticks, body, now)) + cal_dock(2)
+            '<div class="tg" style="height:%dpx">%s%s%s</div></div></div>' % (8 * hh, ticks, body, now)) + cal_bar(2)
 
 def calendar_agenda(W, H, t):
     dark = t["dark"]
@@ -294,7 +289,7 @@ def calendar_agenda(W, H, t):
             day(2, "WED", [("10:00", "Dentist", "Personal", "work")]) +
             day(4, "FRI", [("All day", "Rent due", "Bills", "bill"), ("16:00", "Review", "Work", "work")]) +
             day(5, "SAT", [("All day", "Priya's birthday", "Contacts", "fun")]))
-    return status() + '<div class="col scroll nopad">' + topbar("Agenda", "Next 30 days", ["ic_search_24", "ic_tune_24"]) + '<div class="pad20">%s</div></div>' % body + cal_dock(3)
+    return status() + '<div class="col scroll nopad">' + topbar("Agenda", "Next 30 days", ["ic_search_24", "ic_tune_24"]) + '<div class="pad20">%s</div></div>' % body + cal_bar(3)
 
 # ---- page ----------------------------------------------------------------------------------------
 CSS = """
@@ -310,7 +305,7 @@ body{background:#8c867b;font-family:PJ,sans-serif;display:flex;gap:28px;padding:
 .status{position:absolute;top:0;left:0;right:0;height:28px;padding:6px 22px 0;display:flex;justify-content:space-between;font:600 12px PJ;z-index:5}
 .sicons{display:flex;gap:4px;align-items:center}.sicons i{width:12px;height:8px;border-radius:2px;background:var(--ink);opacity:.8}.sicons b{width:18px;height:9px;border-radius:3px;background:var(--ink);opacity:.8}
 .col{position:absolute;top:28px;left:0;right:0;bottom:0;padding:0 20px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
-.col.scroll{padding-bottom:96px;gap:0}.col.scroll>*{flex:none}.col.nopad .top{margin:0}.w320 .top h1{font-size:24px}.w320 .acts{margin-right:-14px}.top h1{white-space:nowrap}.ph>.top{margin-top:28px}.col.nopad{padding:0}
+.ph.hasbar .col{bottom:80px}.col.scroll{padding-bottom:20px;gap:0}.col.scroll>*{flex:none}.col.nopad .top{margin:0}.w320 .top h1{font-size:24px}.w320 .acts{margin-right:-14px}.top h1{white-space:nowrap}.ph>.top{margin-top:28px}.col.nopad{padding:0}
 .pad20{padding:0 20px}
 .top{display:flex;justify-content:space-between;align-items:flex-end;padding:8px 20px 8px;margin:0 -20px;min-height:56px;position:relative}
 .top h1{font:800 32px/1.1 PJ;letter-spacing:-.5px}.top h1 em{font-style:normal;font-weight:400;color:var(--acci)}
@@ -323,33 +318,36 @@ body{background:#8c867b;font-family:PJ,sans-serif;display:flex;gap:28px;padding:
 .chip{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:18px;background:var(--tray);font:600 13px PJ;color:var(--ink);white-space:nowrap}
 .chip.on{background:var(--wash2);color:var(--acci)}
 .chip u{text-decoration:none;background:var(--acc);color:var(--on);font:800 10px PJ;border-radius:9px;padding:1px 6px}
-.prow{display:flex;justify-content:space-between;align-items:center;height:52px;padding-top:8px}
-.sug{height:64px}.sug.fvs .cap{font:700 11px PJ;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
-.fvrow{display:flex;gap:14px;overflow:hidden}.pad20.fvrow,.fvrow.pad20{padding:0 20px}
-.fv{display:flex;flex-direction:column;align-items:center;gap:4px;width:56px}.fv small{font:600 11px PJ;color:var(--muted)}
-.sug:not(.fvs){display:flex;gap:8px}
-.sc{display:flex;align-items:center;gap:10px;background:var(--tray);border-radius:20px;padding:0 12px 0 10px;height:56px;flex:1;min-width:0}
-.sc b{display:block;font:700 13px PJ;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sc small{display:block;font:500 11px PJ;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sc>div{min-width:0}
 .av{background:hsl(var(--h) 55%% 82%%);color:hsl(var(--h) 60%% 22%%);display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
 .av.ph0{background:#14100e;color:#c8402f;letter-spacing:.5px}.dark .av{background:hsl(var(--h) 30%% 24%%);color:hsl(var(--h) 60%% 88%%)}
-.disp{padding:0 48px;height:80px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.num{font:700 36px/1.1 PJ;font-variant-numeric:tabular-nums;letter-spacing:-.5px}.num span{color:var(--acci)}
-.num.sm{font-size:28px}.num.hint{font:500 20px PJ;color:var(--muted);letter-spacing:0}
-.who{display:flex;gap:4px;align-items:center;font:600 12px PJ;color:var(--acci);background:var(--wash);padding:3px 10px;border-radius:12px;margin-top:6px}
-.bk{position:absolute;right:-8px;top:16px;width:48px;height:48px;display:flex;align-items:center;justify-content:center}
-.pad{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,1fr);gap:8px}
-.key{background:linear-gradient(var(--keytop),var(--key));display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}
-.key b{font:600 28px/1 PJ;font-variant-numeric:tabular-nums}.key small{font:700 9px PJ;letter-spacing:2px;color:var(--muted);height:11px;margin-top:3px}
+.fvrow{display:flex;gap:14px;overflow:hidden}.fvrow.pad20{padding:0 20px}
+.fv{display:flex;flex-direction:column;align-items:center;gap:4px;width:56px}.fv small{font:600 11px PJ;color:var(--muted)}
+.col.kp{padding:0;gap:0}.ksug{flex:1;min-height:0;overflow:hidden;padding:16px 20px 0}
+.sh{font:700 11px PJ;letter-spacing:1.2px;text-transform:uppercase;color:var(--acci);padding:0 8px 8px}
+.sr{display:flex;align-items:center;gap:12px;background:var(--tray);border-radius:16px;padding:8px 4px 8px 16px;min-height:64px;margin-bottom:4px}
+.kpanel{flex:none;background:var(--tray);border-radius:24px 24px 0 0;padding:8px 16px 12px;display:flex;flex-direction:column;gap:8px}
+.kdisp{display:flex;align-items:center;justify-content:space-between;min-height:64px}.kdisp>span{width:48px}.kdisp .ib{margin-right:0}
+.knum{flex:1;text-align:center;white-space:nowrap;font:600 32px PJ;font-variant-numeric:tabular-nums}.knum span{color:var(--acci)}
+.kchips{display:flex;align-items:center;gap:8px;justify-content:space-between}.kcs{display:flex;gap:8px;align-items:center;overflow:hidden}
+.kcs .chip{background:var(--wash2);flex:none}.kcs .chip:first-child{background:var(--wash)}
+.paste{font:700 14px PJ;color:var(--acci);padding:0 12px;white-space:nowrap}
+.kgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kk{height:52px;border-radius:26px;background:linear-gradient(var(--keytop),var(--key));display:flex;flex-direction:column;align-items:center;justify-content:center}
+.kk b{font:600 24px/1 PJ;font-variant-numeric:tabular-nums}.kk small{font:700 9px PJ;letter-spacing:2px;color:var(--muted);height:10px;margin-top:2px}
+.kcall{display:flex;gap:12px}.kcall .btn{height:56px}.kcall .dis{opacity:.5}
 .pair{display:flex;gap:10px;height:56px}.pair.dis{opacity:.5}
 .btn{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:28px;font:700 16px PJ}
 .btn.p{background:var(--acc);color:var(--on)}.btn.s{background:var(--wash2);color:var(--acci)}
 .slim{height:48px;display:flex;gap:8px}.slim div{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;font:600 13px PJ;color:var(--acci)}
 .slim.hintrow{align-items:center;justify-content:center;font:500 12px PJ;color:var(--muted)}
-.dock{position:absolute;left:20px;right:20px;bottom:12px;max-width:340px;margin:0 auto;height:64px;border-radius:32px;background:var(--dock);display:flex;align-items:center;padding:8px;gap:2px;z-index:6}
-.ditem{height:48px;width:48px;border-radius:24px;display:flex;align-items:center;justify-content:center;color:var(--dockink);opacity:.72;flex:none}
-.ditem.on{flex:1;width:auto;background:var(--dacc);color:var(--don);opacity:1;gap:8px;font:700 13px PJ;padding:0 12px}
-.ditem.on span{white-space:nowrap;overflow:hidden}
-.fab{position:absolute;right:20px;bottom:88px;height:52px;border-radius:26px;background:var(--acc);color:var(--on);display:flex;align-items:center;gap:8px;padding:0 20px 0 16px;font:700 15px PJ;z-index:6}
+.bar{position:absolute;left:0;right:0;bottom:0;height:80px;background:var(--paper);display:flex;padding:12px 8px 16px;z-index:6}
+.bar:before{content:"";position:absolute;left:8px;right:8px;top:0;border-top:1px solid color-mix(in srgb,var(--ink) 40%%,transparent)}
+.bi{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--muted);min-width:0}
+.pill{position:relative;width:64px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center}
+.bi span{font:600 12px PJ;white-space:nowrap}
+.bi.on .pill{background:var(--wash);color:var(--acci)}.bi.on span{color:var(--ink)}
+.bd{position:absolute;top:2px;right:14px;text-decoration:none;min-width:16px;height:16px;border-radius:8px;background:var(--red);color:#fff;font:700 10px/16px PJ;text-align:center;padding:0 4px}
+.fab{position:absolute;right:20px;bottom:96px;height:52px;border-radius:26px;background:var(--acc);color:var(--on);display:flex;align-items:center;gap:8px;padding:0 20px 0 16px;font:700 15px PJ;z-index:6}
 .tray{background:var(--tray);border-radius:24px;padding:6px 0;margin:0 0 12px}
 .trayh{font:700 11px PJ;letter-spacing:1.2px;text-transform:uppercase;color:var(--acci);padding:12px 20px 8px;border-bottom:1px solid var(--hair);margin-bottom:4px}
 .row{display:flex;align-items:center;gap:12px;padding:8px 14px;min-height:64px}
@@ -382,7 +380,7 @@ body{background:#8c867b;font-family:PJ,sans-serif;display:flex;gap:28px;padding:
 .dn.today{background:var(--acc);color:var(--on);-webkit-mask:%(m)s center/100%% 100%%;font-weight:800}
 .el{font:600 9px/12px PJ;margin-top:2px;padding-left:4px;border-left:3px solid var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:1px}
 .more{font:700 9px PJ;color:var(--muted);margin-top:2px;padding-left:4px}
-.panel{position:absolute;left:0;right:0;bottom:0;background:var(--tray);border-radius:28px 28px 0 0;padding:14px 20px;z-index:2}
+.panel{position:absolute;left:0;right:0;bottom:80px;background:var(--tray);border-radius:28px 28px 0 0;padding:14px 20px;z-index:2}
 .panel:before{content:"";display:block;width:36px;height:4px;border-radius:2px;background:var(--hair);margin:-6px auto 10px}
 .phd b{font:800 17px PJ}.phd small{margin-left:8px;font:600 12px PJ;color:var(--acci)}.phd{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--hair);padding-bottom:8px;margin-bottom:4px}
 .ev{display:flex;align-items:center;gap:10px;min-height:48px}.ev .tm{width:42px;font:700 12px PJ;font-variant-numeric:tabular-nums;color:var(--muted)}.ev i{width:4px;align-self:stretch;margin:8px 0;border-radius:2px;background:var(--c)}
@@ -419,7 +417,7 @@ def render(name):
         t = theme(app, dark)
         inner = SCREENS[name](W, H, t)
         panels += ('<div class="cell0"><div class="ph%s" style="width:%dpx;height:%dpx;%s">%s</div><div class="lab">%dp %s</div></div>' %
-                   ((" dark" if dark else "") + (" w320" if W < 360 else ""), W, H, css_vars(t), inner, W, "dark" if dark else "light"))
+                   ((" dark" if dark else "") + (" w320" if W < 360 else "") + (" hasbar" if '<div class="bar">' in inner else ""), W, H, css_vars(t), inner, W, "dark" if dark else "light"))
     page = "<!doctype html><meta charset=utf-8><style>%s</style><body>%s</body>" % (CSS % {"r": RES.as_uri(), "m": MASK}, panels)
     tmp = OUT / (name + ".html"); tmp.write_text(page)
     w = 24 * 2 + 28 * 3 + 360 * 2 + 320 * 2; h = 24 * 2 + 780 + 40

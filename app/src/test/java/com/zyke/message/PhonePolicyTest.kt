@@ -110,7 +110,7 @@ class PhonePolicyTest {
         val prefs = Sources.declaring("class PhonePrefs").code
         assertEquals(setOf("asked_permissions", "missed_seen_up_to"), Regex("""const val KEY_\w+ = "([^"]+)"""").findAll(prefs).map { it.groupValues[1] }.toSet())
         assertFalse(Regex("""AppLog|Log\.[dwei]\(|Toast""").containsMatchIn(Sources.presentation("phone").files.filter { it.name != "PhoneActivity.kt" }.joinToString("\n") { it.code } + Sources.data("phone").code))
-        assertFalse("the clipboard is read only on the Paste tap", Sources.presentation("phone").code.contains("clipboard.getText()") && !Sources.declaring("fun PadTopRow").text.contains("clipboard.getText()"))
+        assertFalse("the clipboard is read only on the Paste tap", Sources.presentation("phone").code.contains("clipboard.getText()") && !Sources.declaring("fun ChipRow").text.contains("clipboard.getText()"))
     }
 
     @Test
