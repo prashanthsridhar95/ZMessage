@@ -32,12 +32,8 @@ import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.data.backup.DriveAuthResult
 import com.zyke.message.domain.model.ThemeMode
 import com.zyke.message.presentation.dashboard.DashboardContract
-import com.zyke.message.presentation.dashboard.DashboardRoute
 import com.zyke.message.presentation.home.HomeContract
-import com.zyke.message.presentation.home.HomePage
-import com.zyke.message.presentation.home.HomeRoute
 import com.zyke.message.presentation.messages.MessagesContract
-import com.zyke.message.presentation.messages.MessagesRoute
 import com.zyke.message.presentation.settings.SettingsRoute
 import com.zyke.message.presentation.theme.ZykeMessageTheme
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -423,48 +419,7 @@ class MainActivity : ComponentActivity() {
                         com.zyke.message.presentation.search.SearchRoute(
                             home = shell.home.state,
                             watchlist = container.watchlist,
-                            onOpen = { hit ->
-                                val kind = hit.kind
-                                // Tabs and Home's own pages are reached by dismissing the search and then asking for them.
-                                fun home(intent: HomeContract.Intent?) {
-                                    onDismiss()
-                                    navigate(AppTab.HOME)
-                                    if (intent != null) shell.home.onIntent(intent)
-                                }
-                                when (kind) {
-                                    com.zyke.message.domain.search.SearchKind.MESSAGE,
-                                    com.zyke.message.domain.search.SearchKind.HAND_MADE,
-                                    com.zyke.message.domain.search.SearchKind.TAG ->
-                                        hit.messageId?.let { home(HomeContract.Intent.OpenMessage(it)) }
-                                    com.zyke.message.domain.search.SearchKind.ACCOUNT -> home(HomeContract.Intent.OpenAccount(hit.id))
-                                    com.zyke.message.domain.search.SearchKind.GOAL -> home(HomeContract.Intent.OpenGoals)
-                                    com.zyke.message.domain.search.SearchKind.REMINDER -> home(HomeContract.Intent.OpenReminders)
-                                    com.zyke.message.domain.search.SearchKind.EVENT -> home(HomeContract.Intent.OpenAgenda)
-                                    com.zyke.message.domain.search.SearchKind.STOCK -> Unit
-                                    // A setting: Settings opens on the page that holds it.
-                                    com.zyke.message.domain.search.SearchKind.SETTING -> {
-                                        val page = com.zyke.message.domain.settings.SettingsIndex.all.firstOrNull { it.id == hit.id }?.page
-                                        onDismiss()
-                                        com.zyke.message.presentation.settings.SettingsDeepLink.pending = page?.name
-                                        openSettings()
-                                    }
-                                    com.zyke.message.domain.search.SearchKind.PAGE -> when (hit.id) {
-                                        com.zyke.message.domain.search.SearchPages.ACCOUNTS -> { onDismiss(); navigate(AppTab.ACCOUNTS) }
-                                        com.zyke.message.domain.search.SearchPages.INVESTMENTS -> {
-                                            onDismiss()
-                                            com.zyke.message.presentation.investments.InvestmentRequests.pending.value = com.zyke.message.presentation.investments.InvestmentRequest(null)
-                                        }
-                                        com.zyke.message.domain.search.SearchPages.BILLS -> { onDismiss(); navigate(AppTab.BILLS) }
-                                        com.zyke.message.domain.search.SearchPages.INSIGHTS -> { onDismiss(); navigate(AppTab.MONEY) }
-                                        com.zyke.message.domain.search.SearchPages.MESSAGES -> { onDismiss(); navigate(AppTab.INBOX) }
-                                        com.zyke.message.domain.search.SearchPages.SETTINGS -> { onDismiss(); openSettings() }
-                                        com.zyke.message.domain.search.SearchPages.CALENDAR -> home(HomeContract.Intent.OpenCalendar)
-                                        com.zyke.message.domain.search.SearchPages.GOALS -> home(HomeContract.Intent.OpenGoals)
-                                        com.zyke.message.domain.search.SearchPages.REMINDERS -> home(HomeContract.Intent.OpenReminders)
-                                        com.zyke.message.domain.search.SearchPages.SUBSCRIPTIONS -> home(HomeContract.Intent.OpenSubscriptions)
-                                    }
-                                }
-                            },
+                            onOpen = { hit -> openSearchHit(hit, shell.home::onIntent, onDismiss, navigate, openSettings) },
                             onDismiss = onDismiss
                         )
                     }
@@ -472,34 +427,10 @@ class MainActivity : ComponentActivity() {
                     // A message notification was tapped: the Messages tab shows that conversation.
                     val requestedThread = com.zyke.message.presentation.messages.MessageRequests.pendingThreadKey.value
                     androidx.compose.runtime.LaunchedEffect(requestedThread) { if (requestedThread != null) navigate(AppTab.INBOX) }
-                    when (tab) {
-                        AppTab.HOME -> HomeRoute(
-                            viewModel = shell.home,
-                            onNavigate = navigate,
-                            onRequestPermission = { smsPermission.launch(Manifest.permission.READ_SMS) },
-                            modifier = modifier
-                        )
-                        AppTab.MONEY -> DashboardRoute(
-                            viewModel = shell.dashboard,
-                            onRequestPermission = { smsPermission.launch(Manifest.permission.READ_SMS) },
-                            modifier = modifier
-                        )
-                        AppTab.BILLS -> HomeRoute(
-                            viewModel = shell.home,
-                            onNavigate = navigate,
-                            onRequestPermission = { smsPermission.launch(Manifest.permission.READ_SMS) },
-                            modifier = modifier,
-                            page = HomePage.BILLS
-                        )
-                        AppTab.ACCOUNTS -> HomeRoute(
-                            viewModel = shell.home,
-                            onNavigate = navigate,
-                            onRequestPermission = { smsPermission.launch(Manifest.permission.READ_SMS) },
-                            modifier = modifier,
-                            page = HomePage.ACCOUNTS
-                        )
-                        AppTab.INBOX -> MessagesRoute(shell.messages, shell.composer, modifier)
-                    }
+                    ShellTab(
+                        tab, modifier, navigate, shell.home, shell.dashboard, shell.messages, shell.composer,
+                        onRequestPermission = { smsPermission.launch(Manifest.permission.READ_SMS) }
+                    )
                 }
                 }
             }

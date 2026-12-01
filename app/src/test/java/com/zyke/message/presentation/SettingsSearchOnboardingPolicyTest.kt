@@ -38,7 +38,7 @@ class SettingsSearchOnboardingPolicyTest {
         assertTrue("no match says so, with a way out", "No matches for" in hub && "Clear search" in hub)
         assertTrue("rows dip on press and the first groups enter once", "tappable(" in hub && "enterOnce(gate" in hub)
         assertTrue("the developer group only appears in developer mode", "SettingsLayout.visible(developer)" in hub && "SettingsGroup.DEVELOPER" in screen)
-        assertTrue("a search result opens the page that holds the setting", "SettingsDeepLink.pending" in screen && "SettingsDeepLink.pending" in text("class MainActivity"))
+        assertTrue("a search result opens the page that holds the setting", "SettingsDeepLink.pending" in screen && "SettingsDeepLink.pending" in text("fun openSearchHit"))
         // The rows are title + one line: no multi-line captions in a hub row.
         assertTrue("a hub row is one line", Regex("""maxLines = 1""").findAll(hub).count() >= 2)
     }
