@@ -20,7 +20,9 @@ data class CallLogEntry(
     val dateMillis: Long,
     val durationSeconds: Long,
     /** False for a missed call the person has not looked at yet. */
-    val seen: Boolean = true
+    val seen: Boolean = true,
+    /** The label the provider cached for the number's type ("Mobile", "Work"), when it has one. */
+    val numberLabel: String? = null
 ) {
     init {
         require(dateMillis >= 0) { "date" }
