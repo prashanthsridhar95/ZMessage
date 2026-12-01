@@ -147,7 +147,7 @@ object VCards {
     }
 
     private fun escape(text: String): String =
-        text.replace("\\", "\\\\").replace(";", "\;").replace(",", "\\,").replace("\r\n", "\\n").replace("\n", "\\n")
+        text.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\r\n", "\\n").replace("\n", "\\n")
 
     private fun unescape(text: String): String {
         val sb = StringBuilder()
