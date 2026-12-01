@@ -944,3 +944,12 @@ Opt-in: Settings, Messages, Default messaging app. Everything is dormant until t
 - **Presentation (MVI).** `ComposerContract/ViewModel` (composer bar and New message page, stateless `ComposerBar`, `NewMessagePage`, `SentBubble`), `DefaultSmsContract/ViewModel/Page`. View models are built by `MainActivity` and reach composables through `LocalDefaultSms` and parameters, never through the container. Delete hides texts with the archive mark and removes them from the store after the Undo window.
 - **Phase 2 (not started): MMS.** Download with `SmsManager.downloadMultimediaMessage` (needs a content provider `Uri` the platform can write, plus the carrier's APN settings) and parse the PDUs with a dependency such as `com.klinkerapps:android-smsmms` or the platform-adjacent `mms-common` code; send with `sendMultimediaMessage`; store parts in `Telephony.Mms`; group threads; then the placeholder row can be replaced by the real message. RCS stays out: it is only available to Google Messages.
 - **Known limits.** No SIM list (needs `READ_PHONE_STATE`); the notification reply's PendingIntent is mutable (explicit, to a non-exported receiver); the MMS placeholder has no sender; delivery of a multi-part text is decided by its last part.
+
+## Zyke suite (Message, Phone, Contacts, Calendar)
+
+One APK shows four launcher apps. The three newer ones read and write the phone's own call-log, contacts and calendar providers
+(including what the person's Google account already synced), have no network code and are linked to each other and to Messages by a pure
+`SuiteLink` that the `SuiteNavigator` port opens. Their ports live in `domain/suite`, `domain/phone`, `domain/contacts` and
+`domain/calendar` (`DeviceEvent`, not the money calendar's `CalendarEvent`), the launcher icons are `activity-alias` entries switched by
+the `SuiteIcons` port, and Settings, Zyke suite lists them. The design, the permission plan, the phase plan and the interfaces are in
+[SUITE.md](SUITE.md).

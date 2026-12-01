@@ -6,6 +6,9 @@ looks and moves) and [UNIFICATION.md](UNIFICATION.md) (one concept, one path). N
 describe a deliberate choice (manual DI in `AppContainer`, `NoXxx` null objects, pure builders in `:domain`, the `MviViewModel`
 base class, "big content = page, small = sheet") this standard keeps it.
 
+The suite of apps built on these rules (Phone, Contacts, Calendar beside Messages: ports, links, launcher icons, who owns which package) is
+described in [SUITE.md](SUITE.md).
+
 How far the code is from this standard today, and the plan to close the gap, is in [ARCHITECTURE_AUDIT.md](ARCHITECTURE_AUDIT.md).
 The rules marked **(enforced)** are checked on every unit-test run by `ArchitectureTest` and `DomainPurityTest`; existing
 violations are tracked in a baseline that can only shrink (see "Shrinking the baseline").

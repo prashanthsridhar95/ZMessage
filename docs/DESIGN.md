@@ -730,3 +730,12 @@ sentence on what is shared, Export logo list (outline button) and a text button 
 ## Default messaging app
 
 The conversation page is a chat: received texts keep their cards, texts you sent are bubbles on the right (primary container) with one quiet line under each (time and "Sending", "Sent", "Delivered", or "Not sent. Tap to retry" in the error colour; a tap on a failed one retries, a tap on another opens Copy, Forward, Share, Delete). The composer is pinned in the page footer above the keyboard: a rounded field ("Message"), a send icon button, and under it a counter ("142/153 · 2 parts") only once the text passes 140 characters. Without the default-app role the footer is one quiet line and a "Set up" button instead; in Demo mode it shows a canned example and says nothing is sent. "New message" is an extended button on the Messages tab, hidden over an open conversation. The Default messaging app page puts the status first, then what changes, then what is given up (a tonal card), then two equal-width buttons (stacked on a narrow phone, so the longer label never truncates), then a quiet "How to switch back" card.
+
+## Zyke suite (Phone, Contacts, Calendar)
+
+The three newer apps look and move exactly like Zyke Message: the same tokens, `FintechCard`, motion funnel, haptics, 320 dp, large font and
+true black rules above; each is its own launcher app with a bottom bar (a rail from 600 dp) and an `AppPage` / `AdaptiveSheet` per screen.
+Their launcher icons are a white glyph (handset, person, calendar) on the palette's green, purple and orange, with a monochrome layer for themed
+icons. Settings, Zyke suite is a card with the four apps (icon, name, one line, a switch to show the icon, Open), one card about accounts and
+one line saying that hiding an icon does not remove the app. SUITE.md section 9 lists the shared components to build once (permission gate,
+avatar, sectioned list, number row, account chip, day strip, event chip); until they exist the three activities show `SuitePlaceholder`.

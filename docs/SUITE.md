@@ -1,0 +1,285 @@
+# Zyke suite: Message, Phone, Contacts, Calendar
+
+One APK, four launcher apps, one privacy promise. This page is the design of the suite and the contract between the people who
+build its parts. It builds on [ARCHITECTURE_STANDARD.md](ARCHITECTURE_STANDARD.md) (layers, MVI, ports with `NoXxx` null
+objects), [DESIGN.md](DESIGN.md) (how everything looks and moves), [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md).
+Nothing here overrules them.
+
+> **Status.** The foundation is in: the domain ports and models, the link type, the launcher aliases (all disabled), the
+> placeholder activities, the navigator, the icon controller and the Settings page "Zyke suite". **No phone, contacts or
+> calendar feature exists yet and no new permission is in the manifest.** Each feature adds its own permissions, code, tests and
+> documentation together (section 10).
+
+## 1. What the person gets
+
+| App | Launcher label | What it is | Status |
+|---|---|---|---|
+| Messages | Zyke Message | Texts, bills, spending, the money screens (the app as it is today) | ready |
+| Phone | Zyke Phone | Dial pad with a WhatsApp option, recents, favourites, call a number | planned |
+| Contacts | Zyke Contacts | The phone's contacts, including those of the person's Google account; edit, groups, favourites, merge | planned |
+| Calendar | Zyke Calendar | The phone's calendars, including Google calendars; day, week, month; add and change events | planned |
+
+They are installed together and talk to each other through one small vocabulary (section 5): a number in Messages offers Call,
+WhatsApp and Save contact; a contact offers Call, Message, WhatsApp and Add event; a calendar event or birthday opens the contact;
+a bill that falls due offers Add to calendar. Each app is an icon of its own with its own name in Recents; the person can hide any
+icon (except Messages) in Settings, Zyke suite.
+
+Rules that hold for every app:
+
+- Everything stays on the phone. No account of ours, no server, no analytics, no network code in Phone, Contacts or Calendar.
+- Each app asks for its permissions the first time **that app** is opened, after an explanation screen, never at first launch of
+  Zyke Message, and never in a batch.
+- Nothing starts by itself: a call, an edit, a delete or an intent leaves the app only because the person tapped.
+- Every screen is built from the design system (tokens, `FintechCard`, the motion funnel, haptics, 320 dp, large font, true black).
+
+## 2. Platform constraints, stated honestly
+
+- **Google data comes from the system, not from Google.** We never talk to a Google API. The phone's contacts and calendar
+  providers already hold what the person's Google account synced. We read and write the providers; Google's own sync adapter
+  moves the changes to and from the cloud, on its schedule. A change may take minutes to reach other devices, and if the
+  account's sync is off in Android settings it will not leave the phone. We cannot show "synced" with certainty; we show the
+  account a contact or event lives in and let the person open the system account page.
+- **No Google account on the phone, no Google data.** The apps then show device-only and SIM contacts and any local or
+  other-account calendars, and offer "Add a Google account" which opens Android's own add-account screen
+  (`Settings.ACTION_ADD_ACCOUNT` with `account_types = com.google`, falling back to `ACTION_SYNC_SETTINGS`).
+- **Writes need a writable target.** New contacts go to an account the person chose (default: first Google account, else the
+  device); new events go to a calendar with write access. Read-only calendars (holidays, subscribed) are shown but never offered.
+- **Calling.** `TelecomManager.placeCall` needs `CALL_PHONE`; without it we open the dial pad with the number filled in
+  (`ACTION_DIAL`, no permission). A phone without telephony (a tablet, a Wear device) gets no Call button, only Message and
+  WhatsApp. Dual-SIM choice is the system's.
+- **Call log** is `CallLog.Calls` with `READ_CALL_LOG` / `WRITE_CALL_LOG`. Google Play restricts these (and the SMS ones the app
+  already uses) to apps that are the default handler; like the existing SMS permissions, this suite targets builds that are
+  installed directly. Not verified against any store policy; see section 11.
+- **Default dialer is not phase 1** (section 4).
+- **Launcher icons** are `<activity-alias>` components switched with `PackageManager.setComponentEnabledSetting` (section 7).
+  Launchers refresh at their own pace and some drop or move an icon when it is toggled; we cannot control that.
+- **Wear OS** does not get the suite apps.
+- Demo mode shows none of the real data: the null repositories return empty lists, and the pages say so.
+
+## 3. Google integration without Google keys
+
+No OAuth, no API key, no Play services, no network permission, no `INTERNET` use by these apps.
+
+| | Contacts | Calendar |
+|---|---|---|
+| Source of truth | `ContactsContract` (Contacts, RawContacts, Data, Groups, Settings) | `CalendarContract` (Calendars, Events, Instances, Reminders, Attendees) |
+| Read | `READ_CONTACTS` | `READ_CALENDAR` |
+| Write | `WRITE_CONTACTS` (insert a RawContact in the chosen account, update the Data rows, delete, join via `AggregationExceptions`) | `WRITE_CALENDAR` (insert into a writable calendar, with `CALLER_IS_SYNCADAPTER` **not** set so the sync adapter sees the change as the user's) |
+| Accounts | the `ACCOUNT_NAME` / `ACCOUNT_TYPE` columns of RawContacts and Groups; no `GET_ACCOUNTS` permission | the same columns of Calendars |
+| Account kinds | `com.google` = Google, a type containing `sim` = SIM, none = on this phone | `com.google` = Google; others by name |
+| Default for new items | `SuiteAccountPreferences.contactAccount()` (set in the app's own Settings) | `SuiteAccountPreferences.calendarId()`, via `EventDrafts.defaultCalendar` |
+| Add a Google account | `SuiteNavigator.openAccountSettings()` | same |
+| Live updates | a `ContentObserver` behind `observeContacts()` | a `ContentObserver` behind `observeEvents()` |
+
+Photos come through the `ContactPhotoSource` port as bytes (like the image ports); the page decodes them.
+Recurring events are read from `Instances` (already expanded); editing a series is limited to "this and all events" in phase 1.
+Time zones: an all-day event is stored in UTC midnights, so `DeviceEvent.startDate` keeps its own date in every zone.
+
+## 4. Phone
+
+**Phase 1 (this plan): a dialer that is not the default dialer.**
+
+- Dial pad (the WhatsApp dialer's pad and number rules, section 8), recents and per-number history from the call log, favourites
+  from starred contacts, search over contacts and recents.
+- Placing a call: `CallPlacer.place(number)`: `TelecomManager.placeCall` when `CALL_PHONE` is granted, `ACTION_DIAL` otherwise
+  (`CallPlacerRules.capability`). The call itself, and the in-call screen, belong to the phone's default dialer.
+- Each recents row offers Call, Message, WhatsApp, Add or Open contact, Delete (`WRITE_CALL_LOG`), Block number is **not** offered.
+- Missed-call badge: `CallLogEntry.newMissed`, cleared by `markSeen()`.
+
+**Later phase: becoming the default phone app (`ROLE_DIALER`). Not planned for the first release.** Scope, risks and requirements:
+
+- *Scope.* An `InCallService` with a full in-call UI (answer, decline, hold, mute, speaker, add call, merge, keypad, Bluetooth and
+  headset routing, proximity sensor, incoming-call full-screen notification and the lock-screen case), a `Connection`-aware call
+  screen via `Call`/`CallAudioState`, `ACTION_DIAL`/`ACTION_VIEW tel:` handlers, voicemail and visual voicemail integration,
+  emergency-call handling, call blocking (`CallScreeningService` and the block list), `BLOCKED_NUMBERS` and `READ_PHONE_STATE`,
+  `MANAGE_OWN_CALLS` for self-managed use, and a call-log writer for every outcome.
+- *Risks.* A bug can stop a person answering a call or placing an emergency call; that is a safety risk, not an annoyance. Every
+  OEM routes audio, proximity and Bluetooth slightly differently; hardware tests across many phones are needed. Play's policy is
+  strict for default handlers. The role replaces the person's current phone app, which is a bigger step than the SMS role.
+- *Requirements before starting.* The Phone app has been the daily dialer for a release without call-handling regressions; a device
+  matrix; the emergency-call path reviewed; a one-tap way back to the previous dialer (as the SMS role has); an explanation screen
+  in the style of `DefaultSmsPage`. Until then no call is ever intercepted.
+
+## 5. Cross-app actions: `SuiteLink`
+
+A pure sealed type in `:domain` (`domain/suite/SuiteLink.kt`). Any screen, notification or widget builds one with `SuiteLinks`
+(which normalises and validates) and hands it to the `SuiteNavigator` port. The result is one of three routes, decided by pure code
+(`SuiteRouting.route(link, readyApps)`):
+
+| Link | Owner | If the owner is ready | If not ready (fallback) |
+|---|---|---|---|
+| `Dial(number)` | Phone | `PhoneActivity`, dial pad filled in | the system dial pad `ACTION_DIAL tel:` |
+| `Message(number)` | Messages | `ComposeActivity` (`sms:` data) | the same |
+| `WhatsApp(digits)` | WhatsApp | the `wa.me` chat through `WhatsAppLauncher` | the same |
+| `Contact(Id` or `LookupKey)` | Contacts | `ContactsActivity`, detail screen | system `ACTION_VIEW` on the contact URI (lookup key URIs resolve either way) |
+| `NewContact(number?, name?)` | Contacts | `ContactsActivity`, editor prefilled | system `ACTION_INSERT` on `Contacts.CONTENT_URI` with `PHONE` / `NAME` extras |
+| `Event(id)` | Calendar | `CalendarActivity`, event detail | system `ACTION_VIEW` on `Events.CONTENT_URI/id` |
+| `NewEvent(startMillis?, title?, note?)` | Calendar | `CalendarActivity`, editor prefilled | system `ACTION_INSERT` on `Events.CONTENT_URI` with `beginTime`, `title`, `description` |
+| `Day(date)` | Calendar | `CalendarActivity`, that day | system `ACTION_VIEW` on `content://com.android.calendar/time/<millis>` |
+
+`SuiteLinks.encode` / `decode` turn a link into a kind plus string extras and back; `decode` validates again, because intents come
+from other code. `SuiteLinks.senderActions(address, defaultCountryCode)` gives Messages what a sender offers (each action null when
+the sender is a name such as `AX-HDFCBK`, not a number).
+
+**`SuiteLauncher`** (`presentation/suite/SuiteLauncher.kt`) implements `SuiteNavigator`, is installed by the `Application` as
+`AppSuiteNavigator` (the holder every screen and activity reads), and does only this: ask `SuiteRouting`, then build an **explicit**
+intent to the owner activity with the encoded extras (`SuiteIntents.intentFor`) or the system fallback intent, add
+`FLAG_ACTIVITY_NEW_TASK` (each app has its own task), start it, and return a `SuiteOpenResult`. A refused or missing target is
+`UNAVAILABLE`, never a crash. Nothing in a link is logged. Receiving side: an activity calls `SuiteIntents.linkOf(intent)`, which
+decodes and validates and gives null for anything bad.
+
+Security: the three activities are **not exported**, so no other app can send a link; the launcher aliases are the only exported
+entries and they open each app's home. Numbers are normalised with the same rules the dialer uses.
+
+## 6. Permissions
+
+Listed in `domain/suite/SuitePermissions.kt` (`SuitePermission`, `SuitePermissions.needed(app)`); not yet in the manifest.
+
+| Permission | App | Why | Asked |
+|---|---|---|---|
+| `READ_CONTACTS` | Contacts (and names for Phone, Messages later) | show contacts, resolve a number to a name | first open of Contacts |
+| `WRITE_CONTACTS` | Contacts | save, edit, delete, merge | the first time the person saves or edits |
+| `READ_CALENDAR` | Calendar | show events and calendars | first open of Calendar |
+| `WRITE_CALENDAR` | Calendar | add and change events | the first time the person saves an event |
+| `CALL_PHONE` | Phone | place the call at once | the first time the person taps Call; without it the dial pad opens |
+| `READ_CALL_LOG` | Phone | recents and per-number history | first open of Phone |
+| `WRITE_CALL_LOG` | Phone | delete or clear entries | the first time the person deletes |
+
+Deliberately **not** requested: `GET_ACCOUNTS` (account names come from the providers' columns), `READ_PHONE_STATE` (not needed to
+call or read the log; `SuitePermission.deliberatelyNotRequested` says so and `SuitePolicyTest` keeps it out), `INTERNET` for these
+apps, anything background or foreground-service related.
+
+Flow per app (the same for all three): app opens, `SuitePermissions.overall(app, states)`; if the essential permissions are not
+granted, show the explanation screen (`SuitePermissionCopy.forApp(app)`: title, one sentence, a bullet per permission, the privacy
+line, "Continue" / "Not now"); only "Continue" shows the system dialog (one dialog per `PermissionGroup`). If permanently denied,
+the screen offers "Open settings" instead. A denied app is still useful: the Phone dials through `ACTION_DIAL`, Contacts and
+Calendar show an empty state that says why and how to allow it. Write permissions are asked at the first write, not at open.
+`PermissionState` is `GRANTED`, `DENIED`, `PERMANENTLY_DENIED`, `NOT_NEEDED`; `SuitePermissions.resolve(granted, asked, showRationale)`
+is the one rule from the system's answers to a state.
+
+**Privacy statement** (what Settings and the explanation screens say): "Everything stays on this phone. Zyke has no server and sends
+nothing anywhere." The three apps read and write the phone's own providers; whatever Google syncs is Google's own sync of the
+person's own account, started by Android, not by Zyke.
+
+## 7. Launcher icons
+
+- Each new app has an `<activity-alias>` with `MAIN` + `LAUNCHER`, `android:enabled="false"`, its own label (string resources) and
+  its own adaptive icon (`ic_launcher_phone`, `ic_launcher_contacts`, `ic_launcher_calendar`: background, foreground and
+  monochrome layers, vector drawables, tinted green, purple and orange from the existing icon palette). The alias targets the
+  app's real activity.
+- The three activities (`PhoneActivity`, `ContactsActivity`, `CalendarActivity`) are not exported, have no intent filter and
+  each has its **own task affinity** (`com.zyke.message.phone`, `.contacts`, `.calendar`), so each shows as its own app in Recents and
+  `finish()` of one never pulls another forward. They stay enabled whatever the icon does, so links keep working when an icon is hidden.
+- **Ready** means `SuiteApps.<APP>.ready = true`, the one flag a feature flips when it ships. A not-ready app shows "Coming soon" in
+  Settings, its icon cannot be switched on and no link is routed to it.
+- `SuiteIcons` (domain port; adapter `data/suite/SuiteIconsAdapter`; holder `AppSuiteIcons`) reads and writes the alias's component
+  setting with `DONT_KILL_APP`. The rules are pure (`SuiteIconRules`): a hidden icon is an explicit `DISABLED`; a ready app whose alias was never
+  touched (`MANIFEST_DEFAULT`) is switched to `ENABLED` at app start (`reconcile`), which is "default ON when ready"; a person's
+  hide survives updates because it is the explicit state.
+- Settings, Zyke suite (section 9) lists the four apps with a Show-icon switch (disabled and explained for apps not ready), an
+  Open button, an explanation and an "Open phone account settings" button. Zyke Message's icon colour stays in Appearance and is
+  not hideable.
+- Demo mode does not change real icons (as `AppIconSwitcher`).
+
+## 8. Existing features link in
+
+- **`DialerSheetActivity` and the WhatsApp widget** keep working unchanged. The Phone app's dial pad reuses `DialNumber` (typing,
+  grouping, country code, plausibility), `CallingCodes`, `WhatsAppApp` choice and `DialerPreferences` (the chosen country is the
+  default country for `SuiteLinks.whatsApp`), and `WhatsAppLauncher` for the chat. One number logic, three entrances.
+- **Messages** gets, on a sender number (message detail and the conversation header), "Call", "WhatsApp" and "Save contact" from
+  `SuiteLinks.senderActions(...)` through `AppSuiteNavigator.open(link)`. `ComposeActivity` remains the `sms:` entry; Message links
+  open it.
+- **Bills due** offer "Add to calendar" as a `NewEvent(startMillis, title, note)` link (the person edits and saves in Calendar).
+  The existing in-app money calendar (`domain/calendar/Calendar.kt`, `CalendarEvent`) stays as it is; the device types are
+  `DeviceEvent` / `CalendarInfo` so the two never clash. Later, `CalendarBuilder` entries can be shown on Zyke Calendar's day view.
+- **Spending / ledger** can later link a payment to a contact (a UPI payee, a phone number) via `ContactsReader.findByNumber`.
+- **Future, not built:** contact names feed sender display (`SenderDisplay` and the nickname resolution) so a number shows the saved
+  name; a contact's birthday appears as an all-day event; a call from a number shows its recent messages. Each needs
+  `READ_CONTACTS` in Messages, which is a new, separately explained permission; listed here so nobody adds it quietly.
+
+## 9. Navigation and design
+
+Each app is a normal single-activity Compose app on the shared theme (`Theme.ZykeMessage`, tokens, true black, dynamic accent).
+
+| App | Navigation | Screens |
+|---|---|---|
+| Phone | bottom bar: Favourites, Recents, Dial pad (Contacts opens Zyke Contacts) | dial pad, recents list, number history sheet |
+| Contacts | bottom bar: Contacts, Favourites, Groups; search in the header; FAB-less "Add" in the toolbar | list with A-Z sections, detail, editor, groups, merge suggestions, settings (default account) |
+| Calendar | bottom bar: Day, Week, Month (a rail from 600 dp wide); "Add" in the toolbar | agenda/day, week, month, event detail, editor, calendars list (show/hide, colour) |
+
+Follow [DESIGN.md](DESIGN.md): `AppPage` for big content and `AdaptiveSheet` for small, `FintechCard` rows, one hero per screen, all motion
+through `rememberMotion()`, `rememberHaptics()`, 320 dp without clipping, large font without truncated actions, true black, TalkBack
+labels on every icon button and a `contentDescription` that says the action ("Call Asha"), 48 dp touch targets, no color-only
+state. Empty states say why they are empty and how to fix it (permission, account). A shared component list to build (once, in
+`presentation/common/suite/`, stateless, owned by the first feature that needs each):
+
+`SuitePermissionGate` (the explanation screen above), `SuiteAppBar`, `SuiteBottomBar` / rail, `ContactAvatar` (photo bytes or
+initials on a stable tint), `ContactRow`, `SectionedList` (A-Z with a fast scroller), `NumberRow` (number + kind + Call / Message /
+WhatsApp actions), `AccountChip` (Google, SIM, device), `DayStrip`, `EventChip`, `TimePickerSheet`, `ConfirmDeleteDialog`
+(the existing one), `AccountsEmptyState` ("Add a Google account"). Placeholders until then: `presentation/suite/SuitePlaceholder`.
+
+## 10. Phases and work packages
+
+**Phase 0 (this foundation, done).** `domain/suite`, `domain/phone`, `domain/contacts`, `domain/calendar` (device types), manifest aliases
+and activities (disabled), launcher icons, `SuiteLauncher`, `SuiteIcons`, Settings, Zyke suite, `SuitePolicyTest`, this page.
+
+**Phase 1, three agents in parallel**, each in its own packages (no shared file except the ones named in the checklist):
+
+| Package | Phone | Contacts | Calendar |
+|---|---|---|---|
+| `presentation/` | `presentation/phone` | `presentation/contacts` | `presentation/calendar` |
+| `domain/` | `domain/phone` (add use cases) | `domain/contacts` | `domain/calendar` (new files beside `DeviceCalendar.kt`) |
+| `data/` | `data/phone` | `data/contacts` | `data/calendar` |
+| `di/` | `PhoneModule.kt` | `ContactsModule.kt` | `CalendarModule.kt` |
+| Existing activity | `PhoneActivity` | `ContactsActivity` | `CalendarActivity` |
+
+Each package owner:
+
+1. implements its repository/port in `data/<x>` over the provider (`CallLogRepository` + `CallPlacer`; `ContactsRepository` +
+   `ContactPhotoSource`; `CalendarRepository`), with `NoXxx` in Demo mode; adds a `XxxParts` interface and `XxxModule` in `di/`, one
+   line in `Modules` and `AppContainer` (the standard, section 3);
+2. builds the screens as `XxxContract` / `XxxViewModel` / `XxxScreen` + `Route`, replacing `SuitePlaceholder` in its activity
+   and reading `SuiteIntents.linkOf(intent)` for its links;
+3. adds its permissions to the manifest **together with** a `ManifestPolicyTest` line, a `LegalText.permissions` entry, a `docs/PRIVACY.md`
+   entry (move it from "Planned") and the `SuitePolicyTest` expectation; bumps `LegalInfo.TEXT_VERSION`;
+4. builds the permission explanation screen from `SuitePermissionCopy` and `SuitePermissions`;
+5. adds its settings entries (the app's own default-account setting) to the index;
+6. when it is finished flips `ready` to true for its app in `SuiteApps` (and the `SuitePolicyTest` expectation), so the icon
+   appears at the next start and links start routing to it;
+7. extends the tests: domain behaviour, view model, policy.
+
+Shared files and who may touch them: `SuiteApps`, `SuiteLink`, `SuiteLinks`, `SuiteRouting` are the contract: **add**, do not change
+meaning; a new link kind needs a line in `SuiteLinks.encode/decode`, in `SuiteRouting.owner`, in `SuiteLauncher`'s fallback
+and in the table in section 5, in one change. The manifest, `ManifestPolicyTest`, `LegalText` and `PRIVACY.md` are touched by all three:
+rebase before every push and make small commits.
+
+**Phase 2.** Cross-links: Messages' sender actions, "Add to calendar" for bills, contact names in sender display, birthdays as events,
+widgets (favourites, next event). **Phase 3 (maybe).** The default phone app (section 4).
+
+## 11. Not verified, and why
+
+- Alias behaviour on real launchers (icon appears/disappears, position, flicker, a launcher that closes the app) and the effect of
+  `setComponentEnabledSetting` with `DONT_KILL_APP` per OEM: needs devices.
+- Recents separation by `taskAffinity` on real devices and on Android 15's task grouping.
+- Whether Google Play accepts `READ_CALL_LOG` / `WRITE_CALL_LOG` / `READ_SMS` for this app: policy, not code.
+- The behaviour of the providers' sync (how soon Google syncs a write), multi-account edge cases, SIM contacts that are read-only.
+- `TelecomManager.placeCall` on dual-SIM phones and on devices with work profiles.
+
+## 12. The interfaces (reference)
+
+`:domain`, package `com.zyke.message.domain`:
+
+- `suite/SuiteApps` (enum: `MESSAGES`, `PHONE`, `CONTACTS`, `CALENDAR`; `id`, `label`, `tagline`, `aliasName`, `ready`; `fromId`, `readyApps`)
+- `suite/SuiteLink` (+ `ContactRef`), `suite/SuiteLinks` (builders, `encode`, `decode`, `senderActions`, `normalizeNumber`, `numberKey`, `sameNumber`),
+  `suite/SuiteRouting` (`owner`, `route`), `suite/SuiteRoute`
+- `suite/SuiteNavigator` (`open`, `openApp`, `openAccountSettings`), `NoSuiteNavigator`, `AppSuiteNavigator`, `SuiteOpenResult`
+- `suite/SuiteIcons` (`state`, `setShown`, `reconcile`), `NoSuiteIcons`, `AppSuiteIcons`, `SuiteIconRules`, `SuiteIconState`, `IconComponentState`
+- `suite/SuitePermission`, `PermissionGroup`, `PermissionState`, `SuitePermissionStates`, `SuitePermissions`, `SuitePermissionCopy`
+- `suite/SuiteAccountPreferences`, `NoSuiteAccountPreferences`, `InMemorySuiteAccountPreferences`
+- `phone/CallLogRepository`, `CallLogEntry`, `CallType`, `phone/CallPlacer`, `CallCapability`, `PlaceCallResult`, `CallPlacerRules`
+- `contacts/ContactsRepository` (= `ContactsReader` + `ContactsWriter`), `Contact`, `ContactSummary`, `ContactPhone`, `ContactEmail`, `ContactAccount`,
+  `ContactGroup`, `ContactDraft`, `ContactDrafts`, `ContactSaveResult`, `ContactPhotoSource`, `MergeSuggestions`, `PartialDate`
+- `calendar/CalendarRepository`, `CalendarInfo`, `DeviceEvent`, `EventDraft`, `EventDrafts`, `EventReminder`, `EventAttendee`, `EventSaveResult`
+
+`:app`: `presentation/suite/SuiteLauncher`, `SuiteIntents`, `SuitePlaceholder`, `SuiteViewModel` (`LocalSuite`), `data/suite/SuiteIconsAdapter`;
+installed in `ZykeMessagesApplication.installPorts()`.

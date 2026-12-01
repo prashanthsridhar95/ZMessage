@@ -1,0 +1,52 @@
+package com.zyke.message.domain.phone
+
+import com.zyke.message.domain.suite.SuiteLinks
+
+/** How far a call can be placed from here. */
+enum class CallCapability {
+    /** The call starts at once (the call permission is granted and the phone can call). */
+    DIRECT,
+
+    /** The dial pad opens with the number filled in; the person presses call (no permission, or a phone that cannot call at once). */
+    DIAL_PAD,
+
+    /** Nothing can place a call (a tablet or a phone without telephony, and no dialer app). */
+    NONE
+}
+
+/** What [CallPlacer.place] did. */
+enum class PlaceCallResult { PLACED, OPENED_DIAL_PAD, INVALID_NUMBER, NOT_AVAILABLE }
+
+/**
+ * Places a call. Implemented in `data/phone` with `TelecomManager.placeCall` when CALL_PHONE is granted and `ACTION_DIAL` otherwise. Never
+ * called by anything but a tap. The rule for which one is [CallPlacerRules].
+ */
+interface CallPlacer {
+    fun capability(): CallCapability
+
+    /** Places a call to [number] (any spelling; it is normalised) and says how. */
+    fun place(number: String): PlaceCallResult
+}
+
+object NoCallPlacer : CallPlacer {
+    override fun capability(): CallCapability = CallCapability.NONE
+    override fun place(number: String): PlaceCallResult = PlaceCallResult.NOT_AVAILABLE
+}
+
+/** The decisions an implementation of [CallPlacer] makes, kept pure so they are tested. */
+object CallPlacerRules {
+    fun capability(canCallDirectly: Boolean, hasDialer: Boolean): CallCapability = when {
+        canCallDirectly -> CallCapability.DIRECT
+        hasDialer -> CallCapability.DIAL_PAD
+        else -> CallCapability.NONE
+    }
+
+    /** The normalised number to call for [raw], or null when it is not a number. */
+    fun numberFor(raw: String): String? = SuiteLinks.normalizeNumber(raw)
+
+    fun resultFor(capability: CallCapability): PlaceCallResult = when (capability) {
+        CallCapability.DIRECT -> PlaceCallResult.PLACED
+        CallCapability.DIAL_PAD -> PlaceCallResult.OPENED_DIAL_PAD
+        CallCapability.NONE -> PlaceCallResult.NOT_AVAILABLE
+    }
+}
