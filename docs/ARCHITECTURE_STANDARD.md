@@ -208,8 +208,21 @@ mode). That stays. The rules around it:
   constructor parameters or as State.
 - New dependencies are added as a `domain` interface + `data` implementation + one `by lazy` line; nothing in `presentation`
   or `notifications` constructs an `Impl`.
-- When a feature grows its own group of dependencies, give it a small `XxxModule` class that the container holds, so the
-  container stays a list of modules rather than one 200-line class.
+- The container is a thin composition (under 120 lines). What it holds is wired by one module per feature in `di/`
+  (`SettingsModule`, `MoneyModule`, `MessagingModule`, `LogosModule`, `BackupModule`, `MarketsModule`, `PlacesModule`, `AiModule`,
+  `EmailModule`, `TripsModule`, `InboxModule`). Each file has a public `XxxParts` interface (the members, with their domain types and a
+  comment) and an `internal class XxxModule(context, demo, ...) : XxxParts` whose members are `by lazy`. `AppContainer` implements every
+  `Parts` interface by delegation to the module held by `Modules` (which says which module needs which, through lambdas for what is
+  needed later), so `container.settings`, `container.cards`, ... are unchanged. A new dependency is one line in the interface and one
+  `override val ... by lazy` in the module; a new feature group is a new module, a `Parts` interface and a line in `Modules` and in the
+  container's header. Every store is built from the module's `context` (a `DemoContext` in Demo mode) and the `if (demo)` choices stay
+  where they were; the wiring policy tests read all of `di/` through `diWiring()`.
+- `java.io.Serializable` is the one deliberate exception among the framework-flavoured types in `:domain`: `SmsMessage`,
+  `ClassifiedMessage` and the types it holds (`Merchant`, `MessageContent`, `CustomCategory`, ...) are written to the encrypted on-device
+  classification cache with Java serialization (`data/cache/EncryptedClassificationCache`), not to a Bundle. Replacing the marker would
+  change the stored format and drop every user's cache on update, so it stays; the rule allows the marker only (no `File*`, streams to
+  disk or `java.net`) and `DomainPurityTest` lists `Serializable` in its allowed set. A new domain type is not made `Serializable`
+  unless it joins `ClassifiedMessage`; anything else that must be kept gets an explicit codec in `data`.
 
 ## 4. Tests
 
@@ -266,6 +279,19 @@ removed or renamed in the same commit. The target is an empty baseline.
 Where the tests run: `ci.yml` runs `:domain:test` and `:app:testDebugUnitTest` on pull requests and on pushes to `main`;
 the `build.yml` that runs on pushes to `master` runs `:domain:test`, `:app:testDebugUnitTest` (so `ArchitectureTest` and the policy
 tests) and `:app:assembleDebug`. Both architecture tests are therefore checked on every push.
+
+### File size and public-type coverage
+
+Two more ratchets work like the baselines above, with the scanner and the baseline in `domain/src/test` (they run with `:domain:test`):
+
+- `SourceSizeTest` (**enforced**): no Kotlin file under `domain/src/main` or `app/src/main` over 600 lines and no block-bodied
+  `@Composable` function over 150 lines. Offenders that existed when the rule was added are in `source_size_baseline.txt` as `file|lines` and
+  `file#Composable|lines`; a baselined entry may not grow, a new offender fails, and a line whose file or composable is now within the
+  limit must be deleted. Tighten with `SOURCE_SIZE_BASELINE_UPDATE=1 ./gradlew :domain:cleanTest :domain:test --tests '*SourceSizeTest'`.
+  Splitting the baselined files and composables is phase 8.
+- `DomainCoverageTest` (**enforced**): every `:domain` file that declares a public concrete type (class, object, enum; not an interface, not
+  a `NoXxx` null object) and has at least one function is covered: some domain test names one of its types. Files without a function (data
+  only) are exempt. `domain_coverage_baseline.txt` lists the exceptions; it is empty and may only shrink.
 
 ## 6. Static analysis (detekt and lint)
 

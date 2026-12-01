@@ -33,7 +33,7 @@ keyed to file paths) and has to be done in phases; the last section proposes nin
 Of the 18 tolerated lines, 9 are `java.io.Serializable` on models (`FastTagEvent`, `ClassifiedMessage`, `SmsMessage`,
 `Merchant`, `CustomCategory`, `CardBillDecisions`, `SamePaymentDecisions`, `EmailAlert`; 8 files), the rest are
 `ByteArrayInput/OutputStream` and `IOException` in `email/Mime.kt`, `email/ImapWire.kt`, `backup/BackupContainer.kt`. A
-`Serializable` marker on a domain type exists only to cross a Bundle; replacing it is in phase 8. `domain/legal/OpenSourceNotices.kt`
+`Serializable` marker on those domain types is used by the encrypted classification cache (Java serialization), not a Bundle; replacing it would invalidate every stored cache, so it is a documented exception (STANDARD, section 3), not a to-do. `domain/legal/OpenSourceNotices.kt`
 mentions "androidx" in strings only (a licence list), which is not a dependency. Baseline: empty.
 
 ## (b) Presentation importing other layers
@@ -432,9 +432,23 @@ Phases 3 and 6 can run in parallel agents if they touch different files (they sh
 4. Every ViewModel and every reducer has a behavioural test; every public type in `:domain/usecase` and every extracted receiver rule has one.
 5. `notifications/` and `wear/` contain no `if`/`when` that chooses a business outcome: only Android calls and use-case calls (review check: each
    entry point file under 150 lines).
-6. `AppContainer` under 120 lines (modules hold the rest); `:domain` has no `Serializable` and no untested public type.
+6. `AppContainer` under 120 lines (modules hold the rest); `:domain` has no untested public type (`DomainCoverageTest`) and uses `Serializable` only for the cached classification types.
 7. CI runs `:domain:test`, `:app:testDebugUnitTest`, detekt and lint on every push to `master` and every pull request.
 
 The baseline today is 2 code lines in 2 file/rule entries (it was 336 in 141 before phase 1, 244 in 117 before phase 3, 187 in 90 before phase 4, 72 in 38 before phase 5 and 7 in 5 before the end of phases 5 and 6). Phases 1-6 together should take it to about 20 entries (the remaining `->data` imports, the
 `data -> up` edges and the watch bridge); phases 7-9 are what bring it to zero and make the
 size rules true. Expect this to be several sessions of work; the ratchet means each one is measurable and nothing regresses meanwhile.
+
+### Phase 9 progress (data and domain hygiene)
+
+- `AppContainer` is 75 lines (was 269; 72 `by lazy` members and ~100 public members now live in eleven modules under `di/`, each a `Parts`
+  interface plus an `internal` module class, see STANDARD section 3). Same member names, lazy semantics and demo rules; the policy
+  tests that pinned container text read all of `di/` (`diWiring()`), and `SmsDefaultPolicyTest` now expects `MessagingModule.kt` to be the
+  one file that names the outbox.
+- Domain test coverage: the audit's untested public files now have behavioural tests (`AccountActivityTest`, `NoticeAndPromoTest`,
+  `PortsTest`, `DebitPaymentsAndMovesTest`, `ProgressiveInboxDirectTest`, `NoMarketQuotesTest`); `DomainCoverageTest` keeps it that way with an
+  empty baseline. Untested public files: 14 -> 0 (null objects and interfaces are exempt by rule).
+- `SourceSizeTest` baselines 12 files over 600 lines and 23 composables over 150 (35 entries, of which 2 are domain files); phase 8 shrinks it.
+- `Serializable` stays, documented (see above). Deferred: the `data -> di/notifications/presentation` edges and moving decisions out of
+  `AiHub`, `TrainService`, `FlightService`, `ImageStore` (each needs its own ViewModel/port work and test pass, out of scope for this push series);
+  splitting the two domain files over 600 lines (`GenericTransactionParser`, `SamePayment`) belongs with phase 8.
