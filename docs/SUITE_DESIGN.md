@@ -62,7 +62,7 @@ set (`dock`, `dockInk`, `dockAccent`, `dockOnAccent`: the pill is dark in every 
   buttons, chips, the dock and the FAB are full pills.
 - **Trays** (`SuiteTray`): the section card, accent-tinted, no outline, a small spaced title and under it the **ledger line**, a 1 dp hairline. Rows inside separate with `SuiteLedger(inset = 20.dp)`.
 - **Gutters and gaps** (`SuiteMetrics`): 20 dp side gutter, 16 dp between blocks, 12 dp between rows of chips, 8 dp between keys, 48 dp least target, 56 dp for the big buttons.
-  Content that scrolls under the dock pads its bottom with `SuiteMetrics.dockClearance` (96 dp).
+  Content that scrolls under the dock pads its bottom with `suiteBottomInset()` (`SuiteMetrics.dockClearance`, 96 dp, plus the navigation bar).
 - **No shadows, no blur.** A floating thing (dock, FAB) is a solid pill; on true black it has the hairline edge.
 
 ## 5. Typography
@@ -120,6 +120,7 @@ Stateless, MVI-agnostic, no previews needed. **This API is stable: stage-2 agent
 | `SuiteTopBar` | `SuiteTopBar(title, collapse: () -> Float, modifier, subtitle: String? = null, onBack: (() -> Unit)? = null, actions: RowScope.() -> Unit = {})` | the large collapsing title (32 sp to a 56 dp bar). Adds the status bar inset; floats over the content |
 | `rememberSuiteCollapse` | `rememberSuiteCollapse(state: ScrollState / LazyListState, subtitle = false): () -> Float` | the collapse fraction for the title bar |
 | `suiteTopInset` | `suiteTopInset(subtitle = false): Dp` | the top padding the content needs under the floating bar |
+| `suiteBottomInset` | `suiteBottomInset(): Dp` | `dockClearance` plus the navigation bar: the bottom padding of scrolling content (and where an unscrolled panel ends) so it clears the dock |
 | `SuiteTray` | `SuiteTray(modifier, title: String? = null) { rows }` | the section card with its ledger line |
 | `SuiteLedger` | `SuiteLedger(modifier, inset = 0.dp)` | the hairline |
 | `SuiteActionButton` | `SuiteActionButton(label, onClick, modifier, icon: Int? = null, style = SuiteActionStyle.Primary, enabled = true, description = label)` | the pill button: `Primary` (accent), `Secondary` (strong wash), `Quiet` (words only) |
@@ -139,7 +140,7 @@ Box(Modifier.fillMaxSize()) {
     LazyColumn(
         state = list,
         contentPadding = PaddingValues(
-            top = suiteTopInset(subtitle = true), bottom = SuiteMetrics.dockClearance,
+            top = suiteTopInset(subtitle = true), bottom = suiteBottomInset(),
             start = SuiteMetrics.gutter, end = SuiteMetrics.gutter
         ),
         verticalArrangement = Arrangement.spacedBy(SuiteMetrics.blockGap)

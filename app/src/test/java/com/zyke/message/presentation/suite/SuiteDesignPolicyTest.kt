@@ -86,7 +86,7 @@ class SuiteDesignPolicyTest {
     @Test
     fun everyPublicComponentIsDocumentedWithAKdocAndInTheDesignDoc() {
         val doc = Sources.text("docs/SUITE_DESIGN.md")
-        val publicFun = Regex("""(?m)^(@Composable\s+)?fun (Suite\w+|Modifier\.aboveDock|rememberSuite\w+|suiteTopInset)\(""")
+        val publicFun = Regex("""(?m)^(@Composable\s+)?fun (Suite\w+|Modifier\.aboveDock|rememberSuite\w+|suiteTopInset|suiteBottomInset)\(""")
         components.forEach { file ->
             val rows = file.text.lines()
             rows.forEachIndexed { i, row ->

@@ -67,6 +67,7 @@ import com.zyke.message.presentation.suite.SuiteLedger
 import com.zyke.message.presentation.suite.SuiteMetrics
 import com.zyke.message.presentation.suite.SuiteTheme
 import com.zyke.message.presentation.suite.SuiteType
+import com.zyke.message.presentation.suite.suiteBottomInset
 import com.zyke.message.presentation.theme.Radius
 import com.zyke.message.presentation.theme.Spacing
 import java.time.LocalDate
@@ -259,8 +260,8 @@ private fun DayPanel(state: State, onIntent: (Intent) -> Unit, modifier: Modifie
         PanelHeader(state, events.size + bills.size, onIntent)
         SuiteLedger(Modifier.padding(horizontal = SuiteMetrics.gutter))
         LazyColumn(
-            Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = SuiteMetrics.gutter, end = SuiteMetrics.gutter, bottom = SuiteMetrics.dockClearance)
+            Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(start = SuiteMetrics.gutter, end = SuiteMetrics.gutter, bottom = suiteBottomInset())
         ) {
             if (events.isEmpty() && bills.isEmpty()) item(key = "empty") { PanelEmpty(state.loading) }
             items(events, key = { "e-${it.id}-${it.startMillis}" }) { event ->

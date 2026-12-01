@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
@@ -35,6 +36,7 @@ import com.zyke.message.presentation.suite.SuiteDock
 import com.zyke.message.presentation.suite.SuiteDockItem
 import com.zyke.message.presentation.suite.SuiteIcons
 import com.zyke.message.presentation.suite.SuiteMetrics
+import com.zyke.message.presentation.suite.suiteBottomInset
 import com.zyke.message.presentation.messages.components.Caption
 import com.zyke.message.presentation.phone.PhoneContract.Intent
 import com.zyke.message.presentation.phone.PhoneContract.State
@@ -47,7 +49,7 @@ fun PhoneScreen(state: State, snackbar: SnackbarHostState, onIntent: (Intent) ->
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Box(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
             // The other tabs are not built on the dock yet: they stop above it. The keypad is, and uses the room itself.
-            Box(Modifier.fillMaxSize().padding(bottom = if (state.tab == Tab.KEYPAD) 0.dp else SuiteMetrics.dockClearance)) {
+            Box(Modifier.fillMaxSize().padding(bottom = if (state.tab == Tab.KEYPAD) 0.dp else suiteBottomInset())) {
                 when (state.tab) {
                     Tab.KEYPAD -> DialPadTab(state, onIntent)
                     Tab.RECENTS -> RecentsTab(state, onIntent)
@@ -57,7 +59,7 @@ fun PhoneScreen(state: State, snackbar: SnackbarHostState, onIntent: (Intent) ->
             }
         }
         PhoneDock(state, onIntent, Modifier.align(Alignment.BottomCenter))
-        PrivateSnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = SuiteMetrics.fabBottom))
+        PrivateSnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = SuiteMetrics.fabBottom))
     }
     if (state.pad.choosingCountry) {
         CountryPickerSheet(state.pad.country.iso, { onIntent(Intent.PickCountry(it)) }, { onIntent(Intent.CloseCountries) })

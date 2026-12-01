@@ -6,11 +6,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -42,6 +45,13 @@ import com.zyke.message.presentation.theme.Spacing
 /** One place of a [SuiteDock]: its glyph, the label it shows while selected, what a screen reader says, and a count to show as a dot. */
 @Immutable
 data class SuiteDockItem(val icon: Int, val label: String, val description: String = label, val badge: Int = 0)
+
+/**
+ * The bottom padding scrolling content needs so its last row can be scrolled clear of the [SuiteDock]: [SuiteMetrics.dockClearance] plus the
+ * system navigation bar, which the dock stands above. Content that is not scrolled (a keypad, a panel) ends this far above the screen bottom.
+ */
+@Composable
+fun suiteBottomInset(): Dp = SuiteMetrics.dockClearance + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
 private val DockMaxWidth = 420.dp
 private val DockPadding = Spacing.sm

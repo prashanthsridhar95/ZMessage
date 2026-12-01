@@ -62,6 +62,7 @@ import com.zyke.message.presentation.suite.SuiteKey
 import com.zyke.message.presentation.suite.SuiteMetrics
 import com.zyke.message.presentation.suite.SuiteTheme
 import com.zyke.message.presentation.suite.SuiteType
+import com.zyke.message.presentation.suite.suiteBottomInset
 import com.zyke.message.presentation.theme.IconSize
 import com.zyke.message.presentation.theme.Spacing
 
@@ -100,7 +101,8 @@ private val KeyRows: List<List<Key>> = listOf(
 internal fun DialPadTab(state: State, onIntent: (Intent) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val compact = maxHeight < CompactHeight
-        val chrome = chromeHeight(compact) + SuiteMetrics.dockClearance
+        val bottom = suiteBottomInset()
+        val chrome = chromeHeight(compact) + bottom
         val keysLeast = LeastKey * KEY_ROWS + KeyGap * (KEY_ROWS - 1)
         val scrolls = maxHeight < chrome + keysLeast
         val keyHeight = if (scrolls) LeastKey else ((maxHeight - chrome) - KeyGap * (KEY_ROWS - 1)) / KEY_ROWS
@@ -110,7 +112,7 @@ internal fun DialPadTab(state: State, onIntent: (Intent) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(if (compact) Spacing.xs else KeyGap)
         ) {
             PadBody(state, onIntent, compact, keyHeight, if (scrolls) Modifier.height(keysLeast) else Modifier.weight(1f))
-            Spacer(Modifier.height(SuiteMetrics.dockClearance))
+            Spacer(Modifier.height(bottom))
         }
     }
 }

@@ -34,6 +34,7 @@ import com.zyke.message.presentation.suite.SuiteTheme
 import com.zyke.message.presentation.suite.SuiteTopBar
 import com.zyke.message.presentation.suite.SuiteType
 import com.zyke.message.presentation.suite.aboveDock
+import com.zyke.message.presentation.suite.suiteBottomInset
 import com.zyke.message.presentation.theme.Spacing
 import java.time.format.TextStyle
 import java.util.Locale
@@ -58,7 +59,7 @@ internal fun CalendarScreen(state: State, onIntent: (Intent) -> Unit, modifier: 
                     style = SuiteType.caption, color = SuiteTheme.colors.accentInk
                 )
             }
-            Box(Modifier.weight(1f).padding(bottom = if (month) 0.dp else SuiteMetrics.dockClearance)) {
+            Box(Modifier.weight(1f).padding(bottom = if (month) 0.dp else suiteBottomInset())) {
                 when (state.view) {
                     ViewMode.MONTH -> MonthView(state, onIntent)
                     ViewMode.WEEK -> TimeGridView(state, CalendarGrid.weekDays(state.anchor, state.firstDay), onIntent)
