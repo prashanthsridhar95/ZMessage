@@ -292,3 +292,25 @@ on a background thread at start.
 How a feature takes over its activity: in `presentation/<app>/<App>Activity.kt` add
 `@Composable override fun Content(link: SuiteLink?) { ... }` (the link is `Dial`, `Contact`, `Day`, ... or null for the home screen), build its
 view models in a `presentation/di`-style factory the activity calls once, and flip `SuiteApps.<APP>.ready` in the same change as its permissions.
+
+## 13. Progress: Zyke Calendar
+
+Shipped (the Calendar agent's work, `presentation/calendar`, `domain/calendar`, `data/calendar`, `di/CalendarModule`):
+
+- **Views.** Month (dots under each day, up to three calendar colours and a "+", the chosen day's list below, week numbers on request), Week and Day (a time grid with
+  overlapping events side by side by `EventLayout`, an all-day row, a line at the current time), Agenda (a list of days that reads more days as the end comes near).
+  A switcher, a Today button, sideways swipes (with TalkBack custom actions), search (title, place, notes, guests), a Calendars sheet (show or hide by account, Zyke Calendar only) and settings
+  (default calendar, week start, default reminder, week numbers, declined events).
+- **Event page and form.** Time range with an honest time-zone note, repeat summary, location with "Open in maps" (`geo:`), calendar and account, reminders, guests, notes; Call and
+  WhatsApp for a number in the title, place or notes (`SuiteLink.Dial`, `SuiteLink.WhatsApp`); "Open contact" for a birthday (found by name through the contacts port, else Zyke Contacts opens).
+  The form has quick add ("Lunch tomorrow 1pm", `QuickAdd`), all-day, start and end, repeat (none, daily, weekly, monthly, yearly, and a custom builder for interval, weekdays, day of month or
+  "second Tuesday", and an end), reminders, a calendar chooser (default: the Google account's main one), location and notes. Delete is confirmed; a repeating event asks this, this and following, or all
+  (provider exception row, or the series' `UNTIL`); a single delete has Undo. Editing a series changes all of it (this-only edits are not offered).
+- **Money layer.** "Bills and payments" (Calendars sheet, off until switched on) draws bills, auto-debits and regular payments from `CalendarBuilder` as read-only lines; Hide amounts removes every
+  amount. A card bill's sheet in Zyke Message has "Add to calendar" (`SuiteLink.NewEvent`, no amount in the note).
+- **Links in.** `SuiteLink.Event`, `NewEvent`, `Day` open the app; `CalendarIntentActivity` (exported, no screen) takes the standard VIEW, INSERT and EDIT calendar intents, validates them with
+  `CalendarIntents` and hands a link to the private `CalendarActivity`. **Links out.** Call, WhatsApp, Contact, account settings, Zyke Message.
+- **Permissions.** READ_CALENDAR on the first open, after the explanation page (a "don't ask again" turns the button into Open settings); WRITE_CALENDAR at the first save, delete or undo,
+  after an explanation sheet. Demo mode uses `DemoCalendarRepository` and never reads the provider.
+- **Not built / known gaps.** This-only and this-and-following *edits* of a series; attendee editing and invitations; event colours and conference links; widgets; Day and Event links
+  from a notification; Zyke Message's own events and reminders are not on the overlay (only bills, auto-debits and regular payments); no settings-search entries for Calendar yet.

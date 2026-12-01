@@ -92,10 +92,16 @@ object PlanOverlay {
      * it came from. No amount is put in the note, because the calendar may sync it to the person's Google account.
      */
     fun addToCalendar(item: OverlayItem, zone: ZoneId, reminderHour: Int = DEFAULT_HOUR): SuiteLink.NewEvent =
+        dueLink(if (item.kind == CalendarKind.BILL) "${item.title} bill due" else item.title, item.date, item.kind.label.lowercase(), zone, reminderHour)
+
+    /** The "Add to calendar" link of a card bill that falls due on [due] (Zyke Message's bill sheet): the same event, with no amount. */
+    fun billDueLink(card: String, due: LocalDate, zone: ZoneId): SuiteLink.NewEvent =
+        dueLink("$card bill due", due, CalendarKind.BILL.label.lowercase(), zone, DEFAULT_HOUR)
+
+    private fun dueLink(title: String, date: LocalDate, kind: String, zone: ZoneId, hour: Int): SuiteLink.NewEvent =
         SuiteLinks.newEvent(
-            startMillis = item.date.atTime(reminderHour, 0).atZone(zone).toInstant().toEpochMilli(),
-            title = if (item.kind == CalendarKind.BILL) "${item.title} bill due" else item.title,
-            note = "Added from Zyke Message (${item.kind.label.lowercase()})."
+            startMillis = date.atTime(hour, 0).atZone(zone).toInstant().toEpochMilli(), title = title,
+            note = "Added from Zyke Message ($kind)."
         )
 
     private const val DEFAULT_HOUR = 9

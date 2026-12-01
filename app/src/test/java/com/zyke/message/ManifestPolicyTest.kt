@@ -47,7 +47,9 @@ class ManifestPolicyTest {
                 "android.permission.ACCESS_COARSE_LOCATION", // the same, asked together with the fine one so the person may allow approximate
                 "android.permission.ACCESS_BACKGROUND_LOCATION", // the same, because the text arrives while the app is closed; never used for tracking
                 "android.permission.READ_CONTACTS", // Zyke Contacts: the phone's contacts and the name behind a number; asked on the first open of that app, after an explanation
-                "android.permission.WRITE_CONTACTS" // Zyke Contacts: save, edit, delete, merge; asked at the first save
+                "android.permission.WRITE_CONTACTS", // Zyke Contacts: save, edit, delete, merge; asked at the first save
+                "android.permission.READ_CALENDAR", // Zyke Calendar: the phone's calendars and events; asked on the first open of that app, after an explanation
+                "android.permission.WRITE_CALENDAR" // Zyke Calendar: add, change and delete events; asked at the first save
             ),
             permissions
         )
@@ -163,7 +165,7 @@ class ManifestPolicyTest {
     @Test
     fun onlyTheLauncherActivityIsExported_andTheOnlyServiceIsTheSystemBoundRcsListener() {
         val activities = manifest.getElementsByTagName("activity")
-        assertEquals(9, activities.length) // the launcher activity, three helpers, the WhatsApp widget sheet, the compose entry (SmsDefaultPolicyTest pins that one) and the three suite apps (SuitePolicyTest pins those)
+        assertEquals(10, activities.length) // the launcher activity, three helpers, the WhatsApp widget sheet, the compose entry (SmsDefaultPolicyTest pins that one), the three suite apps (SuitePolicyTest pins those) and the calendar intent door (CalendarPolicyTest pins it)
         val main = (0 until activities.length).map { activities.item(it) as Element }
             .single { it.getAttributeNS(android, "name") == ".presentation.MainActivity" }
         assertEquals("true", main.getAttributeNS(android, "exported"))

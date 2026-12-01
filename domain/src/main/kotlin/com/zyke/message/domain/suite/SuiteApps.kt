@@ -16,7 +16,7 @@ enum class SuiteApps(
     MESSAGES("messages", "Zyke Message", "Texts, bills and spending", null, true),
     PHONE("phone", "Zyke Phone", "Dial, recents and favourites", "com.zyke.message.PhoneLauncher", false),
     CONTACTS("contacts", "Zyke Contacts", "People from your Google account and phone", "com.zyke.message.ContactsLauncher", true),
-    CALENDAR("calendar", "Zyke Calendar", "Events from your Google calendars", "com.zyke.message.CalendarLauncher", false);
+    CALENDAR("calendar", "Zyke Calendar", "Events from your Google calendars", "com.zyke.message.CalendarLauncher", true);
 
     /** Whether Settings may show or hide this app's launcher icon. */
     val iconCanBeHidden: Boolean get() = aliasName != null

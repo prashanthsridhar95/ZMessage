@@ -43,6 +43,14 @@ class PlanOverlayTest {
     }
 
     @Test
+    fun aCardBillSheetLinksToTheDueDayWithoutAnAmount() {
+        val link = PlanOverlay.billDueLink("HDFC card", due, ZoneId.of("UTC"))
+        assertEquals("HDFC card bill due", link.title)
+        assertEquals(due.atTime(9, 0).atZone(ZoneId.of("UTC")).toInstant().toEpochMilli(), link.startMillis)
+        assertFalse(link.note.orEmpty().any { it.isDigit() })
+    }
+
+    @Test
     fun theMoneyCalendarSourceReadsAnEmptySnapshotWithoutFailing() = runBlocking {
         val empty = PlanAheadSnapshot(emptyList(), emptyList(), emptyList(), emptyList(), com.zyke.message.domain.plan.MoneyPlan(), emptyList())
         val source = MessagesPlanAhead({ empty }, { Instant.parse("2026-12-01T00:00:00Z") }, { ZoneId.of("UTC") })

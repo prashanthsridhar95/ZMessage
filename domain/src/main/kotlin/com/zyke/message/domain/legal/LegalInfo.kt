@@ -24,6 +24,6 @@ object LegalInfo {
     const val MINIMUM_AGE = 18
 
     /** Bump when the meaning of the text changes, and set [LAST_UPDATED] to the same day. */
-    const val TEXT_VERSION = 8
+    const val TEXT_VERSION = 9
     const val LAST_UPDATED = "1 December 2026"
 }

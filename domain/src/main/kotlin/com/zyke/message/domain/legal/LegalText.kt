@@ -21,7 +21,7 @@ object LegalText {
         "READ_SMS", "RECEIVE_SMS", "SEND_SMS", "RECEIVE_MMS", "RECEIVE_WAP_PUSH", "WRITE_SMS", "INTERNET", "POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED",
         "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_DATA_SYNC", "POST_PROMOTED_NOTIFICATIONS",
         "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION",
-        "READ_CONTACTS", "WRITE_CONTACTS"
+        "READ_CONTACTS", "WRITE_CONTACTS", "READ_CALENDAR", "WRITE_CALENDAR"
     )
 
     const val HOST_GOOGLE = "www.google.com"
@@ -163,6 +163,16 @@ object LegalText {
                     "as it would from the phone's own contacts app. Contacts are read when needed and kept in memory: none is " +
                     "copied into Zyke's files, backups or logs, and none is sent anywhere. Zyke never signs in to Google: " +
                     "Google's own sync on the phone moves your changes, if you have it switched on."
+            ),
+            LegalItem(
+                "READ_CALENDAR and WRITE_CALENDAR",
+                "Only for the Zyke Calendar app in this install. READ_CALENDAR shows the events and calendars already on the phone, including your Google " +
+                    "calendars that the phone has synced, and their reminders and guests. It is asked the first time you open Zyke Calendar, after a screen that " +
+                    "says why. WRITE_CALENDAR is asked only when you first add, change or delete an event, and it goes to the calendar you pick, as it would " +
+                    "from the phone's own calendar app. Events are read when needed and held in memory: none is copied into Zyke's files, backups or logs, and " +
+                    "none is sent anywhere. Zyke never signs in to Google: Google's own sync on the phone moves your changes, if you have it switched on. " +
+                    "\"Bills and payments\" (off until you switch it on) draws the bills and payments Zyke Message already knows on the calendar, read only; " +
+                    "when you add one to your calendar, no amount is put in the event."
             ),
             LegalItem("Notification access (a system setting, not a normal permission)", "If you allow it, the app reads incoming chat (RCS) notifications from your messaging app so those messages can be organised too: the sender and the text the notification shows, never a banner image or a button. Chat messages are not in the phone's message store, so this is the only way the app can see them. It is off until you allow it in the phone's settings and keeps up to 2000 messages on the phone.")
         )

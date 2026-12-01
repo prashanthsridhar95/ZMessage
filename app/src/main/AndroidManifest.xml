@@ -41,6 +41,9 @@
     <!-- Zyke Contacts: read the phone's contacts (asked on the first open of that app) and change them (asked at the first save) -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.WRITE_CONTACTS" />
+    <!-- Zyke Calendar: read the phone's calendars (asked on the first open of that app) and change events (asked at the first save) -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <uses-feature android:name="android.hardware.location" android:required="false" />
 
     <!-- Package visibility (Android 11 and later) for the "Chat on WhatsApp" widget, which opens the chat of a number the person
@@ -336,6 +339,37 @@
             android:taskAffinity="com.zyke.message.calendar"
             android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.ZykeMessage" />
+        <!-- The one door other apps can use to reach Zyke Calendar: the standard calendar intents (view an event or a day, insert or edit an event).
+             It has no screen: it validates what it was sent and hands a suite link to CalendarActivity, which stays private. -->
+        <activity
+            android:name=".presentation.calendar.CalendarIntentActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:label="@string/suite_calendar_label"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="vnd.android.cursor.item/event" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.EDIT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="vnd.android.cursor.item/event" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.INSERT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="vnd.android.cursor.dir/event" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" android:host="com.android.calendar" android:pathPrefix="/time" />
+            </intent-filter>
+        </activity>
         <!-- Its launcher icon: disabled until the app is ready (SuiteApps.ready); Settings, Zyke suite shows and hides it with PackageManager. -->
         <activity-alias
             android:name=".CalendarLauncher"

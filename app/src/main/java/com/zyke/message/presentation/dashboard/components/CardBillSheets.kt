@@ -22,9 +22,12 @@ import com.zyke.message.domain.cards.CardCycles
 import com.zyke.message.domain.model.CardType
 import com.zyke.message.domain.dashboard.CardBills
 import com.zyke.message.presentation.format.DisplayFormatters
+import com.zyke.message.presentation.common.ButtonStyle
 import com.zyke.message.presentation.messages.components.Caption
 import com.zyke.message.presentation.messages.components.RowTitle
 import com.zyke.message.presentation.messages.components.mutedColor
+import com.zyke.message.domain.calendar.PlanOverlay
+import com.zyke.message.domain.suite.AppSuiteNavigator
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -83,6 +86,12 @@ internal fun CardBillSheet(
             val payLink = latest.paymentLink
             if (payLink != null) {
                 AppButton("Pay bill", { onPay(payLink) }, Modifier.fillMaxWidth())
+            }
+            if (due != null && !due.isBefore(today)) {
+                AppButton(
+                    "Add to calendar", { AppSuiteNavigator.open(PlanOverlay.billDueLink(bills.label, due, ZoneId.systemDefault())) },
+                    Modifier.fillMaxWidth(), style = ButtonStyle.OUTLINE
+                )
             }
 
             if (oldestFirst.size > 1) {

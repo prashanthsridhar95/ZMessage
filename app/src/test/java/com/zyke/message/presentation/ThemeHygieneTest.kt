@@ -20,6 +20,7 @@ class ThemeHygieneTest {
         "object ChartColors" to "category hues, used only as fills/dots, never text",
         "fun PlanCard" to "category fills, never text",
         "fun CalendarPage" to "calendar kind dots, never text",
+        "fun inkOn" to "black or white text on an event colour the calendar provider chose: it must read on any colour, in either theme",
         "fun CardDialog" to "colour swatches preview the card gradient, which is the same in both themes; white tick and A as on CardFace",
     )
 
