@@ -172,7 +172,9 @@ fun AppRoot(
         // The Zyke toolbar handles the status bar and the bottom bar the navigation bar.
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = { toolbar(tab) { showSettings = true } },
-        bottomBar = { MessageBottomBar(selected = tab, inboxBadge = inboxBadge, onSelect = { tab = it }, modifier = Modifier.tourAnchor(TourAnchor.NAV_BAR)) }
+        bottomBar = {
+            MessageBottomBar(selected = tab, inboxBadge = inboxBadge, onSelect = { tab = it }, modifier = Modifier.tourAnchor(TourAnchor.NAV_BAR))
+        }
     ) { padding ->
         Column(Modifier.padding(padding)) {
         // Demo mode: a slim, always-visible line saying what is shown is made up, with the way out.

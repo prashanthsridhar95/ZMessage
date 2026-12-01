@@ -215,11 +215,9 @@
     <ID>MaxLineLength:AppContainer.kt$AppContainer$init</ID>
     <ID>MaxLineLength:AppContainer.kt$AppContainer${ merges }</ID>
     <ID>MaxLineLength:AppContainer.kt$AppContainer${ providentFundAccounts }</ID>
-    <ID>MaxLineLength:AppRoot.kt$bottomBar = { AppBottomBar(selected = tab, inboxBadge = inboxBadge, onSelect = { tab = it }, modifier = Modifier.tourAnchor(TourAnchor.NAV_BAR)) }</ID>
     <ID>MaxLineLength:AppRoot.kt$com.zyke.message.presentation.common.LocalOpenMessage provides { id -&gt; showSettings = false; showSearch = false; tab = AppTab.HOME; onOpenMessage(id) }</ID>
     <ID>MaxLineLength:AppRoot.kt$com.zyke.message.presentation.common.LocalOpenSubscriptions provides { showSettings = false; showSearch = false; tab = AppTab.HOME; onOpenSubscriptions() }</ID>
     <ID>MaxLineLength:AppRoot.kt$com.zyke.message.presentation.common.PrivateSnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(bottom = SNACKBAR_LIFT))</ID>
-    <ID>MaxLineLength:AppRoot.kt$label = { FitText(tab.label, style = MaterialTheme.typography.labelMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center, minScale = 0.7f) }</ID>
     <ID>MaxLineLength:AppRoot.kt$paymentInstruments</ID>
     <ID>MaxLineLength:AppToolbar.kt$BarIcon(R.drawable.ic_search_24, "Search everything", false, 0, com.zyke.message.presentation.common.LocalOpenSearch.current)</ID>
     <ID>MaxLineLength:AskBubbles.kt$AppButton("Search messages for “$shortQuestion”", { actions.search(reply.question) }, Modifier.fillMaxWidth(), size = ButtonSize.COMPACT)</ID>

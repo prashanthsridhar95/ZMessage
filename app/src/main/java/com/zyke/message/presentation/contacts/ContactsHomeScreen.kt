@@ -82,7 +82,9 @@ private fun HomeBody(state: State, onIntent: (Intent) -> Unit) {
                 else -> GroupsTab(state.groups, { onIntent(Intent.GroupOpened(it)) }, groupsList)
             }
             HomeHeader(state, group, count, collapse, onIntent)
-            if (state.tab == Tab.CONTACTS && group == null && !state.searching) NewContactButton(contactsList) { onIntent(Intent.AddTapped) }
+            if (state.tab == Tab.CONTACTS && group == null && !state.searching) {
+                NewContactButton(contactsList) { onIntent(Intent.AddTapped) }
+            }
         }
         // The same bar as Zyke Message's; it steps aside while searching so the list has the height above the keyboard.
         if (!state.searching) AppBottomBar(barItems, state.tab.ordinal, { onIntent(Intent.TabSelected(Tab.entries[it])) })

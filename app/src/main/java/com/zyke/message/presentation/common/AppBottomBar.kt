@@ -46,7 +46,10 @@ fun AppBottomBar(
     itemModifier: (Int) -> Modifier = { Modifier }
 ) {
     Column(modifier) {
-        HorizontalDivider(Modifier.padding(horizontal = DIVIDER_INSET), color = MaterialTheme.colorScheme.onSurface.copy(alpha = DIVIDER_ALPHA))
+        HorizontalDivider(
+            Modifier.padding(horizontal = DIVIDER_INSET),
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = DIVIDER_ALPHA)
+        )
         ChromeScale {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                 items.forEachIndexed { index, item ->
@@ -56,7 +59,10 @@ fun AppBottomBar(
                         onClick = { onSelect(index) },
                         icon = { AnimatedTabIcon(item, selected = index == selected) },
                         label = {
-                            FitText(item.label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, minScale = LABEL_MIN_SCALE)
+                            FitText(
+                                item.label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
+                                minScale = LABEL_MIN_SCALE
+                            )
                         }
                     )
                 }
