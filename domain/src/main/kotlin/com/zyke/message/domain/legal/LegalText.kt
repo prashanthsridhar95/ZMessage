@@ -176,13 +176,15 @@ object LegalText {
             ),
             LegalItem(
                 "CALL_PHONE, READ_CALL_LOG and WRITE_CALL_LOG",
-                "Only for the Zyke Phone app in this install. READ_CALL_LOG shows your recent calls and the history with one number; it is asked the " +
-                    "first time you open Recents, after a screen that says why. CALL_PHONE lets Zyke place the call the moment you tap Call; it is asked " +
-                    "once, at the first tap, and if you say no the phone's own dial pad opens with the number filled in. WRITE_CALL_LOG is asked only " +
-                    "when you first delete a call or clear your history, and Zyke changes nothing else in the call log. The call itself and its screen " +
-                    "are your phone's own: Zyke is not your default phone app and never answers, blocks or listens to a call. The call log is read when " +
-                    "needed and kept in memory only: none of it is copied into Zyke's files, backups or logs, and none is sent anywhere. Google Play " +
-                    "limits these permissions to default phone and messaging apps, so Zyke is meant to be installed directly, not from the Play Store."
+                "Only for the Zyke Phone app in this install. READ_CALL_LOG shows your recent calls and the history with one " +
+                    "number; it is asked the first time you open Recents, after a screen that says why. CALL_PHONE lets Zyke " +
+                    "place the call the moment you tap Call; it is asked once, at the first tap, and if you say no the phone's " +
+                    "own dial pad opens with the number filled in. WRITE_CALL_LOG is asked only when you first delete a call " +
+                    "or clear your history, and Zyke changes nothing else in the call log. The call itself and its screen are " +
+                    "your phone's own: Zyke is not your default phone app and never answers, blocks or listens to a call. " +
+                    "The call log is read when needed and kept in memory only: none of it is copied into Zyke's files, " +
+                    "backups or logs, and none is sent anywhere. Google Play limits these permissions to default phone and " +
+                    "messaging apps, so Zyke is meant to be installed directly, not from the Play Store."
             ),
             LegalItem("Notification access (a system setting, not a normal permission)", "If you allow it, the app reads incoming chat (RCS) notifications from your messaging app so those messages can be organised too: the sender and the text the notification shows, never a banner image or a button. Chat messages are not in the phone's message store, so this is the only way the app can see them. It is off until you allow it in the phone's settings and keeps up to 2000 messages on the phone.")
         )
