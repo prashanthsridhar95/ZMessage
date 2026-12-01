@@ -1770,29 +1770,32 @@
     <ID>MaxLineLength:TriageRepositoryImpl.kt$TriageRepositoryImpl$_restored.value = (_restored.value + messageId).let { all -&gt; if (all.size &gt; MAX_RESTORED) all.drop(all.size - MAX_RESTORED).toSet() else all }</ID>
     <ID>MaxLineLength:TriageRepositoryImpl.kt$TriageRepositoryImpl$val mode = prefs.getString(MODE_PREFIX + spec.id, null)?.let { name -&gt; TriageMode.entries.firstOrNull { it.name == name } } ?: continue</ID>
     <ID>MaxLineLength:TriageRepositoryImpl.kt$TriageRepositoryImpl$val order = prefs.getString(KEY_ORDER, null)?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() } ?: TriageStackSpec.DEFAULT_ORDER</ID>
-    <ID>MaxLineLength:TriageScreen.kt$"Open message ↗"</ID>
+    <ID>MaxLineLength:TriageCardFace.kt$"Open message ↗"</ID>
     <ID>MaxLineLength:TriageScreen.kt$BarButton("Got it →", "Got it, mark read and keep it in Messages", enabled, true, Modifier.weight(1f)) { onMove(TriageMove.KEEP) }</ID>
     <ID>MaxLineLength:TriageScreen.kt$Box</ID>
+    <ID>MaxLineLength:TriageCardFace.kt$Box</ID>
     <ID>MaxLineLength:TriageScreen.kt$Box(Modifier.fillMaxSize().graphicsLayer { stackSlot(1f - dragProgress(state) + (1f - state.grow), peekPx) }.background(slabNear, slabShape).then(if (slabOutline) Modifier.border(1.dp, slabEdge, slabShape) else Modifier))</ID>
     <ID>MaxLineLength:TriageScreen.kt$Box(Modifier.fillMaxSize().graphicsLayer { stackSlot(2f - dragProgress(state) + (1f - state.grow), peekPx) }.background(slabFar, slabShape).then(if (slabOutline) Modifier.border(1.dp, slabEdge, slabShape) else Modifier))</ID>
     <ID>MaxLineLength:TriageScreen.kt$CategorySheet(message, actions, message.content is MessageContent.Transaction, ledger, null, card?.title ?: message.merchant.displayName) { categoryFor = null }</ID>
-    <ID>MaxLineLength:TriageScreen.kt$FlowRow</ID>
-    <ID>MaxLineLength:TriageScreen.kt$Image(painter = painterResource(R.drawable.baseline_archive_24), contentDescription = null, modifier = Modifier.size(22.dp), colorFilter = ColorFilter.tint(ink))</ID>
-    <ID>MaxLineLength:TriageScreen.kt$Image(painter = painterResource(R.drawable.baseline_check_24), contentDescription = null, modifier = Modifier.size(22.dp), colorFilter = ColorFilter.tint(primary))</ID>
-    <ID>MaxLineLength:TriageScreen.kt$Modifier.background(tonalFill(Tonal.Raised), AppShapes.chip).padding(horizontal = Spacing.md, vertical = Spacing.sm)</ID>
-    <ID>MaxLineLength:TriageScreen.kt$Modifier.heightIn(min = 48.dp).widthIn(max = 132.dp).tappable(onClick = onCategory, onClickLabel = "Change category")</ID>
-    <ID>MaxLineLength:TriageScreen.kt$Modifier.matchParentSize().graphicsLayer { alpha = (-hint.dragX / (hint.widthPx * TriageGestures.COMMIT_FRACTION)).coerceIn(0f, 1f) * HINT_ALPHA }</ID>
-    <ID>MaxLineLength:TriageScreen.kt$Modifier.matchParentSize().graphicsLayer { alpha = (hint.dragX / (hint.widthPx * TriageGestures.COMMIT_FRACTION)).coerceIn(0f, 1f) * HINT_ALPHA }</ID>
+    <ID>MaxLineLength:TriageCardFace.kt$FlowRow</ID>
+    <ID>MaxLineLength:TriageCardFace.kt$Image(painter = painterResource(R.drawable.baseline_archive_24), contentDescription = null, modifier = Modifier.size(22.dp), colorFilter = ColorFilter.tint(ink))</ID>
+    <ID>MaxLineLength:TriageCardFace.kt$Image(painter = painterResource(R.drawable.baseline_check_24), contentDescription = null, modifier = Modifier.size(22.dp), colorFilter = ColorFilter.tint(primary))</ID>
+    <ID>MaxLineLength:TriageCardFace.kt$Modifier.background(tonalFill(Tonal.Raised), AppShapes.chip).padding(horizontal = Spacing.md, vertical = Spacing.sm)</ID>
+    <ID>MaxLineLength:TriageCardFace.kt$Modifier.heightIn(min = 48.dp).widthIn(max = 132.dp).tappable(onClick = onCategory, onClickLabel = "Change category")</ID>
+    <ID>MaxLineLength:TriageCardFace.kt$Modifier.matchParentSize().graphicsLayer { alpha = (-hint.dragX / (hint.widthPx * TriageGestures.COMMIT_FRACTION)).coerceIn(0f, 1f) * HINT_ALPHA }</ID>
+    <ID>MaxLineLength:TriageCardFace.kt$Modifier.matchParentSize().graphicsLayer { alpha = (hint.dragX / (hint.widthPx * TriageGestures.COMMIT_FRACTION)).coerceIn(0f, 1f) * HINT_ALPHA }</ID>
     <ID>MaxLineLength:TriageScreen.kt$Modifier.weight(1f).fillMaxWidth().padding(start = Spacing.lg, end = Spacing.lg, top = DECK_PEEK * 2 + Spacing.sm, bottom = Spacing.lg)</ID>
     <ID>MaxLineLength:TriageScreen.kt$Row</ID>
+    <ID>MaxLineLength:TriageCardFace.kt$Row</ID>
     <ID>MaxLineLength:TriageScreen.kt$card.headline</ID>
-    <ID>MaxLineLength:TriageScreen.kt$color = if (compact) ink else MaterialTheme.colorScheme.primary</ID>
+    <ID>MaxLineLength:TriageCardFace.kt$card.headline</ID>
+    <ID>MaxLineLength:TriageCardFace.kt$color = if (compact) ink else MaterialTheme.colorScheme.primary</ID>
     <ID>MaxLineLength:TriageScreen.kt$color = if (primary) scheme.onPrimary else scheme.primary</ID>
     <ID>MaxLineLength:TriageScreen.kt$if (next != null) "Next up: ${next.title}, ${next.newCount} new." else "Nothing left here. Cleared cards stay in Messages."</ID>
     <ID>MaxLineLength:TriageScreen.kt$stacks.forEach { s -&gt; androidx.compose.runtime.key(s.id) { TriageChip("${s.title} · ${s.newCount}", chosen == s.id) { onChoose(s.id) } } }</ID>
-    <ID>MaxLineLength:TriageScreen.kt$style = MaterialTheme.typography.labelMedium</ID>
-    <ID>MaxLineLength:TriageScreen.kt$tag.text</ID>
-    <ID>MaxLineLength:TriageScreen.kt$val face = if (compact) MaterialTheme.colorScheme.surfaceContainerHigh else lerp(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.onSurface, 0.03f)</ID>
+    <ID>MaxLineLength:TriageCardFace.kt$style = MaterialTheme.typography.labelMedium</ID>
+    <ID>MaxLineLength:TriageCardFace.kt$tag.text</ID>
+    <ID>MaxLineLength:TriageCardFace.kt$val face = if (compact) MaterialTheme.colorScheme.surfaceContainerHigh else lerp(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.onSurface, 0.03f)</ID>
     <ID>MaxLineLength:TriageSettingsPage.kt$AppButton("Reset to defaults", { draft = TriageSettings() }, Modifier.cell(), style = ButtonStyle.OUTLINE, enabled = !draft.isDefault)</ID>
     <ID>MaxLineLength:TriageSettingsPage.kt$AppButton("Save", { viewModel.onIntent(SetupIntent.SaveTriage(draft)); haptics.tick(); onDismiss() }, Modifier.cell(), enabled = changed)</ID>
     <ID>MaxLineLength:TriageSettingsPage.kt$if (spec.id == TriageStackSpec.CODES) "Auto clear only takes codes that have expired." else "Auto clear only takes marketing and muted senders."</ID>

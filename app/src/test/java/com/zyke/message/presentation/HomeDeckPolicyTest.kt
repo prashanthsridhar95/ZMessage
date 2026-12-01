@@ -15,7 +15,7 @@ class HomeDeckPolicyTest {
     private fun text(symbol: String) = Sources.declaring(symbol).text
     private fun code(symbol: String) = text(symbol).lines().filterNot { it.trim().startsWith("//") || it.trim().startsWith("*") || it.trim().startsWith("/*") }
 
-    private val deckFiles = listOf("fun DeckSection", "fun TriageScreen", "fun HomeDeckEntry")
+    private val deckFiles = listOf("fun DeckSection", "fun TriageScreen", "fun TagRow", "fun HomeDeckEntry")
 
     @Test
     fun theDeckUsesNoLiteralColoursAndNoLoopsAndNoRawSpecs() {
@@ -72,7 +72,7 @@ class HomeDeckPolicyTest {
 
     @Test
     fun theCardStackShowsWhereYouAreAndHintsQuietly() {
-        val screen = text("fun TriageScreen")
+        val screen = Sources.declaringAll("fun TriageScreen", "fun TagRow").text
         assertTrue("the same page dots as the Accounts deck", "DeckDots(cards.size" in screen)
         assertFalse("archiving is never drawn in the error colour", "errorContainer" in screen)
         assertTrue("the swipe hint has icons", "baseline_archive_24" in screen && "baseline_check_24" in screen)
@@ -112,7 +112,7 @@ class HomeDeckPolicyTest {
 
     @Test
     fun theStackLiesOnTheContainerAsAnElevatedTonalCardNotABorderedBox() {
-        val screen = code("fun TriageScreen").joinToString("\n")
+        val screen = (code("fun TriageScreen") + code("fun TagRow")).joinToString("\n")
         val deck = text("fun DeckSection")
         assertTrue("Home's stack asks for the tray look", "tray = true" in deck)
         assertTrue("the inline face steps up the container tones with the smaller corner", "surfaceContainerHigh" in screen && "if (compact) AppShapes.control else AppShapes.card" in screen)
