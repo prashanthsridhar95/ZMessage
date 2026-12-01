@@ -56,8 +56,10 @@
     <ID>LongMethod:ManifestPolicyTest.kt$ManifestPolicyTest$@Test fun onlyTheLauncherActivityIsExported_andTheOnlyServiceIsTheSystemBoundRcsListener()</ID>
     <ID>LongMethod:MessagesViewModel.kt$MessagesViewModel$override fun handleIntent(intent: Intent)</ID>
     <ID>LongMethod:SettingsViewModel.kt$SettingsViewModel$override fun handleIntent(intent: Intent)</ID>
+    <ID>LongParameterList:DashboardItems.kt$( state: State, dashboard: Dashboard, onIntent: (Intent) -&gt; Unit, gate: EnterGate, order: CardOrder, reviewYear: Int?, onOpenYear: () -&gt; Unit, aiMonthVisible: Boolean, aiWhyVisible: Boolean )</ID>
     <ID>LongParameterList:DashboardViewModel.kt$DashboardViewModel.Ready$( val categoryDetail: com.zyke.message.domain.dashboard.Dashboard?, val dashboard: com.zyke.message.domain.dashboard.Dashboard, val expenseTrend: List&lt;com.zyke.message.domain.dashboard.TrendPoint&gt;, val incomeTrend: List&lt;com.zyke.message.domain.dashboard.TrendPoint&gt;, val reportCard: com.zyke.message.domain.dashboard.ReportCard, val monthlySummary: com.zyke.message.domain.dashboard.MonthlySummary, val cardBills: List&lt;com.zyke.message.domain.dashboard.CardBills&gt;, val cardCycles: List&lt;com.zyke.message.domain.cards.CardCycles&gt;, val limits: List&lt;com.zyke.message.domain.dashboard.CategoryLimits&gt;, val sourceOptions: List&lt;com.zyke.message.domain.dashboard.SourceOption&gt;, val forecast: com.zyke.message.domain.forecast.SpendForecast? )</ID>
     <ID>LongParameterList:HomeDerivation.kt$HomeDerivation.Parts$( val dashboard: com.zyke.message.domain.dashboard.Dashboard, val limits: List&lt;com.zyke.message.domain.dashboard.CategoryLimits&gt;, val balances: List&lt;com.zyke.message.domain.insights.AccountBalance&gt;, val insights: com.zyke.message.domain.plan.PlanInsights?, val accounts: com.zyke.message.domain.accounts.AccountsOverview, val quickAdds: List&lt;QuickAdd&gt;, val attention: List&lt;com.zyke.message.domain.feed.AttentionItem&gt;, val flights: List&lt;com.zyke.message.domain.flight.BookedFlight&gt;, val trains: List&lt;com.zyke.message.domain.train.BookedTrain&gt;, val upcoming: List&lt;com.zyke.message.domain.home.UpcomingItem&gt;, val review: com.zyke.message.domain.ledger.ReviewQueue, val providentFund: com.zyke.message.domain.pf.ProvidentFund?, val refunds: List&lt;com.zyke.message.domain.insights.RefundItem&gt;, val owed: List&lt;com.zyke.message.domain.split.SplitShare&gt;, val subscriptions: List&lt;com.zyke.message.domain.insights.Subscription&gt;, val recent: List&lt;com.zyke.message.domain.model.ClassifiedMessage&gt;, val alerts: List&lt;com.zyke.message.domain.insights.SpendAlert&gt;, val agenda: List&lt;com.zyke.message.domain.life.AgendaItem&gt;, val unread: Int )</ID>
+    <ID>LongParameterList:InvestmentFormState.kt$InvestmentFormState$( val kindName: MutableState&lt;String&gt;, val name: MutableState&lt;String&gt;, val institution: MutableState&lt;String&gt;, val investedText: MutableState&lt;String&gt;, val currentText: MutableState&lt;String&gt;, val asOfText: MutableState&lt;String&gt;, val startText: MutableState&lt;String&gt;, val notes: MutableState&lt;String&gt;, val receipt: MutableState&lt;String&gt;, val rateText: MutableState&lt;String&gt;, val compoundingName: MutableState&lt;String&gt;, val byDate: MutableState&lt;Boolean&gt;, val inYears: MutableState&lt;Boolean&gt;, val tenureText: MutableState&lt;String&gt;, val maturityText: MutableState&lt;String&gt;, val givenText: MutableState&lt;String&gt;, val payoutName: MutableState&lt;String&gt;, val leads: MutableState&lt;String&gt;, val installmentText: MutableState&lt;String&gt;, val dayText: MutableState&lt;String&gt;, val paidText: MutableState&lt;String&gt;, val rdReminder: MutableState&lt;Boolean&gt; )</ID>
     <ID>LongParameterList:JourneyUi.kt$( progress: Float, t: Float, w: Float, h: Float, ground: Float, u: Float, lift: Float, ink: Color, sky: Color, soft: Color, wide: Boolean )</ID>
     <ID>LongParameterList:JourneyUi.kt$(progress: Float, t: Float, w: Float, ground: Float, u: Float, lift: Float, ink: Color, sky: Color, soft: Color)</ID>
     <ID>LongParameterList:JourneyUi.kt$(progress: Float, t: Float, w: Float, h: Float, ground: Float, u: Float, ink: Color, sky: Color, faint: Color)</ID>
@@ -148,6 +150,8 @@
     <ID>MaxLineLength:AccountsHeader.kt$com.zyke.message.presentation.investments.investedAndGain(summary.totalInvested, summary.gain, summary.gainPercent, headerMutedColor())</ID>
     <ID>MaxLineLength:AccountsHeader.kt$style = MaterialTheme.typography.headlineMedium</ID>
     <ID>MaxLineLength:AccountsHeader.kt$val tap = rememberCheckTap(BalanceTarget(account.key, account.bankName, account.bankLabel, account.last4, isProvidentFund = false), onCheckBalance)</ID>
+    <ID>MaxLineLength:AccountsPageParts.kt$BalanceTarget(com.zyke.message.domain.balance.BalanceEnquiry.PF_REQUEST_KEY, com.zyke.message.domain.model.BankName.OTHERS, "EPFO", "", isProvidentFund = true)</ID>
+    <ID>MaxLineLength:AccountsPageParts.kt$val</ID>
     <ID>MaxLineLength:AccountsUi.kt$ActionItem("Leave out of totals", "Hidden from totals and lists", R.drawable.ic_visibility_off_24) { open = false; onLeaveOut() }</ID>
     <ID>MaxLineLength:AccountsUi.kt$if (onBalanceSettings != null) ActionItem("Balance check settings", "Number, words, ask before sending", R.drawable.ic_info_24) { open = false; onBalanceSettings() }</ID>
     <ID>MaxLineLength:AccountsUi.kt$if (onCheckBalance != null) ActionItem("Check balance by SMS", "Text your bank for the latest balance", R.drawable.baseline_message_24) { open = false; onCheckBalance() }</ID>
@@ -247,7 +251,6 @@
     <ID>MaxLineLength:AutoBackupCard.kt$"Keep your setup safe so it comes back after you reinstall the app or move to a new phone: plan, limits, cards, goals, reminders, events, entries, names, categories, settings and the sender pictures you chose. Never your messages."</ID>
     <ID>MaxLineLength:AutoBackupCard.kt$AppButton("Change folder", { send(AutoBackupContract.Intent.ChangeFolderTapped) }, Modifier.weight(1f), style = ButtonStyle.OUTLINE)</ID>
     <ID>MaxLineLength:AutoBackupCard.kt$AppButton("Choose a PIN", { send(AutoBackupContract.Intent.PinRequested) }, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)</ID>
-    <ID>MaxLineLength:AutoBackupCard.kt$AppButton("Pick the folder again", { send(AutoBackupContract.Intent.ChangeFolderTapped) }, style = ButtonStyle.TEXT)</ID>
     <ID>MaxLineLength:AutoBackupCard.kt$AppButton("Sign in again", { send(AutoBackupContract.Intent.SignInAgainTapped) }, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)</ID>
     <ID>MaxLineLength:AutoBackupCard.kt$Caption("Your chosen sender pictures are over 20 MB together, so the last backup left them out. Your setup is safe.", maxLines = 3)</ID>
     <ID>MaxLineLength:AutoBackupCard.kt$if (failed) Caption("The PIN could not be saved on this phone. Please try again.", color = MaterialTheme.colorScheme.error, maxLines = 2)</ID>
@@ -257,7 +260,6 @@
     <ID>MaxLineLength:AutoBackupCard.kt$learnMore = "Keeps one encrypted file that Android's own backup uploads by itself, about daily when the phone is idle, charging and on Wi-Fi, and brings back when you reinstall or set up a new phone. We cannot control when Android uploads it; we only choose how often the file on this phone is refreshed (below). Needs no sign-in."</ID>
     <ID>MaxLineLength:AutoBackupCard.kt$learnMore = "Uploads one file, encrypted with your PIN, to a private folder in your own Google Drive that only this app can see. Nothing else is sent: no messages, no analytics. Keeps the last 7. Off until you switch it on and sign in."</ID>
     <ID>MaxLineLength:AutoBackupCard.kt$m == BackupMechanism.FOLDER -&gt; BackupText.lastSavedToFolder(last.at, now, zone, last.sizeBytes, view.folderLabel.ifEmpty { "the chosen folder" })</ID>
-    <ID>MaxLineLength:AutoBackupCard.kt$onPick = { picked -&gt; if (picked != null) send(AutoBackupContract.Intent.ScheduleChanged(schedule.copy(timeOfDay = picked))) }</ID>
     <ID>MaxLineLength:AutoBackupCard.kt$onPick = { picked -&gt; send(AutoBackupContract.Intent.ScheduleChanged(schedule.copy(dayOfMonth = picked.filter { it.isDigit() }.toIntOrNull() ?: 1))) }</ID>
     <ID>MaxLineLength:AutoBackupCard.kt$onPick = { picked -&gt; send(AutoBackupContract.Intent.ScheduleChanged(schedule.copy(dayOfWeek = DayOfWeek.values()[names.indexOf(picked).coerceAtLeast(0)]))) }</ID>
     <ID>MaxLineLength:AutoBackupViewModel.kt$AutoBackupViewModel$if (driveNeedsSignIn) emitEffect(Effect.SignIn(SignInFor.BACK_UP)) else runIn(BackupTrigger.MANUAL, currentState().places, null)</ID>
@@ -286,7 +288,6 @@
     <ID>MaxLineLength:BalanceCheckRepositoryImpl.kt$BalanceCheckRepositoryImpl$entries.put(JSONObject().put("key", e.key).put("label", e.label).put("at", e.askedAt ?: 0L).put("skip", e.skip?.name.orEmpty()).put("failed", e.failed))</ID>
     <ID>MaxLineLength:BalanceCheckRepositoryImpl.kt$BalanceCheckRepositoryImpl$if (current == null || current.sentAt != sentAt) all else all + (key to current.copy(status = BalanceRequests.advance(current.status, incoming)))</ID>
     <ID>MaxLineLength:BalanceCheckRepositoryImpl.kt$BalanceCheckRepositoryImpl$updated.forEach { (key, e) -&gt; array.put(JSONObject().put("key", key).put("number", e.number).put("template", e.template).put("name", e.name)) }</ID>
-    <ID>MaxLineLength:BalanceCheckSheetParts.kt$"Zyke has no balance-check number for this bank. If your bank answers a text, add its number and the words to send. "</ID>
     <ID>MaxLineLength:BalanceCheckUi.kt$AppButton("Change number or words", onChange, Modifier.padding(top = Spacing.xs), style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)</ID>
     <ID>MaxLineLength:BalanceCheckUi.kt$AppButton("Send from my messages app instead", onMessages, Modifier.fillMaxWidth(), style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)</ID>
     <ID>MaxLineLength:BalanceCheckUi.kt$BalanceSendResult.TOO_SOON -&gt; snackbar.showSnackbar("One request per account every 2 minutes", duration = SnackbarDuration.Short)</ID>
@@ -307,18 +308,12 @@
     <ID>MaxLineLength:BalanceCheckUi.kt$Text(plan.text, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)</ID>
     <ID>MaxLineLength:BalanceCheckUi.kt$context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + ready.number)).putExtra("sms_body", ready.text).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))</ID>
     <ID>MaxLineLength:BalanceCheckUi.kt$else</ID>
-    <ID>MaxLineLength:BalanceCheckSheetParts.kt$else</ID>
     <ID>MaxLineLength:BalanceCheckUi.kt$if</ID>
-    <ID>MaxLineLength:BalanceCheckSheetParts.kt$if</ID>
     <ID>MaxLineLength:BalanceCheckUi.kt$if (started &amp;&amp; !AppDemo.active) viewModel.onIntent(BalanceIntent.RecordRequest(BalanceRequest(target.requestKey, System.currentTimeMillis(), RequestStatus.SENT)))</ID>
     <ID>MaxLineLength:BalanceCheckUi.kt$if (target.isProvidentFund) Caption("UAN ${Uan.mask(Uan.clean(plan.text.filter { it.isDigit() || it == ' ' }.split(' ').firstOrNull { it.length == BalanceEnquiry.UAN_LENGTH }.orEmpty()))} · the reply is shown in Messages and, when it states a balance, under Investments.", maxLines = 3)</ID>
     <ID>MaxLineLength:BalanceCheckUi.kt$internal</ID>
-    <ID>MaxLineLength:BalanceCheckSheetParts.kt$internal</ID>
-    <ID>MaxLineLength:BalanceCheckUi.kt$plan</ID>
-    <ID>MaxLineLength:BalanceCheckSheetParts.kt$plan</ID>
     <ID>MaxLineLength:BalanceCheckUi.kt$private</ID>
     <ID>MaxLineLength:BalanceCheckUi.kt$val</ID>
-    <ID>MaxLineLength:BalanceCheckSheetParts.kt$val</ID>
     <ID>MaxLineLength:BalanceCheckUi.kt$val watcher = androidx.lifecycle.LifecycleEventObserver { _, event -&gt; if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) recheck += 1 }</ID>
     <ID>MaxLineLength:BalanceCheckUi.kt${ runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }</ID>
     <ID>MaxLineLength:BalanceCheckViewModel.kt$BalanceCheckViewModel.Factory$override</ID>
@@ -342,18 +337,11 @@
     <ID>MaxLineLength:BillsKit.kt$fadeIn(motion.tween(Motion.STANDARD_MS)) + scaleIn(motion.tween(Motion.STANDARD_MS, Motion.Emphasized), initialScale = 0.4f)</ID>
     <ID>MaxLineLength:BillsKit.kt$leading = { MerchantChip(merchant.logo, imageKey = merchant.imageKey, name = merchant.name, originalName = merchant.originalName, description = title, size = RowTile) }</ID>
     <ID>MaxLineLength:BillsPage.kt$"marked-${bill.key}"</ID>
-    <ID>MaxLineLength:BillsPage.kt$BillsMath.dueCaption(due.on, today).replaceFirst("Due ", "").replaceFirstChar { it.uppercase() }</ID>
-    <ID>MaxLineLength:BillsPage.kt$PlanAheadRow("Found in your messages", DisplayFormatters.count(state.quickAdds.size, "thing", "things") + " to add") { onIntent(Intent.OpenQuickAdds) }</ID>
     <ID>MaxLineLength:BillsPage.kt$PlanItemFrame</ID>
-    <ID>MaxLineLength:BillsPage.kt$amount = reminder.amount?.let { amt -&gt; { RowAmount(DisplayFormatters.rupees(amt), MaterialTheme.colorScheme.secondary) } }</ID>
-    <ID>MaxLineLength:BillsPage.kt$bill</ID>
-    <ID>MaxLineLength:BillsPage.kt$if (open.isEmpty()) Caption("Nothing left to pay. Well done.", Modifier.padding(vertical = Spacing.sm), maxLines = 2)</ID>
     <ID>MaxLineLength:BillsPage.kt$item.isPending -&gt; listOf(RowAction("Mark as received", ButtonStyle.OUTLINE, "Mark the ${item.from} refund of ${DisplayFormatters.rupees(item.amount)} as received") { onReceived() })</ID>
     <ID>MaxLineLength:BillsPage.kt$item.markedReceived -&gt; listOf(RowAction("Not received", ButtonStyle.OUTLINE, "Mark the ${item.from} refund as not received yet") { onNotReceived() })</ID>
-    <ID>MaxLineLength:BillsPage.kt$leading = { DateBadge(due.on, if (days &lt;= 0) Danger else if (days &lt;= 2) Warn else MaterialTheme.colorScheme.secondary) }</ID>
     <ID>MaxLineLength:BillsPage.kt$leading = { MerchantChip(merchant.logo, imageKey = merchant.imageKey, name = merchant.name, originalName = merchant.originalName, description = item.from, size = RowTile) }</ID>
     <ID>MaxLineLength:BillsPage.kt$painter = androidx.compose.ui.res.painterResource(com.zyke.message.R.drawable.baseline_chevron_right_24)</ID>
-    <ID>MaxLineLength:BillsPage.kt$planHandler.announce("Marked ${refund.from} refund as received") { onIntent(Intent.UnmarkRefundReceived(refund.key)) }</ID>
     <ID>MaxLineLength:BlackBox.kt$BlackBox$"${stamp.get()!!.format(Date(exit.timestamp))} ended: ${reasonName(exit.reason)} · status=${exit.status} · importance=${exit.importance} · "</ID>
     <ID>MaxLineLength:BlackBox.kt$BlackBox$if</ID>
     <ID>MaxLineLength:BlackBox.kt$BlackBox$return "app ${info?.versionName} (${info?.longVersionCode}) · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) · ${Build.MANUFACTURER} ${Build.MODEL}"</ID>
@@ -380,10 +368,11 @@
     <ID>MaxLineLength:CalendarUi.kt$Modifier.heading()</ID>
     <ID>MaxLineLength:CalendarUi.kt$Row</ID>
     <ID>MaxLineLength:CalendarUi.kt$Text(glyph, Modifier.clearAndSetSemantics { }, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)</ID>
-    <ID>MaxLineLength:CalendarUi.kt$else</ID>
     <ID>MaxLineLength:CalendarUi.kt$val monthCache = remember(messages, reminders, events, goals, plan, now, holdings) { HashMap&lt;YearMonth, Map&lt;LocalDate, List&lt;CalendarEntry&gt;&gt;&gt;() }</ID>
     <ID>MaxLineLength:CalendarUi.kt$val result = snackbar.showSnackbar("Deleted ${event.title}", actionLabel = "Undo", duration = androidx.compose.material3.SnackbarDuration.Long)</ID>
     <ID>MaxLineLength:CalendarUi.kt$val unsettled = shownEntries.filter { (it.kind == CalendarKind.BILL || it.kind == CalendarKind.DEBIT) &amp;&amp; !it.done &amp;&amp; it.amount != null }</ID>
+    <ID>MaxLineLength:CardBillSheets.kt$Caption("Spent ${dayFmt.format(current.start)} – ${dayFmt.format(current.end)}${if (current.isCurrent) " · now" else ""}")</ID>
+    <ID>MaxLineLength:CardBillSheets.kt$if (current.paid.signum() &gt; 0) Caption("${inWord.replaceFirstChar { it.uppercase() }} ${DisplayFormatters.rupees(current.paid)}")</ID>
     <ID>MaxLineLength:CardDialog.kt$.</ID>
     <ID>MaxLineLength:CardDialog.kt$Modifier.size(48.dp).selectable(selected = chosen, role = Role.RadioButton, onClick = onPick).semantics { contentDescription = label }</ID>
     <ID>MaxLineLength:CardFace.kt$.</ID>
@@ -499,35 +488,31 @@
     <ID>MaxLineLength:CustomCategoryUi.kt$if (chosen) BorderStroke(3.dp, MaterialTheme.colorScheme.onSurface) else BorderStroke(1.dp, MaterialTheme.colorScheme.outline)</ID>
     <ID>MaxLineLength:CycleSection.kt$Caption(current?.let { "Now: ${format.format(it.start)} \u2013 ${format.format(it.endInclusive)}" } ?: "", Modifier.padding(bottom = 10.dp))</ID>
     <ID>MaxLineLength:DailyBudgetAdjust.kt$DailyBasis.PLAN -&gt; "Your plan sets aside your regular payments, investments and savings, and shares what is left to spend over the days of the month."</ID>
+    <ID>MaxLineLength:DashboardCategoryRows.kt$MerchantChip(vendor.merchant.logo, imageKey = vendor.merchant.imageKey, name = vendor.merchant.name, originalName = vendor.merchant.originalName, description = vendor.merchant.name, size = 44.dp)</ID>
     <ID>MaxLineLength:DashboardContract.kt$DashboardContract.State$get() = (if (period != DashboardPeriod.THIS_MONTH &amp;&amp; cycleOffset == 0) 1 else 0) + (if (category != null) 1 else 0) + (if (source.isActive) 1 else 0)</ID>
-    <ID>MaxLineLength:DashboardScreen.kt$(if (state.period == DashboardPeriod.CUSTOM) state.customRange?.let(::rangeLabel) else state.period.label).takeIf { state.period != DashboardPeriod.THIS_MONTH }</ID>
-    <ID>MaxLineLength:DashboardScreen.kt$Column</ID>
-    <ID>MaxLineLength:DashboardScreen.kt$LimitsCard(state.limits, onManage = LocalOpenSettings.current, modifier = cardMotion(gate, limitsAt), unassigned = spendable?.takeIf { state.budgets.isNotEmpty() }?.subtract(budgeted))</ID>
-    <ID>MaxLineLength:DashboardScreen.kt$ReportCardSummary(reportCard, onOpen = { onIntent(Intent.OpenReportCard) }, modifier = Modifier.tourAnchor(TourAnchor.INSIGHTS_REPORT_CARD).then(cardMotion(gate, at)))</ID>
-    <ID>MaxLineLength:DashboardScreen.kt$com.zyke.message.presentation.dashboard.components.MonthlySummaryCard(summary, countFromZero = entering) { onIntent(Intent.OpenCategory(it)) }</ID>
-    <ID>MaxLineLength:DashboardScreen.kt$com.zyke.message.presentation.review.YearEntryCard(reviewYear, onOpen = { showYear = true }, modifier = cardMotion(gate, at))</ID>
-    <ID>MaxLineLength:DashboardScreen.kt$if</ID>
-    <ID>MaxLineLength:DashboardScreen.kt$listOfNotNull(state.category?.displayString, state.source.takeIf { it.isActive }?.let { sourceLabel(it, state.cards) })</ID>
+    <ID>MaxLineLength:DashboardItems.kt$(if (state.period == DashboardPeriod.CUSTOM) state.customRange?.let(::rangeLabel) else state.period.label).takeIf { state.period != DashboardPeriod.THIS_MONTH }</ID>
+    <ID>MaxLineLength:DashboardItems.kt$LimitsCard(state.limits, onManage = LocalOpenSettings.current, modifier = cardMotion(gate, limitsAt), unassigned = spendable?.takeIf { state.budgets.isNotEmpty() }?.subtract(budgeted))</ID>
+    <ID>MaxLineLength:DashboardItems.kt$ReportCardSummary(reportCard, onOpen = { onIntent(Intent.OpenReportCard) }, modifier = Modifier.tourAnchor(TourAnchor.INSIGHTS_REPORT_CARD).then(cardMotion(gate, at)))</ID>
+    <ID>MaxLineLength:DashboardItems.kt$com.zyke.message.presentation.dashboard.components.MonthlySummaryCard(summary, countFromZero = entering) { onIntent(Intent.OpenCategory(it)) }</ID>
+    <ID>MaxLineLength:DashboardItems.kt$if</ID>
+    <ID>MaxLineLength:DashboardItems.kt$internal</ID>
+    <ID>MaxLineLength:DashboardItems.kt$shown.categories.mapIndexed { i, c -&gt; ChartSpeech.Slice(c.category.displayString, DisplayFormatters.rupees(c.total), percents.getOrElse(i) { 0 }) }</ID>
+    <ID>MaxLineLength:DashboardItems.kt$val trendTitle = stringResource(if (shown.direction == FlowDirection.RECEIVED) R.string.dashboard_trend_received else R.string.dashboard_trend)</ID>
+    <ID>MaxLineLength:DashboardScreen.kt$internal</ID>
     <ID>MaxLineLength:DashboardScreen.kt$private</ID>
-    <ID>MaxLineLength:DashboardScreen.kt$shown.categories.mapIndexed { i, c -&gt; ChartSpeech.Slice(c.category.displayString, DisplayFormatters.rupees(c.total), percents.getOrElse(i) { 0 }) }</ID>
-    <ID>MaxLineLength:DashboardScreen.kt$summary = shown.categories.firstOrNull()?.let { "${it.category.displayString} ${DisplayFormatters.rupees(it.total)}" }</ID>
     <ID>MaxLineLength:DashboardScreen.kt$val</ID>
     <ID>MaxLineLength:DashboardScreen.kt$val named = cards.firstOrNull { it.last4 == source.last4 &amp;&amp; it.type != com.zyke.message.domain.model.CardType.ACCOUNT }?.name?.takeIf { it.isNotBlank() }</ID>
     <ID>MaxLineLength:DashboardScreen.kt$val named = cards.firstOrNull { it.last4 == source.last4 &amp;&amp; it.type == com.zyke.message.domain.model.CardType.ACCOUNT }?.name?.takeIf { it.isNotBlank() }</ID>
-    <ID>MaxLineLength:DashboardScreen.kt$val trendTitle = stringResource(if (shown.direction == FlowDirection.RECEIVED) R.string.dashboard_trend_received else R.string.dashboard_trend)</ID>
     <ID>MaxLineLength:DashboardSections.kt$.</ID>
-    <ID>MaxLineLength:DashboardSections.kt$Caption("Spent ${dayFmt.format(current.start)} – ${dayFmt.format(current.end)}${if (current.isCurrent) " · now" else ""}")</ID>
-    <ID>MaxLineLength:DashboardSections.kt$Caption(text, Modifier.padding(bottom = Spacing.sm).semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.secondary)</ID>
-    <ID>MaxLineLength:DashboardSections.kt$MerchantChip(vendor.merchant.logo, imageKey = vendor.merchant.imageKey, name = vendor.merchant.name, originalName = vendor.merchant.originalName, description = vendor.merchant.name, size = 44.dp)</ID>
     <ID>MaxLineLength:DashboardSections.kt$Text(title, Modifier.heading(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)</ID>
     <ID>MaxLineLength:DashboardSections.kt$Text(title, Modifier.weight(1f).heading(), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)</ID>
     <ID>MaxLineLength:DashboardSections.kt$if</ID>
-    <ID>MaxLineLength:DashboardSections.kt$if (current.paid.signum() &gt; 0) Caption("${inWord.replaceFirstChar { it.uppercase() }} ${DisplayFormatters.rupees(current.paid)}")</ID>
     <ID>MaxLineLength:DashboardSections.kt$if (entry.moved.signum() != 0) add("${DisplayFormatters.rupees(entry.moved.abs())} moved ${if (entry.moved.signum() &gt; 0) "in" else "out"}")</ID>
-    <ID>MaxLineLength:DashboardSections.kt$if (i == chosen) drawRect(markColor.copy(alpha = markColor.alpha * scrub.strength), Offset(x - gap / 2f, 0f), androidx.compose.ui.geometry.Size(barWidth + gap, size.height))</ID>
-    <ID>MaxLineLength:DashboardSections.kt$if (part &gt; corner) drawRect(color, Offset(x, y + corner), androidx.compose.ui.geometry.Size(barWidth, part - corner))</ID>
     <ID>MaxLineLength:DashboardSections.kt$internal</ID>
-    <ID>MaxLineLength:DashboardSections.kt$ranking.take(ChartColors.NAMED).distinctBy { it.name }.forEach { add(LegendEntry(ChartColors.forCategory(it, ranking), it.displayString)) }</ID>
+    <ID>MaxLineLength:DashboardTrendCharts.kt$Caption(text, Modifier.padding(bottom = Spacing.sm).semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.secondary)</ID>
+    <ID>MaxLineLength:DashboardTrendCharts.kt$if (i == chosen) drawRect(markColor.copy(alpha = markColor.alpha * scrub.strength), Offset(x - gap / 2f, 0f), androidx.compose.ui.geometry.Size(barWidth + gap, size.height))</ID>
+    <ID>MaxLineLength:DashboardTrendCharts.kt$if (part &gt; corner) drawRect(color, Offset(x, y + corner), androidx.compose.ui.geometry.Size(barWidth, part - corner))</ID>
+    <ID>MaxLineLength:DashboardTrendCharts.kt$ranking.take(ChartColors.NAMED).distinctBy { it.name }.forEach { add(LegendEntry(ChartColors.forCategory(it, ranking), it.displayString)) }</ID>
     <ID>MaxLineLength:DashboardViewModel.kt$DashboardViewModel$categoryDetail.await()</ID>
     <ID>MaxLineLength:DashboardViewModel.kt$DashboardViewModel$com.zyke.message.domain.diag.AppLog.d("dashboard") { "figures rebuilt in $total ms (${messages.size} messages, ${memos.recomputed} of ${memos.size} parts recomputed)" }</ID>
     <ID>MaxLineLength:DashboardViewModel.kt$DashboardViewModel$copy(period = DashboardPeriod.CUSTOM, customRange = com.zyke.message.domain.dashboard.DateRange(intent.start, intent.end), cycleOffset = 0, expandedVendor = null)</ID>
@@ -643,37 +628,21 @@
     <ID>MaxLineLength:EncryptedClassificationCache.kt$EncryptedClassificationCache$db.rawQuery("SELECT $ID, $PAYLOAD FROM $TABLE WHERE $ID IN ($marks)", Array(group.size) { group[it].toString() })</ID>
     <ID>MaxLineLength:EncryptedClassificationCache.kt$EncryptedClassificationCache$helper.readableDatabase.rawQuery("SELECT $VALUE FROM $META WHERE $KEY = ?", arrayOf(key)).use { if (it.moveToFirst()) it.getString(0) else null }</ID>
     <ID>MaxLineLength:FastTagCard.kt$MerchantChip(item.merchant.logo, size = RowTile, imageKey = item.merchant.imageKey, name = item.merchant.name, originalName = item.merchant.originalName, description = "FASTag", isUnread = isUnread)</ID>
-    <ID>MaxLineLength:FintechCard.kt$.</ID>
-    <ID>MaxLineLength:FintechAccountSheet.kt$"due ${dayFormat.format(due)}" + (account.minimumDue?.let { " · minimum ${DisplayFormatters.rupees(it)}" } ?: "")</ID>
     <ID>MaxLineLength:FintechAccountSheet.kt$AccountChip(account, 48.dp, Modifier.clip(AppShapes.chip).then(if (pick != null) Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Change picture", onClick = pick) else Modifier))</ID>
-    <ID>MaxLineLength:FintechInvestTiles.kt$AnimatedAmount(balance, Modifier.padding(top = Spacing.xs), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, maxLines = 1, fit = true)</ID>
     <ID>MaxLineLength:FintechAccountSheet.kt$AnimatedAmount(figure, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, maxLines = 1, fit = true)</ID>
-    <ID>MaxLineLength:FintechInvestTiles.kt$AnimatedAmount(shown, Modifier.padding(top = Spacing.xs), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, maxLines = 1, fit = true)</ID>
-    <ID>MaxLineLength:FintechAccountSheet.kt$AppButton("See the message this balance came from", { onOpenMessage(id) }, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)</ID>
-    <ID>MaxLineLength:AccountsPageParts.kt$BalanceTarget(com.zyke.message.domain.balance.BalanceEnquiry.PF_REQUEST_KEY, com.zyke.message.domain.model.BankName.OTHERS, "EPFO", "", isProvidentFund = true)</ID>
-    <ID>MaxLineLength:FintechAccountSheet.kt$Caption("${DisplayFormatters.rupees(it)} paid since the bill came", Modifier.padding(top = Spacing.md), maxLines = 2)</ID>
     <ID>MaxLineLength:FintechAccountSheet.kt$EditAccountSheet(account, onSave = { name, bank, kind, balance, network -&gt; onEdit(name, bank, kind, balance, network); naming = false }, onDismiss = { naming = false })</ID>
     <ID>MaxLineLength:FintechAccountSheet.kt$Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleRow(account.isProvidentFund, androidx.compose.ui.semantics.Role.Switch, onProvidentFund)</ID>
-    <ID>MaxLineLength:FintechInvestTiles.kt$PrivateAmount("\u2014", Modifier.padding(top = Spacing.xs), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, maxLines = 1, fit = true)</ID>
     <ID>MaxLineLength:FintechAccountSheet.kt$PrivateAmount("—", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, maxLines = 1, fit = true)</ID>
-    <ID>MaxLineLength:FintechAccountSheet.kt$Text("Unbilled so far", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary)</ID>
-    <ID>MaxLineLength:FintechUi.kt$Text("Your accounts", Modifier.padding(top = Spacing.sm), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)</ID>
     <ID>MaxLineLength:FintechAccountSheet.kt$Text(DisplayFormatters.rupees(it), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)</ID>
     <ID>MaxLineLength:FintechAccountSheet.kt$Text(if (account.userCard?.statementDay == null &amp;&amp; account.suggestedStatementDay != null) "Set" else "Change", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.tertiary)</ID>
-    <ID>MaxLineLength:FintechUi.kt$contentPadding = androidx.compose.foundation.layout.PaddingValues(start = Spacing.lg, end = Spacing.lg, top = 0.dp, bottom = Spacing.lg)</ID>
     <ID>MaxLineLength:FintechAccountSheet.kt$description = "Line chart of the balance, from ${DisplayFormatters.rupees(history.first().amount)} to ${DisplayFormatters.rupees(history.last().amount)}"</ID>
-    <ID>MaxLineLength:FintechAccountSheet.kt$private</ID>
-    <ID>MaxLineLength:FintechCodes.kt$private</ID>
-    <ID>MaxLineLength:FintechInvestTiles.kt$private</ID>
-    <ID>MaxLineLength:FintechSkeletons.kt$private</ID>
-    <ID>MaxLineLength:AccountsPageParts.kt$private</ID>
-    <ID>MaxLineLength:FintechUi.kt$val</ID>
-    <ID>MaxLineLength:FintechAccountSheet.kt$val</ID>
-    <ID>MaxLineLength:FintechCodes.kt$val</ID>
-    <ID>MaxLineLength:FintechInvestTiles.kt$val</ID>
-    <ID>MaxLineLength:FintechSkeletons.kt$val</ID>
-    <ID>MaxLineLength:AccountsPageParts.kt$val</ID>
     <ID>MaxLineLength:FintechAccountSheet.kt$val figure: java.math.BigDecimal? = if (account.kind == AccountKind.CREDIT_CARD &amp;&amp; account.unbilled != null) account.unbilled else if (account.isCard) account.dueAmount else account.balance</ID>
+    <ID>MaxLineLength:FintechCard.kt$.</ID>
+    <ID>MaxLineLength:FintechInvestTiles.kt$AnimatedAmount(balance, Modifier.padding(top = Spacing.xs), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, maxLines = 1, fit = true)</ID>
+    <ID>MaxLineLength:FintechInvestTiles.kt$AnimatedAmount(shown, Modifier.padding(top = Spacing.xs), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, maxLines = 1, fit = true)</ID>
+    <ID>MaxLineLength:FintechInvestTiles.kt$PrivateAmount("\u2014", Modifier.padding(top = Spacing.xs), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, maxLines = 1, fit = true)</ID>
+    <ID>MaxLineLength:FintechUi.kt$Text("Your accounts", Modifier.padding(top = Spacing.sm), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)</ID>
+    <ID>MaxLineLength:FintechUi.kt$contentPadding = androidx.compose.foundation.layout.PaddingValues(start = Spacing.lg, end = Spacing.lg, top = 0.dp, bottom = Spacing.lg)</ID>
     <ID>MaxLineLength:FlightFetcher.kt$FlightFetcher$LiveReply(code, type, page?.let { String(it, Charsets.UTF_8) }, page?.size ?: 0, tookMs = System.currentTimeMillis() - started)</ID>
     <ID>MaxLineLength:FlightFetcher.kt$FlightFetcher$return request("https://api.flightradar24.com/common/v1/flight/list.json?query=${URLEncoder.encode(query, "UTF-8")}&amp;fetchBy=flight&amp;page=1&amp;limit=25")</ID>
     <ID>MaxLineLength:FlightNotifier.kt$FlightNotifier$promptDescription = "A reminder shortly before a flight, and a button to start live tracking when the phone does not let the app start it by itself"</ID>
@@ -867,40 +836,31 @@
     <ID>MaxLineLength:HomeDerivation.kt$HomeDerivation$val refunds = part { memo("refunds", live, now, updated.receivedRefunds) { RefundTracker.build(live, now, zone, updated.receivedRefunds) } }</ID>
     <ID>MaxLineLength:HomeLayoutPage.kt$AppButton("Reset to calm layout", { viewModel.onIntent(SetupIntent.SaveLayout(HomeLayout.CALM)) }, Modifier.fillMaxWidth(), style = ButtonStyle.OUTLINE, enabled = !layout.isCalm)</ID>
     <ID>MaxLineLength:HomeLayoutPage.kt$val summary = if (section == HomeSection.MARKET &amp;&amp; !setup.marketWatchOn) "Turn on Market watch in Settings first" else section.summary</ID>
+    <ID>MaxLineLength:HomeMarkPaid.kt$val result = snackbar.showSnackbar("Marked ${bill.label} as paid", actionLabel = "Undo", duration = androidx.compose.material3.SnackbarDuration.Long)</ID>
+    <ID>MaxLineLength:HomeMarkPaid.kt$val result = snackbar.showSnackbar("Marked ${item.title} as paid", actionLabel = "Undo", duration = androidx.compose.material3.SnackbarDuration.Long)</ID>
     <ID>MaxLineLength:HomePolish.kt$HomePill(DisplayFormatters.count(overview.countedBalances, "account", "accounts"), scheme.secondary, background = scheme.onSurface.copy(alpha = 0.07f))</ID>
     <ID>MaxLineLength:HomePolish.kt$Text("Your accounts", Modifier.padding(top = Spacing.md), style = MaterialTheme.typography.headlineMedium, color = scheme.onSurface)</ID>
     <ID>MaxLineLength:HomePolish.kt$if (total != null) Box(Modifier.padding(top = Spacing.sm)) { HomePill(DisplayFormatters.count(overview.countedBalances, "account", "accounts"), scheme.secondary, background = scheme.onSurface.copy(alpha = 0.07f)) }</ID>
     <ID>MaxLineLength:HomePolish.kt$interactionSource = source</ID>
     <ID>MaxLineLength:HomePolish.kt$internal</ID>
     <ID>MaxLineLength:HomePolish.kt$painter = painterResource(R.drawable.baseline_chevron_right_24)</ID>
-    <ID>MaxLineLength:HomeSheets.kt$(if (over) "${DisplayFormatters.rupees(remaining.negate())} over budget" else "${DisplayFormatters.rupees(remaining)} left")</ID>
-    <ID>MaxLineLength:HomeScreen.kt$HomePage.HOME</ID>
     <ID>MaxLineLength:HomeRecentRow.kt$MerchantChip(message.merchant.logo, imageKey = message.merchant.imageKey, name = message.merchant.name, originalName = message.merchant.originalName, description = message.merchant.name, size = 44.dp)</ID>
+    <ID>MaxLineLength:HomeScreen.kt$HomePage.HOME</ID>
+    <ID>MaxLineLength:HomeScreen.kt$onAddTrip = { entryOpen = false; entryRequest = null; com.zyke.message.presentation.trains.TripRequests.chooseRequested.value = true }</ID>
+    <ID>MaxLineLength:HomeScreen.kt$val</ID>
+    <ID>MaxLineLength:HomeSheets.kt$(if (over) "${DisplayFormatters.rupees(remaining.negate())} over budget" else "${DisplayFormatters.rupees(remaining)} left")</ID>
+    <ID>MaxLineLength:HomeSheets.kt$messages = state.messages</ID>
+    <ID>MaxLineLength:HomeSheets.kt$onEdit = { name, bank, kind, balance, network -&gt; onIntent(Intent.EditAccount(account.key, name, bank, kind, balance, network)) }</ID>
+    <ID>MaxLineLength:HomeSheets.kt$related = remember(detail.id, state.messages) { com.zyke.message.domain.ledger.PaymentGroups.of(state.messages).followersOf(detail.id) }</ID>
+    <ID>MaxLineLength:HomeSheets.kt$val result = dailySnackbar.showSnackbar(message, actionLabel = "Undo", duration = androidx.compose.material3.SnackbarDuration.Long)</ID>
     <ID>MaxLineLength:HomeSummaryPage.kt$PlanItemFrame</ID>
     <ID>MaxLineLength:HomeSummaryPage.kt$if (index &gt; 0 || maturities.isNotEmpty()) HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))</ID>
     <ID>MaxLineLength:HomeSummaryPage.kt$item.message.merchant.logo</ID>
-    <ID>MaxLineLength:HomeMarkPaid.kt$item.title</ID>
     <ID>MaxLineLength:HomeSummaryPage.kt$item.title</ID>
-    <ID>MaxLineLength:HomeSheets.kt$messages = state.messages</ID>
-    <ID>MaxLineLength:HomeScreen.kt$onAddTrip = { entryOpen = false; entryRequest = null; com.zyke.message.presentation.trains.TripRequests.chooseRequested.value = true }</ID>
-    <ID>MaxLineLength:HomeSheets.kt$onEdit = { name, bank, kind, balance, network -&gt; onIntent(Intent.EditAccount(account.key, name, bank, kind, balance, network)) }</ID>
-    <ID>MaxLineLength:HomeScreen.kt$onIntent = onIntent</ID>
     <ID>MaxLineLength:HomeSummaryPage.kt$onOpenReview: () -&gt; Unit</ID>
-    <ID>MaxLineLength:HomeSummaryPage.kt$planHandler.announce("Reminder set for ${agendaItem.title}") { onIntent(Intent.RemoveReminder(reminder.id)) }</ID>
-    <ID>MaxLineLength:HomeSheets.kt$related = remember(detail.id, state.messages) { com.zyke.message.domain.ledger.PaymentGroups.of(state.messages).followersOf(detail.id) }</ID>
-    <ID>MaxLineLength:HomeSummaryPage.kt$state.recent.take(MAX_RECENT_ACTIVITY)</ID>
-    <ID>MaxLineLength:HomeScreen.kt$val</ID>
-    <ID>MaxLineLength:HomeSheets.kt$val</ID>
-    <ID>MaxLineLength:HomeMarkPaid.kt$val</ID>
-    <ID>MaxLineLength:HomeRecentRow.kt$val</ID>
-    <ID>MaxLineLength:HomeSummaryPage.kt$val</ID>
-    <ID>MaxLineLength:HomeTripSheets.kt$val</ID>
     <ID>MaxLineLength:HomeSummaryPage.kt$val maturities = if (layout.shows(HomeSection.GOALS)) com.zyke.message.presentation.investments.rememberMaturitiesAhead(state.planActions, today) else emptyList()</ID>
     <ID>MaxLineLength:HomeSummaryPage.kt$val open = { com.zyke.message.presentation.investments.InvestmentRequests.pending.value = com.zyke.message.presentation.investments.InvestmentRequest(maturity.holding.id) }</ID>
     <ID>MaxLineLength:HomeSummaryPage.kt$val open = { onIntent(if (agendaItem.kind == LifeKind.TRAVEL) Intent.OpenJourney(agendaItem.message.id) else Intent.OpenMessage(agendaItem.message.id)) }</ID>
-    <ID>MaxLineLength:HomeSheets.kt$val result = dailySnackbar.showSnackbar(message, actionLabel = "Undo", duration = androidx.compose.material3.SnackbarDuration.Long)</ID>
-    <ID>MaxLineLength:HomeMarkPaid.kt$val result = snackbar.showSnackbar("Marked ${bill.label} as paid", actionLabel = "Undo", duration = androidx.compose.material3.SnackbarDuration.Long)</ID>
-    <ID>MaxLineLength:HomeMarkPaid.kt$val result = snackbar.showSnackbar("Marked ${item.title} as paid", actionLabel = "Undo", duration = androidx.compose.material3.SnackbarDuration.Long)</ID>
     <ID>MaxLineLength:HomeToday.kt$Box</ID>
     <ID>MaxLineLength:HomeToday.kt$HomeCard</ID>
     <ID>MaxLineLength:HomeToday.kt$Row</ID>
@@ -970,9 +930,6 @@
     <ID>MaxLineLength:InboxModule.kt$InboxModule$manualEntries = money.manualEntries</ID>
     <ID>MaxLineLength:IncomeExpenseCard.kt$"${dayFmt.format(dates[at])} \u00B7 Spent ${DisplayFormatters.rupees(spent[at])} \u00B7 Received ${DisplayFormatters.rupees(received[at])}"</ID>
     <ID>MaxLineLength:IncomeExpenseCard.kt$"${dayFmt.format(dates[at])}, spent ${DisplayFormatters.rupees(spent[at])}, received ${DisplayFormatters.rupees(received[at])}"</ID>
-    <ID>MaxLineLength:IncomeExpenseCard.kt$AppButton("+", { zoom = (zoom * ZOOM_STEP).coerceIn(1f, maxZoom) }, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT, enabled = zoom &lt; maxZoom)</ID>
-    <ID>MaxLineLength:IncomeExpenseCard.kt$AppButton("−", { zoom = (zoom / ZOOM_STEP).coerceIn(1f, maxZoom) }, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT, enabled = zoom &gt; 1f)</ID>
-    <ID>MaxLineLength:IncomeExpenseCard.kt$drawScrubDot(Offset(cx, size.height - pad - usable * (received[at].toFloat() / peak)), incomeColor, ring, scrub.strength)</ID>
     <ID>MaxLineLength:IncomeExpenseCard.kt$indexAt = { x, w -&gt; ChartMath.windowIndexAt(x, padPx, w - padPx, shownView, shownSpan.coerceAtLeast(MIN_SPAN), dates.size) }</ID>
     <ID>MaxLineLength:IncomeExpenseCard.kt$view = (view.coerceIn(0f, (last - span).coerceAtLeast(0f)) + moved).coerceIn(0f, (last - visibleSpan).coerceAtLeast(0f))</ID>
     <ID>MaxLineLength:IncomingTexts.kt$IncomingTexts$if</ID>
@@ -996,10 +953,9 @@
     <ID>MaxLineLength:InvestmentDetail.kt$var valueText by rememberSaveable { mutableStateOf((h.currentValue ?: Portfolio.value(h, m.today).current.takeIf { !h.isDeposit })?.stripTrailingZeros()?.toPlainString().orEmpty()) }</ID>
     <ID>MaxLineLength:InvestmentForm.kt$DateField("Maturity date", maturity, { maturityText = it?.toString().orEmpty() }, supporting = errors["maturity"] ?: errors["tenure"])</ID>
     <ID>MaxLineLength:InvestmentForm.kt$DateField("Start date", start, { startText = it?.toString().orEmpty() }, presets = listOf("Today" to today), supporting = errors["startDate"])</ID>
-    <ID>MaxLineLength:InvestmentForm.kt$DayOfMonthField("Installment day of the month", dayText, { dayText = it }, supporting = "Leave unset to use the start date's day")</ID>
-    <ID>MaxLineLength:InvestmentForm.kt$MoneyField("Current value", currentText, { currentText = it }, shown("currentValue", currentText), supporting = "What it is worth today")</ID>
-    <ID>MaxLineLength:InvestmentForm.kt$closedOn = initial?.closedOn</ID>
+    <ID>MaxLineLength:InvestmentForm.kt$MoneyField("Current value", currentText, { currentText = it }, errors.shown("currentValue", currentText), supporting = "What it is worth today")</ID>
     <ID>MaxLineLength:InvestmentForm.kt$val given = h.terms.maturityAmountGiven != null &amp;&amp; h.terms.payout == Payout.CUMULATIVE || (h.kind == InvestmentKind.RECURRING_DEPOSIT &amp;&amp; h.terms.maturityAmountGiven != null)</ID>
+    <ID>MaxLineLength:InvestmentFormState.kt$mutableStateOf(startTenure?.let { if (it % 12 == 0) (it / 12).toString() else it.toString() } ?: if (initial == null) "12" else "")</ID>
     <ID>MaxLineLength:InvestmentUi.kt$Text(kind.short.take(5), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, maxLines = 1)</ID>
     <ID>MaxLineLength:InvestmentUi.kt$caption = { Caption(listOf(h.institution.takeIf { it.isNotBlank() }, maturityPhrase(item.days)).filterNotNull().joinToString(" · "), maxLines = 2) }</ID>
     <ID>MaxLineLength:InvestmentsTab.kt$.</ID>
@@ -1021,38 +977,13 @@
     <ID>MaxLineLength:LedgerActions.kt$LedgerActions$com.zyke.message.domain.diag.AppLog.d("ledger") { "not a transfer: id=${message.id} hadLink=${previous != null} storedKind=${asides.state.value.kindOf(message.id)}" }</ID>
     <ID>MaxLineLength:LedgerActions.kt$LedgerActions$isBillPayment -&gt; if (many) "${messages.size} payments marked as credit card bill payments" else "Marked as a credit card bill payment"</ID>
     <ID>MaxLineLength:LedgerUi.kt$"Select all in this section"</ID>
-    <ID>MaxLineLength:ReviewSections.kt$AppButton("Different payments", { onNotTransfer(candidate.key) }, Modifier.weight(1f), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
-    <ID>MaxLineLength:ReviewSections.kt$AppButton("It is a transfer", { onLink(candidate.debit.id, candidate.credit.id) }, Modifier.weight(1f), size = ButtonSize.COMPACT)</ID>
-    <ID>MaxLineLength:ReviewSections.kt$AppButton("Looks right", { onNotTransfer(ReviewQueues.unusualKey(message)) }, Modifier.weight(1f), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
-    <ID>MaxLineLength:ReviewSections.kt$AppButton("No, separate", { ledger.answerSamePayment(listOf(message), false, rememberSender) }, Modifier.cell(), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
     <ID>MaxLineLength:LedgerUi.kt$AppButton("No, separate", { onSamePaymentAnswer(false) }, Modifier.cell(), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT, enabled = samePaymentCount &gt; 0)</ID>
-    <ID>MaxLineLength:ReviewSections.kt$AppButton("No, spending", { ledger.answerCardBill(listOf(message), false, alwaysSame) }, Modifier.cell(), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
     <ID>MaxLineLength:LedgerUi.kt$AppButton("No, spending", { onCardBillAnswer(false) }, Modifier.cell(), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT, enabled = cardBillCount &gt; 0)</ID>
-    <ID>MaxLineLength:ReviewSections.kt$AppButton("Not a transfer", { onNotTransfer(candidate.key) }, Modifier.weight(1f), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
-    <ID>MaxLineLength:ReviewSections.kt$AppButton("Open message", { onOpen(bill.message.id) }, Modifier.weight(1f), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
-    <ID>MaxLineLength:ReviewSections.kt$AppButton("Open message", { onOpen(message.id) }, Modifier.weight(1f), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
     <ID>MaxLineLength:LedgerUi.kt$AppButton("Yes, card bill payments", { onCardBillAnswer(true) }, Modifier.cell(), size = ButtonSize.COMPACT, enabled = cardBillCount &gt; 0)</ID>
-    <ID>MaxLineLength:ReviewSections.kt$AppButton("Yes, card bill", { ledger.answerCardBill(listOf(message), true, alwaysSame) }, Modifier.cell(), size = ButtonSize.COMPACT)</ID>
-    <ID>MaxLineLength:ReviewSections.kt$AppButton("Yes, same payment", { ledger.answerSamePayment(listOf(message), true, rememberSender) }, Modifier.cell(), size = ButtonSize.COMPACT)</ID>
     <ID>MaxLineLength:LedgerUi.kt$AppButton("Yes, same payment", { onSamePaymentAnswer(true) }, Modifier.cell(), size = ButtonSize.COMPACT, enabled = samePaymentCount &gt; 0)</ID>
-    <ID>MaxLineLength:ReviewSections.kt$Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { androidx.compose.material3.Checkbox(checked = alwaysSame, onCheckedChange = null) }</ID>
-    <ID>MaxLineLength:ReviewSections.kt$Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { androidx.compose.material3.Checkbox(checked = rememberSender, onCheckedChange = null) }</ID>
-    <ID>MaxLineLength:ReviewSections.kt$Caption("If it is one payment, counting it twice overstates your spending.", Modifier.padding(top = 8.dp), maxLines = 2)</ID>
-    <ID>MaxLineLength:ReviewSections.kt$Caption("One payment often sends several texts. Both are counted until you say, so one payment is not counted twice.", maxLines = 3)</ID>
-    <ID>MaxLineLength:ReviewSections.kt$Caption("These stay in your spending until you say. A card bill payment is not counted: the card's swipes already were.", maxLines = 3)</ID>
-    <ID>MaxLineLength:ReviewSections.kt$Caption("Was this bill paid? It was due on ${DueFormat.format(bill.dueDate)} and no payment message was found.", Modifier.padding(top = 2.dp), maxLines = 3)</ID>
-    <ID>MaxLineLength:ReviewSections.kt$Caption(stampOf(message) + (message.merchant.name.takeIf { it.isNotBlank() &amp;&amp; tx.payee.isNotBlank() }?.let { " \u00B7 $it" } ?: ""), maxLines = 2)</ID>
     <ID>MaxLineLength:LedgerUi.kt$DateField("Date", date, { dateText = (it ?: date).toString() }, presets = listOf("Today" to today, "Yesterday" to today.minusDays(1)))</ID>
-    <ID>MaxLineLength:ReviewSections.kt$DisplayFormatters.rupees(bill.amount)</ID>
-    <ID>MaxLineLength:ReviewSections.kt$Modifier.fillMaxWidth().fullWidthClickable(onClickLabel = "Read the message", onClick = { onOpen(message.id) }).padding(top = 10.dp)</ID>
-    <ID>MaxLineLength:ReviewSections.kt$Text("$label \u00B7 $account", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)</ID>
-    <ID>MaxLineLength:ReviewSections.kt$Text(amount, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)</ID>
     <ID>MaxLineLength:LedgerUi.kt$com.zyke.message.presentation.common.EmptyState("All clear", "Nothing needs a look right now. Anything the app is unsure of will appear here.", icon = com.zyke.message.R.drawable.baseline_check_24)</ID>
-    <ID>MaxLineLength:ReviewSections.kt$com.zyke.message.presentation.common.rememberSenderLabel(message.message.sender, message.merchant.name.takeIf { message.merchant.renamed }, message.merchant.name)</ID>
     <ID>MaxLineLength:LedgerUi.kt$internal</ID>
-    <ID>MaxLineLength:ReviewSections.kt$internal</ID>
-    <ID>MaxLineLength:ReviewSections.kt$stampOf(charge.message) + " \u00B7 you marked it cancelled on ${CancelledFormat.format(charge.cancelledOn)}. Was this expected?"</ID>
-    <ID>MaxLineLength:ReviewSections.kt$val account = listOf(tx.bankName.displayString, "\u2022\u2022" + tx.accountNumber.takeLast(4)).filter { it.isNotBlank() }.joinToString(" ")</ID>
     <ID>MaxLineLength:LedgerUi.kt$val pickedMessages = androidx.compose.runtime.remember(picked, selectable, cardBillIds, samePaymentIds) { selectable.filter { it.id in picked &amp;&amp; it.id !in cardBillIds &amp;&amp; it.id !in samePaymentIds } }</ID>
     <ID>MaxLineLength:LedgerUi.kt$val result = snackbar.showSnackbar("Marked ${bill.label} as paid", actionLabel = "Undo", duration = androidx.compose.material3.SnackbarDuration.Long)</ID>
     <ID>MaxLineLength:LedgerUi.kt$val result = snackbar.showSnackbar("Merged into one payment", actionLabel = "Undo", duration = androidx.compose.material3.SnackbarDuration.Long)</ID>
@@ -1136,6 +1067,7 @@
     <ID>MaxLineLength:ManualTrainUi.kt$supporting = "Blank: from the train's first station to its last."</ID>
     <ID>MaxLineLength:ManualTrainUi.kt$unconfirmed = "Couldn’t confirm this train: the service doesn’t list it yet, or couldn’t be reached. You can save it anyway; it will say “Schedule not confirmed”."</ID>
     <ID>MaxLineLength:ManualTrainUi.kt$val result = snackbar.showSnackbar("Removed train ${effect.train.number}", actionLabel = "Undo", duration = SnackbarDuration.Long)</ID>
+    <ID>MaxLineLength:MarketMiniCards.kt$percent</ID>
     <ID>MaxLineLength:MarketSettings.kt$"After a market's regular session ends, one quiet notification: how its indices closed and what each stock you watch there did that day, biggest movers first. Weekdays only, and nothing is sent on a day with no new prices, such as an exchange holiday. Off until you turn a market on."</ID>
     <ID>MaxLineLength:MarketSettings.kt$AppButton("+ ${s.label}", { viewModel.onIntent(Intent.AddSymbol(s)) }, style = ButtonStyle.TONAL, size = ButtonSize.COMPACT)</ID>
     <ID>MaxLineLength:MarketSettings.kt$ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED</ID>
@@ -1150,16 +1082,15 @@
     <ID>MaxLineLength:MarketTicker.kt$MarketTicker$suspend</ID>
     <ID>MaxLineLength:MarketUi.kt$AppButton("Refresh", { viewModel.onIntent(MarketListContract.Intent.Refresh) }, style = ButtonStyle.TONAL, size = ButtonSize.COMPACT, enabled = !state.loading)</ID>
     <ID>MaxLineLength:MarketUi.kt$Caption("Only the tickers you watch (and what you type into the add box) are sent to Yahoo Finance, nothing from your messages.", maxLines = 4)</ID>
-    <ID>MaxLineLength:MarketUi.kt$Row</ID>
-    <ID>MaxLineLength:MarketUi.kt$Text("Search &amp; add", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = mutedColor(), maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
-    <ID>MaxLineLength:MarketUi.kt$Text(indexText, style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = TABULAR), color = indexColor, maxLines = 2)</ID>
-    <ID>MaxLineLength:MarketUi.kt$Text(it, style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = TABULAR), color = moveColor(row), maxLines = 1, softWrap = false)</ID>
-    <ID>MaxLineLength:MarketUi.kt$Text(it, style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = TABULAR), color = mutedColor(), maxLines = 1, softWrap = false)</ID>
-    <ID>MaxLineLength:MarketUi.kt$Text(remember(row.label) { StockNames.short(row.label) }, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
     <ID>MaxLineLength:MarketUi.kt$if</ID>
-    <ID>MaxLineLength:MarketUi.kt$if (hint != null) Text(hint, style = MaterialTheme.typography.labelMedium, color = mutedColor(), maxLines = 2, overflow = TextOverflow.Ellipsis)</ID>
-    <ID>MaxLineLength:MarketUi.kt$percent</ID>
-    <ID>MaxLineLength:MarketUi.kt$priceText(row)</ID>
+    <ID>MaxLineLength:MarketWatchRows.kt$Row</ID>
+    <ID>MaxLineLength:MarketWatchRows.kt$Text("Search &amp; add", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = mutedColor(), maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:MarketWatchRows.kt$Text(indexText, style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = TABULAR), color = indexColor, maxLines = 2)</ID>
+    <ID>MaxLineLength:MarketWatchRows.kt$Text(it, style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = TABULAR), color = moveColor(row), maxLines = 1, softWrap = false)</ID>
+    <ID>MaxLineLength:MarketWatchRows.kt$Text(it, style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = TABULAR), color = mutedColor(), maxLines = 1, softWrap = false)</ID>
+    <ID>MaxLineLength:MarketWatchRows.kt$Text(remember(row.label) { StockNames.short(row.label) }, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:MarketWatchRows.kt$if (hint != null) Text(hint, style = MaterialTheme.typography.labelMedium, color = mutedColor(), maxLines = 2, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:MarketWatchRows.kt$priceText(row)</ID>
     <ID>MaxLineLength:MarketsModule.kt$MarketsModule$internal</ID>
     <ID>MaxLineLength:MarketsModule.kt$MarketsModule$override val watchlist: com.zyke.message.domain.markets.WatchlistRepository by lazy { com.zyke.message.data.repository.WatchlistRepositoryImpl(context) }</ID>
     <ID>MaxLineLength:MemoryPrefs.kt$MemoryPrefs$@Synchronized override fun registerOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener)</ID>
@@ -1388,8 +1319,8 @@
     <ID>MaxLineLength:PlacesSettings.kt$"${s.captureOverrides.size} shops always get a place, ${s.skipOverrides.size} never do. Online shops and subscriptions are skipped unless you say otherwise on a payment."</ID>
     <ID>MaxLineLength:PlacesSettings.kt$"Map pictures come from OpenStreetMap; only the tile coordinates being viewed are requested. Off, the pins and heat still work on a blank grid."</ID>
     <ID>MaxLineLength:PlacesSettings.kt$"The phone's own geocoder turns a position into a name. On some phones it asks a remote service (often Google's), which then sees the position. Turn this off to see coordinates instead."</ID>
-    <ID>MaxLineLength:PlacesSettings.kt$AppButton("Delete all places", { deleting = true }, Modifier.fillMaxWidth().padding(top = Spacing.md), style = ButtonStyle.DANGER, enabled = state.places.isNotEmpty() || state.names.isNotEmpty())</ID>
-    <ID>MaxLineLength:PlacesSettings.kt$AppButton("Forget these choices", { viewModel.onIntent(PlacesIntent.ForgetShopChoices) }, Modifier.fillMaxWidth().padding(top = Spacing.md), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
+    <ID>MaxLineLength:PlacesSettings.kt$AppButton("Delete all places", { onDeleteAll() }, Modifier.fillMaxWidth().padding(top = Spacing.md), style = ButtonStyle.DANGER, enabled = hasData)</ID>
+    <ID>MaxLineLength:PlacesSettings.kt$AppButton("Forget these choices", { onIntent(PlacesIntent.ForgetShopChoices) }, Modifier.fillMaxWidth().padding(top = Spacing.md), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
     <ID>MaxLineLength:PlacesSettings.kt$AppButton("Open the Spending map", { SpendMapRequests.show() }, Modifier.fillMaxWidth().padding(top = Spacing.md), style = ButtonStyle.TONAL)</ID>
     <ID>MaxLineLength:PlacesSettings.kt$Caption("A backup is encrypted with your passphrase. Places travel in it only if you turn this on.", Modifier.padding(top = Spacing.xs), maxLines = 3)</ID>
     <ID>MaxLineLength:PlacesSettings.kt$Caption("Heat when zoomed out, price tags when zoomed in, from the places saved on this phone.", Modifier.padding(top = Spacing.xs), maxLines = 3)</ID>
@@ -1397,7 +1328,6 @@
     <ID>MaxLineLength:PlacesSettings.kt$Caption("Removes every saved place and every name you gave a spot. Payments and messages stay.", Modifier.padding(top = Spacing.xs), maxLines = 3)</ID>
     <ID>MaxLineLength:PlacesSettings.kt$Caption("The demo never reads your location and never asks the internet for a map. Its places are made up.", Modifier.padding(top = Spacing.xs), maxLines = 4)</ID>
     <ID>MaxLineLength:PlacesSettings.kt$Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", context.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)</ID>
-    <ID>MaxLineLength:PlacesSettings.kt$PlaceHealth.detail(problem).takeIf { it.isNotEmpty() }?.let { Caption(it, Modifier.padding(top = Spacing.xs), maxLines = 6) }</ID>
     <ID>MaxLineLength:PlacesSettings.kt$RowTitle(PlaceHealth.title(problem), color = if (problem == null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error)</ID>
     <ID>MaxLineLength:PlacesSettings.kt$fineLocation = fine</ID>
     <ID>MaxLineLength:PlacesSettings.kt$if (Build.VERSION.SDK_INT == Build.VERSION_CODES.Q) askBackground.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION) else openAppSettings()</ID>
@@ -1463,6 +1393,27 @@
     <ID>MaxLineLength:RestoreViewModel.kt$RestoreViewModel$if (made == null) fail("This doesn't look like a Zyke backup.") else reduce { copy(step = Step.EnterPin(read.text, made)) }</ID>
     <ID>MaxLineLength:RestoreViewModel.kt$RestoreViewModel$reduce { copy(error = "That PIN or passphrase does not open this backup, or the file has been changed. Try again.", busy = false) }</ID>
     <ID>MaxLineLength:RestoreViewModel.kt$RestoreViewModel$reduce { copy(step = if (items.isEmpty()) Step.Failed("No backups were found in your Google Drive.") else Step.Choosing(items, token)) }</ID>
+    <ID>MaxLineLength:ReviewSections.kt$AppButton("Different payments", { onNotTransfer(candidate.key) }, Modifier.weight(1f), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
+    <ID>MaxLineLength:ReviewSections.kt$AppButton("It is a transfer", { onLink(candidate.debit.id, candidate.credit.id) }, Modifier.weight(1f), size = ButtonSize.COMPACT)</ID>
+    <ID>MaxLineLength:ReviewSections.kt$AppButton("Looks right", { onNotTransfer(ReviewQueues.unusualKey(message)) }, Modifier.weight(1f), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
+    <ID>MaxLineLength:ReviewSections.kt$AppButton("No, separate", { ledger.answerSamePayment(listOf(message), false, rememberSender) }, Modifier.cell(), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
+    <ID>MaxLineLength:ReviewSections.kt$AppButton("No, spending", { ledger.answerCardBill(listOf(message), false, alwaysSame) }, Modifier.cell(), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
+    <ID>MaxLineLength:ReviewSections.kt$AppButton("Not a transfer", { onNotTransfer(candidate.key) }, Modifier.weight(1f), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
+    <ID>MaxLineLength:ReviewSections.kt$AppButton("Open message", { onOpen(bill.message.id) }, Modifier.weight(1f), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
+    <ID>MaxLineLength:ReviewSections.kt$AppButton("Open message", { onOpen(message.id) }, Modifier.weight(1f), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
+    <ID>MaxLineLength:ReviewSections.kt$AppButton("Yes, card bill", { ledger.answerCardBill(listOf(message), true, alwaysSame) }, Modifier.cell(), size = ButtonSize.COMPACT)</ID>
+    <ID>MaxLineLength:ReviewSections.kt$AppButton("Yes, same payment", { ledger.answerSamePayment(listOf(message), true, rememberSender) }, Modifier.cell(), size = ButtonSize.COMPACT)</ID>
+    <ID>MaxLineLength:ReviewSections.kt$Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { androidx.compose.material3.Checkbox(checked = alwaysSame, onCheckedChange = null) }</ID>
+    <ID>MaxLineLength:ReviewSections.kt$Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { androidx.compose.material3.Checkbox(checked = rememberSender, onCheckedChange = null) }</ID>
+    <ID>MaxLineLength:ReviewSections.kt$Caption("These stay in your spending until you say. A card bill payment is not counted: the card's swipes already were.", maxLines = 3)</ID>
+    <ID>MaxLineLength:ReviewSections.kt$Caption("Was this bill paid? It was due on ${DueFormat.format(bill.dueDate)} and no payment message was found.", Modifier.padding(top = 2.dp), maxLines = 3)</ID>
+    <ID>MaxLineLength:ReviewSections.kt$Caption(stampOf(message) + (message.merchant.name.takeIf { it.isNotBlank() &amp;&amp; tx.payee.isNotBlank() }?.let { " \u00B7 $it" } ?: ""), maxLines = 2)</ID>
+    <ID>MaxLineLength:ReviewSections.kt$Modifier.fillMaxWidth().fullWidthClickable(onClickLabel = "Read the message", onClick = { onOpen(message.id) }).padding(top = 10.dp)</ID>
+    <ID>MaxLineLength:ReviewSections.kt$Text("$label \u00B7 $account", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)</ID>
+    <ID>MaxLineLength:ReviewSections.kt$Text(amount, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)</ID>
+    <ID>MaxLineLength:ReviewSections.kt$com.zyke.message.presentation.common.rememberSenderLabel(message.message.sender, message.merchant.name.takeIf { message.merchant.renamed }, message.merchant.name)</ID>
+    <ID>MaxLineLength:ReviewSections.kt$stampOf(charge.message) + " \u00B7 you marked it cancelled on ${CancelledFormat.format(charge.cancelledOn)}. Was this expected?"</ID>
+    <ID>MaxLineLength:ReviewSections.kt$val account = listOf(tx.bankName.displayString, "\u2022\u2022" + tx.accountNumber.takeLast(4)).filter { it.isNotBlank() }.joinToString(" ")</ID>
     <ID>MaxLineLength:RulesUi.kt$AppButton("Add rule", { ledger.onIntent(Intent.SetWordRule(s.token, s.category)) }, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)</ID>
     <ID>MaxLineLength:RulesUi.kt$EmptyState("Nothing taught yet", "Rules appear when you file a payment or name a sender.", icon = com.zyke.message.R.drawable.baseline_list_24)</ID>
     <ID>MaxLineLength:RulesUi.kt$body = "The category and name you gave it are forgotten for ${count(rule.affects)}; the picture stays. You can undo this right after."</ID>
@@ -1670,29 +1621,25 @@
     <ID>MaxLineLength:SubscriptionsPage.kt$"A payment that comes round every month, to the same place for about the same amount, is listed here once three have arrived."</ID>
     <ID>MaxLineLength:SubscriptionsPage.kt$"Found from the payments in your messages, so it can miss one or include one that is not. Only active ones are counted in the total."</ID>
     <ID>MaxLineLength:SubscriptionsPage.kt$Caption("Tap the entries, then tap Merge (the same payment under two names) or Group (different payments to one provider).", maxLines = 4)</ID>
-    <ID>MaxLineLength:SubscriptionsParts.kt$Caption("Zyke Message cannot cancel for you. Mark it once you have, and it will tell you if a charge still comes.", maxLines = 3)</ID>
     <ID>MaxLineLength:SubscriptionsPage.kt$Caption(listOf(line.cadence.label, sub.reference).filter { it.isNotEmpty() }.joinToString(" \u00b7 ") + " \u00b7 " + if (cancelled) "cancelled ${line.cancelledOn?.let { DayMonth.format(it) }.orEmpty()}" else nextLabel(line, today), maxLines = 2)</ID>
-    <ID>MaxLineLength:SubscriptionsPage.kt$FlowRow</ID>
-    <ID>MaxLineLength:SubscriptionsParts.kt$FlowRow</ID>
     <ID>MaxLineLength:SubscriptionsPage.kt$Modifier.fillMaxWidth().semantics { contentDescription = "Merge duplicate subscription entries: pick the entries that are the same payment, or group different payments to one provider" }</ID>
-    <ID>MaxLineLength:SubscriptionsParts.kt$Modifier.padding(top = 2.dp)</ID>
-    <ID>MaxLineLength:SubscriptionsParts.kt$RowAction("Still using it", ButtonStyle.OUTLINE, "I still use ${charge.name}, bring it back") { onStillUsing(charge) }</ID>
-    <ID>MaxLineLength:SubscriptionsParts.kt$Text("\u2248", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)</ID>
     <ID>MaxLineLength:SubscriptionsPage.kt$Text(hintLabel(hint.kind), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = toneColor(Tone.WARN))</ID>
     <ID>MaxLineLength:SubscriptionsPage.kt$add(RowAction("Last charge", ButtonStyle.TEXT, "Open the last ${line.label} charge, ${DisplayFormatters.rupees(sub.amount).takeIf { !hidden } ?: "amount hidden"}") { onOpenMessage() })</ID>
-    <ID>MaxLineLength:SubscriptionsParts.kt$if (index &gt; 0) HorizontalDivider(Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))</ID>
     <ID>MaxLineLength:SubscriptionsPage.kt$if (picking) Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { androidx.compose.material3.Checkbox(checked = picked, onCheckedChange = null) }</ID>
     <ID>MaxLineLength:SubscriptionsPage.kt$if (picking) Modifier.semantics(mergeDescendants = true) { role = Role.Checkbox; toggleableState = ToggleableState(picked) } else Modifier</ID>
     <ID>MaxLineLength:SubscriptionsPage.kt$item</ID>
     <ID>MaxLineLength:SubscriptionsPage.kt$leading = { MerchantChip(sub.merchant?.logo ?: MerchantLogo.UPI, size = 44.dp, imageKey = sub.merchant?.imageKey, name = item.name, description = null) }</ID>
     <ID>MaxLineLength:SubscriptionsPage.kt$line.merchant?.logo ?: MerchantLogo.UPI</ID>
     <ID>MaxLineLength:SubscriptionsPage.kt$menu = merge.menuFor(line.subscription, group.entryMenu(line.subscription, grouped)) { toggle(line.key) }</ID>
-    <ID>MaxLineLength:SubscriptionsPage.kt$private</ID>
-    <ID>MaxLineLength:SubscriptionsParts.kt$private</ID>
-    <ID>MaxLineLength:SubscriptionsPage.kt$val</ID>
-    <ID>MaxLineLength:SubscriptionsParts.kt$val</ID>
     <ID>MaxLineLength:SubscriptionsPage.kt$val items = remember(rows, state.recurringGroups) { RecurringGroups.arrange(rows, state.recurringGroups, { it.subscription }, { it.state }) }</ID>
     <ID>MaxLineLength:SubscriptionsPage.kt$val liveKeys = remember(lines, state.recurringGroups) { lines.map { it.key }.toSet() + state.recurringGroups.map { RecurringGroups.listKey(it.id) } }</ID>
+    <ID>MaxLineLength:SubscriptionsParts.kt$Caption("Zyke Message cannot cancel for you. Mark it once you have, and it will tell you if a charge still comes.", maxLines = 3)</ID>
+    <ID>MaxLineLength:SubscriptionsParts.kt$FlowRow</ID>
+    <ID>MaxLineLength:SubscriptionsParts.kt$Modifier.padding(top = 2.dp)</ID>
+    <ID>MaxLineLength:SubscriptionsParts.kt$RowAction("Still using it", ButtonStyle.OUTLINE, "I still use ${charge.name}, bring it back") { onStillUsing(charge) }</ID>
+    <ID>MaxLineLength:SubscriptionsParts.kt$Text("\u2248", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)</ID>
+    <ID>MaxLineLength:SubscriptionsParts.kt$if (index &gt; 0) HorizontalDivider(Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))</ID>
+    <ID>MaxLineLength:SubscriptionsParts.kt$val</ID>
     <ID>MaxLineLength:SwipeActions.kt$Image(painterResource(icon), contentDescription = null, modifier = Modifier.size(IconSize.lg), colorFilter = ColorFilter.tint(ink))</ID>
     <ID>MaxLineLength:SwipeActions.kt$Modifier.fillMaxSize().background(if (committed) container else container.copy(alpha = PENDING_ALPHA)).padding(horizontal = Spacing.xl)</ID>
     <ID>MaxLineLength:TagsUi.kt$EmptyState("No tags yet", "Add a tag on any payment, like trip or work.", icon = com.zyke.message.R.drawable.baseline_sell_24)</ID>
@@ -1767,16 +1714,8 @@
     <ID>MaxLineLength:TransactionCards.kt$MerchantChip(item.merchant.logo, size = RowTile, imageKey = item.merchant.imageKey, name = item.merchant.name, originalName = item.merchant.originalName, description = item.merchant.name, isUnread = isUnread)</ID>
     <ID>MaxLineLength:TransactionCards.kt$rest = listOfNotNull(repeatOf ?: fallbackName, time, if (relatedCount &gt; 0) (relatedLabel ?: "+$relatedCount related") else null).joinToString(" · ")</ID>
     <ID>MaxLineLength:TransactionCards.kt$val repeatOf = item.samePayment?.takeIf { it.kind == com.zyke.message.domain.ledger.SamePaymentKind.CERTAIN }?.let { "Same payment as ${it.primaryLabel}" }</ID>
-    <ID>MaxLineLength:TriageRepositoryImpl.kt$TriageRepositoryImpl$_restored.value = (_restored.value + messageId).let { all -&gt; if (all.size &gt; MAX_RESTORED) all.drop(all.size - MAX_RESTORED).toSet() else all }</ID>
-    <ID>MaxLineLength:TriageRepositoryImpl.kt$TriageRepositoryImpl$val mode = prefs.getString(MODE_PREFIX + spec.id, null)?.let { name -&gt; TriageMode.entries.firstOrNull { it.name == name } } ?: continue</ID>
-    <ID>MaxLineLength:TriageRepositoryImpl.kt$TriageRepositoryImpl$val order = prefs.getString(KEY_ORDER, null)?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() } ?: TriageStackSpec.DEFAULT_ORDER</ID>
     <ID>MaxLineLength:TriageCardFace.kt$"Open message ↗"</ID>
-    <ID>MaxLineLength:TriageScreen.kt$BarButton("Got it →", "Got it, mark read and keep it in Messages", enabled, true, Modifier.weight(1f)) { onMove(TriageMove.KEEP) }</ID>
-    <ID>MaxLineLength:TriageScreen.kt$Box</ID>
     <ID>MaxLineLength:TriageCardFace.kt$Box</ID>
-    <ID>MaxLineLength:TriageScreen.kt$Box(Modifier.fillMaxSize().graphicsLayer { stackSlot(1f - dragProgress(state) + (1f - state.grow), peekPx) }.background(slabNear, slabShape).then(if (slabOutline) Modifier.border(1.dp, slabEdge, slabShape) else Modifier))</ID>
-    <ID>MaxLineLength:TriageScreen.kt$Box(Modifier.fillMaxSize().graphicsLayer { stackSlot(2f - dragProgress(state) + (1f - state.grow), peekPx) }.background(slabFar, slabShape).then(if (slabOutline) Modifier.border(1.dp, slabEdge, slabShape) else Modifier))</ID>
-    <ID>MaxLineLength:TriageScreen.kt$CategorySheet(message, actions, message.content is MessageContent.Transaction, ledger, null, card?.title ?: message.merchant.displayName) { categoryFor = null }</ID>
     <ID>MaxLineLength:TriageCardFace.kt$FlowRow</ID>
     <ID>MaxLineLength:TriageCardFace.kt$Image(painter = painterResource(R.drawable.baseline_archive_24), contentDescription = null, modifier = Modifier.size(22.dp), colorFilter = ColorFilter.tint(ink))</ID>
     <ID>MaxLineLength:TriageCardFace.kt$Image(painter = painterResource(R.drawable.baseline_check_24), contentDescription = null, modifier = Modifier.size(22.dp), colorFilter = ColorFilter.tint(primary))</ID>
@@ -1784,18 +1723,24 @@
     <ID>MaxLineLength:TriageCardFace.kt$Modifier.heightIn(min = 48.dp).widthIn(max = 132.dp).tappable(onClick = onCategory, onClickLabel = "Change category")</ID>
     <ID>MaxLineLength:TriageCardFace.kt$Modifier.matchParentSize().graphicsLayer { alpha = (-hint.dragX / (hint.widthPx * TriageGestures.COMMIT_FRACTION)).coerceIn(0f, 1f) * HINT_ALPHA }</ID>
     <ID>MaxLineLength:TriageCardFace.kt$Modifier.matchParentSize().graphicsLayer { alpha = (hint.dragX / (hint.widthPx * TriageGestures.COMMIT_FRACTION)).coerceIn(0f, 1f) * HINT_ALPHA }</ID>
-    <ID>MaxLineLength:TriageScreen.kt$Modifier.weight(1f).fillMaxWidth().padding(start = Spacing.lg, end = Spacing.lg, top = DECK_PEEK * 2 + Spacing.sm, bottom = Spacing.lg)</ID>
-    <ID>MaxLineLength:TriageScreen.kt$Row</ID>
     <ID>MaxLineLength:TriageCardFace.kt$Row</ID>
-    <ID>MaxLineLength:TriageScreen.kt$card.headline</ID>
     <ID>MaxLineLength:TriageCardFace.kt$card.headline</ID>
     <ID>MaxLineLength:TriageCardFace.kt$color = if (compact) ink else MaterialTheme.colorScheme.primary</ID>
-    <ID>MaxLineLength:TriageScreen.kt$color = if (primary) scheme.onPrimary else scheme.primary</ID>
-    <ID>MaxLineLength:TriageScreen.kt$if (next != null) "Next up: ${next.title}, ${next.newCount} new." else "Nothing left here. Cleared cards stay in Messages."</ID>
-    <ID>MaxLineLength:TriageScreen.kt$stacks.forEach { s -&gt; androidx.compose.runtime.key(s.id) { TriageChip("${s.title} · ${s.newCount}", chosen == s.id) { onChoose(s.id) } } }</ID>
     <ID>MaxLineLength:TriageCardFace.kt$style = MaterialTheme.typography.labelMedium</ID>
     <ID>MaxLineLength:TriageCardFace.kt$tag.text</ID>
     <ID>MaxLineLength:TriageCardFace.kt$val face = if (compact) MaterialTheme.colorScheme.surfaceContainerHigh else lerp(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.onSurface, 0.03f)</ID>
+    <ID>MaxLineLength:TriageRepositoryImpl.kt$TriageRepositoryImpl$_restored.value = (_restored.value + messageId).let { all -&gt; if (all.size &gt; MAX_RESTORED) all.drop(all.size - MAX_RESTORED).toSet() else all }</ID>
+    <ID>MaxLineLength:TriageRepositoryImpl.kt$TriageRepositoryImpl$val mode = prefs.getString(MODE_PREFIX + spec.id, null)?.let { name -&gt; TriageMode.entries.firstOrNull { it.name == name } } ?: continue</ID>
+    <ID>MaxLineLength:TriageRepositoryImpl.kt$TriageRepositoryImpl$val order = prefs.getString(KEY_ORDER, null)?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() } ?: TriageStackSpec.DEFAULT_ORDER</ID>
+    <ID>MaxLineLength:TriageScreen.kt$BarButton("Got it →", "Got it, mark read and keep it in Messages", enabled, true, Modifier.weight(1f)) { onMove(TriageMove.KEEP) }</ID>
+    <ID>MaxLineLength:TriageScreen.kt$Box</ID>
+    <ID>MaxLineLength:TriageScreen.kt$Box(Modifier.fillMaxSize().graphicsLayer { stackSlot(1f - dragProgress(state) + (1f - state.grow), peekPx) }.background(slabNear, slabShape).then(if (slabOutline) Modifier.border(1.dp, slabEdge, slabShape) else Modifier))</ID>
+    <ID>MaxLineLength:TriageScreen.kt$Box(Modifier.fillMaxSize().graphicsLayer { stackSlot(2f - dragProgress(state) + (1f - state.grow), peekPx) }.background(slabFar, slabShape).then(if (slabOutline) Modifier.border(1.dp, slabEdge, slabShape) else Modifier))</ID>
+    <ID>MaxLineLength:TriageScreen.kt$CategorySheet(message, actions, message.content is MessageContent.Transaction, ledger, null, card?.title ?: message.merchant.displayName) { categoryFor = null }</ID>
+    <ID>MaxLineLength:TriageScreen.kt$Modifier.weight(1f).fillMaxWidth().padding(start = Spacing.lg, end = Spacing.lg, top = DECK_PEEK * 2 + Spacing.sm, bottom = Spacing.lg)</ID>
+    <ID>MaxLineLength:TriageScreen.kt$color = if (primary) scheme.onPrimary else scheme.primary</ID>
+    <ID>MaxLineLength:TriageScreen.kt$if (next != null) "Next up: ${next.title}, ${next.newCount} new." else "Nothing left here. Cleared cards stay in Messages."</ID>
+    <ID>MaxLineLength:TriageScreen.kt$stacks.forEach { s -&gt; androidx.compose.runtime.key(s.id) { TriageChip("${s.title} · ${s.newCount}", chosen == s.id) { onChoose(s.id) } } }</ID>
     <ID>MaxLineLength:TriageSettingsPage.kt$AppButton("Reset to defaults", { draft = TriageSettings() }, Modifier.cell(), style = ButtonStyle.OUTLINE, enabled = !draft.isDefault)</ID>
     <ID>MaxLineLength:TriageSettingsPage.kt$AppButton("Save", { viewModel.onIntent(SetupIntent.SaveTriage(draft)); haptics.tick(); onDismiss() }, Modifier.cell(), enabled = changed)</ID>
     <ID>MaxLineLength:TriageSettingsPage.kt$if (spec.id == TriageStackSpec.CODES) "Auto clear only takes codes that have expired." else "Auto clear only takes marketing and muted senders."</ID>
@@ -1895,7 +1840,6 @@
     <ID>TooManyFunctions:DevLog.kt$DevLog</ID>
     <ID>TooManyFunctions:FlightTrackingControl.kt$FlightTrackingControl : TripTrackingControl</ID>
     <ID>TooManyFunctions:ImageStore.kt$ImageStore : SenderPictures</ID>
-    <ID>TooManyFunctions:MarketUi.kt$com.zyke.message.presentation.markets.MarketUi.kt</ID>
     <ID>TooManyFunctions:TourController.kt$TourController</ID>
     <ID>TooManyFunctions:TrainTrackingControl.kt$TrainTrackingControl : TripTrackingControl</ID>
     <ID>TooManyFunctions:TripTrackingControl.kt$TripTrackingControl&lt;B : Any, D : Any&gt;</ID>
@@ -1909,8 +1853,7 @@
     <ID>UnusedParameter:StockSheet.kt$range: ChartRange</ID>
     <ID>UnusedParameter:SubscriptionsPage.kt$today: LocalDate</ID>
     <ID>UnusedParameter:TriageScreen.kt$total: Int</ID>
-    <ID>UnusedPrivateMember:SmsDefaultPolicyTest.kt$SmsDefaultPolicyTest$private fun text(path: String)</ID>
-    <ID>UnusedPrivateProperty:AiPolicyTest.kt$AiPolicyTest$val replies = text("presentation/ai/AskChatContract.kt")</ID>
+    <ID>UnusedPrivateMember:SubscriptionsPage.kt$private fun plural(count: Int, one: String, many: String)</ID>
     <ID>UnusedPrivateProperty:BackupRunner.kt$BackupRunner$context: Context</ID>
     <ID>UnusedPrivateProperty:FirstRun.kt$FirstRun$val action = FirstRunDecision.decide(setupFiles, done, leftover, shows)</ID>
     <ID>UnusedPrivateProperty:MarketTicker.kt$MarketTicker$private val scope: CoroutineScope</ID>
