@@ -134,7 +134,11 @@ data class ContactDraft(
     val note: String? = null,
     val birthday: PartialDate? = null,
     /** Where a NEW contact is saved; ignored when updating. Null: the person's chosen default account. */
-    val account: ContactAccount? = null
+    val account: ContactAccount? = null,
+    /** Rows the editor does not show. A create writes them (a restored contact keeps them); an update leaves the stored ones alone. */
+    val addresses: List<ContactAddress> = emptyList(),
+    val events: List<ContactEvent> = emptyList(),
+    val websites: List<String> = emptyList()
 )
 
 /** Why a draft cannot be saved. */
@@ -176,4 +180,14 @@ object ContactDrafts {
     private const val MIN_DIGITS = 3
     private const val MAX_DIGITS = 20
     private const val NUMBER_PUNCTUATION = "+-() .*#,;"
+}
+
+/** What deleting a contact needs to be undone: the same contact written again, in the account it lived in. */
+object ContactRestore {
+    /** The draft that brings [contact] back (name, numbers, emails, organisation, note, dates, addresses), in its first account. */
+    fun draftOf(contact: Contact): ContactDraft = ContactDraft(
+        givenName = contact.givenName, familyName = contact.familyName, phones = contact.phones, emails = contact.emails,
+        organization = contact.organization, note = contact.note, birthday = contact.birthday,
+        account = contact.accounts.firstOrNull(), addresses = contact.addresses, events = contact.events, websites = contact.websites
+    )
 }

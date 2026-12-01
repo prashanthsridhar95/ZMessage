@@ -134,3 +134,22 @@ class ContactsSuiteTest {
         assertTrue(people.any { it.starred })
     }
 }
+
+class ContactRestoreTest {
+    @Test fun aDeletedContactComesBackInItsAccountWithWhatItHeld() = kotlinx.coroutines.runBlocking {
+        val google = ContactAccount("me@gmail.com", ContactAccount.GOOGLE_TYPE)
+        val original = Contact(
+            3, "k", "Asha Rao", "Asha", "Rao", phones = listOf(ContactPhone("+91 98765 00001")), accounts = listOf(google),
+            addresses = listOf(ContactAddress("1 Main Road")), websites = listOf("https://example.com"),
+            events = listOf(ContactEvent(PartialDate(1, 2), EventKind.ANNIVERSARY))
+        )
+        val draft = ContactRestore.draftOf(original)
+        assertEquals(google, draft.account)
+        val repo = InMemoryContactsRepository(accounts = listOf(google))
+        val saved = repo.create(draft) as ContactSaveResult.Saved
+        val back = repo.get(saved.id)
+        assertEquals("Asha Rao", back?.displayName)
+        assertEquals(listOf(google), back?.accounts)
+        assertTrue(NoContactFiles.readText("x") == null && !NoContactFiles.writeText("x", "y"))
+    }
+}

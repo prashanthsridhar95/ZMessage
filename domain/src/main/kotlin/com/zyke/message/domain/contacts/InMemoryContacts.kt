@@ -103,7 +103,7 @@ class InMemoryContactsRepository(
     private fun fromDraft(draft: ContactDraft, id: Long, key: String, where: List<ContactAccount>) = Contact(
         id = id, lookupKey = key, displayName = ContactDrafts.displayName(draft), givenName = draft.givenName, familyName = draft.familyName,
         phones = draft.phones, emails = draft.emails, organization = draft.organization, note = draft.note, birthday = draft.birthday,
-        accounts = where
+        accounts = where, addresses = draft.addresses, events = draft.events, websites = draft.websites
     )
 
     private companion object {
