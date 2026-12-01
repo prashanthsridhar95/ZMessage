@@ -393,6 +393,8 @@ object SamePayment {
             } else {
                 found[follower.id] = SamePaymentLink(SamePaymentKind.SUSPECTED, anchor.id, label, "Same amount and account as the $label, ${apart(anchor.date, follower.date)}, worded differently", "time")
             }
+        }
+    }
 
     private fun sharesName(a: SameNode, f: SameNode): Boolean {
         val an = a.name
