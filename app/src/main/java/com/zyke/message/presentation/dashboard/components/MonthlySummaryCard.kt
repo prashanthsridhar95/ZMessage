@@ -318,43 +318,7 @@ private fun ByDay(summary: MonthlySummary) {
     }
     Column(Modifier.fillMaxWidth()) {
         // The readout the scrubber drives: both months' totals on the chosen day.
-        ScrubReadout(scrub) { at ->
-        val day = dayOf(at)
-        val dayText = "Day ${day + 1}"
-        val readout = if (hidden) "$dayText, amounts hidden" else buildString {
-            append(dayText).append(". This month ")
-            append(valueAt(cur, day)?.let { DisplayFormatters.rupees(it) } ?: if (day == days - 1 && projected != null) "about ${DisplayFormatters.rupees(projected)} (projected)" else "not yet")
-            append(". Last month ")
-            append(valueAt(prev, day)?.let { DisplayFormatters.rupees(it) } ?: "no data")
-        }
-        Row(
-            Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = readout; liveRegion = LiveRegionMode.Polite },
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Column(Modifier.weight(1f)) {
-                Caption(dayText.uppercase())
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.width(10.dp).height(10.dp).background(thisColor, RoundedCornerShape(5.dp)))
-                    Spacer(Modifier.width(6.dp))
-                    PrivateAmount(
-                        valueAt(cur, day)?.let { DisplayFormatters.rupees(it) } ?: projected?.takeIf { day == days - 1 }?.let { "~" + DisplayFormatters.rupees(it) } ?: "—",
-                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1
-                    )
-                }
-            }
-            Column(Modifier.weight(1f)) {
-                Caption("LAST MONTH")
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.width(10.dp).height(10.dp).background(lastColor, RoundedCornerShape(5.dp)))
-                    Spacer(Modifier.width(6.dp))
-                    PrivateAmount(
-                        valueAt(prev, day)?.let { DisplayFormatters.rupees(it) } ?: "—",
-                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1
-                    )
-                }
-            }
-        }
-        }
+        ScrubReadout(scrub) { at -> ByDayReadout(dayOf(at), cur, prev, projected, days, hidden, thisColor, lastColor) }
         ChartBox(aspect = 0.5f, minHeight = 130.dp, maxHeight = 200.dp, modifier = Modifier.padding(top = Spacing.sm)) {
         Box(
             Modifier
@@ -435,22 +399,74 @@ private fun ByDay(summary: MonthlySummary) {
             LegendItem("Last month", lastColor)
             if (projected != null) LegendItem("Projected", thisColor.copy(alpha = 0.6f))
         }
-        if (projected != null && !hidden) {
-            val versus = summary.projectedVsLastMonth?.let { d ->
-                val amount = DisplayFormatters.rupees(d.abs())
-                when {
-                    d.signum() > 0 -> ", $amount more than last month's total"
-                    d.signum() < 0 -> ", $amount less than last month's total"
-                    else -> ", the same as last month's total"
-                }
-            }.orEmpty()
-            Text(
-                "At this pace you will spend about ${DisplayFormatters.rupees(projected)} by month end$versus.",
-                Modifier.padding(top = 8.dp),
-                style = MaterialTheme.typography.bodyMedium
-            )
+        if (projected != null && !hidden) ProjectionNote(summary, projected)
+    }
+}
+
+/** Both months' running totals on the chosen day, said as one sentence and shown as two figures. */
+@Composable
+private fun ByDayReadout(
+    day: Int,
+    cur: List<BigDecimal>,
+    prev: List<BigDecimal>,
+    projected: BigDecimal?,
+    days: Int,
+    hidden: Boolean,
+    thisColor: Color,
+    lastColor: Color
+) {
+    val dayText = "Day ${day + 1}"
+    val readout = if (hidden) "$dayText, amounts hidden" else buildString {
+        append(dayText).append(". This month ")
+        append(valueAt(cur, day)?.let { DisplayFormatters.rupees(it) } ?: if (day == days - 1 && projected != null) "about ${DisplayFormatters.rupees(projected)} (projected)" else "not yet")
+        append(". Last month ")
+        append(valueAt(prev, day)?.let { DisplayFormatters.rupees(it) } ?: "no data")
+    }
+    Row(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = readout; liveRegion = LiveRegionMode.Polite },
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Column(Modifier.weight(1f)) {
+            Caption(dayText.uppercase())
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.width(10.dp).height(10.dp).background(thisColor, RoundedCornerShape(5.dp)))
+                Spacer(Modifier.width(6.dp))
+                PrivateAmount(
+                    valueAt(cur, day)?.let { DisplayFormatters.rupees(it) } ?: projected?.takeIf { day == days - 1 }?.let { "~" + DisplayFormatters.rupees(it) } ?: "—",
+                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1
+                )
+            }
+        }
+        Column(Modifier.weight(1f)) {
+            Caption("LAST MONTH")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.width(10.dp).height(10.dp).background(lastColor, RoundedCornerShape(5.dp)))
+                Spacer(Modifier.width(6.dp))
+                PrivateAmount(
+                    valueAt(prev, day)?.let { DisplayFormatters.rupees(it) } ?: "—",
+                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1
+                )
+            }
         }
     }
+}
+
+/** Where the month is heading at the current pace, against last month's total. */
+@Composable
+private fun ProjectionNote(summary: MonthlySummary, projected: BigDecimal) {
+        val versus = summary.projectedVsLastMonth?.let { d ->
+            val amount = DisplayFormatters.rupees(d.abs())
+            when {
+                d.signum() > 0 -> ", $amount more than last month's total"
+                d.signum() < 0 -> ", $amount less than last month's total"
+                else -> ", the same as last month's total"
+            }
+        }.orEmpty()
+        Text(
+            "At this pace you will spend about ${DisplayFormatters.rupees(projected)} by month end$versus.",
+            Modifier.padding(top = 8.dp),
+            style = MaterialTheme.typography.bodyMedium
+        )
 }
 
 // ---- Categories ----

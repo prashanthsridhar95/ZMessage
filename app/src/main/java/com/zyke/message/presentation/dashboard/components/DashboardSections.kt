@@ -1,28 +1,12 @@
 package com.zyke.message.presentation.dashboard.components
 
 import com.zyke.message.presentation.common.AdaptiveSheet
-import com.zyke.message.presentation.common.ScrubReadout
-import com.zyke.message.presentation.common.drawScrubDot
-import com.zyke.message.presentation.common.drawScrubLine
-import com.zyke.message.presentation.common.scrubLineColor
-import com.zyke.message.presentation.common.ScrubTooltip
-import com.zyke.message.presentation.common.chartScrub
-import com.zyke.message.presentation.common.rememberScrubState
 import com.zyke.message.presentation.common.FintechCard
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import com.zyke.message.domain.chart.ChartMath
-import com.zyke.message.domain.chart.ChartSpeech
-import com.zyke.message.presentation.motion.rememberProgressReveal
 import com.zyke.message.presentation.theme.Spacing
-import androidx.compose.ui.draw.drawBehind
 import com.zyke.message.presentation.format.FormatCache
 import com.zyke.message.domain.dashboard.DateRange
 import com.zyke.message.presentation.common.fullWidthClickable
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,11 +16,6 @@ import com.zyke.message.presentation.common.heading
 import com.zyke.message.presentation.common.AppButton
 import com.zyke.message.presentation.common.ButtonSize
 import com.zyke.message.presentation.common.ButtonStyle
-import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -46,77 +25,48 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import com.zyke.message.presentation.common.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.Canvas
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.zyke.message.R
-import com.zyke.message.domain.dashboard.BillEntry
-import com.zyke.message.domain.cards.CardCycles
-import com.zyke.message.domain.model.CardType
-import com.zyke.message.domain.dashboard.CardBills
 import com.zyke.message.domain.dashboard.CategoryLimits
 import com.zyke.message.presentation.common.LimitStatus
-import com.zyke.message.domain.dashboard.CategoryTotal
 import com.zyke.message.domain.dashboard.Dashboard
 import com.zyke.message.domain.dashboard.DashboardPeriod
 import com.zyke.message.domain.dashboard.FlowDirection
-import com.zyke.message.domain.dashboard.SourceTotal
-import com.zyke.message.domain.dashboard.TrendPoint
-import com.zyke.message.domain.dashboard.TrendUnit
-import com.zyke.message.domain.dashboard.VendorSummary
 import com.zyke.message.domain.model.MessageCategory
-import com.zyke.message.presentation.format.DateFormatters
-import com.zyke.message.presentation.common.rememberGrowingState
 import com.zyke.message.presentation.format.DisplayFormatters
-import com.zyke.message.presentation.format.displayName
 import com.zyke.message.presentation.messages.components.Caption
 import com.zyke.message.presentation.common.FilterSheet
 import com.zyke.message.presentation.common.TileGrid
 import com.zyke.message.presentation.common.TileOption
 import com.zyke.message.presentation.common.SheetSection
-import com.zyke.message.presentation.messages.components.MerchantChip
 import com.zyke.message.presentation.messages.components.RowTitle
 import com.zyke.message.presentation.messages.components.mutedColor
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
-private fun BigDecimal.fractionOf(total: BigDecimal): Float =
+internal fun BigDecimal.fractionOf(total: BigDecimal): Float =
     if (total.signum() <= 0) 0f else (toDouble() / total.toDouble()).toFloat().coerceIn(0f, 1f)
 
 @Composable
-private fun MoneyText(amount: BigDecimal, style: TextStyle, color: Color) {
+internal fun MoneyText(amount: BigDecimal, style: TextStyle, color: Color) {
     Text(DisplayFormatters.rupees(amount), style = style, color = color, maxLines = 1)
 }
 
-private fun plural(count: Int, one: String, many: String) = if (count == 1) "$count $one" else "$count $many"
+internal fun plural(count: Int, one: String, many: String) = if (count == 1) "$count $one" else "$count $many"
 
 /** "3 payments" when looking at money out, "3 credits" when looking at money in. */
 internal fun FlowDirection.countLabel(count: Int) =
@@ -297,594 +247,6 @@ internal fun DashboardFilterSheet(
                 }
             }
         )
-    }
-}
-
-private class TrendBar(val fraction: Float, val segments: List<Pair<Float, Color>>)
-
-/**
- * One stacked bar per day (or month), split by category; tallest = 100%. The bars grow once when first shown (the growth
- * is read while drawing, so a frame repaints and nothing recomposes); touch or drag to read a bar, with a light tick for
- * each new bar. The whole chart is one drawing, sized from the width it is given, with a spoken summary.
- */
-@Composable
-internal fun TrendChart(
-    points: List<TrendPoint>,
-    unit: TrendUnit,
-    ranking: List<MessageCategory>,
-    modifier: Modifier = Modifier,
-    title: String = "Trend"
-) {
-    if (points.isEmpty()) return
-    val peak = points.maxBy { it.amount }
-    val max = peak.amount
-    val fmt = DateTimeFormatter.ofPattern(if (unit == TrendUnit.DAY) "d MMM" else "MMM yy", Locale.getDefault())
-    val summary = if (max.signum() > 0) "Peak ${DisplayFormatters.rupees(max)} on ${fmt.format(peak.start)}" else "No activity"
-    val total = points.fold(BigDecimal.ZERO) { sum, point -> sum + point.amount }
-    val bars = remember(points, ranking) {
-        points.map { point ->
-            val weights = point.byCategory.filter { it.second.signum() > 0 }
-            val sum = weights.fold(0f) { acc, entry -> acc + entry.second.toFloat() }
-            val segments = if (sum > 0f) weights.map { (it.second.toFloat() / sum) to ChartColors.forCategory(it.first, ranking) }
-            else listOf(1f to ChartColors.other)
-            TrendBar(ChartMath.barFraction(point.amount, max, minVisible = 0.04f), segments)
-        }
-    }
-    val grow = rememberProgressReveal(1f)
-    val scrub = rememberScrubState(points)
-    val zeroColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
-    val markColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
-    val unitName = if (unit == TrendUnit.DAY) "day" else "month"
-    val chartSpoken = com.zyke.message.presentation.common.privateSpeech(
-        ChartSpeech.trend(
-            title, points.size, unitName, DisplayFormatters.rupees(total),
-            max.takeIf { it.signum() > 0 }?.let { DisplayFormatters.rupees(it) },
-            fmt.format(peak.start).takeIf { max.signum() > 0 }
-        )
-    )
-
-    Column(modifier.fillMaxWidth()) {
-        // The readout the finger drives: the date, the amount, and the change from the bar before.
-        ScrubReadout(scrub) { at ->
-            val picked = points.getOrNull(at)
-            val readout = if (picked != null) {
-                listOfNotNull(
-                    fmt.format(picked.start), DisplayFormatters.rupees(picked.amount),
-                    changeLabel(picked.amount, points.getOrNull(at - 1)?.amount)
-                ).joinToString(" \u00B7 ")
-            } else summary
-            Caption(
-                readout,
-                Modifier.padding(bottom = Spacing.sm).semantics { liveRegion = LiveRegionMode.Polite },
-                color = MaterialTheme.colorScheme.secondary
-            )
-        }
-        ChartBox(aspect = 0.4f, minHeight = 88.dp, maxHeight = 140.dp) {
-            Canvas(
-                Modifier
-                    .fillMaxSize()
-                    .chartScrub(
-                        scrub, bars.size,
-                        indexAt = { x, w -> ChartMath.barIndexAt(x, w, bars.size) },
-                        speak = { i ->
-                            val p = points[i.coerceIn(0, points.lastIndex)]
-                            "${fmt.format(p.start)}, ${DisplayFormatters.rupees(p.amount)}"
-                        },
-                        pointName = unitName
-                    )
-                    .semantics { contentDescription = chartSpoken }
-            ) {
-                val count = bars.size
-                val gap = (if (count > 20) 2.dp else 4.dp).toPx()
-                val barWidth = ((size.width - gap * (count - 1)) / count).coerceAtLeast(1f)
-                val corner = 3.dp.toPx()
-                val grown = grow.value
-                val chosen = scrub.index
-                bars.forEachIndexed { i, bar ->
-                    val x = i * (barWidth + gap)
-                    if (i == chosen) drawRect(markColor.copy(alpha = markColor.alpha * scrub.strength), Offset(x - gap / 2f, 0f), androidx.compose.ui.geometry.Size(barWidth + gap, size.height))
-                    if (bar.fraction <= 0f) {
-                        drawRect(zeroColor, Offset(x, size.height - 2.dp.toPx()), androidx.compose.ui.geometry.Size(barWidth, 2.dp.toPx()))
-                    } else {
-                        val height = size.height * bar.fraction * grown
-                        var y = size.height - height
-                        bar.segments.forEachIndexed { s, (share, color) ->
-                            val part = height * share
-                            if (s == 0) {
-                                drawRoundRect(color, Offset(x, y), androidx.compose.ui.geometry.Size(barWidth, part), CornerRadius(corner))
-                                if (part > corner) drawRect(color, Offset(x, y + corner), androidx.compose.ui.geometry.Size(barWidth, part - corner))
-                            } else {
-                                drawRect(color, Offset(x, y), androidx.compose.ui.geometry.Size(barWidth, part))
-                            }
-                            y += part
-                        }
-                    }
-                }
-            }
-            ScrubTooltip(
-                scrub,
-                anchorX = { i, w -> (i + 0.5f) / bars.size * w },
-                anchorY = { i, h -> h - h * bars[i.coerceIn(0, bars.lastIndex)].fraction }
-            ) { i ->
-                val p = points[i.coerceIn(0, points.lastIndex)]
-                ScrubChipText(DisplayFormatters.rupees(p.amount), listOf(fmt.format(p.start)))
-            }
-        }
-        Row(Modifier.fillMaxWidth().padding(top = Spacing.xs), horizontalArrangement = Arrangement.SpaceBetween) {
-            Caption(fmt.format(points.first().start))
-            Caption(fmt.format(points.last().start), textAlign = TextAlign.End)
-        }
-    }
-}
-
-/** Colour key for the chart: the biggest categories, plus "Other" if there are more. */
-@Composable
-internal fun ChartLegend(ranking: List<MessageCategory>, modifier: Modifier = Modifier) {
-    if (ranking.isEmpty()) return
-    val entries = remember(ranking) {
-        buildList {
-            ranking.take(ChartColors.NAMED).distinctBy { it.name }.forEach { add(LegendEntry(ChartColors.forCategory(it, ranking), it.displayString)) }
-            if (ranking.size > ChartColors.NAMED) add(LegendEntry(ChartColors.other, "Other"))
-        }
-    }
-    LegendChips(entries, modifier)
-}
-
-@Composable
-internal fun CategoryRow(
-    item: CategoryTotal,
-    total: BigDecimal,
-    color: Color,
-    selected: Boolean,
-    canSetBudget: Boolean,
-    direction: FlowDirection,
-    onClick: () -> Unit,
-    onEditBudget: () -> Unit,
-    modifier: Modifier = Modifier,
-    /** The share of the whole, in whole percent, worked out with the others so they add up to 100; null works it out here. */
-    percent: Int? = null
-) {
-    val budget = item.budget
-    Column(
-        modifier
-            .fillMaxWidth()
-            .fullWidthClickable(onClickLabel = "Show ${item.category.displayString} payments", onClick = onClick)
-            .padding(vertical = Spacing.sm)
-    ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(10.dp).background(color, CircleShape))
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    RowTitle(
-                        item.category.displayString,
-                        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary
-                    )
-                    if (selected) {
-                        Image(
-                            modifier = Modifier.padding(start = 6.dp).size(16.dp),
-                            painter = painterResource(R.drawable.baseline_check_24),
-                            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),
-                            contentDescription = "Filtering by this category"
-                        )
-                    }
-                }
-                Caption(
-                    if (item.count == 0) "Nothing yet"
-                    else "${direction.countLabel(item.count)} · ${percent ?: (item.total.fractionOf(total) * 100).roundToInt()}%"
-                )
-            }
-            Spacer(Modifier.width(12.dp))
-            MoneyText(item.total, MaterialTheme.typography.bodyLarge, MaterialTheme.colorScheme.primary)
-        }
-
-        if (budget != null) {
-            BudgetMeter(item, budget, onEditBudget, canSetBudget)
-        } else {
-            ShareBar(item.total.fractionOf(total), color = color)
-            if (canSetBudget) {
-                AppButton("Set monthly budget", onEditBudget, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)
-            }
-        }
-    }
-}
-
-/** Progress against a monthly limit: amber from 80%, red once over. */
-@Composable
-private fun BudgetMeter(item: CategoryTotal, budget: BigDecimal, onEdit: () -> Unit, editable: Boolean) {
-    val used = item.usedFraction ?: 0.0
-    val over = used > 1.0
-    val color = when {
-        over -> MaterialTheme.colorScheme.error
-        used >= 0.8 -> ChartColors.warning
-        else -> MaterialTheme.colorScheme.primary
-    }
-    val remaining = item.remaining ?: BigDecimal.ZERO
-
-    ShareBar(used.toFloat(), color = color)
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Caption(
-            text = if (over) "${DisplayFormatters.rupees(remaining.negate())} over ${DisplayFormatters.rupees(budget)} budget"
-            else "${DisplayFormatters.rupees(remaining)} left of ${DisplayFormatters.rupees(budget)}",
-            modifier = Modifier.weight(1f).padding(top = 4.dp),
-            color = if (over) MaterialTheme.colorScheme.error else mutedColor(),
-            maxLines = 2
-        )
-        if (editable) {
-            AppButton("Edit", onEdit, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)
-        }
-    }
-}
-
-@Composable
-internal fun ShareBar(
-    fraction: Float,
-    modifier: Modifier = Modifier,
-    color: Color = MaterialTheme.colorScheme.primary
-) {
-    // Held as State and read only while drawing: a frame repaints the bar, it does not recompose it.
-    val shown = rememberGrowingState(fraction.coerceIn(0.01f, 1f))
-    Box(
-        modifier
-            .padding(top = 6.dp)
-            .fillMaxWidth()
-            .height(4.dp)
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f), RoundedCornerShape(2.dp))
-    ) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .drawBehind {
-                    drawRoundRect(
-                        color,
-                        size = androidx.compose.ui.geometry.Size(size.width * shown.value.coerceAtLeast(0.01f), size.height),
-                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx())
-                    )
-                }
-        )
-    }
-}
-
-/** A vendor with its total; tap to see the latest payments to it. */
-@Composable
-internal fun VendorRow(
-    vendor: VendorSummary,
-    total: BigDecimal,
-    expanded: Boolean,
-    direction: FlowDirection,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val last = Instant.ofEpochMilli(vendor.lastEpochMillis).atZone(ZoneId.systemDefault()).toLocalDate()
-    val motion = com.zyke.message.presentation.motion.rememberMotion()
-    Column(
-        modifier
-            .fillMaxWidth()
-            .animateContentSize(motion.gentle())
-            .fullWidthClickable(onClickLabel = if (expanded) "Hide payments" else "Show payments", onClick = onClick)
-            .padding(vertical = Spacing.sm)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            MerchantChip(vendor.merchant.logo, imageKey = vendor.merchant.imageKey, name = vendor.merchant.name, originalName = vendor.merchant.originalName, description = vendor.merchant.name, size = 44.dp)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                RowTitle(vendor.merchant.displayName)
-                Caption("${vendor.merchant.category.displayString} · ${direction.countLabel(vendor.count)}")
-                Caption("Last ${DateFormatters.dayHeader(last).substringBefore(",")}")
-            }
-            Spacer(Modifier.width(12.dp))
-            MoneyText(vendor.total, MaterialTheme.typography.bodyLarge, MaterialTheme.colorScheme.primary)
-        }
-        ShareBar(vendor.total.fractionOf(total), Modifier.padding(start = 56.dp))
-
-        if (expanded) {
-            Column(Modifier.padding(start = 56.dp, top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                vendor.recent.forEach { payment ->
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Caption(DateFormatters.detailTimestamp(payment.epochMillis), color = MaterialTheme.colorScheme.secondary)
-                            Caption(payment.source)
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        MoneyText(payment.amount, MaterialTheme.typography.bodyMedium, MaterialTheme.colorScheme.secondary)
-                    }
-                }
-                if (vendor.count > vendor.recent.size) {
-                    Caption("+ ${vendor.count - vendor.recent.size} older")
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun SourceRow(item: SourceTotal, total: BigDecimal, direction: FlowDirection, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth().padding(vertical = 10.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                RowTitle(item.label, color = MaterialTheme.colorScheme.secondary)
-                Caption(direction.countLabel(item.count))
-            }
-            Spacer(Modifier.width(12.dp))
-            MoneyText(item.total, MaterialTheme.typography.bodyLarge, MaterialTheme.colorScheme.primary)
-        }
-        ShareBar(item.total.fractionOf(total))
-    }
-}
-
-/** How a card has been used: a bar per statement, oldest to newest, the bill to pay, and every statement listed. */
-@Composable
-internal fun CardBillSheet(
-    bills: CardBills,
-    today: LocalDate,
-    onPay: (String) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val dayFmt = FormatCache.pattern("dd MMM", Locale.getDefault())
-    val all = listOf(bills.latest) + bills.earlier
-    val oldestFirst = all.sortedBy { it.epochMillis }
-    val latest = bills.latest
-    val previous = bills.earlier.firstOrNull()
-    val due = latest.dueDate
-
-    AdaptiveSheet(bills.label, onDismiss, asPage = true) {
-        Column(
-            Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Column {
-                Caption(
-                    if (due != null) DisplayFormatters.dueLabel(due, today) else "Statement · ${dayFmt.format(statementDate(latest))}",
-                    color = if (due != null && !due.isBefore(today) && DisplayFormatters.isUrgent(due, today)) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        mutedColor()
-                    }
-                )
-            }
-
-            Column {
-                Text(
-                    DisplayFormatters.rupees(latest.amount),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                latest.minimumDue?.let { Caption("Minimum ${DisplayFormatters.rupees(it)}") }
-                if (previous != null) {
-                    val change = latest.amount.subtract(previous.amount)
-                    val direction = when {
-                        change.signum() > 0 -> "Up ${DisplayFormatters.rupees(change)}"
-                        change.signum() < 0 -> "Down ${DisplayFormatters.rupees(change.negate())}"
-                        else -> "Same"
-                    }
-                    Caption("$direction from the previous statement")
-                }
-            }
-
-            val payLink = latest.paymentLink
-            if (payLink != null) {
-                AppButton("Pay bill", { onPay(payLink) }, Modifier.fillMaxWidth())
-            }
-
-            if (oldestFirst.size > 1) {
-                Column {
-                    RowTitle("Usage trend")
-                    CardBillTrend(oldestFirst, dayFmt, Modifier.padding(top = 8.dp))
-                }
-            } else {
-                Caption("Needs two statements")
-            }
-
-            if (bills.earlier.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    RowTitle("Earlier statements")
-                    bills.earlier.forEach { bill -> EarlierBill(bill, dayFmt) }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CardBillTrend(statements: List<BillEntry>, dayFmt: DateTimeFormatter, modifier: Modifier = Modifier) {
-    LineTrend(
-        amounts = statements.map { it.amount },
-        labels = statements.map { dayFmt.format(statementDate(it)) },
-        firstLabel = dayFmt.format(statementDate(statements.first())),
-        lastLabel = dayFmt.format(statementDate(statements.last())),
-        description = "Line chart of statement amounts. " +
-            statements.joinToString(", ") { "${dayFmt.format(statementDate(it))} ${DisplayFormatters.rupees(it.amount)}" },
-        modifier = modifier
-    )
-}
-
-/**
- * A line over [amounts] (oldest first) that rises from the baseline when it appears, with its first and last labels beneath.
- * Touch and slide to read each point ([labels] names them, one per amount): the readout above and a tooltip show the
- * date, the amount and the change from the point before.
- */
-@Composable
-internal fun LineTrend(
-    amounts: List<BigDecimal>,
-    labels: List<String>,
-    firstLabel: String,
-    lastLabel: String,
-    description: String,
-    modifier: Modifier = Modifier
-) {
-    val max = amounts.maxOf { it }.coerceAtLeast(BigDecimal.ONE)
-    val values = amounts.map { it.fractionOf(max) }
-    val spokenDescription = com.zyke.message.presentation.common.privateSpeech(description)
-    val rise = rememberGrowingState(1f)
-    val lineColor = MaterialTheme.colorScheme.primary
-    val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
-
-    val scrub = rememberScrubState(amounts)
-    val padPx = with(androidx.compose.ui.platform.LocalDensity.current) { 6.dp.toPx() }
-    val ring = MaterialTheme.colorScheme.surface
-    val crosshair = scrubLineColor()
-    fun label(i: Int) = labels.getOrNull(i).orEmpty()
-    fun pointX(i: Int, width: Float, pad: Float) =
-        if (amounts.size > 1) pad + (width - 2 * pad) * i / (amounts.size - 1) else width / 2f
-
-    Column(modifier) {
-        ScrubReadout(scrub) { at ->
-            val shown = if (at >= 0) at else amounts.lastIndex
-            val text = listOfNotNull(
-                label(shown).takeIf { it.isNotEmpty() }, DisplayFormatters.rupees(amounts[shown]),
-                changeLabel(amounts[shown], amounts.getOrNull(shown - 1))
-            ).joinToString(" \u00B7 ")
-            Caption(text, Modifier.padding(bottom = Spacing.sm).semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.secondary)
-        }
-        ChartBox(aspect = 0.36f, minHeight = 96.dp, maxHeight = 150.dp) {
-        Canvas(
-            Modifier
-                .fillMaxSize()
-                .chartScrub(
-                    scrub, amounts.size,
-                    indexAt = { x, w -> ChartMath.nearestIndex(x, padPx, w - padPx, amounts.size) },
-                    speak = { i -> "${label(i)}, ${DisplayFormatters.rupees(amounts[i.coerceIn(0, amounts.lastIndex)])}" }
-                )
-                .semantics { contentDescription = spokenDescription }
-        ) {
-            val grown = rise.value
-            val pad = 6.dp.toPx()
-            val usableHeight = size.height - 2 * pad
-            val step = if (values.size > 1) (size.width - 2 * pad) / (values.size - 1) else 0f
-            val points = values.mapIndexed { i, v ->
-                Offset(pad + step * i, size.height - pad - usableHeight * v.coerceIn(0f, 1f) * grown)
-            }
-
-            drawLine(gridColor, Offset(0f, size.height - pad), Offset(size.width, size.height - pad), strokeWidth = 1.dp.toPx())
-
-            val line = Path().apply {
-                points.forEachIndexed { i, p -> if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) }
-            }
-            val area = Path().apply {
-                addPath(line)
-                lineTo(points.last().x, size.height - pad)
-                lineTo(points.first().x, size.height - pad)
-                close()
-            }
-            drawPath(area, Brush.verticalGradient(listOf(lineColor.copy(alpha = 0.25f), Color.Transparent)))
-            drawPath(line, lineColor, style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-            points.forEachIndexed { i, p ->
-                drawCircle(lineColor, radius = if (i == points.lastIndex) 5.dp.toPx() else 3.dp.toPx(), center = p)
-            }
-            val at = scrub.index
-            if (at in points.indices) {
-                drawScrubLine(points[at].x, 0f, size.height - pad, crosshair, scrub.strength)
-                drawScrubDot(points[at], lineColor, ring, scrub.strength, 5.dp)
-            }
-        }
-        ScrubTooltip(
-            scrub,
-            anchorX = { i, w -> pointX(i, w, padPx) },
-            anchorY = { i, h -> h - padPx - (h - 2 * padPx) * values[i.coerceIn(0, values.lastIndex)].coerceIn(0f, 1f) }
-        ) { i ->
-            val at = i.coerceIn(0, amounts.lastIndex)
-            ScrubChipText(DisplayFormatters.rupees(amounts[at]), listOf(label(at)).filter { it.isNotEmpty() })
-        }
-        }
-        Row(Modifier.fillMaxWidth().padding(top = Spacing.xs), horizontalArrangement = Arrangement.SpaceBetween) {
-            Caption(firstLabel)
-            Caption(lastLabel, textAlign = TextAlign.End)
-        }
-    }
-}
-
-@Composable
-private fun EarlierBill(bill: BillEntry, dayFmt: DateTimeFormatter) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Caption(
-            "Statement ${dayFmt.format(statementDate(bill))}",
-            Modifier.weight(1f),
-            color = MaterialTheme.colorScheme.secondary
-        )
-        MoneyText(bill.amount, MaterialTheme.typography.bodyMedium, MaterialTheme.colorScheme.secondary)
-    }
-}
-
-private fun statementDate(bill: BillEntry): LocalDate =
-    Instant.ofEpochMilli(bill.epochMillis).atZone(ZoneId.systemDefault()).toLocalDate()
-
-/** One card or account: what this cycle has cost against the one before, the trend over the cycles, and each cycle. */
-@Composable
-internal fun CardCycleSheet(entry: CardCycles, onDismiss: () -> Unit) {
-    val dayFmt = FormatCache.pattern("d MMM", Locale.getDefault())
-    val inWord = if (entry.card.type == CardType.ACCOUNT) "received" else "paid"
-    val oldestFirst = entry.cycles.sortedBy { it.start }
-    val current = entry.cycles.firstOrNull { it.isCurrent } ?: entry.cycles.firstOrNull()
-    val previous = entry.cycles.firstOrNull { it !== current }
-
-    AdaptiveSheet(entry.card.label, onDismiss, asPage = true) {
-        Column(
-            Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Column {
-                Caption(entry.card.statementDay?.let { "Statement on day $it" } ?: "Calendar months")
-            }
-
-            if (current != null) {
-                Column {
-                    Text(
-                        DisplayFormatters.rupees(current.spent),
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Caption("Spent ${dayFmt.format(current.start)} – ${dayFmt.format(current.end)}${if (current.isCurrent) " · now" else ""}")
-                    if (current.paid.signum() > 0) Caption("${inWord.replaceFirstChar { it.uppercase() }} ${DisplayFormatters.rupees(current.paid)}")
-                    if (previous != null) {
-                        val change = current.spent.subtract(previous.spent)
-                        val direction = when {
-                            change.signum() > 0 -> "Up ${DisplayFormatters.rupees(change)}"
-                            change.signum() < 0 -> "Down ${DisplayFormatters.rupees(change.negate())}"
-                            else -> "Same"
-                        }
-                        Caption("$direction from the previous cycle")
-                    }
-                }
-            }
-
-            if (oldestFirst.size > 1) {
-                Column {
-                    RowTitle("Usage trend")
-                    LineTrend(
-                        amounts = oldestFirst.map { it.spent },
-                        labels = oldestFirst.map { dayFmt.format(it.start) },
-                        firstLabel = dayFmt.format(oldestFirst.first().start),
-                        lastLabel = dayFmt.format(oldestFirst.last().start),
-                        description = "Line chart of spending by cycle. " +
-                            oldestFirst.joinToString(", ") { "${dayFmt.format(it.start)} ${DisplayFormatters.rupees(it.spent)}" },
-                        modifier = Modifier.padding(top = 8.dp)
-                    )
-                }
-            } else {
-                Caption("Needs two cycles")
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                RowTitle("Cycles")
-                entry.cycles.forEach { cycle ->
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Caption(
-                                "${dayFmt.format(cycle.start)} – ${dayFmt.format(cycle.end)}" + if (cycle.isCurrent) " · now" else "",
-                                color = MaterialTheme.colorScheme.secondary
-                            )
-                            Caption(
-                                buildString {
-                                    append(plural(cycle.spendCount, "payment", "payments"))
-                                    if (cycle.paid.signum() > 0) append(" · $inWord ${DisplayFormatters.rupees(cycle.paid)}")
-                                }
-                            )
-                        }
-                        MoneyText(cycle.spent, MaterialTheme.typography.bodyMedium, MaterialTheme.colorScheme.secondary)
-                    }
-                }
-            }
-        }
     }
 }
 

@@ -267,7 +267,7 @@ class MotionPolicyTest {
     @Test
     fun everyTimeSeriesChartScrubsThroughTheOneSharedModifier() {
         val charts = listOf(
-            "fun MoneyText", "fun IncomeExpenseCard", "fun ForecastCard",
+            "fun TrendChart", "fun LineTrend", "fun IncomeExpenseCard", "fun ForecastCard",
             "fun MonthlySummaryCard", "fun YearPage", "fun StockSheet"
         )
         val own = Regex("""detectHorizontalDragGestures|detectDragGestures|detectTapGestures""")

@@ -25,7 +25,9 @@ import com.zyke.message.presentation.common.ScrubTooltip
 import com.zyke.message.presentation.common.chartScrub
 import com.zyke.message.presentation.common.drawScrubDot
 import com.zyke.message.presentation.common.drawScrubLine
+import com.zyke.message.presentation.common.ScrubState
 import com.zyke.message.presentation.common.rememberScrubState
+import java.time.LocalDate
 import com.zyke.message.presentation.common.scrubLineColor
 import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -124,142 +126,148 @@ internal fun IncomeExpenseCard(
         }
 
         if (dates.size >= 2) {
-            val last = dates.size - 1
-            val maxZoom = (dates.size / MIN_VISIBLE_POINTS.toFloat()).coerceAtLeast(1f)
-            var zoom by rememberSaveable(dates.first(), dates.size) { mutableFloatStateOf(1f) }
-            var view by rememberSaveable(dates.first(), dates.size) { mutableFloatStateOf(0f) }
-            val span = last / zoom
-            val viewAt = view.coerceIn(0f, (last - span).coerceAtLeast(0f))
-
-            // The lines draw themselves in from the left once, when first shown; the progress is read while drawing.
-            val reveal = rememberProgressReveal(1f)
-            val motion = rememberMotion()
-            val shownSpan by animateFloatAsState(span, motion.tween(Motion.STANDARD_MS), label = "zoom-span")
-            val shownView by animateFloatAsState(viewAt, motion.tween(Motion.STANDARD_MS), label = "zoom-view")
-
-            val scrub = rememberScrubState(dates)
-            val padPx = with(LocalDensity.current) { 6.dp.toPx() }
-            val ring = MaterialTheme.colorScheme.surface
-            val crosshair = scrubLineColor()
-            val dayFmt = FormatCache.pattern("d MMM", Locale.getDefault())
-            // The scale follows what is on screen, so zooming into a quiet stretch shows its detail.
-            fun visiblePeak(from: Int, to: Int): Float =
-                (spent.subList(from, to + 1) + received.subList(from, to + 1)).maxOrNull()?.takeIf { it.signum() > 0 }?.toFloat() ?: 1f
-            fun pointY(value: BigDecimal, height: Float): Float {
-                val from = kotlin.math.floor(shownView).toInt().coerceIn(0, last)
-                val to = kotlin.math.ceil(shownView + shownSpan).toInt().coerceIn(0, last)
-                return height - padPx - (height - 2 * padPx) * (value.toFloat() / visiblePeak(from, to))
-            }
-            fun pointX(index: Int, width: Float) = padPx + (index - shownView) / shownSpan.coerceAtLeast(MIN_SPAN) * (width - 2 * padPx)
-
-            // The readout the finger drives (a hint while nothing is touched).
-            ScrubReadout(scrub) { at ->
-                val text = if (at in dates.indices) {
-                    "${dayFmt.format(dates[at])} \u00B7 Spent ${DisplayFormatters.rupees(spent[at])} \u00B7 Received ${DisplayFormatters.rupees(received[at])}"
-                } else "Touch and slide to read each day"
-                Caption(
-                    text, Modifier.padding(top = Spacing.lg).semantics { liveRegion = LiveRegionMode.Polite },
-                    color = MaterialTheme.colorScheme.secondary, maxLines = 2
-                )
-            }
-            ChartBox(aspect = 0.5f, minHeight = 120.dp, maxHeight = 200.dp, modifier = Modifier.padding(top = Spacing.sm)) {
-            Canvas(
-                Modifier
-                    .fillMaxSize()
-                    .pointerInput(dates.size) {
-                        detectTransformGestures { _, pan, gestureZoom, _ ->
-                            val newZoom = (zoom * gestureZoom).coerceIn(1f, maxZoom)
-                            // Pan in points: how many points the finger moved across the visible stretch.
-                            val visibleSpan = last / newZoom
-                            val moved = -pan.x / size.width * visibleSpan
-                            zoom = newZoom
-                            view = (view.coerceIn(0f, (last - span).coerceAtLeast(0f)) + moved).coerceIn(0f, (last - visibleSpan).coerceAtLeast(0f))
-                        }
-                    }
-                    // After the pinch above, so it sees a single finger first; a second finger leaves the gesture to the zoom.
-                    .chartScrub(
-                        scrub, dates.size,
-                        indexAt = { x, w -> ChartMath.windowIndexAt(x, padPx, w - padPx, shownView, shownSpan.coerceAtLeast(MIN_SPAN), dates.size) },
-                        speak = { i ->
-                            val at = i.coerceIn(0, last)
-                            "${dayFmt.format(dates[at])}, spent ${DisplayFormatters.rupees(spent[at])}, received ${DisplayFormatters.rupees(received[at])}"
-                        },
-                        pointName = "day"
-                    )
-                    .semantics {
-                        val spoken = "Line chart of money spent and received. Spent ${DisplayFormatters.rupees(dashboard.spentTotal)}, " +
-                            "received ${DisplayFormatters.rupees(dashboard.receivedTotal)}. Slide a finger to read each day. Pinch to zoom."
-                        contentDescription = if (amountsHidden) com.zyke.message.domain.privacy.AmountMasker.maskSpoken(spoken) else spoken
-                    }
-            ) {
-                val pad = 6.dp.toPx()
-                val usableWidth = size.width - 2 * pad
-                val usable = size.height - 2 * pad
-                fun x(index: Int) = pad + (index - shownView) / shownSpan.coerceAtLeast(MIN_SPAN) * usableWidth
-
-                // The scale follows what is on screen, so zooming into a quiet stretch shows its detail.
-                val from = kotlin.math.floor(shownView).toInt().coerceIn(0, last)
-                val to = kotlin.math.ceil(shownView + shownSpan).toInt().coerceIn(0, last)
-                val peak = visiblePeak(from, to)
-
-                drawLine(gridColor, Offset(0f, size.height - pad), Offset(size.width, size.height - pad), strokeWidth = 1.dp.toPx())
-                repeat(GRID_LINES) { i ->
-                    val y = pad + usable * (i + 1) / (GRID_LINES + 1)
-                    drawLine(gridColor.copy(alpha = 0.06f), Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
-                }
-
-                fun draw(values: List<BigDecimal>, color: Color) {
-                    val points = (from..to).map { i -> Offset(x(i), size.height - pad - usable * (values[i].toFloat() / peak)) }
-                    val whole = Path().apply { points.forEachIndexed { i, p -> if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) } }
-                    val measure = PathMeasure().apply { setPath(whole, false) }
-                    val drawn = Path()
-                    measure.getSegment(0f, measure.length * reveal.value, drawn, true)
-                    drawPath(drawn, color, style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-                    val tip = if (reveal.value >= 1f) points.last() else measure.getPosition(measure.length * reveal.value)
-                    drawCircle(color, radius = 4.dp.toPx(), center = tip)
-                    // Zoomed in far enough, each day or month gets its own dot.
-                    if (shownSpan <= DOT_SPAN) points.forEach { drawCircle(color, radius = 2.5.dp.toPx(), center = it) }
-                }
-                draw(received, incomeColor)
-                draw(spent, expenseColor)
-
-                val at = scrub.index
-                if (at in from..to) {
-                    val cx = x(at)
-                    drawScrubLine(cx, 0f, size.height - pad, crosshair, scrub.strength)
-                    drawScrubDot(Offset(cx, size.height - pad - usable * (received[at].toFloat() / peak)), incomeColor, ring, scrub.strength)
-                    drawScrubDot(Offset(cx, size.height - pad - usable * (spent[at].toFloat() / peak)), expenseColor, ring, scrub.strength)
-                }
-            }
-            ScrubTooltip(
-                scrub,
-                anchorX = { i, w -> pointX(i, w) },
-                anchorY = { i, h ->
-                    val at = i.coerceIn(0, last)
-                    pointY(maxOf(spent[at], received[at]), h)
-                }
-            ) { i ->
-                val at = i.coerceIn(0, last)
-                ScrubChipText(
-                    "Spent " + DisplayFormatters.rupees(spent[at]),
-                    listOf("Received " + DisplayFormatters.rupees(received[at]), dayFmt.format(dates[at]))
-                )
-            }
-            }
-            Row(Modifier.fillMaxWidth().padding(top = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
-                Caption(dayFmt.format(dates[kotlin.math.round(viewAt).toInt().coerceIn(0, last)]), Modifier.weight(1f))
-                AppButton("−", { zoom = (zoom / ZOOM_STEP).coerceIn(1f, maxZoom) }, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT, enabled = zoom > 1f)
-                AppButton("+", { zoom = (zoom * ZOOM_STEP).coerceIn(1f, maxZoom) }, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT, enabled = zoom < maxZoom)
-                Caption(
-                    dayFmt.format(dates[kotlin.math.round(viewAt + span).toInt().coerceIn(0, last)]),
-                    Modifier.weight(1f),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.End
-                )
-            }
+            IncomeExpenseLines(dashboard, dates, spent, received, gridColor, incomeColor, expenseColor, amountsHidden)
         } else {
             Caption("Not enough days yet", Modifier.padding(top = Spacing.lg))
         }
     }
+}
+
+@Composable
+private fun IncomeExpenseLines(
+    dashboard: Dashboard,
+    dates: List<LocalDate>,
+    spent: List<BigDecimal>,
+    received: List<BigDecimal>,
+    gridColor: Color,
+    incomeColor: Color,
+    expenseColor: Color,
+    amountsHidden: Boolean
+) {
+        val last = dates.size - 1
+        val maxZoom = (dates.size / MIN_VISIBLE_POINTS.toFloat()).coerceAtLeast(1f)
+        var zoom by rememberSaveable(dates.first(), dates.size) { mutableFloatStateOf(1f) }
+        var view by rememberSaveable(dates.first(), dates.size) { mutableFloatStateOf(0f) }
+        val span = last / zoom
+        val viewAt = view.coerceIn(0f, (last - span).coerceAtLeast(0f))
+
+        // The lines draw themselves in from the left once, when first shown; the progress is read while drawing.
+        val reveal = rememberProgressReveal(1f)
+        val motion = rememberMotion()
+        val shownSpan by animateFloatAsState(span, motion.tween(Motion.STANDARD_MS), label = "zoom-span")
+        val shownView by animateFloatAsState(viewAt, motion.tween(Motion.STANDARD_MS), label = "zoom-view")
+
+        val scrub = rememberScrubState(dates)
+        val padPx = with(LocalDensity.current) { 6.dp.toPx() }
+        val ring = MaterialTheme.colorScheme.surface
+        val crosshair = scrubLineColor()
+        val dayFmt = FormatCache.pattern("d MMM", Locale.getDefault())
+        // The scale follows what is on screen, so zooming into a quiet stretch shows its detail.
+        fun visiblePeak(from: Int, to: Int): Float =
+            (spent.subList(from, to + 1) + received.subList(from, to + 1)).maxOrNull()?.takeIf { it.signum() > 0 }?.toFloat() ?: 1f
+        fun pointY(value: BigDecimal, height: Float): Float {
+            val from = kotlin.math.floor(shownView).toInt().coerceIn(0, last)
+            val to = kotlin.math.ceil(shownView + shownSpan).toInt().coerceIn(0, last)
+            return height - padPx - (height - 2 * padPx) * (value.toFloat() / visiblePeak(from, to))
+        }
+        fun pointX(index: Int, width: Float) = padPx + (index - shownView) / shownSpan.coerceAtLeast(MIN_SPAN) * (width - 2 * padPx)
+
+        // The readout the finger drives (a hint while nothing is touched).
+        ScrubReadout(scrub) { at ->
+            val text = if (at in dates.indices) {
+                "${dayFmt.format(dates[at])} \u00B7 Spent ${DisplayFormatters.rupees(spent[at])} \u00B7 Received ${DisplayFormatters.rupees(received[at])}"
+            } else "Touch and slide to read each day"
+            Caption(
+                text, Modifier.padding(top = Spacing.lg).semantics { liveRegion = LiveRegionMode.Polite },
+                color = MaterialTheme.colorScheme.secondary, maxLines = 2
+            )
+        }
+        ChartBox(aspect = 0.5f, minHeight = 120.dp, maxHeight = 200.dp, modifier = Modifier.padding(top = Spacing.sm)) {
+        Canvas(
+            Modifier
+                .fillMaxSize()
+                .pointerInput(dates.size) {
+                    detectTransformGestures { _, pan, gestureZoom, _ ->
+                        val newZoom = (zoom * gestureZoom).coerceIn(1f, maxZoom)
+                        // Pan in points: how many points the finger moved across the visible stretch.
+                        val visibleSpan = last / newZoom
+                        val moved = -pan.x / size.width * visibleSpan
+                        zoom = newZoom
+                        view = (view.coerceIn(0f, (last - span).coerceAtLeast(0f)) + moved).coerceIn(0f, (last - visibleSpan).coerceAtLeast(0f))
+                    }
+                }
+                // After the pinch above, so it sees a single finger first; a second finger leaves the gesture to the zoom.
+                .chartScrub(
+                    scrub, dates.size,
+                    indexAt = { x, w -> ChartMath.windowIndexAt(x, padPx, w - padPx, shownView, shownSpan.coerceAtLeast(MIN_SPAN), dates.size) },
+                    speak = { i ->
+                        val at = i.coerceIn(0, last)
+                        "${dayFmt.format(dates[at])}, spent ${DisplayFormatters.rupees(spent[at])}, received ${DisplayFormatters.rupees(received[at])}"
+                    },
+                    pointName = "day"
+                )
+                .semantics {
+                    val spoken = "Line chart of money spent and received. Spent ${DisplayFormatters.rupees(dashboard.spentTotal)}, " +
+                        "received ${DisplayFormatters.rupees(dashboard.receivedTotal)}. Slide a finger to read each day. Pinch to zoom."
+                    contentDescription = if (amountsHidden) com.zyke.message.domain.privacy.AmountMasker.maskSpoken(spoken) else spoken
+                }
+        ) {
+            val pad = 6.dp.toPx()
+            val usableWidth = size.width - 2 * pad
+            val usable = size.height - 2 * pad
+            fun x(index: Int) = pad + (index - shownView) / shownSpan.coerceAtLeast(MIN_SPAN) * usableWidth
+
+            // The scale follows what is on screen, so zooming into a quiet stretch shows its detail.
+            val from = kotlin.math.floor(shownView).toInt().coerceIn(0, last)
+            val to = kotlin.math.ceil(shownView + shownSpan).toInt().coerceIn(0, last)
+            val peak = visiblePeak(from, to)
+
+            drawLine(gridColor, Offset(0f, size.height - pad), Offset(size.width, size.height - pad), strokeWidth = 1.dp.toPx())
+            repeat(GRID_LINES) { i ->
+                val y = pad + usable * (i + 1) / (GRID_LINES + 1)
+                drawLine(gridColor.copy(alpha = 0.06f), Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
+            }
+
+            fun draw(values: List<BigDecimal>, color: Color) {
+                val points = (from..to).map { i -> Offset(x(i), size.height - pad - usable * (values[i].toFloat() / peak)) }
+                val whole = Path().apply { points.forEachIndexed { i, p -> if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) } }
+                val measure = PathMeasure().apply { setPath(whole, false) }
+                val drawn = Path()
+                measure.getSegment(0f, measure.length * reveal.value, drawn, true)
+                drawPath(drawn, color, style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                val tip = if (reveal.value >= 1f) points.last() else measure.getPosition(measure.length * reveal.value)
+                drawCircle(color, radius = 4.dp.toPx(), center = tip)
+                // Zoomed in far enough, each day or month gets its own dot.
+                if (shownSpan <= DOT_SPAN) points.forEach { drawCircle(color, radius = 2.5.dp.toPx(), center = it) }
+            }
+            draw(received, incomeColor)
+            draw(spent, expenseColor)
+
+            val at = scrub.index
+            if (at in from..to) {
+                val cx = x(at)
+                drawScrubLine(cx, 0f, size.height - pad, crosshair, scrub.strength)
+                drawScrubDot(Offset(cx, size.height - pad - usable * (received[at].toFloat() / peak)), incomeColor, ring, scrub.strength)
+                drawScrubDot(Offset(cx, size.height - pad - usable * (spent[at].toFloat() / peak)), expenseColor, ring, scrub.strength)
+            }
+        }
+        IncomeExpenseTooltip(
+            scrub, dates, spent, received, dayFmt,
+            anchorX = { i, w -> pointX(i, w) },
+            anchorY = { i, h ->
+                val at = i.coerceIn(0, last)
+                pointY(maxOf(spent[at], received[at]), h)
+            }
+        )
+        }
+        ZoomBar(
+            from = dayFmt.format(dates[kotlin.math.round(viewAt).toInt().coerceIn(0, last)]),
+            to = dayFmt.format(dates[kotlin.math.round(viewAt + span).toInt().coerceIn(0, last)]),
+            canZoomOut = zoom > 1f,
+            canZoomIn = zoom < maxZoom,
+            onZoomOut = { zoom = (zoom / ZOOM_STEP).coerceIn(1f, maxZoom) },
+            onZoomIn = { zoom = (zoom * ZOOM_STEP).coerceIn(1f, maxZoom) }
+        )
 }
 
 private const val MIN_VISIBLE_POINTS = 4
@@ -284,6 +292,37 @@ private fun Total(label: String, amount: BigDecimal, color: Color, countFromZero
             color = MaterialTheme.colorScheme.primary,
             fit = true,
             fromZero = countFromZero
+        )
+    }
+}
+
+/** The two ends of what is on screen, with the zoom buttons between them. */
+@Composable
+private fun ZoomBar(from: String, to: String, canZoomOut: Boolean, canZoomIn: Boolean, onZoomOut: () -> Unit, onZoomIn: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(top = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+        Caption(from, Modifier.weight(1f))
+        AppButton("−", onZoomOut, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT, enabled = canZoomOut)
+        AppButton("+", onZoomIn, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT, enabled = canZoomIn)
+        Caption(to, Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+    }
+}
+
+/** The chip over the touched day: what was spent, what was received and which day it was. */
+@Composable
+private fun IncomeExpenseTooltip(
+    scrub: ScrubState,
+    dates: List<LocalDate>,
+    spent: List<BigDecimal>,
+    received: List<BigDecimal>,
+    dayFmt: java.time.format.DateTimeFormatter,
+    anchorX: (index: Int, width: Float) -> Float,
+    anchorY: (index: Int, height: Float) -> Float
+) {
+    ScrubTooltip(scrub, anchorX = anchorX, anchorY = anchorY) { i ->
+        val at = i.coerceIn(0, dates.size - 1)
+        ScrubChipText(
+            "Spent " + DisplayFormatters.rupees(spent[at]),
+            listOf("Received " + DisplayFormatters.rupees(received[at]), dayFmt.format(dates[at]))
         )
     }
 }
