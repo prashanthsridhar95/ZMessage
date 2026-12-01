@@ -338,98 +338,174 @@ internal fun CheckBalanceSheet(target: BalanceTarget, balanceAt: Long, onDismiss
     val shownText = textDraft ?: service?.template.orEmpty()
     val canSave = BalanceEnquiry.numberProblem(shownNumber) == null && BalanceEnquiry.templateProblem(shownText) == null
 
+    val onCancelEdit = {
+        if (plan is EnquiryPlan.Unsupported) onDismiss() else { changing = false; numberDraft = null; textDraft = null }
+    }
+    val onSave = {
+        val number = (numberDraft ?: service?.number.orEmpty()).trim()
+        val text = (textDraft ?: service?.template.orEmpty()).trim()
+        if (preset != null && preset.blockedReason == null && BalanceEnquiry.sameAs(number, preset.number) && BalanceEnquiry.sameAs(text, preset.template)) viewModel.onIntent(BalanceIntent.ClearEdit(key))
+        else viewModel.onIntent(BalanceIntent.SaveEdit(key, EnquiryEdit(number, text, target.bankLabel)))
+        changing = false; numberDraft = null; textDraft = null
+    }
+
     AdaptiveSheet(
         title = if (settingsOnly) "Balance check settings" else "Check balance by SMS",
         subtitle = target.subtitle,
         onDismiss = onDismiss,
         contentSpacing = Spacing.lg,
         footer = {
-            when {
-                justSent && plan is EnquiryPlan.Ready -> ResponsiveRow(Modifier.fillMaxWidth(), spacing = Spacing.md) {
-                    val again = phase == RequestPhase.FAILED || phase == RequestPhase.NO_REPLY
-                    AppButton("Close", onDismiss, Modifier.cell(), style = if (again) ButtonStyle.OUTLINE else ButtonStyle.PRIMARY)
-                    if (again) AppButton("Try again", { justSent = false }, Modifier.cell(), enabled = waitLeft == 0L)
-                }
-                editorOpen -> ResponsiveRow(Modifier.fillMaxWidth(), spacing = Spacing.md) {
-                    AppButton("Cancel", { if (plan is EnquiryPlan.Unsupported) onDismiss() else { changing = false; numberDraft = null; textDraft = null } }, Modifier.cell(), style = ButtonStyle.OUTLINE)
-                    AppButton("Save", {
-                        val number = (numberDraft ?: service?.number.orEmpty()).trim()
-                        val text = (textDraft ?: service?.template.orEmpty()).trim()
-                        if (preset != null && preset.blockedReason == null && BalanceEnquiry.sameAs(number, preset.number) && BalanceEnquiry.sameAs(text, preset.template)) viewModel.onIntent(BalanceIntent.ClearEdit(key))
-                        else viewModel.onIntent(BalanceIntent.SaveEdit(key, EnquiryEdit(number, text, target.bankLabel)))
-                        changing = false; numberDraft = null; textDraft = null
-                    }, Modifier.cell(), enabled = canSave)
-                }
-                settingsOnly -> AppButton("Done", onDismiss, Modifier.fillMaxWidth(), style = ButtonStyle.OUTLINE)
-                plan is EnquiryPlan.Ready -> ResponsiveRow(Modifier.fillMaxWidth(), spacing = Spacing.md) {
-                    AppButton("Cancel", onDismiss, Modifier.cell(), style = ButtonStyle.OUTLINE)
-                    AppButton("Send", { onSend(plan) }, Modifier.cell(), enabled = waitLeft == 0L)
-                }
-                else -> AppButton("Close", onDismiss, Modifier.fillMaxWidth(), style = ButtonStyle.OUTLINE)
-            }
+            CheckBalanceFooter(
+                plan, settingsOnly, justSent, editorOpen, canSave, phase, waitLeft,
+                onDismiss = onDismiss, onTryAgain = { justSent = false }, onCancelEdit = onCancelEdit, onSave = onSave, onSend = ::onSend
+            )
         }
     ) {
-        if (justSent && plan is EnquiryPlan.Ready) {
-            SentState(phase, denied, onSettings = ::openAppSettings)
-            return@AdaptiveSheet
+        when {
+            justSent && plan is EnquiryPlan.Ready -> SentState(phase, denied, onSettings = ::openAppSettings)
+            editorOpen -> BalanceEditor(
+                plan, service, shownNumber, shownText, numberDraft, textDraft,
+                onNumber = { numberDraft = it }, onText = { textDraft = it },
+                onGoBack = { viewModel.onIntent(BalanceIntent.ClearEdit(key)); changing = false; numberDraft = null; textDraft = null }
+            )
+            else -> BalanceStateBody(
+                plan, target, settingsOnly, phase, waitLeft, denied, dualSim, uan, uanDraft, { uanDraft = Uan.clean(it) },
+                alwaysSend, { alwaysSend = it }, refreshLine, askFirst = key !in skipped,
+                onAskFirst = { viewModel.onIntent(BalanceIntent.SetSkipConfirm(key, !it)) },
+                onChange = { changing = true }, onSettings = ::openAppSettings, onMessages = ::openMessagesApp
+            )
         }
-        if (editorOpen) {
-            if (plan is EnquiryPlan.Unsupported) {
-                FintechCard {
-                    RowTitle("No number set for ${plan.bankLabel}", color = MaterialTheme.colorScheme.onSurface)
-                    Caption(
-                        "Zyke has no balance-check number for this bank. If your bank answers a text, add its number and the words to send. " +
-                            "It will ask you before it sends.",
-                        Modifier.padding(top = Spacing.xs), maxLines = 6
-                    )
-                }
+    }
+}
+
+/** The footer buttons for each state of the sheet: sent, editing, settings only, ready to send, or nothing to send. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CheckBalanceFooter(
+    plan: EnquiryPlan,
+    settingsOnly: Boolean,
+    justSent: Boolean,
+    editorOpen: Boolean,
+    canSave: Boolean,
+    phase: RequestPhase,
+    waitLeft: Long,
+    onDismiss: () -> Unit,
+    onTryAgain: () -> Unit,
+    onCancelEdit: () -> Unit,
+    onSave: () -> Unit,
+    onSend: (EnquiryPlan.Ready) -> Unit
+) {
+    when {
+        justSent && plan is EnquiryPlan.Ready -> ResponsiveRow(Modifier.fillMaxWidth(), spacing = Spacing.md) {
+            val again = phase == RequestPhase.FAILED || phase == RequestPhase.NO_REPLY
+            AppButton("Close", onDismiss, Modifier.cell(), style = if (again) ButtonStyle.OUTLINE else ButtonStyle.PRIMARY)
+            if (again) AppButton("Try again", onTryAgain, Modifier.cell(), enabled = waitLeft == 0L)
+        }
+        editorOpen -> ResponsiveRow(Modifier.fillMaxWidth(), spacing = Spacing.md) {
+            AppButton("Cancel", onCancelEdit, Modifier.cell(), style = ButtonStyle.OUTLINE)
+            AppButton("Save", onSave, Modifier.cell(), enabled = canSave)
+        }
+        settingsOnly -> AppButton("Done", onDismiss, Modifier.fillMaxWidth(), style = ButtonStyle.OUTLINE)
+        plan is EnquiryPlan.Ready -> ResponsiveRow(Modifier.fillMaxWidth(), spacing = Spacing.md) {
+            AppButton("Cancel", onDismiss, Modifier.cell(), style = ButtonStyle.OUTLINE)
+            AppButton("Send", { onSend(plan) }, Modifier.cell(), enabled = waitLeft == 0L)
+        }
+        else -> AppButton("Close", onDismiss, Modifier.fillMaxWidth(), style = ButtonStyle.OUTLINE)
+    }
+}
+
+/** The number and the words to send, editable, with the other numbers listed for the bank. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun BalanceEditor(
+    plan: EnquiryPlan,
+    service: com.zyke.message.domain.balance.EnquiryService?,
+    shownNumber: String,
+    shownText: String,
+    numberDraft: String?,
+    textDraft: String?,
+    onNumber: (String) -> Unit,
+    onText: (String) -> Unit,
+    onGoBack: () -> Unit
+) {
+    if (plan is EnquiryPlan.Unsupported) {
+        FintechCard {
+            RowTitle("No number set for ${plan.bankLabel}", color = MaterialTheme.colorScheme.onSurface)
+            Caption(
+                "Zyke has no balance-check number for this bank. If your bank answers a text, add its number and the words to send. " +
+                    "It will ask you before it sends.",
+                Modifier.padding(top = Spacing.xs), maxLines = 6
+            )
+        }
+    }
+    FormField(
+        "Number", shownNumber, onNumber, placeholder = "e.g. 7308080808", keyboardType = KeyboardType.Phone,
+        error = numberDraft?.let { BalanceEnquiry.numberProblem(it) }
+    )
+    FormField(
+        "Words to send", shownText, onText, placeholder = "e.g. BAL {last4}",
+        supporting = "{last4} becomes the account's last 4 digits. Never type a PIN or password.",
+        error = textDraft?.let { BalanceEnquiry.templateProblem(it) }
+    )
+    val alternatives = (service?.otherNumbers.orEmpty().map { "Number $it" to { onNumber(it) } } +
+        service?.otherTexts.orEmpty().map { "Words $it" to { onText(it) } })
+    if (alternatives.isNotEmpty()) {
+        Caption("Also listed for this bank", maxLines = 1)
+        Chips(alternatives.map { ChipOption(it.first, false) }, { alternatives[it].second() })
+    }
+    if (service?.isEdited == true) {
+        AppButton("Go back to the listed number", onGoBack, Modifier.fillMaxWidth(), style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)
+    }
+}
+
+/** What the sheet says for the plan: why a request is blocked, what it still needs, or the exact text that Send will send. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun BalanceStateBody(
+    plan: EnquiryPlan,
+    target: BalanceTarget,
+    settingsOnly: Boolean,
+    phase: RequestPhase,
+    waitLeft: Long,
+    denied: Boolean,
+    dualSim: Boolean,
+    uan: String,
+    uanDraft: String,
+    onUanDraft: (String) -> Unit,
+    alwaysSend: Boolean,
+    onAlwaysSend: (Boolean) -> Unit,
+    refreshLine: String?,
+    askFirst: Boolean,
+    onAskFirst: (Boolean) -> Unit,
+    onChange: () -> Unit,
+    onSettings: () -> Unit,
+    onMessages: (EnquiryPlan.Ready) -> Unit
+) {
+    when (plan) {
+        is EnquiryPlan.Blocked -> {
+            FintechCard {
+                RowTitle(plan.reason, color = MaterialTheme.colorScheme.onSurface)
+                Caption("Zyke never stores or sends an MPIN, a PIN or a password. Use your bank's app or call centre for this one.", Modifier.padding(top = Spacing.xs), maxLines = 5)
             }
+            AppButton("Set it up another way", onChange, Modifier.fillMaxWidth(), style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)
+        }
+        is EnquiryPlan.NeedsLast4 ->
+            Caption("This request needs the account's last 4 digits, and none was found for it.", maxLines = 4)
+        is EnquiryPlan.NeedsUan -> {
             FormField(
-                "Number", shownNumber, { numberDraft = it }, placeholder = "e.g. 7308080808", keyboardType = KeyboardType.Phone,
-                error = numberDraft?.let { BalanceEnquiry.numberProblem(it) }
+                "UAN (12 digits)", uanDraft, onUanDraft, keyboardType = KeyboardType.Number,
+                supporting = "Find it on your payslip or the EPFO member portal. Kept only on this phone, never in backups.",
+                imeAction = androidx.compose.ui.text.input.ImeAction.Done
             )
-            FormField(
-                "Words to send", shownText, { textDraft = it }, placeholder = "e.g. BAL {last4}",
-                supporting = "{last4} becomes the account's last 4 digits. Never type a PIN or password.",
-                error = textDraft?.let { BalanceEnquiry.templateProblem(it) }
-            )
-            val alternatives = (service?.otherNumbers.orEmpty().map { "Number $it" to { numberDraft = it } } +
-                service?.otherTexts.orEmpty().map { "Words $it" to { textDraft = it } })
-            if (alternatives.isNotEmpty()) {
-                Caption("Also listed for this bank", maxLines = 1)
-                Chips(alternatives.map { ChipOption(it.first, false) }, { alternatives[it].second() })
-            }
-            if (service?.isEdited == true) {
-                AppButton("Go back to the listed number", { viewModel.onIntent(BalanceIntent.ClearEdit(key)); changing = false; numberDraft = null; textDraft = null }, Modifier.fillMaxWidth(), style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)
-            }
-            return@AdaptiveSheet
+            Caption("Then Zyke shows the exact text before it sends anything.", maxLines = 2)
         }
-        when (plan) {
-            is EnquiryPlan.Blocked -> {
-                FintechCard {
-                    RowTitle(plan.reason, color = MaterialTheme.colorScheme.onSurface)
-                    Caption("Zyke never stores or sends an MPIN, a PIN or a password. Use your bank's app or call centre for this one.", Modifier.padding(top = Spacing.xs), maxLines = 5)
-                }
-                AppButton("Set it up another way", { changing = true }, Modifier.fillMaxWidth(), style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)
-            }
-            is EnquiryPlan.NeedsLast4 ->
-                Caption("This request needs the account's last 4 digits, and none was found for it.", maxLines = 4)
-            is EnquiryPlan.NeedsUan -> {
-                FormField(
-                    "UAN (12 digits)", uanDraft, { uanDraft = Uan.clean(it) }, keyboardType = KeyboardType.Number,
-                    supporting = "Find it on your payslip or the EPFO member portal. Kept only on this phone, never in backups.",
-                    imeAction = androidx.compose.ui.text.input.ImeAction.Done
-                )
-                Caption("Then Zyke shows the exact text before it sends anything.", maxLines = 2)
-            }
-            is EnquiryPlan.Ready -> if (settingsOnly) SettingsState(
-                plan, askFirst = key !in skipped, refreshLine = refreshLine, onAskFirst = { viewModel.onIntent(BalanceIntent.SetSkipConfirm(key, !it)) }, onChange = { changing = true }
-            ) else ReadyState(
-                plan, target, phase, waitLeft, denied, dualSim, uan, alwaysSend, { alwaysSend = it },
-                onChange = { changing = true }, onSettings = ::openAppSettings, onMessages = { openMessagesApp(plan) }
-            )
-            is EnquiryPlan.Unsupported -> Unit
-        }
+        is EnquiryPlan.Ready -> if (settingsOnly) SettingsState(
+            plan, askFirst = askFirst, refreshLine = refreshLine, onAskFirst = onAskFirst, onChange = onChange
+        ) else ReadyState(
+            plan, target, phase, waitLeft, denied, dualSim, uan, alwaysSend, onAlwaysSend,
+            onChange = onChange, onSettings = onSettings, onMessages = { onMessages(plan) }
+        )
+        is EnquiryPlan.Unsupported -> Unit
     }
 }
 

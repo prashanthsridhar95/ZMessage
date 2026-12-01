@@ -287,11 +287,8 @@
     <ID>MaxLineLength:BalanceCheckRepositoryImpl.kt$BalanceCheckRepositoryImpl$if (current == null || current.sentAt != sentAt) all else all + (key to current.copy(status = BalanceRequests.advance(current.status, incoming)))</ID>
     <ID>MaxLineLength:BalanceCheckRepositoryImpl.kt$BalanceCheckRepositoryImpl$updated.forEach { (key, e) -&gt; array.put(JSONObject().put("key", key).put("number", e.number).put("template", e.template).put("name", e.name)) }</ID>
     <ID>MaxLineLength:BalanceCheckUi.kt$"Zyke has no balance-check number for this bank. If your bank answers a text, add its number and the words to send. "</ID>
-    <ID>MaxLineLength:BalanceCheckUi.kt$AppButton("Cancel", { if (plan is EnquiryPlan.Unsupported) onDismiss() else { changing = false; numberDraft = null; textDraft = null } }, Modifier.cell(), style = ButtonStyle.OUTLINE)</ID>
     <ID>MaxLineLength:BalanceCheckUi.kt$AppButton("Change number or words", onChange, Modifier.padding(top = Spacing.xs), style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)</ID>
-    <ID>MaxLineLength:BalanceCheckUi.kt$AppButton("Go back to the listed number", { viewModel.onIntent(BalanceIntent.ClearEdit(key)); changing = false; numberDraft = null; textDraft = null }, Modifier.fillMaxWidth(), style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)</ID>
     <ID>MaxLineLength:BalanceCheckUi.kt$AppButton("Send from my messages app instead", onMessages, Modifier.fillMaxWidth(), style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)</ID>
-    <ID>MaxLineLength:BalanceCheckUi.kt$AppButton("Set it up another way", { changing = true }, Modifier.fillMaxWidth(), style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)</ID>
     <ID>MaxLineLength:BalanceCheckUi.kt$BalanceSendResult.TOO_SOON -&gt; snackbar.showSnackbar("One request per account every 2 minutes", duration = SnackbarDuration.Short)</ID>
     <ID>MaxLineLength:BalanceCheckUi.kt$Caption("Next time, Check balance texts at once and shows a progress. Turn it back on any time under the account's menu, Balance check settings.", maxLines = 4)</ID>
     <ID>MaxLineLength:BalanceCheckUi.kt$Caption("One request per account every 2 minutes. Try again in ${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}.", maxLines = 2)</ID>
@@ -343,7 +340,6 @@
     <ID>MaxLineLength:BillsPage.kt$BillsMath.dueCaption(due.on, today).replaceFirst("Due ", "").replaceFirstChar { it.uppercase() }</ID>
     <ID>MaxLineLength:BillsPage.kt$PlanAheadRow("Found in your messages", DisplayFormatters.count(state.quickAdds.size, "thing", "things") + " to add") { onIntent(Intent.OpenQuickAdds) }</ID>
     <ID>MaxLineLength:BillsPage.kt$PlanItemFrame</ID>
-    <ID>MaxLineLength:BillsPage.kt$PlanItemFrame(bill.title, key, PlanKind.BILL, today, planHandler, hide = PlanActions.hideFor(key, state.planActions, today)?.takeIf { it.isSnooze }, content = row)</ID>
     <ID>MaxLineLength:BillsPage.kt$amount = reminder.amount?.let { amt -&gt; { RowAmount(DisplayFormatters.rupees(amt), MaterialTheme.colorScheme.secondary) } }</ID>
     <ID>MaxLineLength:BillsPage.kt$bill</ID>
     <ID>MaxLineLength:BillsPage.kt$if (open.isEmpty()) Caption("Nothing left to pay. Well done.", Modifier.padding(vertical = Spacing.sm), maxLines = 2)</ID>
@@ -1020,39 +1016,38 @@
     <ID>MaxLineLength:LedgerActions.kt$LedgerActions$com.zyke.message.domain.diag.AppLog.d("ledger") { "not a transfer: id=${message.id} hadLink=${previous != null} storedKind=${asides.state.value.kindOf(message.id)}" }</ID>
     <ID>MaxLineLength:LedgerActions.kt$LedgerActions$isBillPayment -&gt; if (many) "${messages.size} payments marked as credit card bill payments" else "Marked as a credit card bill payment"</ID>
     <ID>MaxLineLength:LedgerUi.kt$"Select all in this section"</ID>
-    <ID>MaxLineLength:LedgerUi.kt$AppButton("Different payments", { onNotTransfer(candidate.key) }, Modifier.weight(1f), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
-    <ID>MaxLineLength:LedgerUi.kt$AppButton("It is a transfer", { onLink(candidate.debit.id, candidate.credit.id) }, Modifier.weight(1f), size = ButtonSize.COMPACT)</ID>
-    <ID>MaxLineLength:LedgerUi.kt$AppButton("Looks right", { onNotTransfer(ReviewQueues.unusualKey(message)) }, Modifier.weight(1f), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
-    <ID>MaxLineLength:LedgerUi.kt$AppButton("No, separate", { ledger.answerSamePayment(listOf(message), false, rememberSender) }, Modifier.cell(), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
+    <ID>MaxLineLength:ReviewSections.kt$AppButton("Different payments", { onNotTransfer(candidate.key) }, Modifier.weight(1f), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
+    <ID>MaxLineLength:ReviewSections.kt$AppButton("It is a transfer", { onLink(candidate.debit.id, candidate.credit.id) }, Modifier.weight(1f), size = ButtonSize.COMPACT)</ID>
+    <ID>MaxLineLength:ReviewSections.kt$AppButton("Looks right", { onNotTransfer(ReviewQueues.unusualKey(message)) }, Modifier.weight(1f), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
+    <ID>MaxLineLength:ReviewSections.kt$AppButton("No, separate", { ledger.answerSamePayment(listOf(message), false, rememberSender) }, Modifier.cell(), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
     <ID>MaxLineLength:LedgerUi.kt$AppButton("No, separate", { onSamePaymentAnswer(false) }, Modifier.cell(), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT, enabled = samePaymentCount &gt; 0)</ID>
-    <ID>MaxLineLength:LedgerUi.kt$AppButton("No, spending", { ledger.answerCardBill(listOf(message), false, alwaysSame) }, Modifier.cell(), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
+    <ID>MaxLineLength:ReviewSections.kt$AppButton("No, spending", { ledger.answerCardBill(listOf(message), false, alwaysSame) }, Modifier.cell(), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
     <ID>MaxLineLength:LedgerUi.kt$AppButton("No, spending", { onCardBillAnswer(false) }, Modifier.cell(), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT, enabled = cardBillCount &gt; 0)</ID>
-    <ID>MaxLineLength:LedgerUi.kt$AppButton("Not a transfer", { onNotTransfer(candidate.key) }, Modifier.weight(1f), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
-    <ID>MaxLineLength:LedgerUi.kt$AppButton("Open message", { onOpen(bill.message.id) }, Modifier.weight(1f), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
-    <ID>MaxLineLength:LedgerUi.kt$AppButton("Open message", { onOpen(message.id) }, Modifier.weight(1f), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
+    <ID>MaxLineLength:ReviewSections.kt$AppButton("Not a transfer", { onNotTransfer(candidate.key) }, Modifier.weight(1f), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
+    <ID>MaxLineLength:ReviewSections.kt$AppButton("Open message", { onOpen(bill.message.id) }, Modifier.weight(1f), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
+    <ID>MaxLineLength:ReviewSections.kt$AppButton("Open message", { onOpen(message.id) }, Modifier.weight(1f), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)</ID>
     <ID>MaxLineLength:LedgerUi.kt$AppButton("Yes, card bill payments", { onCardBillAnswer(true) }, Modifier.cell(), size = ButtonSize.COMPACT, enabled = cardBillCount &gt; 0)</ID>
-    <ID>MaxLineLength:LedgerUi.kt$AppButton("Yes, card bill", { ledger.answerCardBill(listOf(message), true, alwaysSame) }, Modifier.cell(), size = ButtonSize.COMPACT)</ID>
-    <ID>MaxLineLength:LedgerUi.kt$AppButton("Yes, same payment", { ledger.answerSamePayment(listOf(message), true, rememberSender) }, Modifier.cell(), size = ButtonSize.COMPACT)</ID>
+    <ID>MaxLineLength:ReviewSections.kt$AppButton("Yes, card bill", { ledger.answerCardBill(listOf(message), true, alwaysSame) }, Modifier.cell(), size = ButtonSize.COMPACT)</ID>
+    <ID>MaxLineLength:ReviewSections.kt$AppButton("Yes, same payment", { ledger.answerSamePayment(listOf(message), true, rememberSender) }, Modifier.cell(), size = ButtonSize.COMPACT)</ID>
     <ID>MaxLineLength:LedgerUi.kt$AppButton("Yes, same payment", { onSamePaymentAnswer(true) }, Modifier.cell(), size = ButtonSize.COMPACT, enabled = samePaymentCount &gt; 0)</ID>
-    <ID>MaxLineLength:LedgerUi.kt$Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { androidx.compose.material3.Checkbox(checked = alwaysSame, onCheckedChange = null) }</ID>
-    <ID>MaxLineLength:LedgerUi.kt$Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { androidx.compose.material3.Checkbox(checked = rememberSender, onCheckedChange = null) }</ID>
-    <ID>MaxLineLength:LedgerUi.kt$Caption("If it is one payment, counting it twice overstates your spending.", Modifier.padding(top = 8.dp), maxLines = 2)</ID>
-    <ID>MaxLineLength:LedgerUi.kt$Caption("One payment often sends several texts. Both are counted until you say, so one payment is not counted twice.", maxLines = 3)</ID>
-    <ID>MaxLineLength:LedgerUi.kt$Caption("These stay in your spending until you say. A card bill payment is not counted: the card's swipes already were.", maxLines = 3)</ID>
-    <ID>MaxLineLength:LedgerUi.kt$Caption("Was this bill paid? It was due on ${DueFormat.format(bill.dueDate)} and no payment message was found.", Modifier.padding(top = 2.dp), maxLines = 3)</ID>
-    <ID>MaxLineLength:LedgerUi.kt$Caption(stampOf(message) + (message.merchant.name.takeIf { it.isNotBlank() &amp;&amp; tx.payee.isNotBlank() }?.let { " \u00B7 $it" } ?: ""), maxLines = 2)</ID>
+    <ID>MaxLineLength:ReviewSections.kt$Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { androidx.compose.material3.Checkbox(checked = alwaysSame, onCheckedChange = null) }</ID>
+    <ID>MaxLineLength:ReviewSections.kt$Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { androidx.compose.material3.Checkbox(checked = rememberSender, onCheckedChange = null) }</ID>
+    <ID>MaxLineLength:ReviewSections.kt$Caption("If it is one payment, counting it twice overstates your spending.", Modifier.padding(top = 8.dp), maxLines = 2)</ID>
+    <ID>MaxLineLength:ReviewSections.kt$Caption("One payment often sends several texts. Both are counted until you say, so one payment is not counted twice.", maxLines = 3)</ID>
+    <ID>MaxLineLength:ReviewSections.kt$Caption("These stay in your spending until you say. A card bill payment is not counted: the card's swipes already were.", maxLines = 3)</ID>
+    <ID>MaxLineLength:ReviewSections.kt$Caption("Was this bill paid? It was due on ${DueFormat.format(bill.dueDate)} and no payment message was found.", Modifier.padding(top = 2.dp), maxLines = 3)</ID>
+    <ID>MaxLineLength:ReviewSections.kt$Caption(stampOf(message) + (message.merchant.name.takeIf { it.isNotBlank() &amp;&amp; tx.payee.isNotBlank() }?.let { " \u00B7 $it" } ?: ""), maxLines = 2)</ID>
     <ID>MaxLineLength:LedgerUi.kt$DateField("Date", date, { dateText = (it ?: date).toString() }, presets = listOf("Today" to today, "Yesterday" to today.minusDays(1)))</ID>
-    <ID>MaxLineLength:LedgerUi.kt$DisplayFormatters.rupees(bill.amount)</ID>
-    <ID>MaxLineLength:LedgerUi.kt$Modifier.fillMaxWidth().fullWidthClickable(onClickLabel = "Read the message", onClick = { onOpen(message.id) }).padding(top = 10.dp)</ID>
-    <ID>MaxLineLength:LedgerUi.kt$Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleRow(alwaysSame, androidx.compose.ui.semantics.Role.Checkbox) { alwaysSame = it }</ID>
-    <ID>MaxLineLength:LedgerUi.kt$Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleRow(rememberSender, androidx.compose.ui.semantics.Role.Checkbox) { rememberSender = it }</ID>
-    <ID>MaxLineLength:LedgerUi.kt$Text("$label \u00B7 $account", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)</ID>
-    <ID>MaxLineLength:LedgerUi.kt$Text(amount, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)</ID>
+    <ID>MaxLineLength:ReviewSections.kt$DisplayFormatters.rupees(bill.amount)</ID>
+    <ID>MaxLineLength:ReviewSections.kt$Modifier.fillMaxWidth().fullWidthClickable(onClickLabel = "Read the message", onClick = { onOpen(message.id) }).padding(top = 10.dp)</ID>
+    <ID>MaxLineLength:ReviewSections.kt$Text("$label \u00B7 $account", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)</ID>
+    <ID>MaxLineLength:ReviewSections.kt$Text(amount, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)</ID>
     <ID>MaxLineLength:LedgerUi.kt$com.zyke.message.presentation.common.EmptyState("All clear", "Nothing needs a look right now. Anything the app is unsure of will appear here.", icon = com.zyke.message.R.drawable.baseline_check_24)</ID>
-    <ID>MaxLineLength:LedgerUi.kt$com.zyke.message.presentation.common.rememberSenderLabel(message.message.sender, message.merchant.name.takeIf { message.merchant.renamed }, message.merchant.name)</ID>
+    <ID>MaxLineLength:ReviewSections.kt$com.zyke.message.presentation.common.rememberSenderLabel(message.message.sender, message.merchant.name.takeIf { message.merchant.renamed }, message.merchant.name)</ID>
     <ID>MaxLineLength:LedgerUi.kt$internal</ID>
-    <ID>MaxLineLength:LedgerUi.kt$stampOf(charge.message) + " \u00B7 you marked it cancelled on ${CancelledFormat.format(charge.cancelledOn)}. Was this expected?"</ID>
-    <ID>MaxLineLength:LedgerUi.kt$val account = listOf(tx.bankName.displayString, "\u2022\u2022" + tx.accountNumber.takeLast(4)).filter { it.isNotBlank() }.joinToString(" ")</ID>
+    <ID>MaxLineLength:ReviewSections.kt$internal</ID>
+    <ID>MaxLineLength:ReviewSections.kt$stampOf(charge.message) + " \u00B7 you marked it cancelled on ${CancelledFormat.format(charge.cancelledOn)}. Was this expected?"</ID>
+    <ID>MaxLineLength:ReviewSections.kt$val account = listOf(tx.bankName.displayString, "\u2022\u2022" + tx.accountNumber.takeLast(4)).filter { it.isNotBlank() }.joinToString(" ")</ID>
     <ID>MaxLineLength:LedgerUi.kt$val pickedMessages = androidx.compose.runtime.remember(picked, selectable, cardBillIds, samePaymentIds) { selectable.filter { it.id in picked &amp;&amp; it.id !in cardBillIds &amp;&amp; it.id !in samePaymentIds } }</ID>
     <ID>MaxLineLength:LedgerUi.kt$val result = snackbar.showSnackbar("Marked ${bill.label} as paid", actionLabel = "Undo", duration = androidx.compose.material3.SnackbarDuration.Long)</ID>
     <ID>MaxLineLength:LedgerUi.kt$val result = snackbar.showSnackbar("Merged into one payment", actionLabel = "Undo", duration = androidx.compose.material3.SnackbarDuration.Long)</ID>

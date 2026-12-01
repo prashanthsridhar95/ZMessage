@@ -178,63 +178,8 @@ internal fun CalendarPage(
         }
     ) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-            // Where am I, and how do I move: the month with a large arrow either side, Today when away from it.
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                MonthArrow("\u2039", "Previous month") { goTo(month.minusMonths(1)) }
-                CrossfadeKeyed(month, contentKey = { it }, modifier = Modifier.weight(1f), label = "month-title") { shown ->
-                    val shownEntries = entriesFor(shown).values.flatten()
-                    val unsettled = shownEntries.filter { (it.kind == CalendarKind.BILL || it.kind == CalendarKind.DEBIT) && !it.done && it.amount != null }
-                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            FormatCache.pattern("MMMM yyyy", Locale.getDefault()).format(shown.atDay(1)),
-                            Modifier.heading(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary,
-                            textAlign = TextAlign.Center
-                        )
-                        Caption(
-                            when {
-                                shownEntries.isEmpty() -> "Nothing planned"
-                                unsettled.isEmpty() -> DisplayFormatters.count(shownEntries.size, "thing", "things") + " this month"
-                                else -> DisplayFormatters.count(unsettled.size, "bill or debit", "bills and debits") + " still to pay \u00B7 " +
-                                    DisplayFormatters.rupees(unsettled.fold(java.math.BigDecimal.ZERO) { sum, it -> sum + it.amount!! })
-                            },
-                            textAlign = TextAlign.Center, maxLines = 2
-                        )
-                    }
-                }
-                MonthArrow("\u203A", "Next month") { goTo(month.plusMonths(1)) }
-            }
-            FintechCard(
-                Modifier.pointerInput(month, thresholdPx) {
-                    // Swiping the month sideways moves through time, the way the arrows suggest.
-                    var travelled = 0f
-                    detectHorizontalDragGestures(
-                        onDragStart = { travelled = 0f },
-                        onDragEnd = {
-                            val way = CalendarPaging.swipe(travelled, thresholdPx)
-                            if (way != PageDirection.NONE) goTo(CalendarPaging.shifted(month, way))
-                            travelled = 0f
-                        },
-                        onDragCancel = { travelled = 0f }
-                    ) { _, delta -> travelled += delta }
-                }
-            ) {
-                Row(Modifier.fillMaxWidth()) {
-                    (0..6).forEach { offset ->
-                        Caption(
-                            DayOfWeek.MONDAY.plus(offset.toLong()).getDisplayName(TextStyle.SHORT, Locale.getDefault()).take(2).uppercase(),
-                            Modifier.weight(1f), textAlign = TextAlign.Center
-                        )
-                    }
-                }
-                SlideSwap(
-                    targetState = month,
-                    sign = { from, to -> CalendarPaging.enterSign(CalendarPaging.direction(from, to)) },
-                    maxSlideDp = CalendarPaging.SLIDE_MAX_DP, maxShare = CalendarPaging.SLIDE_MAX_SHARE,
-                    label = "month-grid"
-                ) { shown ->
-                    MonthGrid(shown, entriesFor(shown), today, selected) { selectedText = it.toString() }
-                }
-            }
+            MonthHeader(month, entriesFor, goTo)
+            MonthCard(month, today, selected, thresholdPx, entriesFor, goTo) { selectedText = it.toString() }
 
             // The chosen day: what it is, how busy, and the one action for it.
             DayHeader(selected, today, entriesFor(YearMonth.from(selected))[selected].orEmpty().size, showToday = !onThisMonth || selected != today) {
@@ -280,6 +225,80 @@ internal fun CalendarPage(
             },
             onDismiss = { editing = null }
         )
+    }
+}
+
+/** Where am I, and how do I move: the month with a large arrow either side. */
+@Composable
+private fun MonthHeader(month: YearMonth, entriesFor: (YearMonth) -> Map<LocalDate, List<CalendarEntry>>, goTo: (YearMonth) -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        MonthArrow("\u2039", "Previous month") { goTo(month.minusMonths(1)) }
+        CrossfadeKeyed(month, contentKey = { it }, modifier = Modifier.weight(1f), label = "month-title") { shown ->
+            val shownEntries = entriesFor(shown).values.flatten()
+            val unsettled = shownEntries.filter { (it.kind == CalendarKind.BILL || it.kind == CalendarKind.DEBIT) && !it.done && it.amount != null }
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    FormatCache.pattern("MMMM yyyy", Locale.getDefault()).format(shown.atDay(1)),
+                    Modifier.heading(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary,
+                    textAlign = TextAlign.Center
+                )
+                Caption(
+                    when {
+                        shownEntries.isEmpty() -> "Nothing planned"
+                        unsettled.isEmpty() -> DisplayFormatters.count(shownEntries.size, "thing", "things") + " this month"
+                        else -> DisplayFormatters.count(unsettled.size, "bill or debit", "bills and debits") + " still to pay \u00B7 " +
+                            DisplayFormatters.rupees(unsettled.fold(java.math.BigDecimal.ZERO) { sum, it -> sum + it.amount!! })
+                    },
+                    textAlign = TextAlign.Center, maxLines = 2
+                )
+            }
+        }
+        MonthArrow("\u203A", "Next month") { goTo(month.plusMonths(1)) }
+    }
+}
+
+/** The month as a grid that slides in the direction of time, and turns the page on a sideways swipe. */
+@Composable
+private fun MonthCard(
+    month: YearMonth,
+    today: LocalDate,
+    selected: LocalDate,
+    thresholdPx: Float,
+    entriesFor: (YearMonth) -> Map<LocalDate, List<CalendarEntry>>,
+    goTo: (YearMonth) -> Unit,
+    onSelect: (LocalDate) -> Unit
+) {
+    FintechCard(
+        Modifier.pointerInput(month, thresholdPx) {
+            // Swiping the month sideways moves through time, the way the arrows suggest.
+            var travelled = 0f
+            detectHorizontalDragGestures(
+                onDragStart = { travelled = 0f },
+                onDragEnd = {
+                    val way = CalendarPaging.swipe(travelled, thresholdPx)
+                    if (way != PageDirection.NONE) goTo(CalendarPaging.shifted(month, way))
+                    travelled = 0f
+                },
+                onDragCancel = { travelled = 0f }
+            ) { _, delta -> travelled += delta }
+        }
+    ) {
+        Row(Modifier.fillMaxWidth()) {
+            (0..6).forEach { offset ->
+                Caption(
+                    DayOfWeek.MONDAY.plus(offset.toLong()).getDisplayName(TextStyle.SHORT, Locale.getDefault()).take(2).uppercase(),
+                    Modifier.weight(1f), textAlign = TextAlign.Center
+                )
+            }
+        }
+        SlideSwap(
+            targetState = month,
+            sign = { from, to -> CalendarPaging.enterSign(CalendarPaging.direction(from, to)) },
+            maxSlideDp = CalendarPaging.SLIDE_MAX_DP, maxShare = CalendarPaging.SLIDE_MAX_SHARE,
+            label = "month-grid"
+        ) { shown ->
+            MonthGrid(shown, entriesFor(shown), today, selected) { onSelect(it) }
+        }
     }
 }
 

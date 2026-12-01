@@ -70,11 +70,34 @@ import java.time.LocalDate
 import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.lazy.LazyListScope
 
 private const val REMINDERS_SHOWN = 4
 
 /** One line of the Paid group: a bill marked as paid, or one the messages say was paid today. */
 private class PaidLine(val key: String, val title: String, val caption: String, val amount: BigDecimal, val restore: (() -> Unit)?)
+
+/** What every item of the Bills page shares: the state, the day, the way out and the plan actions. */
+private class BillsCtx(
+    val state: State,
+    val today: LocalDate,
+    val onIntent: (Intent) -> Unit,
+    val gate: EnterGate,
+    val planHandler: PlanActionHandler
+)
+
+/** The Due card's rows and everything that moves them: the bills left, the Paid group, the hero's sums and the mark-paid beat. */
+private class BillsDue(
+    val open: List<UpcomingItem>,
+    val paidLines: List<PaidLine>,
+    val summary: com.zyke.message.domain.bills.BillsSummary,
+    /** Bills just marked paid: their rows already read as paid for the beat before they move. */
+    val settling: Set<String>,
+    val openKeys: Set<String>,
+    val paidOpen: Boolean,
+    val onTogglePaid: () -> Unit,
+    val onMarkPaid: (UpcomingItem) -> Unit
+)
 
 /**
  * What is due or owed, soonest first. The hero is this month's bills (what is left to pay, a bar for what is paid); under it
@@ -84,20 +107,45 @@ private class PaidLine(val key: String, val title: String, val caption: String, 
  */
 @Composable
 internal fun BillsPage(state: State, today: LocalDate, onIntent: (Intent) -> Unit, gate: EnterGate, onAfford: () -> Unit = {}) {
+    val planHandler = rememberPlanActionHandler(onIntent)
+    val merge = rememberMergeActions(state, onIntent)
+    val group = rememberGroupActions(state, onIntent)
+    val billsList = rememberLazyListState()
+    TourScroll(TourTab.BILLS, billsList)
+    val ctx = BillsCtx(state, today, onIntent, gate, planHandler)
+    val due = rememberBillsDue(state, today, onIntent)
+
+    CompositionLocalProvider(LocalContentInset provides Spacing.lg) {
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            state = billsList,
+            contentPadding = PaddingValues(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md)
+        ) {
+            val slots = SlotCounter()
+            billsHeroItem(ctx, slots, due.summary)
+            billsRemindersItem(ctx, slots)
+            billsDueItem(ctx, slots, due)
+            billsPlanAheadItem(ctx, slots, onAfford)
+            billsRefundsItem(ctx, slots)
+            billsOwedItem(ctx, slots)
+            item(key = "friends-link") { Box(Modifier.tourAnchor(TourAnchor.BILLS_FRIENDS)) { FriendsLink(state, onIntent) } }
+            billsRepeatsItem(ctx, slots, merge, group)
+            item(key = "marked-paid") { PaidBillsLink(onIntent) }
+        }
+    }
+}
+
+/** The open bills, the Paid group and the sums, and the beat a bill plays between "Mark as paid" and moving to the Paid group. */
+@Composable
+private fun rememberBillsDue(state: State, today: LocalDate, onIntent: (Intent) -> Unit): BillsDue {
     val markPaid = rememberMarkPaid(onIntent, tickOnPay = false)
     val haptics = rememberHaptics()
     val motion = rememberMotion()
     val scope = rememberCoroutineScope()
-    val planHandler = rememberPlanActionHandler(onIntent)
-    val merge = rememberMergeActions(state, onIntent)
-    val group = rememberGroupActions(state, onIntent)
     val setup = LocalHomeSetup.current
     val setupState by setup.state.collectAsState()
     val paidBills = setupState.paidBills
-    // Entries and groups, already arranged by the view model; a group only folds rows, each entry still counts on its own.
-    val recurringArranged = state.recurringItems
-    val billsList = rememberLazyListState()
-    TourScroll(TourTab.BILLS, billsList)
 
     val upcoming = state.upcoming
     val open = remember(upcoming) { BillsMath.sortDue(upcoming.filter { it.paidOn == null }, { it.date }, { it.amount }, { it.title }) }
@@ -150,204 +198,255 @@ internal fun BillsPage(state: State, today: LocalDate, onIntent: (Intent) -> Uni
             }
     }
     var paidOpen by rememberSaveable { mutableStateOf(true) }
+    return BillsDue(open, paidLines, summary, settling, openKeys, paidOpen, { haptics.tick(); paidOpen = !paidOpen }, onMarkPaid)
+}
 
-    CompositionLocalProvider(LocalContentInset provides Spacing.lg) {
-        LazyColumn(
-            Modifier.fillMaxSize(),
-            state = billsList,
-            contentPadding = PaddingValues(Spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(Spacing.md)
-        ) {
-            var slot = 0
-            if (summary.count > 0) {
-                val at = slot++
-                item(key = "bills-hero") { BillsHero(summary, gate.rememberIsEntering(at), itemMotion().enterOnce(gate, at)) }
-            } else {
-                val at = slot++
-                item(key = "no-bills") {
-                    EmptyState(
-                        "No bills due — you're clear",
-                        "Nothing is due in the next 30 days. Card bills and auto-debits show up here when their messages arrive.",
-                        itemMotion().enterOnce(gate, at)
-                    )
-                }
-            }
-            // Your own reminders belong with what is coming due, so the page is not bare when no bill is.
-            if (state.planReminders.isNotEmpty()) {
-                val at = slot++
-                item(key = "reminders") {
-                    BillsSection("Your reminders", itemMotion().enterOnce(gate, at)) {
-                        state.planReminders.take(REMINDERS_SHOWN).forEachIndexed { index, due ->
-                            if (index > 0) RowDivider()
-                            val reminder = due.reminder
-                            val key = PlanKeys.reminder(reminder)
-                            val done = PlanExtraAction("Done", "Mark ${reminder.title} as done") {
-                                if (reminder.repeatsMonthly) {
-                                    // This month's is done: it comes back the day after, for next month.
-                                    onIntent(Intent.PlanSnooze(key, reminder.title, PlanKind.REMINDER, due.on.plusDays(1)))
-                                    planHandler.announce("Done: ${reminder.title}") { onIntent(Intent.PlanRestore(key)) }
-                                } else {
-                                    onIntent(Intent.RemoveReminder(reminder.id))
-                                    planHandler.announce("Done: ${reminder.title}") { onIntent(Intent.SaveReminder(reminder)) }
-                                }
-                            }
-                            PlanItemFrame(reminder.title, key, PlanKind.REMINDER, today, planHandler, extras = listOf(done), onOpen = { onIntent(Intent.OpenReminders) }) { more ->
-                                val days = BillsMath.daysUntil(due.on, today)
-                                PlanRow(
-                                    title = reminder.title,
-                                    modifier = Modifier.rowTap("Open reminders") { onIntent(Intent.OpenReminders) },
-                                    leading = { DateBadge(due.on, if (days <= 0) Danger else if (days <= 2) Warn else MaterialTheme.colorScheme.secondary) },
-                                    caption = {
-                                        Caption(
-                                            BillsMath.dueCaption(due.on, today).replaceFirst("Due ", "").replaceFirstChar { it.uppercase() } +
-                                                if (reminder.repeatsMonthly) " · every month" else "",
-                                            color = if (days < 0) Danger else mutedColor(),
-                                            maxLines = 2
-                                        )
-                                    },
-                                    amount = reminder.amount?.let { amt -> { RowAmount(DisplayFormatters.rupees(amt), MaterialTheme.colorScheme.secondary) } },
-                                    more = more
-                                )
-                            }
-                        }
-                        if (state.planReminders.size > REMINDERS_SHOWN) LinkButton("All reminders", { onIntent(Intent.OpenReminders) })
-                    }
-                }
-            }
-            if (open.isNotEmpty() || paidLines.isNotEmpty()) {
-                val at = slot++
-                item(key = "upcoming") {
-                    Box(Modifier.tourAnchor(TourAnchor.BILLS_DUE)) {
-                        BillsSection(
-                            "Due", itemMotion().enterOnce(gate, at),
-                            trailing = { Caption(if (open.isEmpty()) "All clear" else DisplayFormatters.count(open.size, "bill", "bills")) }
-                        ) {
-                            AnimatedColumnItems(open, itemKey = { it.markedPaidKey }) { bill, index ->
-                                Column {
-                                    if (index > 0) RowDivider()
-                                    val billKey = bill.markedPaidKey
-                                    // A row that has left the list is one that was just paid: it keeps reading "Paid" while it closes.
-                                    val leaving = billKey in settling || billKey !in openKeys
-                                    val row: @Composable (@Composable () -> Unit) -> Unit = { more ->
-                                        UpcomingRow(
-                                            bill, today, onOpen = { onIntent(Intent.OpenMessage(bill.message.id)) }, onMarkPaid = onMarkPaid,
-                                            more = more, settling = leaving
-                                        ) { onIntent(Intent.OpenLink(it)) }
-                                    }
-                                    // Every bill stays on this tab, even an overdue one that was snoozed or dismissed (dismissed means "not in my plans", not "paid"); a snooze says so.
-                                    val key = PlanKeys.bill(bill)
-                                    PlanItemFrame(bill.title, key, PlanKind.BILL, today, planHandler, hide = PlanActions.hideFor(key, state.planActions, today)?.takeIf { it.isSnooze }, content = row)
-                                }
-                            }
-                            if (open.isEmpty()) Caption("Nothing left to pay. Well done.", Modifier.padding(vertical = Spacing.sm), maxLines = 2)
-                            AppearVisibility(paidLines.isNotEmpty()) {
-                                Column(Modifier.padding(top = Spacing.sm)) {
-                                    RowDivider()
-                                    CollapsibleHeader(
-                                        "Paid", paidLines.size, paidOpen,
-                                        onToggle = { haptics.tick(); paidOpen = !paidOpen },
-                                        modifier = Modifier.semantics { stateDescription = if (paidOpen) "Expanded" else "Collapsed" }
-                                    )
-                                    AppearVisibility(paidOpen) {
-                                        AnimatedColumnItems(paidLines, itemKey = { it.key }) { line, index ->
-                                            Column {
-                                                if (index > 0) RowDivider()
-                                                PaidBillRow(line.title, line.caption, DisplayFormatters.rupees(line.amount), line.restore)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            // Where the calendar, goals, reminders, the affordability check and what was found in messages live now that Home is calm.
-            run {
-                val at = slot++
-                item(key = "plan-ahead") {
-                    Box(Modifier.tourAnchor(TourAnchor.BILLS_PLAN)) {
-                        BillsSection("Plan ahead", itemMotion().enterOnce(gate, at)) {
-                            PlanAheadRow("Calendar", "Bills, reminders, trips and your own events") { onIntent(Intent.OpenAgenda) }
-                            RowDivider()
-                            PlanAheadRow("Goals", "Save towards something, a little at a time") { onIntent(Intent.OpenGoals) }
-                            RowDivider()
-                            PlanAheadRow("Reminders", "Things to do, once or every month") { onIntent(Intent.OpenReminders) }
-                            RowDivider()
-                            PlanAheadRow("Can I afford it?", "Check a purchase against what you have left") { onAfford() }
-                            if (state.quickAdds.isNotEmpty()) {
-                                RowDivider()
-                                PlanAheadRow("Found in your messages", DisplayFormatters.count(state.quickAdds.size, "thing", "things") + " to add") { onIntent(Intent.OpenQuickAdds) }
-                            }
-                        }
-                    }
-                }
-            }
-            if (state.refunds.isNotEmpty()) {
-                val at = slot++
-                item(key = "refunds") {
-                    BillsSection("Refunds", itemMotion().enterOnce(gate, at)) {
-                        state.refunds.forEachIndexed { index, refund ->
-                            if (index > 0) RowDivider()
-                            RefundRow(
-                                refund,
-                                onReceived = {
-                                    onIntent(Intent.MarkRefundReceived(refund.key, today))
-                                    planHandler.announce("Marked ${refund.from} refund as received") { onIntent(Intent.UnmarkRefundReceived(refund.key)) }
-                                },
-                                onNotReceived = { onIntent(Intent.UnmarkRefundReceived(refund.key)) }
-                            ) { onIntent(Intent.OpenMessage(refund.message.id)) }
-                        }
-                    }
-                }
-            }
-            if (state.owed.isNotEmpty()) {
-                val at = slot++
-                item(key = "owed") {
-                    BillsSection("Friends owe you", itemMotion().enterOnce(gate, at)) {
-                        state.owed.forEachIndexed { index, share ->
-                            if (index > 0) RowDivider()
-                            OwedRow(share, onSettle = { onIntent(Intent.SettleShare(share.split.id, share.person.name)) }) {
-                                onIntent(Intent.OpenMessage(share.split.messageId))
-                            }
-                        }
-                    }
-                }
-            }
-            item(key = "friends-link") { Box(Modifier.tourAnchor(TourAnchor.BILLS_FRIENDS)) { FriendsLink(state, onIntent) } }
-            val recurring = recurringArranged
-            if (recurring.isNotEmpty()) {
-                val at = slot++
-                item(key = "subscriptions") {
-                    Box(Modifier.tourAnchor(TourAnchor.BILLS_REPEATS)) {
-                        BillsSection("Repeats monthly", itemMotion().enterOnce(gate, at)) {
-                            recurring.forEachIndexed { index, listItem ->
-                                androidx.compose.runtime.key(listItem.listKey) {
-                                    if (index > 0) RowDivider()
-                                    val entry: @Composable (RecurringItem, Boolean) -> Unit = { item, grouped ->
-                                        SubscriptionRow(
-                                            item, today,
-                                            onConfirm = { onIntent(Intent.ConfirmRecurring(item.subscription.key)) },
-                                            onIgnore = { onIntent(Intent.IgnoreRecurring(item.subscription.key)) },
-                                            menu = merge.menuFor(item.subscription, group.entryMenu(item.subscription, grouped))
-                                        ) { onIntent(Intent.OpenMessage(item.subscription.messageId)) }
-                                    }
-                                    when (listItem) {
-                                        is RecurringListItem.Single -> entry(listItem.item, false)
-                                        is RecurringListItem.Group -> BillsGroupBlock(listItem, group) { member -> entry(member, true) }
-                                    }
-                                }
-                            }
-                            LinkButton("Merge duplicates, yearly cost, how to cancel", { onIntent(Intent.OpenSubscriptions) })
-                        }
-                    }
-                }
-            } else if (state.subscriptionOverview.lines.isNotEmpty()) {
-                // Everything that repeats was cancelled or is paused: the full list is still one tap away.
-                item(key = "subscriptions-link") { LinkButton("Subscriptions", { onIntent(Intent.OpenSubscriptions) }) }
-            }
-            item(key = "marked-paid") { PaidBillsLink(onIntent) }
+/** The hero (this month's bills), or the one empty voice when nothing is due. */
+private fun LazyListScope.billsHeroItem(c: BillsCtx, slots: SlotCounter, summary: com.zyke.message.domain.bills.BillsSummary) {
+    val gate = c.gate
+    val at = slots.take()
+    if (summary.count > 0) {
+        item(key = "bills-hero") { BillsHero(summary, gate.rememberIsEntering(at), itemMotion().enterOnce(gate, at)) }
+    } else {
+        item(key = "no-bills") {
+            EmptyState(
+                "No bills due — you're clear",
+                "Nothing is due in the next 30 days. Card bills and auto-debits show up here when their messages arrive.",
+                itemMotion().enterOnce(gate, at)
+            )
         }
+    }
+}
+
+/** Your own reminders belong with what is coming due, so the page is not bare when no bill is. */
+private fun LazyListScope.billsRemindersItem(c: BillsCtx, slots: SlotCounter) {
+    val state = c.state
+    val onIntent = c.onIntent
+    if (state.planReminders.isNotEmpty()) {
+        val at = slots.take()
+        item(key = "reminders") {
+            BillsSection("Your reminders", itemMotion().enterOnce(c.gate, at)) {
+                state.planReminders.take(REMINDERS_SHOWN).forEachIndexed { index, due ->
+                    if (index > 0) RowDivider()
+                    ReminderPlanRow(c, due)
+                }
+                if (state.planReminders.size > REMINDERS_SHOWN) LinkButton("All reminders", { onIntent(Intent.OpenReminders) })
+            }
+        }
+    }
+}
+
+/** One reminder in "Your reminders", with its "Done" shortcut. */
+@Composable
+private fun ReminderPlanRow(c: BillsCtx, due: com.zyke.message.domain.reminders.ReminderDue) {
+    val onIntent = c.onIntent
+    val today = c.today
+    val planHandler = c.planHandler
+    val reminder = due.reminder
+    val key = PlanKeys.reminder(reminder)
+    val done = PlanExtraAction("Done", "Mark ${reminder.title} as done") {
+        if (reminder.repeatsMonthly) {
+            // This month's is done: it comes back the day after, for next month.
+            onIntent(Intent.PlanSnooze(key, reminder.title, PlanKind.REMINDER, due.on.plusDays(1)))
+            planHandler.announce("Done: ${reminder.title}") { onIntent(Intent.PlanRestore(key)) }
+        } else {
+            onIntent(Intent.RemoveReminder(reminder.id))
+            planHandler.announce("Done: ${reminder.title}") { onIntent(Intent.SaveReminder(reminder)) }
+        }
+    }
+    PlanItemFrame(reminder.title, key, PlanKind.REMINDER, today, planHandler, extras = listOf(done), onOpen = { onIntent(Intent.OpenReminders) }) { more ->
+        val days = BillsMath.daysUntil(due.on, today)
+        PlanRow(
+            title = reminder.title,
+            modifier = Modifier.rowTap("Open reminders") { onIntent(Intent.OpenReminders) },
+            leading = { DateBadge(due.on, if (days <= 0) Danger else if (days <= 2) Warn else MaterialTheme.colorScheme.secondary) },
+            caption = {
+                Caption(
+                    BillsMath.dueCaption(due.on, today).replaceFirst("Due ", "").replaceFirstChar { it.uppercase() } +
+                        if (reminder.repeatsMonthly) " · every month" else "",
+                    color = if (days < 0) Danger else mutedColor(),
+                    maxLines = 2
+                )
+            },
+            amount = reminder.amount?.let { amt -> { RowAmount(DisplayFormatters.rupees(amt), MaterialTheme.colorScheme.secondary) } },
+            more = more
+        )
+    }
+}
+
+/** The Due card: the bills left to pay, then the Paid group. */
+private fun LazyListScope.billsDueItem(c: BillsCtx, slots: SlotCounter, due: BillsDue) {
+    val open = due.open
+    val paidLines = due.paidLines
+    if (open.isNotEmpty() || paidLines.isNotEmpty()) {
+        val at = slots.take()
+        item(key = "upcoming") {
+            Box(Modifier.tourAnchor(TourAnchor.BILLS_DUE)) {
+                BillsSection(
+                    "Due", itemMotion().enterOnce(c.gate, at),
+                    trailing = { Caption(if (open.isEmpty()) "All clear" else DisplayFormatters.count(open.size, "bill", "bills")) }
+                ) {
+                    AnimatedColumnItems(open, itemKey = { it.markedPaidKey }) { bill, index ->
+                        Column {
+                            if (index > 0) RowDivider()
+                            DueBillRow(c, due, bill)
+                        }
+                    }
+                    if (open.isEmpty()) Caption("Nothing left to pay. Well done.", Modifier.padding(vertical = Spacing.sm), maxLines = 2)
+                    PaidGroup(due)
+                }
+            }
+        }
+    }
+}
+
+/** One bill still to pay in the Due card. */
+@Composable
+private fun DueBillRow(c: BillsCtx, due: BillsDue, bill: UpcomingItem) {
+    val onIntent = c.onIntent
+    val billKey = bill.markedPaidKey
+    // A row that has left the list is one that was just paid: it keeps reading "Paid" while it closes.
+    val leaving = billKey in due.settling || billKey !in due.openKeys
+    val row: @Composable (@Composable () -> Unit) -> Unit = { more ->
+        UpcomingRow(
+            bill, c.today, onOpen = { onIntent(Intent.OpenMessage(bill.message.id)) }, onMarkPaid = due.onMarkPaid,
+            more = more, settling = leaving
+        ) { onIntent(Intent.OpenLink(it)) }
+    }
+    // Every bill stays on this tab, even an overdue one that was snoozed or dismissed (dismissed means "not in my plans", not "paid"); a snooze says so.
+    val key = PlanKeys.bill(bill)
+    val hide = PlanActions.hideFor(key, c.state.planActions, c.today)?.takeIf { it.isSnooze }
+    PlanItemFrame(bill.title, key, PlanKind.BILL, c.today, c.planHandler, hide = hide, content = row)
+}
+
+/** The collapsible Paid group under the Due card's rows. */
+@Composable
+private fun PaidGroup(due: BillsDue) {
+    val paidLines = due.paidLines
+    AppearVisibility(paidLines.isNotEmpty()) {
+        Column(Modifier.padding(top = Spacing.sm)) {
+            RowDivider()
+            CollapsibleHeader(
+                "Paid", paidLines.size, due.paidOpen,
+                onToggle = due.onTogglePaid,
+                modifier = Modifier.semantics { stateDescription = if (due.paidOpen) "Expanded" else "Collapsed" }
+            )
+            AppearVisibility(due.paidOpen) {
+                AnimatedColumnItems(paidLines, itemKey = { it.key }) { line, index ->
+                    Column {
+                        if (index > 0) RowDivider()
+                        PaidBillRow(line.title, line.caption, DisplayFormatters.rupees(line.amount), line.restore)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Where the calendar, goals, reminders, the affordability check and what was found in messages live now that Home is calm. */
+private fun LazyListScope.billsPlanAheadItem(c: BillsCtx, slots: SlotCounter, onAfford: () -> Unit) {
+    val state = c.state
+    val onIntent = c.onIntent
+    val at = slots.take()
+    item(key = "plan-ahead") {
+        Box(Modifier.tourAnchor(TourAnchor.BILLS_PLAN)) {
+            BillsSection("Plan ahead", itemMotion().enterOnce(c.gate, at)) {
+                PlanAheadRow("Calendar", "Bills, reminders, trips and your own events") { onIntent(Intent.OpenAgenda) }
+                RowDivider()
+                PlanAheadRow("Goals", "Save towards something, a little at a time") { onIntent(Intent.OpenGoals) }
+                RowDivider()
+                PlanAheadRow("Reminders", "Things to do, once or every month") { onIntent(Intent.OpenReminders) }
+                RowDivider()
+                PlanAheadRow("Can I afford it?", "Check a purchase against what you have left") { onAfford() }
+                if (state.quickAdds.isNotEmpty()) {
+                    RowDivider()
+                    PlanAheadRow("Found in your messages", DisplayFormatters.count(state.quickAdds.size, "thing", "things") + " to add") {
+                        onIntent(Intent.OpenQuickAdds)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Refunds the messages say are on their way. */
+private fun LazyListScope.billsRefundsItem(c: BillsCtx, slots: SlotCounter) {
+    val state = c.state
+    val onIntent = c.onIntent
+    if (state.refunds.isNotEmpty()) {
+        val at = slots.take()
+        item(key = "refunds") {
+            BillsSection("Refunds", itemMotion().enterOnce(c.gate, at)) {
+                state.refunds.forEachIndexed { index, refund ->
+                    if (index > 0) RowDivider()
+                    RefundRow(
+                        refund,
+                        onReceived = {
+                            onIntent(Intent.MarkRefundReceived(refund.key, c.today))
+                            val undo = { onIntent(Intent.UnmarkRefundReceived(refund.key)) }
+                            c.planHandler.announce("Marked ${refund.from} refund as received", undo)
+                        },
+                        onNotReceived = { onIntent(Intent.UnmarkRefundReceived(refund.key)) }
+                    ) { onIntent(Intent.OpenMessage(refund.message.id)) }
+                }
+            }
+        }
+    }
+}
+
+/** What friends owe from split payments. */
+private fun LazyListScope.billsOwedItem(c: BillsCtx, slots: SlotCounter) {
+    val state = c.state
+    val onIntent = c.onIntent
+    if (state.owed.isNotEmpty()) {
+        val at = slots.take()
+        item(key = "owed") {
+            BillsSection("Friends owe you", itemMotion().enterOnce(c.gate, at)) {
+                state.owed.forEachIndexed { index, share ->
+                    if (index > 0) RowDivider()
+                    OwedRow(share, onSettle = { onIntent(Intent.SettleShare(share.split.id, share.person.name)) }) {
+                        onIntent(Intent.OpenMessage(share.split.messageId))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** What repeats monthly: entries and groups, already arranged by the view model; a group only folds rows, each entry still counts. */
+private fun LazyListScope.billsRepeatsItem(c: BillsCtx, slots: SlotCounter, merge: MergeActions, group: GroupActions) {
+    val state = c.state
+    val onIntent = c.onIntent
+    val recurring = state.recurringItems
+    if (recurring.isNotEmpty()) {
+        val at = slots.take()
+        item(key = "subscriptions") {
+            Box(Modifier.tourAnchor(TourAnchor.BILLS_REPEATS)) {
+                BillsSection("Repeats monthly", itemMotion().enterOnce(c.gate, at)) {
+                    recurring.forEachIndexed { index, listItem ->
+                        androidx.compose.runtime.key(listItem.listKey) {
+                            if (index > 0) RowDivider()
+                            val entry: @Composable (RecurringItem, Boolean) -> Unit = { item, grouped ->
+                                SubscriptionRow(
+                                    item, c.today,
+                                    onConfirm = { onIntent(Intent.ConfirmRecurring(item.subscription.key)) },
+                                    onIgnore = { onIntent(Intent.IgnoreRecurring(item.subscription.key)) },
+                                    menu = merge.menuFor(item.subscription, group.entryMenu(item.subscription, grouped))
+                                ) { onIntent(Intent.OpenMessage(item.subscription.messageId)) }
+                            }
+                            when (listItem) {
+                                is RecurringListItem.Single -> entry(listItem.item, false)
+                                is RecurringListItem.Group -> BillsGroupBlock(listItem, group) { member -> entry(member, true) }
+                            }
+                        }
+                    }
+                    LinkButton("Merge duplicates, yearly cost, how to cancel", { onIntent(Intent.OpenSubscriptions) })
+                }
+            }
+        }
+    } else if (state.subscriptionOverview.lines.isNotEmpty()) {
+        // Everything that repeats was cancelled or is paused: the full list is still one tap away.
+        item(key = "subscriptions-link") { LinkButton("Subscriptions", { onIntent(Intent.OpenSubscriptions) }) }
     }
 }
 

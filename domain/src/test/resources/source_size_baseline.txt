@@ -1,10 +1,6 @@
 # Files over 600 lines and composables over 150 lines that existed when SourceSizeTest was introduced. Format: file|lines or file#Composable|lines (paths start with domain/ or app/).
 # This file may only shrink: split the file or composable, then lower the number or delete the line (see ARCHITECTURE_STANDARD.md, "File size").
 app/com/zyke/message/presentation/MainActivity.kt|658
-app/com/zyke/message/presentation/home/BalanceCheckUi.kt#CheckBalanceSheet|200
-app/com/zyke/message/presentation/home/BillsPage.kt#BillsPage|267
-app/com/zyke/message/presentation/home/CalendarUi.kt#CalendarPage|157
-app/com/zyke/message/presentation/home/LedgerUi.kt#ReviewPage|299
 app/com/zyke/message/presentation/messages/MessagesScreen.kt#MessagesScreen|165
 app/com/zyke/message/presentation/messages/components/MessageDetailSheet.kt|916
 app/com/zyke/message/presentation/messages/components/MessageDetailSheet.kt#CategorySheet|174
