@@ -180,9 +180,9 @@ class AccountsPolicyTest {
         assertTrue("TalkBack gets an action", "CustomAccessibilityAction(\"Show net worth\")" in text("home"))
         assertTrue("and reduced motion or a screen reader gets a button", "AppButton(\"Show net worth\"" in text("home") && "!reduceMotion && !screenReader" in page)
         assertTrue("the hint is gone after the first reveal, from the settings store", "NET_WORTH_PULL_TIP" in page && "DismissAttention(NET_WORTH_PULL_TIP, forever = true)" in page)
-        assertTrue("the panel is never kept", "var netWorthShown by remember { mutableStateOf(false) }" in page && "var showNetWorth by remember { mutableStateOf(false) }" in page)
+        assertTrue("the panel is never kept", "val shownState = remember { mutableStateOf(false) }" in page && "var showNetWorth by remember { mutableStateOf(false) }" in page)
         assertTrue("put away on leaving the tab, hiding amounts, and the app going out of sight",
-            "LaunchedEffect(tab) { if (tab != 0) netWorthShown = false }" in page && "LaunchedEffect(privacy.hidden)" in page && "repeatOnLifecycle" in page)
+            "LaunchedEffect(tab) { if (tab != 0) shownState.value = false }" in page && "LaunchedEffect(privacy.hidden)" in page && "repeatOnLifecycle" in page)
     }
 
     @Test
