@@ -173,7 +173,9 @@ fun AppRoot(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = { toolbar(tab) { showSettings = true } },
         bottomBar = {
-            MessageBottomBar(selected = tab, inboxBadge = inboxBadge, onSelect = { tab = it }, modifier = Modifier.tourAnchor(TourAnchor.NAV_BAR))
+            MessageBottomBar(
+                selected = tab, inboxBadge = inboxBadge, onSelect = { tab = it }, modifier = Modifier.tourAnchor(TourAnchor.NAV_BAR)
+            )
         }
     ) { padding ->
         Column(Modifier.padding(padding)) {
