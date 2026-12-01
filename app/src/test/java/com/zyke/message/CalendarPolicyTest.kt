@@ -75,7 +75,7 @@ class CalendarPolicyTest {
         val pages = Sources.presentation("calendar").text
         assertTrue("an event page and the form are pages, small things are sheets", "AppPage(" in pages && "AdaptiveSheet(" in pages)
         assertTrue("a delete is confirmed, a series asks which", "ConfirmDialog(" in pages && "DeleteScopeSheet" in pages)
-        assertTrue("equal width buttons", "ResponsiveRow(" in pages)
+        assertTrue("equal width buttons (the suite pair is a ResponsiveRow)", "ResponsiveRow(" in pages || "SuiteActionPair(" in pages)
         assertTrue("the swipe has a screen reader alternative", "CustomAccessibilityAction(\"Next month\")" in pages)
         assertTrue("demo is labelled", "Demo: these events are made up" in pages)
         val withContainer = Sources.presentation("calendar").files.filter { Regex("""AppContainer|ZykeMessagesApplication""").containsMatchIn(it.code) }.map { it.name }
