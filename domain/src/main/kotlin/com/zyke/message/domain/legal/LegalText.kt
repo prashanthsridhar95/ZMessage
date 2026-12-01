@@ -172,7 +172,9 @@ object LegalText {
                     "from the phone's own calendar app. Events are read when needed and held in memory: none is copied into Zyke's files, backups or logs, and " +
                     "none is sent anywhere. Zyke never signs in to Google: Google's own sync on the phone moves your changes, if you have it switched on. " +
                     "\"Bills and payments\" (off until you switch it on) draws the bills and payments Zyke Message already knows on the calendar, read only; " +
-                    "when you add one to your calendar, no amount is put in the event.",
+                    "when you add one to your calendar, no amount is put in the event."
+            ),
+            LegalItem(
                 "CALL_PHONE, READ_CALL_LOG and WRITE_CALL_LOG",
                 "Only for the Zyke Phone app in this install. READ_CALL_LOG shows your recent calls and the history with one number; it is asked the " +
                     "first time you open Recents, after a screen that says why. CALL_PHONE lets Zyke place the call the moment you tap Call; it is asked " +
