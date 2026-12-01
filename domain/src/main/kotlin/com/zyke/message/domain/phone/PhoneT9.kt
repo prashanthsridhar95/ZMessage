@@ -66,7 +66,8 @@ object ContactSuggestions {
                 .thenByDescending { it.starred }.thenBy { it.displayName.lowercase() }
         )
         val inList = all.filter { contact -> contact.primaryNumber?.let { PhoneT9.matchesNumber(it, digits) } == true }
-        val numbered = (byNumber + inList).sortedWith(compareByDescending<ContactSummary> { it.starred }.thenBy { it.displayName.lowercase() })
+        val numbered = (byNumber + inList)
+            .sortedWith(compareByDescending<ContactSummary> { it.starred }.thenBy { it.displayName.lowercase() })
         return (named + numbered).distinctBy { it.id }.take(limit.coerceAtLeast(0))
     }
 

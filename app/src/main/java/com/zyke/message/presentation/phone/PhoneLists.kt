@@ -211,7 +211,9 @@ private fun SearchResults(state: State, query: String, onIntent: (Intent) -> Uni
         if (number != null) {
             item(key = "dial") {
                 val spec = RowSpec("Call $number", "Use this number", "Call $number", null, null, "Call $number", "More actions")
-                PhonePersonRow(spec, onClick = { onIntent(Intent.Call(number)) }, onLongClick = { onIntent(Intent.Menu(Target(number, null))) })
+                PhonePersonRow(
+                    spec, onClick = { onIntent(Intent.Call(number)) }, onLongClick = { onIntent(Intent.Menu(Target(number, null))) }
+                )
             }
         }
         if (state.searchContacts.isNotEmpty()) item(key = "h-contacts") { PhoneSectionLabel("Contacts") }
