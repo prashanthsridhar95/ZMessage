@@ -99,7 +99,7 @@ class AmountPrivacyTest {
 
     /** Public market quotes are not the person's money, so their screens keep Material's plain Text. */
     private val plainTextAllowed by lazy {
-        listOf("fun Text", "fun MarketStrip", "fun MarketSettingsSection", "fun StockSheet").map { Sources.declaring(it).path }.toSet()
+        listOf("fun Text", "fun MarketStrip", "fun MarketPage", "fun MarketHeader", "fun MarketSettingsSection", "fun StockSheet").map { Sources.declaring(it).path }.toSet()
     }
 
     @Test fun screensUseTheMoneyAwareText() {

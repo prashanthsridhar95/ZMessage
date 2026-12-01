@@ -35,7 +35,7 @@ class AiExtrasPolicyTest {
     fun everyNewSurfaceAsksItsGateAndTheHubGatesTheRequest() {
         val surfaces = text("fun AiNameIdea")
         for (feature in listOf("NAMES", "EXPLAIN", "UNUSUAL")) assertTrue("$feature surface gate", "rememberAiVisible(AiFeature.$feature)" in surfaces)
-        assertTrue("the Insights card", "rememberAiVisible(com.zyke.message.domain.ai.AiFeature.WHY_UP)" in text("fun DashboardScreen") && "WhyUpCard(summary" in text("fun DashboardScreen"))
+        assertTrue("the Insights card", "rememberAiVisible(com.zyke.message.domain.ai.AiFeature.WHY_UP)" in text("fun DashboardScreen") && "WhyUpCard(summary" in text("fun monthlySummaryItems"))
         assertTrue("the digest preparation needs its switch and is off in Demo", "settings.isOn(AiFeature.DIGEST) && !demo" in text("object AiContract") && "state.digestPrepOn" in surfaces)
         val hub = text("class AiHub")
         for (feature in listOf("NAMES", "EXPLAIN", "WHY_UP", "UNUSUAL")) assertTrue("AiHub gates $feature", "allowed(AiFeature.$feature)" in hub)
