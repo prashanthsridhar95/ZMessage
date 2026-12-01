@@ -110,7 +110,13 @@ class PhonePolicyTest {
         val prefs = Sources.declaring("class PhonePrefs").code
         assertEquals(setOf("asked_permissions", "missed_seen_up_to"), Regex("""const val KEY_\w+ = "([^"]+)"""").findAll(prefs).map { it.groupValues[1] }.toSet())
         assertFalse(Regex("""AppLog|Log\.[dwei]\(|Toast""").containsMatchIn(Sources.presentation("phone").files.filter { it.name != "PhoneActivity.kt" }.joinToString("\n") { it.code } + Sources.data("phone").code))
-        assertFalse("the clipboard is read only on the Paste tap", Sources.presentation("phone").code.contains("clipboard.getText()") && !Sources.presentation("phone").declaring("fun ChipRow").text.contains("clipboard.getText()"))
+        val phone = Sources.presentation("phone")
+        assertTrue("the clipboard text is read only in the number row, on the Paste tap", phone.code.count { false } == 0 &&
+            Regex("""clipboard\.getText\(\)""").findAll(phone.code).count() == 1 && "clipboard.getText()" in phone.declaring("fun NumberRow").text)
+        val gate = phone.files.single { it.name == "PadClipboard.kt" }.code
+        assertTrue("Paste is shown from the clipboard's description, which needs no read and shows no notice on Android 12+",
+            "hasPrimaryClip()" in gate && "primaryClipDescription" in gate && "MIMETYPE_TEXT_PLAIN" in gate)
+        assertFalse("the clip itself is never read to decide visibility", Regex("""primaryClip\b(?!Description)|getItemAt|coerceToText""").containsMatchIn(phone.code))
     }
 
     @Test
@@ -118,7 +124,8 @@ class PhonePolicyTest {
         val actions = Sources.declaring("class PhoneActions").code
         assertTrue("WhatsAppTarget.choose(" in actions && "DialNumber.international(" in actions && "SuiteLinks.whatsApp(" in actions)
         val pad = Sources.declaring("fun DialPadTab").code
-        assertTrue("CountryChip(" in Sources.presentation("phone").code && "NumberDisplay(" in Sources.presentation("phone").code)
+        assertTrue("the display speaks through the dialer's DialNumber", "DialNumber.spoken(" in Sources.presentation("phone").code)
+        assertFalse("a call dials what was typed: no country chip or picker in Zyke Phone", Regex("""CountryChip|CountryPickerSheet|OpenCountries|PickCountry""").containsMatchIn(Sources.presentation("phone").code))
         assertTrue("Intent.WhatsAppTyped" in Sources.presentation("phone").code && pad.isNotEmpty())
     }
 

@@ -107,30 +107,43 @@ def tray(title, body, cls=""):
 # ---- Phone ---------------------------------------------------------------------------------------
 KEYS = [("1", ""), ("2", "ABC"), ("3", "DEF"), ("4", "GHI"), ("5", "JKL"), ("6", "MNO"), ("7", "PQRS"), ("8", "TUV"), ("9", "WXYZ"), ("*", ""), ("0", "+"), ("#", "")]
 
-def sugrow(name, line, miss=False):
-    call = '<div class="ib acc">%s</div>' % ic("ic_contacts_call_24", 22)
-    return '<div class="sr">%s<div class="rt"><b>%s</b><small>%s</small></div>%s</div>' % (avatar(name, 44), name, line, call)
+def sugrow(name, number, hl="", sub=None):
+    """A light list row: no card, a hairline between rows. Named: name over number. Nobody's: the number over Unknown or the time of the last call."""
+    def mark(t):
+        if hl and hl in t:
+            i = t.index(hl); return '%s<mark>%s</mark>%s' % (t[:i], hl, t[i + len(hl):])
+        return t
+    end = '<div class="ib mu">%s</div>' % ic("baseline_person_24" if name else "ic_person_add_24", 22)
+    if name:
+        return '<div class="pr">%s<div class="rt"><b>%s</b><small>%s</small></div>%s</div>' % (avatar(name, 44), name, mark(number), end)
+    return '<div class="pr">%s<div class="rt"><b>%s</b><small>%s</small></div>%s</div>' % (avatar("+", 44), mark(number), sub or "Unknown", end)
 
-def phone_keypad(W, H, typed):
-    """Phone's dialer like a phone's own: suggestions on top, the compact keypad panel at the bottom, WhatsApp and Call under the keys."""
+def actrow(icon, label):
+    return '<div class="pr ar"><div class="ab">%s</div><div class="rt"><b>%s</b></div></div>' % (ic(icon, 24), label)
+
+def phone_keypad(W, H, typed, hidden=False, paste=False):
+    """Phone's dialer like a phone's own: suggestions on top, the compact keypad panel below with the number always showing and a big Call; no country chip."""
     if typed:
-        rows = (sugrow("Asha Rao", "+91 98765 43210") + sugrow("Ashok Kumar", "+91 98765 40021") + sugrow("+91 98765 40999", "Missed · +91 98765 40999") +
-                sugrow("Asha Electricals", "Outgoing · +91 98765 49000"))
-        title = "Matching"
-        disp = ('<div class="kdisp"><span></span><div class="knum">+91 98765 4<span>3210</span></div><div class="ib">%s</div></div>' % ic("ic_backspace_24", 24))
-        chips = (chip("IN +91", icon=None) + '<div class="paste">Paste</div>' + chip("Message", True, "ic_suite_sms_24") + chip("Add to contacts", True, "ic_person_add_24"))
+        rows = (actrow("ic_person_add_24", "Add to contacts") + actrow("ic_suite_sms_24", "Send message") + '<div class="sh">Matching</div>' +
+                sugrow("Asha Rao", "+91 98765 43210", "98765 4") + sugrow("Ashok Kumar", "+91 98765 40021", "98765 4") +
+                sugrow(None, "+91 98765 40999", "98765 4", "9:41 am") + sugrow("Asha Electricals", "+91 98765 49000", "98765 4"))
+        digits = '<div class="knum">98765 4</div>'
     else:
-        rows = (sugrow("Papu", "+91 87789 48123") + sugrow("Amma", "+91 96774 84215") + sugrow("Meera Nair", "+91 90036 13030") +
-                sugrow("Aadidev Garage", "Missed · +91 90036 13031") + sugrow("Kiran Rao", "+91 98430 11221") + sugrow("Office Desk", "+91 44 4000 1000"))
-        title = "Suggested"
-        disp = ""
-        chips = chip("IN +91") + '<div class="paste">Paste</div>'
+        rows = ('<div class="sh">Suggested</div>' + sugrow("Papu", "+91 87789 48123") + sugrow("Amma", "+91 96774 84215") + sugrow("Meera Nair", "+91 90036 13030") +
+                '<div class="sh">Recents</div>' + sugrow("Aadidev Garage", "+91 90036 13031") + sugrow("Kiran Rao", "+91 98430 11221") +
+                sugrow(None, "+91 44 4000 1000", "", "Yesterday") + sugrow(None, "+91 99620 71234", "", "Unknown"))
+        digits = '<div class="knum hint">Enter number</div>'
     keys = "".join('<div class="kk"><b>%s</b><small>%s</small></div>' % k for k in KEYS)
-    panel = ('<div class="kpanel">%s<div class="kchips"><div class="kcs">%s</div><div class="ib acc">%s</div></div><div class="kgrid">%s</div>'
-             '<div class="kcall"><div class="btn s%s">%s WhatsApp</div><div class="btn p%s">%s Call</div></div></div>' %
-             (disp, chips, ic("ic_dialpad_24", 24), keys, "" if typed else " dis", ic("ic_suite_chat_call_24", 22), "" if typed else " dis", ic("ic_contacts_call_24", 22)))
-    body = '<div class="ksug"><div class="sh">%s</div>%s</div>%s' % (title, rows, panel)
-    return status() + '<div class="col kp">%s</div>' % body + bar([("ic_dialpad_24", "Keypad"), ("ic_history_24", "Recents"), ("ic_star_24", "Favourites"), ("ic_search_24", "Search")], 0, badges={1: 2})
+    disp = '<div class="kdisp">%s%s<div class="ib%s">%s</div></div>' % ('<div class="paste">Paste</div>' if (paste and not typed) else "", digits, "" if typed else " mu", ic("ic_backspace_24", 24))
+    call = '<div class="kcall"><div class="wa">%s WhatsApp</div><div class="btn p%s">%s Call</div></div>' % (ic("ic_suite_chat_call_24", 20), "" if typed else " dis", ic("ic_contacts_call_24", 26))
+    panel = '<div class="kpanel"><div class="handle"><i></i></div>%s<div class="kgrid">%s</div>%s</div>' % (disp, keys, call)
+    inner = '<div class="ksug">%s</div>' % rows
+    fab = ""
+    if hidden:
+        panel = ""
+        fab = '<div class="fab round">%s</div>' % ic("ic_dialpad_24", 24)
+    return (status() + '<div class="col kp">%s%s</div>' % (inner, panel) + fab +
+            bar([("ic_dialpad_24", "Keypad"), ("ic_history_24", "Recents"), ("ic_star_24", "Favourites"), ("ic_search_24", "Search")], 0, badges={1: 2}))
 
 def row(av, title, cap, trail="", miss=False, dir_icon=None):
     d = ic(dir_icon, 14) if dir_icon else ""
@@ -324,17 +337,25 @@ body{background:#8c867b;font-family:PJ,sans-serif;display:flex;gap:28px;padding:
 .fv{display:flex;flex-direction:column;align-items:center;gap:4px;width:56px}.fv small{font:600 11px PJ;color:var(--muted)}
 .col.kp{padding:0;gap:0}.ksug{flex:1;min-height:0;overflow:hidden;padding:16px 20px 0}
 .sh{font:700 11px PJ;letter-spacing:1.2px;text-transform:uppercase;color:var(--acci);padding:0 8px 8px}
-.sr{display:flex;align-items:center;gap:12px;background:var(--tray);border-radius:16px;padding:8px 4px 8px 16px;min-height:64px;margin-bottom:4px}
-.kpanel{flex:none;background:var(--tray);border-radius:24px 24px 0 0;padding:8px 16px 12px;display:flex;flex-direction:column;gap:8px}
-.kdisp{display:flex;align-items:center;justify-content:space-between;min-height:64px}.kdisp>span{width:48px}.kdisp .ib{margin-right:0}
-.knum{flex:1;text-align:center;white-space:nowrap;font:600 32px PJ;font-variant-numeric:tabular-nums}.knum span{color:var(--acci)}
-.kchips{display:flex;align-items:center;gap:8px;justify-content:space-between}.kcs{display:flex;gap:8px;align-items:center;overflow:hidden}
-.kcs .chip{background:var(--wash2);flex:none}.kcs .chip:first-child{background:var(--wash)}
-.paste{font:700 14px PJ;color:var(--acci);padding:0 12px;white-space:nowrap}
+.pr{display:flex;align-items:center;gap:12px;min-height:64px;padding:0 0 0 4px}.pr+.pr{border-top:1px solid var(--hair)}
+.pr mark{background:none;color:var(--acci);font-weight:800}.ib.mu{color:var(--muted)}
+.ksug .sh{padding:12px 4px 4px}
+.kpanel{flex:none;background:var(--tray);border-radius:24px 24px 0 0;padding:0 12px 12px;display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--hair)}
+.handle{height:36px;display:flex;align-items:center;justify-content:center}.handle i{width:36px;height:4px;border-radius:2px;background:var(--muted);opacity:.4}
+.ar .ab{width:44px;height:44px;border-radius:22px;background:var(--wash2);color:var(--acci);display:flex;align-items:center;justify-content:center;margin-left:4px;flex:none}.ar b{font-weight:600}
+.fab.round{width:56px;height:56px;padding:0;justify-content:center;border-radius:28px}
+.kact{display:flex;gap:8px;justify-content:center}.kact .chip{background:var(--wash2)}
+.kdisp{display:flex;align-items:center;gap:6px;min-height:52px}
+.cc{display:flex;align-items:center;height:36px;padding:0 8px 0 10px;border-radius:18px;background:var(--wash);font:700 13px PJ;gap:2px;flex:none}
+.knum{flex:1;text-align:center;white-space:nowrap;font:600 30px PJ;font-variant-numeric:tabular-nums;min-width:0}.knum.hint{font:500 18px PJ;color:var(--muted)}
+.paste{font:700 13px PJ;color:var(--acci);padding:0 6px;flex:none}
 .kgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.kk{height:52px;border-radius:26px;background:linear-gradient(var(--keytop),var(--key));display:flex;flex-direction:column;align-items:center;justify-content:center}
-.kk b{font:600 24px/1 PJ;font-variant-numeric:tabular-nums}.kk small{font:700 9px PJ;letter-spacing:2px;color:var(--muted);height:10px;margin-top:2px}
-.kcall{display:flex;gap:12px}.kcall .btn{height:56px}.kcall .dis{opacity:.5}
+.kk{height:56px;border-radius:28px;background:var(--wash2);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.kk b{font:600 24px/1 PJ;font-variant-numeric:tabular-nums}.kk small{font:700 11px PJ;letter-spacing:1.5px;color:var(--muted);height:12px;margin-top:2px}
+.w320 .kk{height:48px}
+.kcall{display:flex;gap:8px;align-items:center}.kcall .btn{height:60px;flex:1.3;font-size:18px}.kcall .dis{opacity:.5}
+.wa{display:flex;align-items:center;justify-content:center;gap:6px;height:48px;padding:0 12px;border-radius:24px;background:var(--wash2);color:var(--acci);font:700 13px PJ;flex:none}
+.tog{width:56px;height:56px;border-radius:28px;background:var(--wash2);color:var(--acci);display:flex;align-items:center;justify-content:center;flex:none}
 .pair{display:flex;gap:10px;height:56px}.pair.dis{opacity:.5}
 .btn{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:28px;font:700 16px PJ}
 .btn.p{background:var(--acc);color:var(--on)}.btn.s{background:var(--wash2);color:var(--acci)}
@@ -399,6 +420,8 @@ body{background:#8c867b;font-family:PJ,sans-serif;display:flex;gap:28px;padding:
 SCREENS = {
     "phone-keypad-empty": lambda W, H, t: phone_keypad(W, H, False),
     "phone-keypad-typed": lambda W, H, t: phone_keypad(W, H, True),
+    "phone-keypad-hidden": lambda W, H, t: phone_keypad(W, H, False, True),
+    "phone-keypad-clipboard": lambda W, H, t: phone_keypad(W, H, False, False, True),
     "phone-recents": lambda W, H, t: phone_recents(W, H),
     "phone-favourites": lambda W, H, t: phone_favs(W, H),
     "contacts-list": lambda W, H, t: contacts_list(W, H),

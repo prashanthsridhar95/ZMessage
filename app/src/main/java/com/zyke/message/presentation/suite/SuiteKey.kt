@@ -41,7 +41,7 @@ private const val COMPACT_DIGIT = 24
  * A key of the dial pad: a soft pebble with a little tonal depth (lighter at the top, no shadow) that dips while held and shows a thin
  * accent ring; the digit in tabular figures and, when [showLetters], its letters under it. It fills the cell it is given, so a pad of
  * twelve keys uses the screen height by weight. [spoken] is what a screen reader says ("5", "star", "zero, plus on long press"); a long
- * press (if [onLongClick] is given) buzzes and is announced with [longClickLabel]. A tap ticks. [compact] makes it a pill with a smaller digit,
+ * press (if [onLongClick] is given) buzzes and is announced with [longClickLabel]. A tap ticks. [compact] makes it a pill with a smaller digit and a stronger fill (the strong wash),
  * for a keypad that shares the screen with a list (Zyke Phone's keypad); the 48 dp target stays.
  */
 @OptIn(ExperimentalFoundationApi::class)
@@ -59,6 +59,7 @@ fun SuiteKey(
 ) {
     val shape = if (compact) CircleShape else PebbleShape
     val colors = SuiteTheme.colors
+    val fill = if (compact) listOf(colors.washStrong, colors.washStrong) else listOf(colors.keyTop, colors.key)
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val motion = rememberMotion()
@@ -68,7 +69,7 @@ fun SuiteKey(
         modifier.heightIn(min = SuiteMetrics.target)
             .pressFeedback(source, pressedScale = Motion.PRESSED_SCALE)
             .clip(shape)
-            .background(Brush.verticalGradient(listOf(colors.keyTop, colors.key)))
+            .background(Brush.verticalGradient(fill))
             .border(Ring, colors.accent.copy(alpha = ring), shape)
             .combinedClickable(
                 interactionSource = source, indication = LocalIndication.current, role = Role.Button,

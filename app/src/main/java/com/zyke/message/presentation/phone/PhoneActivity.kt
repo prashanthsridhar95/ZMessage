@@ -119,7 +119,9 @@ class PhoneActivity : SuiteAppActivity(SuiteApps.PHONE) {
 
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
 
-    /** The country of the SIM (a lower-case code, empty without one). Needs no permission. */
-    private fun simCountry(): String? =
-        runCatching { (getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager)?.simCountryIso }.getOrNull()
+    /** The country of the SIM, else of the network (a lower-case code, null without either). Needs no permission. */
+    private fun simCountry(): String? = runCatching {
+        val telephony = getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
+        telephony?.simCountryIso?.takeIf { it.isNotBlank() } ?: telephony?.networkCountryIso?.takeIf { it.isNotBlank() }
+    }.getOrNull()
 }

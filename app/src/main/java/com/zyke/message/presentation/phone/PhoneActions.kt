@@ -1,7 +1,6 @@
 package com.zyke.message.presentation.phone
 
 import com.zyke.message.domain.contacts.ContactSummary
-import com.zyke.message.domain.dialer.CallingCountry
 import com.zyke.message.domain.dialer.DialNumber
 import com.zyke.message.domain.dialer.DialerPreferences
 import com.zyke.message.domain.dialer.WhatsAppApp
@@ -49,6 +48,7 @@ internal class PhoneActions(
     private val emit: (Effect) -> Unit
 ) {
     private var pendingCall: String? = null
+    private var countryHinted = false
     private var pendingWrite: (() -> Unit)? = null
 
     /** The permission snapshot the screens are drawn from (everything granted in Demo mode, where nothing real is touched). */
@@ -102,10 +102,23 @@ internal class PhoneActions(
         if (digits == null) emit(Effect.ShowMessage(NO_WHATSAPP)) else openChat(DialNumber.chatUri(digits))
     }
 
+    /**
+     * WhatsApp needs an international number, so a number typed without a plus gets the default country code (the person's choice in Zyke
+     * Message's settings, else the SIM's and the network's country, else the locale's) without asking. The first time that happens in a visit
+     * the person is told which code was used. Calls never get a code: they dial exactly what was typed.
+     */
     fun whatsAppTyped() {
         val pad = state().pad
         val digits = DialNumber.international(pad.digits, pad.country.code)
-        if (digits == null) emit(Effect.ShowMessage(NO_WHATSAPP)) else openChat(DialNumber.chatUri(digits))
+        if (digits == null) {
+            emit(Effect.ShowMessage(NO_WHATSAPP))
+            return
+        }
+        if (!pad.digits.startsWith("+") && !pad.digits.startsWith("00") && !countryHinted) {
+            countryHinted = true
+            emit(Effect.ShowMessage("Opening with +${pad.country.code}. Change it in Zyke Message's settings."))
+        }
+        openChat(DialNumber.chatUri(digits))
     }
 
     private fun openChat(uri: String) {
@@ -126,8 +139,6 @@ internal class PhoneActions(
         change { copy(dialog = null) }
         emit(Effect.LaunchWhatsApp(uri, app.packageName))
     }
-
-    fun chooseCountry(country: CallingCountry) = deps.preferences.setCountryIso(country.iso)
 
     fun message(number: String) = open(SuiteLinks.message(number))
 

@@ -74,8 +74,9 @@ class SuitePhoneScreensPolicyTest {
         val keyHeight = Regex("""KeyHeight = (\d+)\.dp""").find(panel)!!.groupValues[1].toInt()
         assertTrue("a key is at least 48 dp tall (and grows with the text)", keyHeight >= 48 && "heightIn(min = KeyHeight)" in panel)
         assertTrue("a row is as tall as its tallest key", "IntrinsicSize.Min" in panel)
-        assertTrue("the suggestions are a lazy list with a call button on each row", "LazyColumn(" in set.declaring("fun SuggestionList").code &&
-            "PhoneCallButton(" in set.declaring("fun SuggestionRow").code)
+        val row = set.declaring("fun SuggestionRow").code
+        assertTrue("the suggestions are a lazy list; tap calls, long press has the actions, the end glyph opens the contact", "LazyColumn(" in set.declaring("fun SuggestionList").code &&
+            "Intent.Call(row.number)" in row && "Intent.Menu(target)" in row && "Intent.OpenContact(contact)" in row && "UseNumber" !in set.files.joinToString { it.code })
         assertTrue("backspace held clears; 0 held types a plus", "Intent.Clear" in panel && "Intent.Plus" in panel)
     }
 }

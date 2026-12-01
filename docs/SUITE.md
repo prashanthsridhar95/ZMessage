@@ -105,10 +105,10 @@ Time zones: an all-day event is stored in UTC midnights, so `DeviceEvent.startDa
 
 ### Phone, as built (phase 1)
 
-- **Screens** (`presentation/phone`): a bottom bar Keypad, Recents (missed-call badge), Favourites, Search. *Keypad*, like a phone's own dialer: a scrolling **suggestions** list on top (favourites, often-called numbers and recent calls; while typing, the matching contacts
-  (T9 on names via `PhoneT9`, number matches via `ContactsReader.search`) and the recent calls with the digits), a compact **keypad panel** at the bottom (the number with backspace, long press clears; a chip row with the country chip
-  and Paste (the WhatsApp dialer's `DialNumber`, `CallingCodes` and `CountryChip`) and, once typed, **Message** and **Add to contacts**; pill keys, long press on 0 types a plus; **WhatsApp** and **Call** side by side), and a button that
-  hides the keypad so the suggestions fill the screen.
+- **Screens** (`presentation/phone`): a bottom bar Keypad, Recents (missed-call badge), Favourites, Search. *Keypad*, like a phone's own dialer: light **suggestion rows** on top (Suggested: favourites and often-called numbers; Recents: recent calls; tap calls, long press has the actions, the end glyph opens the
+  contact), a compact **keypad panel** at the bottom (drag handle to hide it, the number row with backspace and, only when the clipboard holds text, Paste; pill keys, long press on 0 types a plus; a small **WhatsApp** and a
+  big **Call**). While typing the list is Matching (T9 on names via `PhoneT9`, number matches via `ContactsReader.search`, recent calls with the digits, the digits in bold) under two action rows, Add to contacts and
+  Send message. A call dials exactly what was typed (no country chip); WhatsApp adds the default country code (Zyke Message's setting, else SIM, network, locale) with `DialNumber`.
   *Recents*: the call log grouped by day and by consecutive same-number same-outcome calls ("Asha (3)"), missed calls in the error tone **and** with their own icon and word, duration,
   the number's kind label, contact name and picture through `AppContacts`; tap calls, long press opens the actions (Call, WhatsApp, Message, Open contact or Add to contacts, History, Copy,
   Remove), the trailing "i" opens the history sheet (all calls, actions, Delete with Undo); search; Clear with a confirmation. *Favourites*: starred contacts, then the numbers called

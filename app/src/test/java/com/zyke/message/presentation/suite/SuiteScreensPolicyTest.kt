@@ -17,17 +17,22 @@ class SuiteScreensPolicyTest {
         val phone = Sources.presentation("phone")
         val tab = phone.body("fun DialPadTab")
         assertTrue("the suggestions take what the panel leaves, by weight", "SuggestionList(" in tab && "Modifier.weight(1f)" in tab && "KeypadPanel(" in tab)
-        assertTrue("it starts open and a floating Keypad button brings it back", "rememberSaveable { mutableStateOf(true) }" in tab && "SuiteFab(\"Keypad\"" in tab)
+        assertTrue("it starts open; hidden, a round Keypad button brings it back", "rememberSaveable { mutableStateOf(true) }" in tab && "SuiteFab(\n                \"Show the keypad\"" in tab.replace("\r", ""))
+        val list = phone.body("fun SuggestionList")
+        assertTrue("the number's actions are the first rows while typing, before the groups",
+            list.indexOf("\"action-add\"") in 0 until list.indexOf("sections.forEach") && "Intent.SaveTyped" in list && "Intent.MessageTyped" in list &&
+                "\"Send message\"" in list && "\"Add to contacts\"" in list)
         val panel = phone.body("fun KeypadPanel")
-        assertTrue("the number and its backspace show only while something is typed", "if (typed) {" in panel && "NumberDisplay(" in panel)
-        assertTrue("the panel never scrolls: only the suggestions do", "verticalScroll" !in phone.files.single { it.name == "DialPadPanel.kt" }.code)
+        assertTrue("a handle on the panel hides it, and nothing else does", "Handle(onHide)" in panel && "detectVerticalDragGestures" in phone.body("fun Handle"))
+        assertTrue("the number row is always there", "NumberRow(" in panel && "FitText(" in phone.body("fun NumberRow"))
+        assertTrue("Paste only while the clipboard holds text and nothing is typed", "pasteable && !typed" in phone.body("fun NumberRow"))
+        val files = phone.files.filter { it.name.startsWith("DialPad") || it.name.startsWith("Pad") }.joinToString("\n") { it.code }
+        assertFalse("no scrolling row and no scrolling panel in the dialer", "horizontalScroll" in files || "verticalScroll" in files)
         val keys = phone.body("fun KeyGrid")
         assertTrue("keys are compact SuiteKey pills", "SuiteKey(" in keys && "compact = true" in keys)
         val calls = phone.body("fun CallRow")
-        assertTrue("WhatsApp and Call side by side, both in words", "\"WhatsApp\"" in calls && "\"Call\"" in calls && "SuiteActionStyle.Secondary" in calls)
-        assertTrue("the country chip and Paste, and the typed number's Message and Add to contacts", "CountryChip(" in phone.code && "\"Paste\"" in phone.code &&
-            "Intent.MessageTyped" in phone.code && "Intent.SaveTyped" in phone.code)
-        assertFalse("no giant pebbles and no scrolling pad any more", "FixedChrome" in phone.code || "PadBody" in phone.code)
+        assertTrue("a small labelled WhatsApp and the big Call", "SuiteActionChip(" in calls && "\"WhatsApp\"" in calls && "\"Call\"" in calls && "CallHeight" in calls)
+        assertFalse("no giant pebbles, no chip row, no country chip", Regex("""FixedChrome|PadBody|ChipRow|CountryChip""").containsMatchIn(phone.code))
     }
 
     @Test

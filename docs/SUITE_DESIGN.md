@@ -186,15 +186,24 @@ Every mock shows light and dark at 360 dp and 320 dp (left to right: 360 light, 
 
 ### Phone
 
-- **Keypad** (`phone-keypad-empty.png`, `phone-keypad-typed.png`), laid out like a phone's own dialer, with Zyke's tokens: the **suggestions on top**, the **keypad at the bottom**,
-  Call under the keys. The top part is a scrolling list titled "Suggested" (one tray row each: pebble avatar, name, the number or "Missed / Outgoing · number", a call button at the end): the favourites,
-  then the often-called numbers, then the recent calls, a number once (`PadSuggestions`); while typing it is "Matching": the contacts the dial pad's own T9 / number match picked
-  (`State.suggestions`), then the recent calls whose number holds the digits; nothing found is a small empty state. A tap fills the keypad with the number, a long press opens the actions, the end button calls.
-  The bottom part is the **compact keypad panel** (`KeypadPanel`: a tray with rounded top corners, only as tall as it needs, so the list gets the rest, roughly 55 / 45): the typed number in tabular figures with its
-  backspace (only while something is typed; held, it clears), a chip row that scrolls sideways (the country chip, Paste and, once typed, Message and Add to contacts) with the **hide-keypad** button at its end,
-  twelve **pill keys** in three columns (`SuiteKey(compact = true)`: 52 dp or more, growing with the text, digit and letters, 0 held types a plus; never giant pebbles), and under them **WhatsApp** (wash, chat glyph)
-  and **Call** (filled) side by side, both labelled in words. The keypad starts open; hiding it lets the suggestions take the whole screen and a floating **Keypad** button (the grid glyph, `SuiteFab`) brings it back.
-  Only the suggestions scroll, never the keys. Bottom bar: the same as Zyke Message's (see below).
+- **Keypad** (`phone-keypad-empty.png`, `phone-keypad-clipboard.png`, `phone-keypad-typed.png`, `phone-keypad-hidden.png`), laid out like a phone's own dialer, with Zyke's tokens: the **suggestions on top**, the
+  **keypad at the bottom**, a big Call. The top part is a scrolling list of **light rows** (no cards: a hairline between rows, 64 dp, a pebble avatar, the name over the number, a glyph at the end that opens the
+  contact or, for a number that is nobody's, adds it). Headings: **Suggested** (the favourites, then the often-called numbers) and **Recents** (the recent calls), a number once and a person once (`PadSuggestions`). A row
+  that has a name reads name over number; a number that is nobody's reads the number over "Unknown" or when it was last called, never the number twice. **Tap calls**, long press opens the actions, nothing fills the pad.
+  Typing turns the list into **Matching** (the contacts the dial pad's own T9 / number match picked, then the recent calls whose number holds the digits) with the typed digits in bold, and the number's actions are its
+  **first rows**: "Add to contacts" and "Send message" (full-width light rows with a wash glyph). Nothing found is a small empty state.
+  The bottom part is the **compact keypad panel** (`KeypadPanel`: a tray with rounded top corners, as tall as it needs, so the list gets the rest): a **drag handle** (tap or swipe down hides the panel; nothing else does),
+  the **number row** (always there: "Enter number" in muted text or the number in large tabular digits that shrink to fit; backspace at the end, held it clears; **Paste** at the start, only while the clipboard holds
+  plain text and nothing is typed, decided from the clipboard's description so no "pasted from clipboard" notice appears, the text is read once, on the tap, and "No phone number on the clipboard" is the answer when
+  there is none), twelve **pill keys** in three columns (`SuiteKey(compact = true)`: 56 dp, 48 dp on a phone shorter than 700 dp, the strong wash as fill, letters 11 sp, 0 held types a plus), and the **Call** row:
+  a small labelled **WhatsApp** pill and the big filled **Call**. There is **no country code** in the dialer: a call dials exactly what was typed, a number without a code is the network's to resolve. WhatsApp needs an
+  international number, so a number typed without a plus gets the default country code (Zyke Message's setting, else the SIM's, the network's, the locale's country) silently; the first time, a message says which code
+  was used and where to change it. Hidden, the suggestions fill the screen and a round **Keypad** button (56 dp, the dial glyph, spoken as "Show the keypad") floats bottom-end above the bar. No row scrolls sideways,
+  and only the suggestions scroll, never the keys. Bottom bar: the same as Zyke Message's (see below).
+
+![phone-keypad-clipboard](design/suite/phone-keypad-clipboard.png)
+
+![phone-keypad-hidden](design/suite/phone-keypad-hidden.png)
 - **Recents** (`phone-recents.png`): large title with a subtitle; filter chips (All, Missed with a count, Outgoing); one tray per day (Today, Yesterday), rows of avatar, name (missed in danger with the missed glyph and the word),
   direction glyph, kind, time, duration; a call button at the end of each row.
 - **Favourites** (`phone-favourites.png`): large title; a grid of tray tiles (big pebble avatar, first name, number kind), then "Often called" in a tray.

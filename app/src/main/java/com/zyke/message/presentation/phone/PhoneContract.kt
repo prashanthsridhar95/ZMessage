@@ -93,18 +93,12 @@ object PhoneContract {
         data object Backspace : Intent
         data object Clear : Intent
         data class Paste(val text: String) : Intent
-        data object OpenCountries : Intent
-        data object CloseCountries : Intent
-        data class PickCountry(val iso: String) : Intent
 
         /** The typed number's three actions. */
         data object CallTyped : Intent
         data object WhatsAppTyped : Intent
         data object MessageTyped : Intent
         data object SaveTyped : Intent
-
-        /** Fill the pad with a number (a suggestion, a favourite). */
-        data class UseNumber(val number: String) : Intent
 
         /** The same actions for any number: a row, a suggestion, a favourite, a history. */
         data class Call(val number: String) : Intent

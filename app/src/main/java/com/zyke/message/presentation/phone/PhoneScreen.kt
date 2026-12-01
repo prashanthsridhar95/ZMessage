@@ -27,7 +27,6 @@ import com.zyke.message.presentation.common.AppBottomBar
 import com.zyke.message.presentation.common.BottomBarItem
 import com.zyke.message.presentation.common.PrivateSnackbarHost
 import com.zyke.message.presentation.common.Text
-import com.zyke.message.presentation.dialer.CountryPickerSheet
 import com.zyke.message.presentation.suite.SuiteActionButton
 import com.zyke.message.presentation.suite.SuiteActionStyle
 import com.zyke.message.presentation.suite.SuiteArt
@@ -60,9 +59,6 @@ fun PhoneScreen(state: State, snackbar: SnackbarHostState, onIntent: (Intent) ->
             PrivateSnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = SuiteMetrics.fabGap))
         }
         PhoneBar(state, onIntent)
-    }
-    if (state.pad.choosingCountry) {
-        CountryPickerSheet(state.pad.country.iso, { onIntent(Intent.PickCountry(it)) }, { onIntent(Intent.CloseCountries) })
     }
     PhoneDialogs(state, onIntent)
 }

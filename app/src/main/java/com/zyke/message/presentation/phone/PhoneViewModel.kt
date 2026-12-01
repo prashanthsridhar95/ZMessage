@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import com.zyke.message.domain.contacts.ContactSummary
 import com.zyke.message.domain.contacts.ContactsReader
 import com.zyke.message.domain.dialer.CallingCodes
+import com.zyke.message.domain.dialer.DialNumber
 import com.zyke.message.domain.phone.CallCapability
 import com.zyke.message.domain.phone.CallLogEntry
 import com.zyke.message.domain.phone.CallLogRepository
@@ -20,7 +21,6 @@ import com.zyke.message.presentation.dialer.backspaced
 import com.zyke.message.presentation.dialer.cleared
 import com.zyke.message.presentation.dialer.pasted
 import com.zyke.message.presentation.dialer.typing
-import com.zyke.message.presentation.dialer.withCountry
 import com.zyke.message.presentation.dialer.withPlus
 import com.zyke.message.presentation.mvi.MviViewModel
 import com.zyke.message.presentation.phone.PhoneContract.Dialog
@@ -76,15 +76,11 @@ class PhoneViewModel(
             Intent.Plus -> pad { withPlus() }
             Intent.Backspace -> pad { backspaced() }
             Intent.Clear -> pad { cleared() }
-            is Intent.Paste -> pad { pasted(intent.text) }
-            Intent.OpenCountries -> reduce { copy(pad = pad.copy(choosingCountry = true)) }
-            Intent.CloseCountries -> reduce { copy(pad = pad.copy(choosingCountry = false)) }
-            is Intent.PickCountry -> pickCountry(intent.iso)
+            is Intent.Paste -> paste(intent.text)
             Intent.CallTyped -> actions.call(currentState().pad.digits)
             Intent.WhatsAppTyped -> actions.whatsAppTyped()
             Intent.MessageTyped -> actions.message(currentState().pad.digits)
             Intent.SaveTyped -> actions.save(currentState().pad.digits, null)
-            is Intent.UseNumber -> pad { pasted(intent.number) }
             is Intent.Call -> actions.call(intent.number)
             is Intent.WhatsApp -> actions.whatsApp(intent.number)
             is Intent.Message -> actions.message(intent.number)
@@ -122,10 +118,13 @@ class PhoneViewModel(
         updateSuggestions()
     }
 
-    private fun pickCountry(iso: String) {
-        val chosen = CallingCodes.byIso(iso) ?: return
-        actions.chooseCountry(chosen)
-        reduce { copy(pad = pad.withCountry(chosen)) }
+    /** The clipboard's text fills the number; a text with no phone number in it changes nothing and says so. */
+    private fun paste(text: String) {
+        if (DialNumber.fromPaste(text).count { it.isDigit() } < PASTE_MIN_DIGITS) {
+            emitEffect(Effect.ShowMessage(NO_NUMBER_ON_CLIPBOARD))
+        } else {
+            pad { pasted(text) }
+        }
     }
 
     private fun openLink(link: SuiteLink) {
@@ -288,6 +287,8 @@ class PhoneViewModel(
 
     private companion object {
         const val NUMBER_MATCHES = 10
+        const val PASTE_MIN_DIGITS = 3
+        const val NO_NUMBER_ON_CLIPBOARD = "No phone number on the clipboard"
         const val SEARCH_LIMIT = 20
         const val SEARCH_DELAY_MS = 150L
 

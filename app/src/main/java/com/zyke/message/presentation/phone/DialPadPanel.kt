@@ -4,36 +4,47 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.zyke.message.R
-import com.zyke.message.presentation.dialer.CountryChip
-import com.zyke.message.presentation.dialer.NumberDisplay
+import com.zyke.message.domain.dialer.DialNumber
+import com.zyke.message.presentation.common.ChromeScale
+import com.zyke.message.presentation.common.FitText
+import com.zyke.message.presentation.common.tappable
 import com.zyke.message.presentation.motion.Motion
 import com.zyke.message.presentation.motion.pressFeedback
 import com.zyke.message.presentation.motion.rememberHaptics
@@ -42,18 +53,28 @@ import com.zyke.message.presentation.phone.PhoneContract.State
 import com.zyke.message.presentation.suite.SuiteActionButton
 import com.zyke.message.presentation.suite.SuiteActionChip
 import com.zyke.message.presentation.suite.SuiteActionStyle
-import com.zyke.message.presentation.suite.SuiteGlyphButton
 import com.zyke.message.presentation.suite.SuiteIcons
 import com.zyke.message.presentation.suite.SuiteKey
 import com.zyke.message.presentation.suite.SuiteMetrics
 import com.zyke.message.presentation.suite.SuiteTheme
+import com.zyke.message.presentation.suite.SuiteType
 import com.zyke.message.presentation.theme.Radius
 import com.zyke.message.presentation.theme.Spacing
 
 private val KeyGap = Spacing.sm
-private val KeyHeight = 52.dp
-private val PanelSide = Spacing.lg
+private val PanelSide = Spacing.md
 private val PanelShape = RoundedCornerShape(topStart = Radius.card, topEnd = Radius.card)
+private val CallHeight = 60.dp
+private val HandleArea = 36.dp
+private val HandleWidth = 36.dp
+private val HandleBar = 4.dp
+private val HIDE_DRAG = 24.dp
+private val DisplayHeight = 52.dp
+private const val DIGITS_SP = 30
+private const val PLACEHOLDER_SP = 18
+private const val SHRINK_TO = 0.5f
+private const val HANDLE_ALPHA = 0.4f
+private const val DISABLED_ALPHA = 0.5f
 
 private class Key(val key: Char, val letters: String, val spoken: String, val longLabel: String? = null)
 
@@ -65,61 +86,88 @@ private val KeyRows: List<List<Key>> = listOf(
 )
 
 /**
- * The compact panel at the bottom of the keypad tab, on a tray with rounded top corners: the number with its backspace (only while something
- * is typed), a row of chips (country, Paste and, once typed, Message and Add to contacts) with the hide button, 52 dp pill keys in three
- * columns, and under them WhatsApp and Call side by side, both labelled. Its height is what it needs; the suggestions take the rest.
+ * The compact panel at the bottom of the keypad tab, on a tray with rounded top corners. Top to bottom: a drag handle (tap or swipe down hides
+ * the panel), the **number row** (Paste at the start only while the clipboard holds text and nothing is typed, the number in large tabular
+ * digits that shrink to fit or "Enter number", backspace), the pill keys in three columns, and the **Call** row: a small labelled WhatsApp pill
+ * and a big filled Call. There is no country code here: a call dials exactly what was typed. Text follows the system size only up to the chrome
+ * cap, so the panel stays as tall as it was designed.
  */
 @Composable
-internal fun KeypadPanel(state: State, onHide: () -> Unit, onIntent: (Intent) -> Unit) {
+internal fun KeypadPanel(state: State, keyHeight: Dp, pasteable: Boolean, onHide: () -> Unit, onIntent: (Intent) -> Unit) {
     val typed = state.pad.digits.isNotEmpty()
-    Column(
-        Modifier.fillMaxWidth().clip(PanelShape).background(SuiteTheme.colors.tray)
-            .padding(start = PanelSide, end = PanelSide, top = Spacing.sm, bottom = Spacing.md),
-        verticalArrangement = Arrangement.spacedBy(KeyGap)
-    ) {
-        if (typed) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Spacer(Modifier.width(SuiteMetrics.target))
-                NumberDisplay(state.pad.display, Modifier.weight(1f))
-                Backspace(onIntent)
-            }
+    ChromeScale {
+        Column(
+            Modifier.fillMaxWidth().clip(PanelShape).background(SuiteTheme.colors.tray)
+                .padding(start = PanelSide, end = PanelSide, bottom = Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(KeyGap)
+        ) {
+            Handle(onHide)
+            NumberRow(state, typed, pasteable, onIntent)
+            KeyGrid(keyHeight, onIntent)
+            CallRow(state, typed, onIntent)
         }
-        ChipRow(state, typed, onHide, onIntent)
-        KeyGrid(onIntent)
-        CallRow(state, typed, onIntent)
     }
 }
 
+/** The handle of the panel: a small bar that hides the panel when tapped or dragged down. It is the only control for that. */
 @Composable
-private fun ChipRow(state: State, typed: Boolean, onHide: () -> Unit, onIntent: (Intent) -> Unit) {
-    val clipboard = LocalClipboardManager.current
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Row(
-            Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(KeyGap),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            CountryChip(state.pad.country) { onIntent(Intent.OpenCountries) }
-            // The clipboard is read here, on this tap, and nowhere else.
-            SuiteActionButton("Paste", { onIntent(Intent.Paste(clipboard.getText()?.text.orEmpty())) }, style = SuiteActionStyle.Quiet)
-            if (typed) {
-                SuiteActionChip("Message", SuiteIcons.Sms, { onIntent(Intent.MessageTyped) })
-                SuiteActionChip("Add to contacts", SuiteIcons.AddPerson, { onIntent(Intent.SaveTyped) })
+private fun Handle(onHide: () -> Unit) {
+    val colors = SuiteTheme.colors
+    val threshold = with(LocalDensity.current) { HIDE_DRAG.toPx() }
+    var dragged by remember { mutableFloatStateOf(0f) }
+    Box(
+        Modifier.fillMaxWidth().height(HandleArea)
+            .pointerInput(onHide) {
+                detectVerticalDragGestures(onDragEnd = { dragged = 0f }, onDragCancel = { dragged = 0f }) { _, amount ->
+                    dragged += amount
+                    if (dragged > threshold) {
+                        dragged = 0f
+                        onHide()
+                    }
+                }
             }
+            .tappable(onHide, onClickLabel = "Hide the keypad")
+            .clearAndSetSemantics { contentDescription = "Hide the keypad" },
+        contentAlignment = Alignment.Center
+    ) {
+        Box(Modifier.size(width = HandleWidth, height = HandleBar).clip(CircleShape).background(colors.muted.copy(alpha = HANDLE_ALPHA)))
+    }
+}
+
+/** The number: Paste at the start (only when useful), the digits between, backspace at the end; always visible. */
+@Composable
+private fun NumberRow(state: State, typed: Boolean, pasteable: Boolean, onIntent: (Intent) -> Unit) {
+    val clipboard = LocalClipboardManager.current
+    val colors = SuiteTheme.colors
+    val spoken = remember(state.pad.display) { if (state.pad.display.isEmpty()) "Enter number" else DialNumber.spoken(state.pad.display) }
+    Row(Modifier.fillMaxWidth().heightIn(min = DisplayHeight), verticalAlignment = Alignment.CenterVertically) {
+        if (pasteable && !typed) {
+            // Whether to show this was decided from the clipboard's description; the text is read here, on this tap, and nowhere else.
+            SuiteActionButton("Paste", { onIntent(Intent.Paste(clipboard.getText()?.text.orEmpty())) }, style = SuiteActionStyle.Quiet)
         }
-        SuiteGlyphButton(SuiteIcons.Keypad, "Hide the keypad", onHide, tint = SuiteTheme.colors.accentInk)
+        FitText(
+            if (typed) state.pad.display else "Enter number",
+            Modifier.weight(1f).padding(horizontal = Spacing.xs).clearAndSetSemantics {
+                liveRegion = LiveRegionMode.Polite
+                contentDescription = spoken
+            },
+            style = if (typed) SuiteType.number.copy(fontSize = DIGITS_SP.sp) else SuiteType.body.copy(fontSize = PLACEHOLDER_SP.sp),
+            color = if (typed) colors.ink else colors.muted, textAlign = TextAlign.Center, minScale = SHRINK_TO
+        )
+        Backspace(typed, onIntent)
     }
 }
 
 /** Twelve pill keys in four rows of three; a row is as tall as its tallest key, so large text grows the keys instead of cutting them. */
 @Composable
-private fun KeyGrid(onIntent: (Intent) -> Unit) {
+private fun KeyGrid(keyHeight: Dp, onIntent: (Intent) -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(KeyGap)) {
         KeyRows.forEach { row ->
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(KeyGap)) {
                 row.forEach { key ->
                     SuiteKey(
                         key.key.toString(), key.letters, key.spoken, { onIntent(Intent.Digit(key.key)) },
-                        Modifier.weight(1f).fillMaxHeight().heightIn(min = KeyHeight),
+                        Modifier.weight(1f).fillMaxHeight().heightIn(min = keyHeight),
                         onLongClick = if (key.key == '0') ({ onIntent(Intent.Plus) }) else null, longClickLabel = key.longLabel,
                         compact = true
                     )
@@ -129,19 +177,20 @@ private fun KeyGrid(onIntent: (Intent) -> Unit) {
     }
 }
 
-/** Backspace; held, it clears the whole number. */
+/** Backspace; held, it clears the whole number. Dimmed and inert while there is nothing to delete. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Backspace(onIntent: (Intent) -> Unit) {
+private fun Backspace(enabled: Boolean, onIntent: (Intent) -> Unit) {
     val source = remember { MutableInteractionSource() }
     val haptics = rememberHaptics()
     Box(
         Modifier
-            .width(SuiteMetrics.target).height(SuiteMetrics.target)
+            .size(SuiteMetrics.target)
+            .alpha(if (enabled) 1f else DISABLED_ALPHA)
             .pressFeedback(source, pressedScale = Motion.PRESSED_SCALE)
             .clip(CircleShape)
             .combinedClickable(
-                interactionSource = source, indication = LocalIndication.current, role = Role.Button,
+                interactionSource = source, indication = LocalIndication.current, enabled = enabled, role = Role.Button,
                 onClickLabel = "Delete the last digit", onClick = { haptics.tick(); onIntent(Intent.Backspace) },
                 onLongClickLabel = "Clear the number", onLongClick = { haptics.longPress(); onIntent(Intent.Clear) }
             )
@@ -152,18 +201,18 @@ private fun Backspace(onIntent: (Intent) -> Unit) {
     }
 }
 
-/** WhatsApp (wash, with a chat glyph) and Call (filled), the same height and both labelled in words. */
+/** A small labelled WhatsApp pill and the big Call beside it: Call is the clear primary. */
 @Composable
 private fun CallRow(state: State, typed: Boolean, onIntent: (Intent) -> Unit) {
     val pad = state.pad
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-        SuiteActionButton(
-            "WhatsApp", { onIntent(Intent.WhatsAppTyped) }, Modifier.weight(1f), SuiteIcons.Chat, SuiteActionStyle.Secondary, pad.canSubmit,
-            "Open WhatsApp chat with ${pad.display}"
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(KeyGap), verticalAlignment = Alignment.CenterVertically) {
+        SuiteActionChip(
+            "WhatsApp", SuiteIcons.Chat, { if (pad.canSubmit) onIntent(Intent.WhatsAppTyped) },
+            Modifier.alpha(if (pad.canSubmit) 1f else DISABLED_ALPHA), "Open WhatsApp chat with ${pad.display}"
         )
         SuiteActionButton(
-            "Call", { onIntent(Intent.CallTyped) }, Modifier.weight(1f), SuiteIcons.Call, SuiteActionStyle.Primary, typed && state.canCall,
-            "Call ${pad.display}"
+            "Call", { onIntent(Intent.CallTyped) }, Modifier.weight(1f).heightIn(min = CallHeight), SuiteIcons.Call,
+            SuiteActionStyle.Primary, typed && state.canCall, "Call ${pad.display}"
         )
     }
 }
