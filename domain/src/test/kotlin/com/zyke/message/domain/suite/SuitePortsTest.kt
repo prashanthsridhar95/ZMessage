@@ -74,11 +74,12 @@ class SuitePortsTest {
     }
 
     @Test fun anAppThatIsNotReadyIsNotAvailableAndIsSwitchedOffIfItWasOn() {
-        val notReady = SuiteApps.entries.first { !it.ready }
-        assertEquals(SuiteIconState.NOT_AVAILABLE, SuiteIconRules.iconState(notReady, IconComponentState.ENABLED))
-        assertEquals(IconComponentState.DISABLED, SuiteIconRules.reconciled(notReady, IconComponentState.ENABLED))
-        assertNull(SuiteIconRules.reconciled(notReady, IconComponentState.MANIFEST_DEFAULT))
-        assertNull(SuiteIconRules.reconciled(notReady, IconComponentState.DISABLED))
+        // Every app of the suite is finished by now, so "not ready" is stated, not looked up.
+        val app = SuiteApps.PHONE
+        assertEquals(SuiteIconState.NOT_AVAILABLE, SuiteIconRules.iconState(app, IconComponentState.ENABLED, ready = false))
+        assertEquals(IconComponentState.DISABLED, SuiteIconRules.reconciled(app, IconComponentState.ENABLED, ready = false))
+        assertNull(SuiteIconRules.reconciled(app, IconComponentState.MANIFEST_DEFAULT, ready = false))
+        assertNull(SuiteIconRules.reconciled(app, IconComponentState.DISABLED, ready = false))
     }
 
     @Test fun aNeverTouchedAppIsShownOnceReadyAndAHiddenOneStaysHidden() {
