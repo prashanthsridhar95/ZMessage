@@ -29,5 +29,3 @@ app/com/zyke/message/presentation/settings/LimitsSection.kt#LimitsSection|200
 app/com/zyke/message/presentation/settings/SettingsScreen.kt|1070
 app/com/zyke/message/presentation/settings/SettingsScreen.kt#GroupContent|313
 app/com/zyke/message/presentation/tour/TourHost.kt#CoachCard|164
-domain/com/zyke/message/domain/classification/GenericTransactionParser.kt|768
-domain/com/zyke/message/domain/ledger/SamePayment.kt|652
