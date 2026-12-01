@@ -37,7 +37,7 @@ object SuiteIcons {
     val Star = R.drawable.ic_star_24
     val StarOutline = R.drawable.ic_contacts_star_outline_24
     val Search = R.drawable.ic_search_24
-    val People = R.drawable.baseline_person_24
+    val People = R.drawable.ic_suite_person_24
     val Labels = R.drawable.baseline_group_24
     val Add = R.drawable.ic_contacts_add_24
     val AddPerson = R.drawable.ic_person_add_24

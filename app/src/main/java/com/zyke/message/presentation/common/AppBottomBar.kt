@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.HorizontalDivider
@@ -84,11 +85,15 @@ private fun AnimatedTabIcon(item: BottomBarItem, selected: Boolean) {
         label = "tab-fill"
     )
     val icon: @Composable () -> Unit = {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(painterResource(item.outline), contentDescription = null, modifier = Modifier.graphicsLayer { alpha = 1f - fill })
+        // A fixed 24 dp box: whatever a drawable's own size, the glyph never changes the pill or the label under it.
+        Box(Modifier.size(ICON_SIZE), contentAlignment = Alignment.Center) {
+            Icon(
+                painterResource(item.outline), contentDescription = null,
+                modifier = Modifier.size(ICON_SIZE).graphicsLayer { alpha = 1f - fill }
+            )
             Icon(
                 painterResource(item.icon), contentDescription = null,
-                modifier = Modifier.graphicsLayer {
+                modifier = Modifier.size(ICON_SIZE).graphicsLayer {
                     alpha = fill
                     val grow = FILL_FROM_SCALE + (1f - FILL_FROM_SCALE) * fill
                     scaleX = grow
@@ -109,3 +114,4 @@ private const val LABEL_MIN_SCALE = 0.7f
 private const val DIVIDER_ALPHA = 0.4f
 private const val BADGE_MAX = 99
 private val DIVIDER_INSET = 8.dp
+private val ICON_SIZE = 24.dp
