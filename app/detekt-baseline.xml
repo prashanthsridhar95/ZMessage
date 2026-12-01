@@ -1670,16 +1670,17 @@
     <ID>MaxLineLength:SubscriptionsPage.kt$"A payment that comes round every month, to the same place for about the same amount, is listed here once three have arrived."</ID>
     <ID>MaxLineLength:SubscriptionsPage.kt$"Found from the payments in your messages, so it can miss one or include one that is not. Only active ones are counted in the total."</ID>
     <ID>MaxLineLength:SubscriptionsPage.kt$Caption("Tap the entries, then tap Merge (the same payment under two names) or Group (different payments to one provider).", maxLines = 4)</ID>
-    <ID>MaxLineLength:SubscriptionsPage.kt$Caption("Zyke Message cannot cancel for you. Mark it once you have, and it will tell you if a charge still comes.", maxLines = 3)</ID>
+    <ID>MaxLineLength:SubscriptionsParts.kt$Caption("Zyke Message cannot cancel for you. Mark it once you have, and it will tell you if a charge still comes.", maxLines = 3)</ID>
     <ID>MaxLineLength:SubscriptionsPage.kt$Caption(listOf(line.cadence.label, sub.reference).filter { it.isNotEmpty() }.joinToString(" \u00b7 ") + " \u00b7 " + if (cancelled) "cancelled ${line.cancelledOn?.let { DayMonth.format(it) }.orEmpty()}" else nextLabel(line, today), maxLines = 2)</ID>
     <ID>MaxLineLength:SubscriptionsPage.kt$FlowRow</ID>
+    <ID>MaxLineLength:SubscriptionsParts.kt$FlowRow</ID>
     <ID>MaxLineLength:SubscriptionsPage.kt$Modifier.fillMaxWidth().semantics { contentDescription = "Merge duplicate subscription entries: pick the entries that are the same payment, or group different payments to one provider" }</ID>
-    <ID>MaxLineLength:SubscriptionsPage.kt$Modifier.padding(top = 2.dp)</ID>
-    <ID>MaxLineLength:SubscriptionsPage.kt$RowAction("Still using it", ButtonStyle.OUTLINE, "I still use ${charge.name}, bring it back") { onStillUsing(charge) }</ID>
-    <ID>MaxLineLength:SubscriptionsPage.kt$Text("\u2248", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)</ID>
+    <ID>MaxLineLength:SubscriptionsParts.kt$Modifier.padding(top = 2.dp)</ID>
+    <ID>MaxLineLength:SubscriptionsParts.kt$RowAction("Still using it", ButtonStyle.OUTLINE, "I still use ${charge.name}, bring it back") { onStillUsing(charge) }</ID>
+    <ID>MaxLineLength:SubscriptionsParts.kt$Text("\u2248", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)</ID>
     <ID>MaxLineLength:SubscriptionsPage.kt$Text(hintLabel(hint.kind), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = toneColor(Tone.WARN))</ID>
     <ID>MaxLineLength:SubscriptionsPage.kt$add(RowAction("Last charge", ButtonStyle.TEXT, "Open the last ${line.label} charge, ${DisplayFormatters.rupees(sub.amount).takeIf { !hidden } ?: "amount hidden"}") { onOpenMessage() })</ID>
-    <ID>MaxLineLength:SubscriptionsPage.kt$if (index &gt; 0) HorizontalDivider(Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))</ID>
+    <ID>MaxLineLength:SubscriptionsParts.kt$if (index &gt; 0) HorizontalDivider(Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))</ID>
     <ID>MaxLineLength:SubscriptionsPage.kt$if (picking) Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { androidx.compose.material3.Checkbox(checked = picked, onCheckedChange = null) }</ID>
     <ID>MaxLineLength:SubscriptionsPage.kt$if (picking) Modifier.semantics(mergeDescendants = true) { role = Role.Checkbox; toggleableState = ToggleableState(picked) } else Modifier</ID>
     <ID>MaxLineLength:SubscriptionsPage.kt$item</ID>
@@ -1687,7 +1688,9 @@
     <ID>MaxLineLength:SubscriptionsPage.kt$line.merchant?.logo ?: MerchantLogo.UPI</ID>
     <ID>MaxLineLength:SubscriptionsPage.kt$menu = merge.menuFor(line.subscription, group.entryMenu(line.subscription, grouped)) { toggle(line.key) }</ID>
     <ID>MaxLineLength:SubscriptionsPage.kt$private</ID>
+    <ID>MaxLineLength:SubscriptionsParts.kt$private</ID>
     <ID>MaxLineLength:SubscriptionsPage.kt$val</ID>
+    <ID>MaxLineLength:SubscriptionsParts.kt$val</ID>
     <ID>MaxLineLength:SubscriptionsPage.kt$val items = remember(rows, state.recurringGroups) { RecurringGroups.arrange(rows, state.recurringGroups, { it.subscription }, { it.state }) }</ID>
     <ID>MaxLineLength:SubscriptionsPage.kt$val liveKeys = remember(lines, state.recurringGroups) { lines.map { it.key }.toSet() + state.recurringGroups.map { RecurringGroups.listKey(it.id) } }</ID>
     <ID>MaxLineLength:SwipeActions.kt$Image(painterResource(icon), contentDescription = null, modifier = Modifier.size(IconSize.lg), colorFilter = ColorFilter.tint(ink))</ID>
