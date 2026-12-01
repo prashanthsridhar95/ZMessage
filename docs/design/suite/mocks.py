@@ -133,7 +133,7 @@ def phone_keypad(W, H, typed):
         sugg = '<div class="sug fvs"><div class="cap">Favourites</div><div class="fvrow">%s</div></div>' % favs
         disp = '<div class="disp"><div class="num hint">Type or paste a number</div></div>'
         sec = '<div class="slim hintrow">Hold 0 for + &nbsp;·&nbsp; hold the backspace to clear</div>'
-    pair = ('<div class="pair"><div class="btn p">%s Call</div><div class="btn s">%s WhatsApp</div></div>' % (ic("ic_contacts_call_24", 22), ic("ic_suite_chat_call_24", 22)))
+    pair = ('<div class="pair%s"><div class="btn p">%s Call</div><div class="btn s">%s WhatsApp</div></div>' % ("" if typed else " dis", ic("ic_contacts_call_24", 22), ic("ic_suite_chat_call_24", 22)))
     body = top + sugg + disp + keypad(W, pad_h) + pair + sec
     return status() + '<div class="col">%s</div>' % body + dock([("ic_dialpad_24", "Keypad"), ("ic_history_24", "Recents"), ("ic_star_24", "Favourites"), ("ic_search_24", "Search")], 0)
 
@@ -341,7 +341,7 @@ body{background:#8c867b;font-family:PJ,sans-serif;display:flex;gap:28px;padding:
 .pad{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,1fr);gap:8px}
 .key{background:linear-gradient(var(--keytop),var(--key));display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}
 .key b{font:600 28px/1 PJ;font-variant-numeric:tabular-nums}.key small{font:700 9px PJ;letter-spacing:2px;color:var(--muted);height:11px;margin-top:3px}
-.pair{display:flex;gap:10px;height:56px}
+.pair{display:flex;gap:10px;height:56px}.pair.dis{opacity:.5}
 .btn{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:28px;font:700 16px PJ}
 .btn.p{background:var(--acc);color:var(--on)}.btn.s{background:var(--wash2);color:var(--acci)}
 .slim{height:48px;display:flex;gap:8px}.slim div{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;font:600 13px PJ;color:var(--acci)}

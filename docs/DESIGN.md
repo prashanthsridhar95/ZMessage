@@ -733,8 +733,9 @@ The conversation page is a chat: received texts keep their cards, texts you sent
 
 ## Zyke suite (Phone, Contacts, Calendar)
 
-The three newer apps look and move exactly like Zyke Message: the same tokens, `FintechCard`, motion funnel, haptics, 320 dp, large font and
-true black rules above; each is its own launcher app with a bottom bar (a rail from 600 dp) and an `AppPage` / `AdaptiveSheet` per screen.
+The three newer apps share Zyke Message's foundations (tokens, motion funnel, haptics, 320 dp, large font and true black rules above) but have a visual identity of
+their own, the **Zyke suite design language** in [SUITE_DESIGN.md](SUITE_DESIGN.md): an accent per app, pebble avatars, trays, a floating dock instead of a bottom bar,
+large collapsing titles and soft keypad keys, built from `presentation/suite`. Pages and sheets still use `AppPage` / `AppFullPage` and `AdaptiveSheet`.
 Their launcher icons are a white glyph (handset, person, calendar) on the palette's green, purple and orange, with a monochrome layer for themed
 icons. Settings, Zyke suite is a card with the four apps (icon, name, one line, a switch to show the icon, Open), one card about accounts and
 one line saying that hiding an icon does not remove the app. SUITE.md section 9 lists the shared components to build once (permission gate,

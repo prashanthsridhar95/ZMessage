@@ -71,6 +71,9 @@ class PageEntry {
     var scrollable by mutableStateOf(true)
     var actions by mutableStateOf<(@Composable RowScope.() -> Unit)?>(null)
     var calm by mutableStateOf(false)
+
+    /** A page that draws everything itself (its own bar, its own scrolling); gets the animated way back. See [AppFullPage]. */
+    var full by mutableStateOf<(@Composable BoxScope.(leave: () -> Unit) -> Unit)?>(null)
 }
 
 @Stable
@@ -117,6 +120,26 @@ fun AppPage(
     }
 }
 
+/**
+ * A page that owns the whole screen: no title row, no scroll, no footer from the host, only its slide-in, the way back and the page's own
+ * [content] with the animated `leave` (call it from your own Back button; it plays the exit and then [onBack]). The suite's detail pages
+ * (a contact) use it to draw a collapsing header. [title] is only for screen readers.
+ */
+@Composable
+fun AppFullPage(title: String, onBack: () -> Unit, content: @Composable BoxScope.(leave: () -> Unit) -> Unit) {
+    val host = LocalPageHost.current ?: return
+    val entry = remember { PageEntry() }
+    SideEffect {
+        entry.title = title
+        entry.onBack = onBack
+        entry.full = content
+    }
+    DisposableEffect(host, entry) {
+        host.entries.add(entry)
+        onDispose { host.entries.remove(entry) }
+    }
+}
+
 @Composable
 fun PageHostLayer(host: PageHost) {
     host.entries.forEach { entry -> key(entry) { PageLayer(entry) } }
@@ -149,7 +172,18 @@ private fun PageLayer(entry: PageEntry) {
         // The page paints its own surface, so it must also say what text on it looks like: without this Text falls back to
         // Compose's default content colour, black, which vanishes on a dark page.
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-        Column(
+        val full = entry.full
+        if (full != null) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.surface)
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {})
+                    .imePadding()
+                    .semantics { paneTitle = entry.title }
+                    .onPreviewKeyEvent { if (it.key == Key.Escape && it.type == KeyEventType.KeyUp) { leave(); true } else false }
+            ) { full(this, ::leave) }
+        } else Column(
             Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.surface)

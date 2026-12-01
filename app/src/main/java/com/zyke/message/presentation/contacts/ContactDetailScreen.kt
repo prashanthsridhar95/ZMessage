@@ -1,14 +1,27 @@
 package com.zyke.message.presentation.contacts
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,36 +29,53 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.zyke.message.R
 import com.zyke.message.domain.contacts.Contact
-import com.zyke.message.presentation.common.AppButton
-import com.zyke.message.presentation.common.AppPage
-import com.zyke.message.presentation.common.ButtonSize
-import com.zyke.message.presentation.common.ButtonStyle
+import com.zyke.message.presentation.common.AppFullPage
 import com.zyke.message.presentation.common.ConfirmDialog
-import com.zyke.message.presentation.common.EmptyState
-import com.zyke.message.presentation.common.ResponsiveRow
+import com.zyke.message.presentation.common.FitText
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.contacts.ContactDetailContract.Intent
 import com.zyke.message.presentation.contacts.ContactDetailContract.State
-import com.zyke.message.presentation.messages.components.Caption
+import com.zyke.message.presentation.suite.SuiteAction
+import com.zyke.message.presentation.suite.SuiteActionPair
+import com.zyke.message.presentation.suite.SuiteArt
+import com.zyke.message.presentation.suite.SuiteEmptyState
+import com.zyke.message.presentation.suite.SuiteGlyphButton
+import com.zyke.message.presentation.suite.SuiteIcons
+import com.zyke.message.presentation.suite.SuiteMetrics
+import com.zyke.message.presentation.suite.SuiteTheme
+import com.zyke.message.presentation.suite.SuiteType
+import com.zyke.message.presentation.theme.Radius
 import com.zyke.message.presentation.theme.Spacing
 
-/** One contact as a page: the person, the quick actions, then a card each for numbers, emails, details, recent activity and accounts. */
+private val BarHeight = 56.dp
+private val HeroHeight = 184.dp
+private val AvatarSize = 96.dp
+private const val NAME_FADE_FROM = 0.6f
+
+/**
+ * One contact as a page, in the suite's language (docs/SUITE_DESIGN.md): a wash header that owns the status bar inset and shrinks as the page scrolls
+ * (the avatar is part of its layout, so nothing can clip it), the bold Call and WhatsApp pair, then a tray each for the numbers (each number once, with
+ * Call, SMS and WhatsApp as three different labelled actions), emails, about, recent activity, and one quiet "Saved in" line.
+ */
 @Composable
 fun ContactDetailScreen(state: State, onIntent: (Intent) -> Unit, onBack: () -> Unit) {
     val contact = state.contact
-    AppPage(title = contact?.displayName?.ifEmpty { "Contact" } ?: "Contact", onBack = onBack,
-        actions = { if (contact != null) DetailActions(contact, onIntent) }) {
-        when {
-            contact != null -> DetailBody(contact, state, onIntent)
-            state.notFound -> EmptyState("This contact is gone", "It may have been deleted or merged in another app.",
-                icon = R.drawable.baseline_person_24)
+    AppFullPage(title = contact?.displayName?.ifEmpty { "Contact" } ?: "Contact", onBack = onBack) { leave ->
+        if (contact != null) {
+            DetailPage(contact, state, onIntent, leave)
+        } else {
+            Gone(state.notFound, leave)
         }
     }
     if (state.confirmDelete && contact != null) {
@@ -57,16 +87,111 @@ fun ContactDetailScreen(state: State, onIntent: (Intent) -> Unit, onBack: () -> 
     }
 }
 
+/** While loading, only the bar; when the contact is gone (deleted or merged in another app), the way back and one calm line. */
+@Composable
+private fun Gone(notFound: Boolean, leave: () -> Unit) {
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        Row(Modifier.fillMaxWidth().height(BarHeight), verticalAlignment = Alignment.CenterVertically) {
+            SuiteGlyphButton(SuiteIcons.Back, "Back", leave, Modifier.padding(start = Spacing.xs))
+        }
+        if (notFound) {
+            SuiteEmptyState(
+                "This contact is gone", "It may have been deleted or merged in another app.", SuiteArt.People,
+                Modifier.padding(top = Spacing.xxl)
+            )
+        }
+    }
+}
+
+@Composable
+private fun BoxScope.DetailPage(contact: Contact, state: State, onIntent: (Intent) -> Unit, leave: () -> Unit) {
+    val scroll = rememberScrollState()
+    val heroPx = with(LocalDensity.current) { HeroHeight.toPx() }
+    val collapse: () -> Float = remember(scroll, heroPx) { { (scroll.value / heroPx).coerceIn(0f, 1f) } }
+    val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + BarHeight + HeroHeight
+    Column(
+        Modifier.fillMaxSize().verticalScroll(scroll).navigationBarsPadding().padding(horizontal = SuiteMetrics.gutter),
+        verticalArrangement = Arrangement.spacedBy(SuiteMetrics.blockGap)
+    ) {
+        Spacer(Modifier.height(top - SuiteMetrics.blockGap))
+        DetailBody(contact, state, onIntent)
+        Spacer(Modifier.height(Spacing.xxl))
+    }
+    ContactHeader(contact, collapse, leave) { DetailActions(contact, onIntent) }
+}
+
+@Composable
+private fun DetailBody(contact: Contact, state: State, onIntent: (Intent) -> Unit) {
+    QuickActions(contact, onIntent)
+    NumbersTray(contact, onIntent)
+    EmailsTray(contact, onIntent)
+    AboutTray(contact)
+    ActivityTray(contact, state.recentCalls) { contact.primaryNumber?.let { onIntent(Intent.MessageTapped(it)) } }
+    SavedInRow(contact) { onIntent(Intent.AddAccountTapped) }
+    DeleteRow(contact.displayName.ifEmpty { "this contact" }) { onIntent(Intent.DeleteTapped) }
+}
+
+/**
+ * The header: Back, the name (it fades in as the hero goes), the actions, and the hero (avatar, name, organisation) whose height follows [collapse]. It floats
+ * over the content and adds the status bar inset itself.
+ */
+@Composable
+private fun BoxScope.ContactHeader(contact: Contact, collapse: () -> Float, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit) {
+    val colors = SuiteTheme.colors
+    val shape = RoundedCornerShape(bottomStart = Radius.hero, bottomEnd = Radius.hero)
+    Column(Modifier.align(Alignment.TopCenter).fillMaxWidth().clip(shape).background(colors.wash).statusBarsPadding()) {
+        Row(Modifier.fillMaxWidth().height(BarHeight), verticalAlignment = Alignment.CenterVertically) {
+            SuiteGlyphButton(SuiteIcons.Back, "Back", onBack, Modifier.padding(start = Spacing.xs))
+            Text(
+                contact.displayName.ifEmpty { "Contact" },
+                Modifier.weight(1f).padding(horizontal = Spacing.sm).graphicsLayer {
+                    alpha = ((collapse() - NAME_FADE_FROM) / (1f - NAME_FADE_FROM)).coerceIn(0f, 1f)
+                },
+                style = SuiteType.title, maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+            actions()
+        }
+        Hero(contact, collapse)
+    }
+}
+
+/** The avatar, the name and the organisation; the box shrinks to nothing as [collapse] reaches 1, and what is inside fades. */
+@Composable
+private fun Hero(contact: Contact, collapse: () -> Float) {
+    Box(
+        Modifier.fillMaxWidth().clipToBounds().layout { measurable, constraints ->
+            val placeable = measurable.measure(constraints)
+            val high = (placeable.height * (1f - collapse().coerceIn(0f, 1f))).toInt()
+            layout(placeable.width, high) { placeable.placeRelative(0, 0) }
+        }
+    ) {
+        Column(
+            Modifier.fillMaxWidth().height(HeroHeight).padding(horizontal = SuiteMetrics.gutter)
+                .graphicsLayer { alpha = 1f - collapse().coerceIn(0f, 1f) },
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
+        ) {
+            ContactAvatar(contact.displayName, contact.id, contact.hasPhoto, AvatarSize, thumbnail = false)
+            FitText(
+                contact.displayName.ifEmpty { "No name" }, Modifier.padding(top = Spacing.md).semantics { heading() },
+                style = SuiteType.headline, textAlign = TextAlign.Center, minScale = 0.6f
+            )
+            contact.organization?.let {
+                Text(it, style = SuiteType.caption, color = SuiteTheme.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
 @Composable
 private fun RowScope.DetailActions(contact: Contact, onIntent: (Intent) -> Unit) {
     var menu by remember { mutableStateOf(false) }
-    ContactAction(
-        if (contact.starred) R.drawable.ic_contacts_star_24 else R.drawable.ic_contacts_star_outline_24,
+    SuiteGlyphButton(
+        if (contact.starred) SuiteIcons.Star else SuiteIcons.StarOutline,
         if (contact.starred) "Remove from favourites" else "Add to favourites", { onIntent(Intent.StarTapped) }
     )
-    ContactAction(R.drawable.ic_edit_24, "Edit contact", { onIntent(Intent.EditTapped) })
-    Box {
-        ContactAction(R.drawable.ic_more_vert_24, "More", { menu = true })
+    SuiteGlyphButton(SuiteIcons.Edit, "Edit contact", { onIntent(Intent.EditTapped) })
+    Box(Modifier.padding(end = Spacing.xs)) {
+        SuiteGlyphButton(SuiteIcons.More, "More", { menu = true })
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             DropdownMenuItem(text = { Text("Share") }, onClick = { menu = false; onIntent(Intent.ShareTapped) })
             DropdownMenuItem(text = { Text("Delete") }, onClick = { menu = false; onIntent(Intent.DeleteTapped) })
@@ -74,40 +199,13 @@ private fun RowScope.DetailActions(contact: Contact, onIntent: (Intent) -> Unit)
     }
 }
 
-@Composable
-private fun DetailBody(contact: Contact, state: State, onIntent: (Intent) -> Unit) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-        Hero(contact)
-        QuickActions(contact, onIntent)
-        NumbersCard(contact, onIntent)
-        EmailsCard(contact, onIntent)
-        AboutCard(contact)
-        ActivityCard(contact, state.recentCalls) { contact.primaryNumber?.let { onIntent(Intent.MessageTapped(it)) } }
-        AccountsCard(contact) { onIntent(Intent.AddAccountTapped) }
-        AppButton("Delete contact", { onIntent(Intent.DeleteTapped) }, Modifier.fillMaxWidth(), style = ButtonStyle.OUTLINE)
-    }
-}
-
-@Composable
-private fun Hero(contact: Contact) {
-    Column(Modifier.fillMaxWidth().padding(vertical = Spacing.md), horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-        ContactAvatar(contact.displayName, contact.id, contact.hasPhoto, 104.dp, thumbnail = false)
-        Text(
-            contact.displayName.ifEmpty { "No name" }, Modifier.padding(top = Spacing.sm).semantics { heading() },
-            style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center
-        )
-        contact.organization?.let { Caption(it, maxLines = 2, textAlign = TextAlign.Center) }
-    }
-}
-
-/** Call, Message and WhatsApp for the number to use first; equal-width buttons that stack on a narrow phone or at large text. */
+/** Call and WhatsApp for the number to use first: the bold pair, which stacks on a narrow phone or at large text. SMS is under each number. */
 @Composable
 private fun QuickActions(contact: Contact, onIntent: (Intent) -> Unit) {
     val number = contact.primaryNumber ?: return
-    ResponsiveRow(Modifier.fillMaxWidth(), spacing = Spacing.sm) {
-        AppButton("Call", { onIntent(Intent.CallTapped(number)) }, Modifier.cell(), size = ButtonSize.REGULAR)
-        AppButton("Message", { onIntent(Intent.MessageTapped(number)) }, Modifier.cell(), style = ButtonStyle.TONAL)
-        AppButton("WhatsApp", { onIntent(Intent.WhatsAppTapped(number)) }, Modifier.cell(), style = ButtonStyle.TONAL)
-    }
+    val name = contact.displayName.ifEmpty { "this contact" }
+    SuiteActionPair(
+        SuiteAction("Call", { onIntent(Intent.CallTapped(number)) }, SuiteIcons.Call, description = "Call $name"),
+        SuiteAction("WhatsApp", { onIntent(Intent.WhatsAppTapped(number)) }, SuiteIcons.Chat, description = "WhatsApp $name")
+    )
 }
