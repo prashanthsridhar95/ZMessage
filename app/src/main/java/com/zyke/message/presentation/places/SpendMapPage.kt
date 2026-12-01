@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -196,36 +197,7 @@ internal fun SpendMapPage(request: MapRequest, onDismiss: () -> Unit) {
                     MapButton(layer.label, "Layer: ${layer.label}. Tap to change", wide = true) { layerName = MapLayer.entries[(layer.ordinal + 1) % MapLayer.entries.size].name }
                 }
 
-                Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                    Text(
-                        when {
-                            demo -> "Map pictures are off in demo"
-                            tiles != null -> "© OpenStreetMap contributors"
-                            else -> "Map pictures are off"
-                        },
-                        Modifier.align(Alignment.End).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp)
-                            .then(if (!demo && tiles == null) Modifier.tappable({ picturesAsk = true }, role = Role.Button, onClickLabel = "Turn on map pictures") else Modifier),
-                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.control)).background(MaterialTheme.colorScheme.surface)
-                            .border(BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)), RoundedCornerShape(Radius.control))
-                            .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            if (inView.count == 0) Text("No payments in view", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                            else Row(verticalAlignment = Alignment.Bottom) {
-                                PrivateAmount(DisplayFormatters.rupees(inView.total), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                Text(
-                                    " across ${DisplayFormatters.count(inView.count, "payment", "payments")} in view",
-                                    Modifier.padding(start = Spacing.xs), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary
-                                )
-                            }
-                        }
-                        AppButton("Places", { listing = true }, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)
-                    }
-                }
+                MapBottomBar(demo, tiles != null, inView, onAskPictures = { picturesAsk = true }, onShowList = { listing = true })
             }
         }
     }
@@ -252,6 +224,47 @@ internal fun SpendMapPage(request: MapRequest, onDismiss: () -> Unit) {
         )
     }
     if (picturesAsk) MapPicturesSheet(onDismiss = { picturesAsk = false }, onTurnOn = { viewModel.onIntent(Intent.SetMapPictures(true)); picturesAsk = false })
+}
+
+/** The credit line (and, when pictures are off, how to turn them on) above the card that totals what is in view. */
+@Composable
+private fun BoxScope.MapBottomBar(
+    demo: Boolean,
+    tilesOn: Boolean,
+    inView: SpendPoints.InView,
+    onAskPictures: () -> Unit,
+    onShowList: () -> Unit
+) {
+    Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        Text(
+            when {
+                demo -> "Map pictures are off in demo"
+                tilesOn -> "© OpenStreetMap contributors"
+                else -> "Map pictures are off"
+            },
+            Modifier.align(Alignment.End).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp)
+                .then(if (!demo && !tilesOn) Modifier.tappable(onAskPictures, role = Role.Button, onClickLabel = "Turn on map pictures") else Modifier),
+            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface
+        )
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.control)).background(MaterialTheme.colorScheme.surface)
+                .border(BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)), RoundedCornerShape(Radius.control))
+                .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                if (inView.count == 0) Text("No payments in view", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                else Row(verticalAlignment = Alignment.Bottom) {
+                    PrivateAmount(DisplayFormatters.rupees(inView.total), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        " across ${DisplayFormatters.count(inView.count, "payment", "payments")} in view",
+                        Modifier.padding(start = Spacing.xs), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary
+                    )
+                }
+            }
+            AppButton("Places", onShowList, style = ButtonStyle.TEXT, size = ButtonSize.COMPACT)
+        }
+    }
 }
 
 /** The words that ask for map pictures: the only thing a map square request reveals is which part of the world is on screen. */

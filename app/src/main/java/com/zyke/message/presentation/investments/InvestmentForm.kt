@@ -9,8 +9,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,9 +39,8 @@ import com.zyke.message.presentation.messages.components.Caption
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.Locale
-import java.util.UUID
 
-private fun plain(v: BigDecimal?): String = v?.stripTrailingZeros()?.toPlainString().orEmpty()
+internal fun plain(v: BigDecimal?): String = v?.stripTrailingZeros()?.toPlainString().orEmpty()
 
 private fun day(date: LocalDate): String = FormatCache.pattern("d MMM yyyy", Locale.getDefault()).format(date)
 
@@ -88,66 +85,11 @@ internal fun InvestmentFormSheet(
     onDelete: (() -> Unit)? = null,
     renewal: Boolean = false
 ) {
-    val t0 = initial?.terms ?: Terms()
-    var kindName by rememberSaveable { mutableStateOf((initial?.kind ?: startKind).name) }
-    var name by rememberSaveable { mutableStateOf(initial?.name.orEmpty()) }
-    var institution by rememberSaveable { mutableStateOf(initial?.institution.orEmpty()) }
-    var investedText by rememberSaveable { mutableStateOf(plain(initial?.invested?.takeIf { it.signum() > 0 })) }
-    var currentText by rememberSaveable { mutableStateOf(plain(initial?.currentValue)) }
-    var asOfText by rememberSaveable { mutableStateOf((initial?.valueAsOf ?: today).toString()) }
-    var startText by rememberSaveable {
-        mutableStateOf((initial?.startDate ?: if ((initial?.kind ?: startKind).isDeposit) today else null)?.toString().orEmpty())
-    }
-    var notes by rememberSaveable { mutableStateOf(initial?.notes.orEmpty()) }
-    var receipt by rememberSaveable { mutableStateOf(initial?.receiptNo.orEmpty()) }
-    var rateText by rememberSaveable { mutableStateOf(plain(initial?.terms?.ratePercent?.takeIf { it.signum() > 0 })) }
-    var compoundingName by rememberSaveable { mutableStateOf(t0.compounding.name) }
-    // Tenure is entered in months or years; or the maturity date is entered and the tenure is worked out.
-    val startTenure = initial?.let { InvestmentMath.tenureMonths(it) }
-    var byDate by rememberSaveable { mutableStateOf(initial != null && t0.tenureMonths == null && t0.maturityDate != null) }
-    var inYears by rememberSaveable { mutableStateOf(startTenure != null && startTenure % 12 == 0) }
-    var tenureText by rememberSaveable {
-        mutableStateOf(startTenure?.let { if (it % 12 == 0) (it / 12).toString() else it.toString() } ?: if (initial == null) "12" else "")
-    }
-    var maturityText by rememberSaveable { mutableStateOf(t0.maturityDate?.toString().orEmpty()) }
-    var givenText by rememberSaveable { mutableStateOf(plain(t0.maturityAmountGiven)) }
-    var payoutName by rememberSaveable { mutableStateOf(t0.payout.name) }
-    var leads by rememberSaveable { mutableStateOf(t0.remindLeadDays.sortedDescending().joinToString(",")) }
-    var installmentText by rememberSaveable { mutableStateOf(plain(t0.monthlyInstallment)) }
-    var dayText by rememberSaveable { mutableStateOf(t0.installmentDay?.toString().orEmpty()) }
-    var paidText by rememberSaveable { mutableStateOf(t0.installmentsPaidOverride?.toString().orEmpty()) }
-    var rdReminder by rememberSaveable { mutableStateOf(t0.installmentReminder) }
-
-    val kind = InvestmentKind.valueOf(kindName)
-    val start = runCatching { LocalDate.parse(startText) }.getOrNull()
-    val maturity = runCatching { LocalDate.parse(maturityText) }.getOrNull()
-    val asOf = runCatching { LocalDate.parse(asOfText) }.getOrNull() ?: today
-    val tenureMonths = tenureText.toIntOrNull()?.let { if (inYears) it * 12 else it }
-    val leadSet = leads.split(',').mapNotNull { it.trim().toIntOrNull() }.toSet()
-
-    val draft = Holding(
-        id = initial?.id ?: UUID.randomUUID().toString(), kind = kind, name = name.trim(), institution = institution.trim(),
-        invested = if (kind == InvestmentKind.RECURRING_DEPOSIT) BigDecimal.ZERO else investedText.toBigDecimalOrNull() ?: BigDecimal.ZERO,
-        currentValue = currentText.toBigDecimalOrNull(), valueAsOf = if (currentText.isBlank()) null else asOf,
-        startDate = start, notes = notes.trim(), receiptNo = receipt.trim(),
-        terms = if (!kind.isDeposit) Terms() else Terms(
-            ratePercent = rateText.toBigDecimalOrNull() ?: BigDecimal.ZERO,
-            compounding = Compounding.valueOf(compoundingName),
-            tenureMonths = if (byDate) null else tenureMonths,
-            maturityDate = if (byDate) maturity else null,
-            maturityAmountGiven = givenText.toBigDecimalOrNull(),
-            payout = if (kind == InvestmentKind.FIXED_DEPOSIT) Payout.valueOf(payoutName) else Payout.CUMULATIVE,
-            monthlyInstallment = installmentText.toBigDecimalOrNull(),
-            installmentDay = dayText.toIntOrNull(),
-            installmentsPaidOverride = paidText.toIntOrNull(),
-            remindLeadDays = leadSet, installmentReminder = rdReminder
-        ),
-        status = initial?.status ?: com.zyke.message.domain.investments.HoldingStatus.ACTIVE,
-        closedOn = initial?.closedOn, closedAmount = initial?.closedAmount, history = initial?.history.orEmpty(), renewedFrom = initial?.renewedFrom
-    )
+    val s = rememberInvestmentFormState(initial, startKind, today)
+    val kind = s.kind
+    val asOf = s.asOf(today)
+    val draft = s.draft(initial, today)
     val errors = HoldingCheck.validate(draft, today)
-    // Only what the person has started typing is called wrong; an empty field is explained by the hint instead.
-    fun shown(field: String, text: String): String? = errors[field]?.takeIf { text.isNotBlank() }
     val valid = errors.isEmpty()
 
     FormSheet(
@@ -177,106 +119,161 @@ internal fun InvestmentFormSheet(
         onSecondary = onDelete,
         asPage = false
     ) {
-        if (initial == null || renewal) {
-            FormGroup("What is it?") {
-                val kinds = InvestmentKind.entries
-                Chips(kinds.map { ChipOption(it.label, it == kind) }, onSelect = { kindName = kinds[it].name })
-            }
-        }
-        FormField(
-            "Name", name, { name = it }, error = shown("name", name),
-            placeholder = when (kind) {
-                InvestmentKind.FIXED_DEPOSIT -> "Society FD, Bank FD 2026"
-                InvestmentKind.RECURRING_DEPOSIT -> "Monthly RD"
-                InvestmentKind.MUTUAL_FUND -> "Index fund, Parag Parikh Flexi Cap"
-                InvestmentKind.STOCKS -> "Zerodha holdings"
-                InvestmentKind.GOLD -> "Gold coins, Sovereign gold bond"
-                else -> "What you call it"
-            },
-            capitalization = KeyboardCapitalization.Sentences
-        )
-        FormField(
-            if (kind.isDeposit) "Bank or fund society" else "Institution or fund house (optional)", institution, { institution = it },
-            suggestions = (institutions + CardCatalog.banks).distinct(), capitalization = KeyboardCapitalization.Words,
-            placeholder = if (kind.isDeposit) "Where you put the money" else "AMC, broker or shop"
-        )
-
-        if (kind.isDeposit) {
-            if (kind == InvestmentKind.RECURRING_DEPOSIT) {
-                MoneyField("Monthly installment", installmentText, { installmentText = it }, shown("installment", installmentText))
-                DayOfMonthField("Installment day of the month", dayText, { dayText = it }, supporting = "Leave unset to use the start date's day")
-            } else {
-                MoneyField("Amount invested", investedText, { investedText = it }, shown("invested", investedText))
-            }
-            DateField("Start date", start, { startText = it?.toString().orEmpty() }, presets = listOf("Today" to today), supporting = errors["startDate"])
-            FormField(
-                "Interest rate a year (%)", rateText, { rateText = it.filter { c -> c.isDigit() || c == '.' } }, placeholder = "7.25",
-                keyboardType = KeyboardType.Decimal, error = shown("rate", rateText)
-            )
-            PickField(
-                "Interest is added", Compounding.entries.map { it.label }, Compounding.valueOf(compoundingName).label,
-                onPick = { picked -> Compounding.entries.firstOrNull { it.label == picked }?.let { compoundingName = it.name } },
-                supporting = "Banks usually compound every quarter"
-            )
-            FormGroup("How long?") {
-                Chips(listOf(ChipOption("Tenure", !byDate), ChipOption("Maturity date", byDate)), onSelect = { byDate = it == 1 })
-                if (byDate) {
-                    DateField("Maturity date", maturity, { maturityText = it?.toString().orEmpty() }, supporting = errors["maturity"] ?: errors["tenure"])
-                } else {
-                    Chips(listOf(ChipOption("Months", !inYears), ChipOption("Years", inYears)), onSelect = { inYears = it == 1 })
-                    FormField(
-                        if (inYears) "Tenure (years)" else "Tenure (months)", tenureText, { tenureText = it.filter { c -> c.isDigit() } },
-                        keyboardType = KeyboardType.Number, error = shown("tenure", tenureText)
-                    )
-                }
-            }
-            MoneyField(
-                "Maturity amount as per receipt (optional)", givenText, { givenText = it }, shown("maturityGiven", givenText),
-                supporting = "Fund societies often have their own terms: enter the amount from your receipt to use it"
-            )
-            if (kind == InvestmentKind.FIXED_DEPOSIT) {
-                FormGroup("Interest") {
-                    Chips(
-                        Payout.entries.map { ChipOption(it.label, it.name == payoutName) },
-                        onSelect = { payoutName = Payout.entries[it].name }
-                    )
-                }
-            }
-            FormGroup("Remind me before it matures") {
-                val options = Terms.LEAD_OPTIONS
-                Chips(
-                    options.map { ChipOption(if (it == 0) "On the day" else "$it days before", it in leadSet) },
-                    onSelect = { i ->
-                        val lead = options[i]
-                        leads = (if (lead in leadSet) leadSet - lead else leadSet + lead).sortedDescending().joinToString(",")
-                    }
-                )
-                Caption("A reminder at 9:00 on each of these days", maxLines = 2)
-            }
-            if (kind == InvestmentKind.RECURRING_DEPOSIT) {
-                SwitchRow("Remind me of each installment", rdReminder, { rdReminder = it }, "Two days before the installment day")
-                FormField(
-                    "Installments already paid (optional)", paidText, { paidText = it.filter { c -> c.isDigit() } },
-                    keyboardType = KeyboardType.Number, supporting = "Counted from the start date unless you enter it"
-                )
-            }
-            DepositPreview(draft, today)
-        } else {
-            MoneyField("Amount invested", investedText, { investedText = it }, shown("invested", investedText))
-            MoneyField("Current value", currentText, { currentText = it }, shown("currentValue", currentText), supporting = "What it is worth today")
-            DateField("Value as of", asOf, { asOfText = (it ?: today).toString() }, presets = listOf("Today" to today))
-            DateField(
-                "Started on (optional)", start, { startText = it?.toString().orEmpty() }, clearable = true,
-                supporting = "With a date, the yearly growth rate is shown"
-            )
-        }
-        FormField("Receipt or certificate number (optional)", receipt, { receipt = it }, capitalization = KeyboardCapitalization.Characters)
-        FormField(
-            "Notes (optional)", notes, { notes = it }, capitalization = KeyboardCapitalization.Sentences, singleLine = false,
-            placeholder = if (kind.isDeposit) "Nominee, folio, branch" else "Units, NAV, folio"
-        )
+        KindAndNameFields(s, initial, renewal, institutions, errors)
+        if (kind.isDeposit) DepositFields(s, errors, draft, today) else HoldingValueFields(s, errors, today)
+        NotesFields(s)
     }
 }
+
+@Composable
+private fun KindAndNameFields(
+    s: InvestmentFormState,
+    initial: Holding?,
+    renewal: Boolean,
+    institutions: List<String>,
+    errors: Map<String, String>
+) {
+    var kindName by s.kindName
+    var name by s.name
+    var institution by s.institution
+    val kind = s.kind
+    if (initial == null || renewal) {
+        FormGroup("What is it?") {
+            val kinds = InvestmentKind.entries
+            Chips(kinds.map { ChipOption(it.label, it == kind) }, onSelect = { kindName = kinds[it].name })
+        }
+    }
+    FormField(
+        "Name", name, { name = it }, error = errors.shown("name", name),
+        placeholder = when (kind) {
+            InvestmentKind.FIXED_DEPOSIT -> "Society FD, Bank FD 2026"
+            InvestmentKind.RECURRING_DEPOSIT -> "Monthly RD"
+            InvestmentKind.MUTUAL_FUND -> "Index fund, Parag Parikh Flexi Cap"
+            InvestmentKind.STOCKS -> "Zerodha holdings"
+            InvestmentKind.GOLD -> "Gold coins, Sovereign gold bond"
+            else -> "What you call it"
+        },
+        capitalization = KeyboardCapitalization.Sentences
+    )
+    FormField(
+        if (kind.isDeposit) "Bank or fund society" else "Institution or fund house (optional)", institution, { institution = it },
+        suggestions = (institutions + CardCatalog.banks).distinct(), capitalization = KeyboardCapitalization.Words,
+        placeholder = if (kind.isDeposit) "Where you put the money" else "AMC, broker or shop"
+    )
+}
+
+@Composable
+private fun DepositFields(s: InvestmentFormState, errors: Map<String, String>, draft: Holding, today: LocalDate) {
+    var investedText by s.investedText
+    var startText by s.startText
+    var rateText by s.rateText
+    var compoundingName by s.compoundingName
+    var byDate by s.byDate
+    var inYears by s.inYears
+    var tenureText by s.tenureText
+    var maturityText by s.maturityText
+    var givenText by s.givenText
+    var payoutName by s.payoutName
+    var leads by s.leads
+    var installmentText by s.installmentText
+    var dayText by s.dayText
+    var paidText by s.paidText
+    var rdReminder by s.rdReminder
+    val kind = s.kind
+    val start = s.start
+    val maturity = s.maturity
+    val leadSet = s.leadSet
+    if (kind == InvestmentKind.RECURRING_DEPOSIT) {
+        MoneyField("Monthly installment", installmentText, { installmentText = it }, errors.shown("installment", installmentText))
+        DayOfMonthField("Installment day of the month", dayText, { dayText = it }, supporting = "Leave unset to use the start date's day")
+    } else {
+        MoneyField("Amount invested", investedText, { investedText = it }, errors.shown("invested", investedText))
+    }
+    DateField("Start date", start, { startText = it?.toString().orEmpty() }, presets = listOf("Today" to today), supporting = errors["startDate"])
+    FormField(
+        "Interest rate a year (%)", rateText, { rateText = it.filter { c -> c.isDigit() || c == '.' } }, placeholder = "7.25",
+        keyboardType = KeyboardType.Decimal, error = errors.shown("rate", rateText)
+    )
+    PickField(
+        "Interest is added", Compounding.entries.map { it.label }, Compounding.valueOf(compoundingName).label,
+        onPick = { picked -> Compounding.entries.firstOrNull { it.label == picked }?.let { compoundingName = it.name } },
+        supporting = "Banks usually compound every quarter"
+    )
+    FormGroup("How long?") {
+        Chips(listOf(ChipOption("Tenure", !byDate), ChipOption("Maturity date", byDate)), onSelect = { byDate = it == 1 })
+        if (byDate) {
+            DateField("Maturity date", maturity, { maturityText = it?.toString().orEmpty() }, supporting = errors["maturity"] ?: errors["tenure"])
+        } else {
+            Chips(listOf(ChipOption("Months", !inYears), ChipOption("Years", inYears)), onSelect = { inYears = it == 1 })
+            FormField(
+                if (inYears) "Tenure (years)" else "Tenure (months)", tenureText, { tenureText = it.filter { c -> c.isDigit() } },
+                keyboardType = KeyboardType.Number, error = errors.shown("tenure", tenureText)
+            )
+        }
+    }
+    MoneyField(
+        "Maturity amount as per receipt (optional)", givenText, { givenText = it }, errors.shown("maturityGiven", givenText),
+        supporting = "Fund societies often have their own terms: enter the amount from your receipt to use it"
+    )
+    if (kind == InvestmentKind.FIXED_DEPOSIT) {
+        FormGroup("Interest") {
+            Chips(
+                Payout.entries.map { ChipOption(it.label, it.name == payoutName) },
+                onSelect = { payoutName = Payout.entries[it].name }
+            )
+        }
+    }
+    FormGroup("Remind me before it matures") {
+        val options = Terms.LEAD_OPTIONS
+        Chips(
+            options.map { ChipOption(if (it == 0) "On the day" else "$it days before", it in leadSet) },
+            onSelect = { i ->
+                val lead = options[i]
+                leads = (if (lead in leadSet) leadSet - lead else leadSet + lead).sortedDescending().joinToString(",")
+            }
+        )
+        Caption("A reminder at 9:00 on each of these days", maxLines = 2)
+    }
+    if (kind == InvestmentKind.RECURRING_DEPOSIT) {
+        SwitchRow("Remind me of each installment", rdReminder, { rdReminder = it }, "Two days before the installment day")
+        FormField(
+            "Installments already paid (optional)", paidText, { paidText = it.filter { c -> c.isDigit() } },
+            keyboardType = KeyboardType.Number, supporting = "Counted from the start date unless you enter it"
+        )
+    }
+    DepositPreview(draft, today)
+}
+
+@Composable
+private fun HoldingValueFields(s: InvestmentFormState, errors: Map<String, String>, today: LocalDate) {
+    var investedText by s.investedText
+    var currentText by s.currentText
+    var asOfText by s.asOfText
+    var startText by s.startText
+    val start = s.start
+    val asOf = s.asOf(today)
+    MoneyField("Amount invested", investedText, { investedText = it }, errors.shown("invested", investedText))
+    MoneyField("Current value", currentText, { currentText = it }, errors.shown("currentValue", currentText), supporting = "What it is worth today")
+    DateField("Value as of", asOf, { asOfText = (it ?: today).toString() }, presets = listOf("Today" to today))
+    DateField(
+        "Started on (optional)", start, { startText = it?.toString().orEmpty() }, clearable = true,
+        supporting = "With a date, the yearly growth rate is shown"
+    )
+}
+
+@Composable
+private fun NotesFields(s: InvestmentFormState) {
+    var notes by s.notes
+    var receipt by s.receipt
+    val kind = s.kind
+    FormField("Receipt or certificate number (optional)", receipt, { receipt = it }, capitalization = KeyboardCapitalization.Characters)
+    FormField(
+        "Notes (optional)", notes, { notes = it }, capitalization = KeyboardCapitalization.Sentences, singleLine = false,
+        placeholder = if (kind.isDeposit) "Nominee, folio, branch" else "Units, NAV, folio"
+    )
+}
+
+private fun Map<String, String>.shown(field: String, text: String): String? = this[field]?.takeIf { text.isNotBlank() }
 
 /** "Matures on 12 Mar 2027 · ₹1,07,186 · interest ₹7,186 · 128 days to go", live as the terms are typed. */
 @Composable

@@ -140,35 +140,21 @@ internal fun PlacesSettingsContent() {
                 )
             }
             val problem = PlaceHealth.problem(facts)
-            FintechCard {
-                RowTitle(PlaceHealth.title(problem), color = if (problem == null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error)
-                PlaceHealth.detail(problem).takeIf { it.isNotEmpty() }?.let { Caption(it, Modifier.padding(top = Spacing.xs), maxLines = 6) }
-                Caption(
-                    "${DisplayFormatters.count(state.places.size, "place", "places")} saved on this phone",
-                    Modifier.padding(top = Spacing.xs), maxLines = 2
-                )
-                ResponsiveRow(Modifier.fillMaxWidth().padding(top = Spacing.md), spacing = Spacing.sm) {
-                    val label = PlaceHealth.action(problem)
-                    if (label != null) {
-                        AppButton(
-                            label,
-                            {
-                                when (problem) {
-                                    PlaceProblem.READING_PAUSED -> viewModel.onIntent(PlacesIntent.ResumeReading)
-                                    PlaceProblem.CANNOT_HEAR_TEXTS -> askSms.launch(Manifest.permission.RECEIVE_SMS)
-                                    PlaceProblem.NEEDS_LOCATION -> allowLocation()
-                                    PlaceProblem.NEEDS_ALL_THE_TIME -> allowAllTheTime()
-                                    PlaceProblem.LOCATION_SERVICES_OFF -> openLocationSettings()
-                                    PlaceProblem.RECEIVER_OFF -> { viewModel.onIntent(PlacesIntent.FixReceiver); recheck += 1 }
-                                    else -> Unit
-                                }
-                            },
-                            Modifier.cell()
-                        )
+            PlacesHealthCard(
+                problem, state.places.size,
+                onFix = {
+                    when (problem) {
+                        PlaceProblem.READING_PAUSED -> viewModel.onIntent(PlacesIntent.ResumeReading)
+                        PlaceProblem.CANNOT_HEAR_TEXTS -> askSms.launch(Manifest.permission.RECEIVE_SMS)
+                        PlaceProblem.NEEDS_LOCATION -> allowLocation()
+                        PlaceProblem.NEEDS_ALL_THE_TIME -> allowAllTheTime()
+                        PlaceProblem.LOCATION_SERVICES_OFF -> openLocationSettings()
+                        PlaceProblem.RECEIVER_OFF -> { viewModel.onIntent(PlacesIntent.FixReceiver); recheck += 1 }
+                        else -> Unit
                     }
-                    AppButton("Turn off", { switchOff() }, Modifier.cell(), style = ButtonStyle.OUTLINE)
-                }
-            }
+                },
+                onTurnOff = { switchOff() }
+            )
         }
     }
 
@@ -179,75 +165,14 @@ internal fun PlacesSettingsContent() {
     }
 
     if (!demo) {
-        FintechCard {
-            ToggleRow(
-                title = "Map pictures",
-                description = "From OpenStreetMap, only when the map is open",
-                checked = s.mapPictures,
-                onCheckedChange = { wanted -> if (wanted) picturesAsk = true else viewModel.onIntent(PlacesIntent.SetMapPictures(false)) }
-            )
-            Caption(
-                "Map pictures come from OpenStreetMap; only the tile coordinates being viewed are requested. Off, the pins and heat still work on a blank grid.",
-                Modifier.padding(top = Spacing.xs), maxLines = 5
-            )
-        }
-        FintechCard {
-            ToggleRow(
-                title = "Place names",
-                description = "Street or area, from the phone's geocoder",
-                checked = s.geocodeNames,
-                onCheckedChange = { wanted -> viewModel.onIntent(PlacesIntent.SetPlaceNames(wanted)) }
-            )
-            Caption(
-                "The phone's own geocoder turns a position into a name. On some phones it asks a remote service (often Google's), which then sees the position. Turn this off to see coordinates instead.",
-                Modifier.padding(top = Spacing.xs), maxLines = 6
-            )
-        }
-        FintechCard {
-            Text("Keep places for", Modifier.heading(), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            Caption("Older places are removed on their own, and so is the place of a deleted message.", Modifier.padding(top = Spacing.xs, bottom = Spacing.sm), maxLines = 3)
-            Chips(
-                SpendPlaceSettings.KEEP_CHOICES.map { m -> ChipOption(if (m == 0) "Until I delete" else "$m months", m == s.keepMonths) },
-                onSelect = { i -> viewModel.onIntent(PlacesIntent.SetKeepMonths(SpendPlaceSettings.KEEP_CHOICES[i])) }
-            )
-        }
-        FintechCard {
-            ToggleRow(
-                title = "Include places in my backup",
-                description = "Off: places stay on this phone",
-                checked = s.includeInBackup,
-                onCheckedChange = { wanted -> viewModel.onIntent(PlacesIntent.SetIncludeInBackup(wanted)) }
-            )
-            Caption("A backup is encrypted with your passphrase. Places travel in it only if you turn this on.", Modifier.padding(top = Spacing.xs), maxLines = 3)
-        }
-        if (s.captureOverrides.isNotEmpty() || s.skipOverrides.isNotEmpty()) {
-            FintechCard {
-                RowTitle("Your choices for shops")
-                Caption(
-                    "${s.captureOverrides.size} shops always get a place, ${s.skipOverrides.size} never do. Online shops and subscriptions are skipped unless you say otherwise on a payment.",
-                    Modifier.padding(top = Spacing.xs), maxLines = 4
-                )
-                AppButton("Forget these choices", { viewModel.onIntent(PlacesIntent.ForgetShopChoices) }, Modifier.fillMaxWidth().padding(top = Spacing.md), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)
-            }
-        }
-        FintechCard {
-            RowTitle("Delete all places")
-            Caption("Removes every saved place and every name you gave a spot. Payments and messages stay.", Modifier.padding(top = Spacing.xs), maxLines = 3)
-            AppButton("Delete all places", { deleting = true }, Modifier.fillMaxWidth().padding(top = Spacing.md), style = ButtonStyle.DANGER, enabled = state.places.isNotEmpty() || state.names.isNotEmpty())
-        }
+        PlacesChoiceCards(
+            s, state.places.isNotEmpty() || state.names.isNotEmpty(), viewModel::onIntent,
+            onAskPictures = { picturesAsk = true }, onDeleteAll = { deleting = true }
+        )
     }
 
     if (explaining) {
-        AdaptiveSheet("Remember where I spend", { explaining = false }) {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                Text(com.zyke.message.domain.places.PlacesPrompt.CONSENT_PROMISE, style = MaterialTheme.typography.bodyLarge)
-                com.zyke.message.domain.places.PlacesPrompt.CONSENT_POINTS.forEach { Caption("\u2022 $it", maxLines = 5) }
-                ResponsiveRow(Modifier.fillMaxWidth(), spacing = Spacing.sm) {
-                    AppButton("Not now", { explaining = false }, Modifier.cell(), style = ButtonStyle.OUTLINE)
-                    AppButton("Continue", { explaining = false; switchOn() }, Modifier.cell())
-                }
-            }
-        }
+        PlacesConsentSheet(onDismiss = { explaining = false }, onContinue = { explaining = false; switchOn() })
     }
     if (picturesAsk) MapPicturesSheet(onDismiss = { picturesAsk = false }, onTurnOn = { viewModel.onIntent(PlacesIntent.SetMapPictures(true)); picturesAsk = false })
     if (deleting) {
@@ -258,5 +183,110 @@ internal fun PlacesSettingsContent() {
             onConfirm = { viewModel.onIntent(PlacesIntent.DeleteAll); deleting = false },
             onDismiss = { deleting = false }
         )
+    }
+}
+
+/** The choices that only apply on a real phone: map pictures, place names, how long to keep places, backup, shop choices, delete. */
+@Composable
+private fun PlacesChoiceCards(
+    s: SpendPlaceSettings,
+    hasData: Boolean,
+    onIntent: (PlacesIntent) -> Unit,
+    onAskPictures: () -> Unit,
+    onDeleteAll: () -> Unit
+) {
+    FintechCard {
+        ToggleRow(
+            title = "Map pictures",
+            description = "From OpenStreetMap, only when the map is open",
+            checked = s.mapPictures,
+            onCheckedChange = { wanted -> if (wanted) onAskPictures() else onIntent(PlacesIntent.SetMapPictures(false)) }
+        )
+        Caption(
+            "Map pictures come from OpenStreetMap; only the tile coordinates being viewed are requested. Off, the pins and heat still work on a blank grid.",
+            Modifier.padding(top = Spacing.xs), maxLines = 5
+        )
+    }
+    FintechCard {
+        ToggleRow(
+            title = "Place names",
+            description = "Street or area, from the phone's geocoder",
+            checked = s.geocodeNames,
+            onCheckedChange = { wanted -> onIntent(PlacesIntent.SetPlaceNames(wanted)) }
+        )
+        Caption(
+            "The phone's own geocoder turns a position into a name. On some phones it asks a remote service (often Google's), which then sees the position. Turn this off to see coordinates instead.",
+            Modifier.padding(top = Spacing.xs), maxLines = 6
+        )
+    }
+    FintechCard {
+        Text("Keep places for", Modifier.heading(), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        Caption("Older places are removed on their own, and so is the place of a deleted message.", Modifier.padding(top = Spacing.xs, bottom = Spacing.sm), maxLines = 3)
+        Chips(
+            SpendPlaceSettings.KEEP_CHOICES.map { m -> ChipOption(if (m == 0) "Until I delete" else "$m months", m == s.keepMonths) },
+            onSelect = { i -> onIntent(PlacesIntent.SetKeepMonths(SpendPlaceSettings.KEEP_CHOICES[i])) }
+        )
+    }
+    FintechCard {
+        ToggleRow(
+            title = "Include places in my backup",
+            description = "Off: places stay on this phone",
+            checked = s.includeInBackup,
+            onCheckedChange = { wanted -> onIntent(PlacesIntent.SetIncludeInBackup(wanted)) }
+        )
+        Caption("A backup is encrypted with your passphrase. Places travel in it only if you turn this on.", Modifier.padding(top = Spacing.xs), maxLines = 3)
+    }
+    if (s.captureOverrides.isNotEmpty() || s.skipOverrides.isNotEmpty()) {
+        FintechCard {
+            RowTitle("Your choices for shops")
+            Caption(
+                "${s.captureOverrides.size} shops always get a place, ${s.skipOverrides.size} never do. Online shops and subscriptions are skipped unless you say otherwise on a payment.",
+                Modifier.padding(top = Spacing.xs), maxLines = 4
+            )
+            AppButton("Forget these choices", { onIntent(PlacesIntent.ForgetShopChoices) }, Modifier.fillMaxWidth().padding(top = Spacing.md), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)
+        }
+    }
+    FintechCard {
+        RowTitle("Delete all places")
+        Caption("Removes every saved place and every name you gave a spot. Payments and messages stay.", Modifier.padding(top = Spacing.xs), maxLines = 3)
+        AppButton("Delete all places", { onDeleteAll() }, Modifier.fillMaxWidth().padding(top = Spacing.md), style = ButtonStyle.DANGER, enabled = hasData)
+    }
+}
+
+/** What is wrong, if anything, with remembering places, and the one button that fixes it. */
+@Composable
+private fun PlacesHealthCard(problem: PlaceProblem?, placeCount: Int, onFix: () -> Unit, onTurnOff: () -> Unit) {
+    FintechCard {
+        RowTitle(PlaceHealth.title(problem), color = if (problem == null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error)
+        PlaceHealth.detail(problem).takeIf { it.isNotEmpty() }?.let { Caption(it, Modifier.padding(top = Spacing.xs), maxLines = 6) }
+        Caption(
+            "${DisplayFormatters.count(placeCount, "place", "places")} saved on this phone",
+            Modifier.padding(top = Spacing.xs), maxLines = 2
+        )
+        ResponsiveRow(Modifier.fillMaxWidth().padding(top = Spacing.md), spacing = Spacing.sm) {
+            val label = PlaceHealth.action(problem)
+            if (label != null) {
+                AppButton(
+                    label,
+                    onFix,
+                    Modifier.cell()
+                )
+            }
+            AppButton("Turn off", onTurnOff, Modifier.cell(), style = ButtonStyle.OUTLINE)
+        }
+    }
+}
+
+@Composable
+private fun PlacesConsentSheet(onDismiss: () -> Unit, onContinue: () -> Unit) {
+    AdaptiveSheet("Remember where I spend", onDismiss) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            Text(com.zyke.message.domain.places.PlacesPrompt.CONSENT_PROMISE, style = MaterialTheme.typography.bodyLarge)
+            com.zyke.message.domain.places.PlacesPrompt.CONSENT_POINTS.forEach { Caption("\u2022 $it", maxLines = 5) }
+            ResponsiveRow(Modifier.fillMaxWidth(), spacing = Spacing.sm) {
+                AppButton("Not now", onDismiss, Modifier.cell(), style = ButtonStyle.OUTLINE)
+                AppButton("Continue", onContinue, Modifier.cell())
+            }
+        }
     }
 }
