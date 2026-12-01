@@ -219,7 +219,7 @@ Motion only through the funnel; detekt-clean (lines at most 140, no unused param
 |---|---|
 | Phone | Recents, Favourites, Search, the history sheet, the actions sheet, the country picker, the call-log gate, dialogs |
 | Contacts | list (favourites strip, Your card, account switcher), Favourites, Labels, search, editor, duplicates, settings, permission gate |
-| Calendar | Week, Day, Agenda, event detail, event editor, search, settings, sheets, permission gate |
+| Calendar | Done in stage 2: Week, Day (long press makes an event), Agenda (date pebbles, tray per day), month (draggable day panel), event detail, event editor, search, settings, sheets, FAB collapse. Left: the permission gate (still `OnboardingHero`) |
 
 ## 11. What is not verified
 

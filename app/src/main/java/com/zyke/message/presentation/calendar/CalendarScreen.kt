@@ -9,6 +9,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,6 +48,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 private val TodaySize = 32.dp
+private const val FAB_SCROLL_SLOP = 2f
 private val NotCollapsed: () -> Float = { 0f }
 
 /**
@@ -50,6 +59,15 @@ private val NotCollapsed: () -> Float = { 0f }
 @Composable
 internal fun CalendarScreen(state: State, onIntent: (Intent) -> Unit, modifier: Modifier = Modifier) {
     val month = state.view == ViewMode.MONTH
+    var fabExpanded by remember { mutableStateOf(true) }
+    val scrollWatch = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (available.y < -FAB_SCROLL_SLOP) fabExpanded = false else if (available.y > FAB_SCROLL_SLOP) fabExpanded = true
+                return Offset.Zero
+            }
+        }
+    }
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Column(Modifier.fillMaxSize()) {
             Header(state, onIntent)
@@ -59,7 +77,7 @@ internal fun CalendarScreen(state: State, onIntent: (Intent) -> Unit, modifier: 
                     style = SuiteType.caption, color = SuiteTheme.colors.accentInk
                 )
             }
-            Box(Modifier.weight(1f).padding(bottom = if (month) 0.dp else suiteBottomInset())) {
+            Box(Modifier.weight(1f).nestedScroll(scrollWatch).padding(bottom = if (month) 0.dp else suiteBottomInset())) {
                 when (state.view) {
                     ViewMode.MONTH -> MonthView(state, onIntent)
                     ViewMode.WEEK -> TimeGridView(state, CalendarGrid.weekDays(state.anchor, state.firstDay), onIntent)
@@ -71,7 +89,7 @@ internal fun CalendarScreen(state: State, onIntent: (Intent) -> Unit, modifier: 
         if (!month) {
             SuiteFab(
                 "Event", SuiteIcons.Add, { onIntent(Intent.NewEventTapped(state.selected)) },
-                Modifier.align(Alignment.BottomEnd).aboveDock()
+                Modifier.align(Alignment.BottomEnd).aboveDock(), expanded = fabExpanded
             )
         }
         CalendarDock(state, onIntent, Modifier.align(Alignment.BottomCenter))
