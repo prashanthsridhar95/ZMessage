@@ -48,7 +48,7 @@ class HomeDeckPolicyTest {
 
     @Test
     fun everyGestureOnTheCardIsAlsoAButtonAndAScreenReaderAction() {
-        val screen = text("fun TriageScreen")
+        val screen = Sources.declaringAll("fun TriageScreen", "fun TagRow").text
         for (label in listOf("Sweep it", "Got it", "Previous card", "Next card")) {
             assertTrue("custom action $label", Regex("""CustomAccessibilityAction\("$label"""").containsMatchIn(screen))
         }
