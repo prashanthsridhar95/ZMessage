@@ -243,13 +243,19 @@ private fun PlacesChoiceCards(
                 "${s.captureOverrides.size} shops always get a place, ${s.skipOverrides.size} never do. Online shops and subscriptions are skipped unless you say otherwise on a payment.",
                 Modifier.padding(top = Spacing.xs), maxLines = 4
             )
-            AppButton("Forget these choices", { onIntent(PlacesIntent.ForgetShopChoices) }, Modifier.fillMaxWidth().padding(top = Spacing.md), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT)
+            AppButton(
+                "Forget these choices", { onIntent(PlacesIntent.ForgetShopChoices) },
+                Modifier.fillMaxWidth().padding(top = Spacing.md), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT
+            )
         }
     }
     FintechCard {
         RowTitle("Delete all places")
         Caption("Removes every saved place and every name you gave a spot. Payments and messages stay.", Modifier.padding(top = Spacing.xs), maxLines = 3)
-        AppButton("Delete all places", { onDeleteAll() }, Modifier.fillMaxWidth().padding(top = Spacing.md), style = ButtonStyle.DANGER, enabled = hasData)
+        AppButton(
+            "Delete all places", { onDeleteAll() }, Modifier.fillMaxWidth().padding(top = Spacing.md),
+            style = ButtonStyle.DANGER, enabled = hasData
+        )
     }
 }
 

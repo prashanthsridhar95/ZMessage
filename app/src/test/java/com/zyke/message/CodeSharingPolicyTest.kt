@@ -15,6 +15,12 @@ class CodeSharingPolicyTest {
     /** The text of the file that declares [symbol] (`"object CodeSharer"`), wherever it lives. */
     private fun text(symbol: String) = Sources.declaring(symbol).text
     private val shareCodesFile get() = Sources.declaring("class ShareCodes")
+    /** The page was split by section: the entry and page, the state holder, the sections, the history lists and the dialogs. */
+    private val pageFiles get() = Sources.declaringAll(
+        "fun CodeSharingEntry", "class CodeSharingUi", "fun CodeSharingIntro", "fun CodeSharingSeen", "fun CodeSharingDialogsA"
+    )
+    private val pageNames get() = pageFiles.names
+    private val pageText get() = pageFiles.text
     private fun code(symbol: String) = code(Sources.declaring(symbol))
     private fun code(file: Sources.SourceFile) = file.text.lines().filter { !it.trim().startsWith("//") && !it.trim().startsWith("*") && !it.trim().startsWith("/*") }
 
@@ -27,7 +33,7 @@ class CodeSharingPolicyTest {
         assertEquals(1, Regex("""CodeSharing\.review\(""").findAll(code(shareCodesFile).joinToString("\n")).count())
         // The test code is started from the page but takes the very same path (ShareCodes.handle), nothing of its own.
         val testCallers = kotlinFiles().filter { f -> code(f).any { it.contains("sendTestCode(") } && f.name != Sources.declaring("object CodeSharer").name }.map { it.name }
-        assertEquals(listOf(Sources.declaring("fun CodeSharingEntry").name, Sources.declaring("class CodeSharingViewModel").name), testCallers.sorted())
+        assertEquals(listOf(Sources.declaring("fun CodeSharingDialogsB").name, Sources.declaring("class CodeSharingViewModel").name), testCallers.sorted())
         val shareCodes = shareCodesFile.text
         assertTrue(shareCodes.substringAfter("fun sendTestCode").contains("handle(fake, rules, test = contact)"))
         assertEquals(2, Regex("""\bhandle\((message|fake),""").findAll(code(shareCodesFile).joinToString("\n")).count())
@@ -44,24 +50,25 @@ class CodeSharingPolicyTest {
         val permission = kotlinFiles().filter { f -> code(f).any { it.contains("permission.SEND_SMS") } }.map { it.name }.sorted()
         // "Check balance by SMS" asks on its own Send button (see BalanceCheckPolicyTest); it sends through CodeSharer.sendPlain.
         // "Refresh balances before my digest" asks when its switch is turned on (BalanceRefreshSetting).
-        assertEquals(listOf(Sources.declaring("class BalanceTarget").name, Sources.declaring("fun BalanceRefreshSetting").name, Sources.declaring("object CodeSharer").name, Sources.declaring("fun CodeSharingEntry").name, Sources.declaring("fun ComposerEffects").name, Sources.declaring("class SmsSender").name), permission)
+        assertEquals(listOf(Sources.declaring("class BalanceTarget").name, Sources.declaring("fun BalanceRefreshSetting").name, Sources.declaring("object CodeSharer").name, Sources.declaring("class CodeSharingUi").name, Sources.declaring("fun CodeSharingIntro").name, Sources.declaring("fun ComposerEffects").name, Sources.declaring("class SmsSender").name).sorted(), permission)
         assertFalse("READ_CONTACTS must never be requested", Sources.appText("src/main/AndroidManifest.xml").contains("CONTACTS"))
         assertFalse(kotlinFiles().any { f -> code(f).any { it.contains("READ_CONTACTS") } })
     }
 
     @Test fun theSendPermissionIsOnlyAskedForWhenTheSwitchIsTurnedOn() {
-        val page = text("fun CodeSharingEntry")
+        val page = pageText
         // ComposerEffects asks only after the person taps Send or Retry on a text (ComposerViewModel emits AskSendPermission from that tap).
         // The runtime request sits behind the master switch, the "allow" buttons of the health card and the test button.
         assertTrue(page.contains("askToTurnOn.launch(needed)"))
-        for (other in kotlinFiles().filter { it.name != Sources.declaring("fun CodeSharingEntry").name && it.name != Sources.declaring("class BalanceTarget").name && it.name != Sources.declaring("fun BalanceRefreshSetting").name && it.name != Sources.declaring("fun ComposerEffects").name }) {
+        for (other in kotlinFiles().filter { it.name !in pageNames && it.name != Sources.declaring("class BalanceTarget").name && it.name != Sources.declaring("fun BalanceRefreshSetting").name && it.name != Sources.declaring("fun ComposerEffects").name }) {
             assertFalse("${other.name} must not request SEND_SMS", code(other).any { it.contains("SEND_SMS") && it.contains("launch") })
         }
         assertEquals(1, Regex("""android\.permission\.SEND_SMS""").findAll(Sources.appText("src/main/AndroidManifest.xml")).count())
     }
 
     @Test fun noCodeNumberOrMessageTextIsLoggedStoredOrPutInANotification() {
-        val files = listOf("object CodeSharer", "class CodeShareStatusReceiver", "class CodeSharingRepositoryImpl", "fun CodeSharingEntry", "fun ReceivedSendersSheet")
+        val files = listOf("object CodeSharer", "class CodeShareStatusReceiver", "class CodeSharingRepositoryImpl", "fun CodeSharingEntry", "class CodeSharingUi", "fun CodeSharingIntro",
+            "fun CodeSharingSeen", "fun CodeSharingDialogsA", "fun ReceivedSendersSheet")
         val risky = Regex("""\.number|\.text\b|codeKey|\.body\b|\.code\b|\$\{?(code|number|text|body)\b""")
         for (name in files) {
             for (line in code(name)) {
@@ -124,7 +131,7 @@ class CodeSharingPolicyTest {
     }
 
     @Test fun thePageExplainsItselfAndTheTeachingNeedsAConfirmation() {
-        val page = text("fun CodeSharingEntry")
+        val page = pageText
         assertTrue(page.contains("Recent codes seen"))
         assertTrue(page.contains("Why wasn't it sent?"))
         assertTrue(page.contains("Last text seen by the receiver: "))
@@ -157,7 +164,7 @@ class CodeSharingPolicyTest {
         assertTrue(picker.contains("No codes received yet"))
         assertTrue(picker.contains("AdaptiveSheet("))
         // Removing a source asks first, and the earlier learned-header store is only read to be migrated.
-        val page = text("fun CodeSharingEntry")
+        val page = pageText
         assertTrue(page.substringAfter("removing?.let").substringBefore("if (picking)").contains("ConfirmDialog("))
         assertTrue(repo.contains("ShareMigration.fromLearned("))
         assertFalse(Regex("""learnHeader|forgetHeader|ShareLearning""").containsMatchIn(kotlinFiles().joinToString("\n") { it.text }))

@@ -253,7 +253,10 @@ private fun HoldingValueFields(s: InvestmentFormState, errors: Map<String, Strin
     val start = s.start
     val asOf = s.asOf(today)
     MoneyField("Amount invested", investedText, { investedText = it }, errors.shown("invested", investedText))
-    MoneyField("Current value", currentText, { currentText = it }, errors.shown("currentValue", currentText), supporting = "What it is worth today")
+    MoneyField(
+        "Current value", currentText, { currentText = it }, errors.shown("currentValue", currentText),
+        supporting = "What it is worth today"
+    )
     DateField("Value as of", asOf, { asOfText = (it ?: today).toString() }, presets = listOf("Today" to today))
     DateField(
         "Started on (optional)", start, { startText = it?.toString().orEmpty() }, clearable = true,

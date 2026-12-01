@@ -2,13 +2,18 @@ package com.zyke.message.presentation.messages.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.zyke.message.domain.categories.CategoryKey
 import com.zyke.message.domain.categories.CategoryOptions
 import com.zyke.message.domain.categories.CustomCategories
@@ -136,7 +141,8 @@ internal fun CategorySheet(
                 SwitchRow("Also file the $sameNameCount other \"$nick\" ${if (sameNameCount == 1) "payment" else "payments"} here", alsoSameName) { alsoSameName = !alsoSameName }
             }
 
-            if (query.isBlank() && item.category == MessageCategory.OTHERS && !chosenHere && suggestion == null) {
+            val undecided = item.category == MessageCategory.OTHERS && !chosenHere && suggestion == null
+            if (query.isBlank() && undecided) {
                 com.zyke.message.presentation.ai.AiCategoryIdea(shownName, available) { idea ->
                     val built = idea.builtIn
                     val own = customs.firstOrNull { it.id == idea.customId }

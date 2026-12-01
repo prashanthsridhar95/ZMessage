@@ -15,11 +15,8 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.UUID
 
-/**
- * What the person has typed into the investment form so far. Each field is a saveable state, so the draft survives
- * rotation; the derived values and the [Holding] being built read from them.
- */
-internal class InvestmentFormState(
+/** What the person types for every kind of holding. */
+internal class BasicsState(
     val kindName: MutableState<String>,
     val name: MutableState<String>,
     val institution: MutableState<String>,
@@ -28,7 +25,11 @@ internal class InvestmentFormState(
     val asOfText: MutableState<String>,
     val startText: MutableState<String>,
     val notes: MutableState<String>,
-    val receipt: MutableState<String>,
+    val receipt: MutableState<String>
+)
+
+/** The terms of a deposit: rate, compounding, tenure or maturity date, the receipt's amount and the payout. */
+internal class DepositTermsState(
     val rateText: MutableState<String>,
     val compoundingName: MutableState<String>,
     val byDate: MutableState<Boolean>,
@@ -36,13 +37,49 @@ internal class InvestmentFormState(
     val tenureText: MutableState<String>,
     val maturityText: MutableState<String>,
     val givenText: MutableState<String>,
-    val payoutName: MutableState<String>,
+    val payoutName: MutableState<String>
+)
+
+/** Reminders, and the installments of a recurring deposit. */
+internal class InstallmentState(
     val leads: MutableState<String>,
     val installmentText: MutableState<String>,
     val dayText: MutableState<String>,
     val paidText: MutableState<String>,
     val rdReminder: MutableState<Boolean>
+)
+
+/**
+ * What the person has typed into the investment form so far. Each field is a saveable state, so the draft survives
+ * rotation; the derived values and the [Holding] being built read from them.
+ */
+internal class InvestmentFormState(
+    private val basics: BasicsState,
+    private val terms: DepositTermsState,
+    private val installments: InstallmentState
 ) {
+    val kindName: MutableState<String> get() = basics.kindName
+    val name: MutableState<String> get() = basics.name
+    val institution: MutableState<String> get() = basics.institution
+    val investedText: MutableState<String> get() = basics.investedText
+    val currentText: MutableState<String> get() = basics.currentText
+    val asOfText: MutableState<String> get() = basics.asOfText
+    val startText: MutableState<String> get() = basics.startText
+    val notes: MutableState<String> get() = basics.notes
+    val receipt: MutableState<String> get() = basics.receipt
+    val rateText: MutableState<String> get() = terms.rateText
+    val compoundingName: MutableState<String> get() = terms.compoundingName
+    val byDate: MutableState<Boolean> get() = terms.byDate
+    val inYears: MutableState<Boolean> get() = terms.inYears
+    val tenureText: MutableState<String> get() = terms.tenureText
+    val maturityText: MutableState<String> get() = terms.maturityText
+    val givenText: MutableState<String> get() = terms.givenText
+    val payoutName: MutableState<String> get() = terms.payoutName
+    val leads: MutableState<String> get() = installments.leads
+    val installmentText: MutableState<String> get() = installments.installmentText
+    val dayText: MutableState<String> get() = installments.dayText
+    val paidText: MutableState<String> get() = installments.paidText
+    val rdReminder: MutableState<Boolean> get() = installments.rdReminder
     val kind: InvestmentKind get() = InvestmentKind.valueOf(kindName.value)
     val start: LocalDate? get() = runCatching { LocalDate.parse(startText.value) }.getOrNull()
     val maturity: LocalDate? get() = runCatching { LocalDate.parse(maturityText.value) }.getOrNull()
@@ -87,31 +124,38 @@ internal fun rememberInvestmentFormState(initial: Holding?, startKind: Investmen
     // Tenure is entered in months or years; or the maturity date is entered and the tenure is worked out.
     val startTenure = initial?.let { InvestmentMath.tenureMonths(it) }
     return InvestmentFormState(
-        kindName = rememberSaveable { mutableStateOf((initial?.kind ?: startKind).name) },
-        name = rememberSaveable { mutableStateOf(initial?.name.orEmpty()) },
-        institution = rememberSaveable { mutableStateOf(initial?.institution.orEmpty()) },
-        investedText = rememberSaveable { mutableStateOf(plain(initial?.invested?.takeIf { it.signum() > 0 })) },
-        currentText = rememberSaveable { mutableStateOf(plain(initial?.currentValue)) },
-        asOfText = rememberSaveable { mutableStateOf((initial?.valueAsOf ?: today).toString()) },
-        startText = rememberSaveable {
-            mutableStateOf((initial?.startDate ?: if ((initial?.kind ?: startKind).isDeposit) today else null)?.toString().orEmpty())
-        },
-        notes = rememberSaveable { mutableStateOf(initial?.notes.orEmpty()) },
-        receipt = rememberSaveable { mutableStateOf(initial?.receiptNo.orEmpty()) },
-        rateText = rememberSaveable { mutableStateOf(plain(initial?.terms?.ratePercent?.takeIf { it.signum() > 0 })) },
-        compoundingName = rememberSaveable { mutableStateOf(t0.compounding.name) },
-        byDate = rememberSaveable { mutableStateOf(initial != null && t0.tenureMonths == null && t0.maturityDate != null) },
-        inYears = rememberSaveable { mutableStateOf(startTenure != null && startTenure % 12 == 0) },
-        tenureText = rememberSaveable {
-            mutableStateOf(startTenure?.let { if (it % 12 == 0) (it / 12).toString() else it.toString() } ?: if (initial == null) "12" else "")
-        },
-        maturityText = rememberSaveable { mutableStateOf(t0.maturityDate?.toString().orEmpty()) },
-        givenText = rememberSaveable { mutableStateOf(plain(t0.maturityAmountGiven)) },
-        payoutName = rememberSaveable { mutableStateOf(t0.payout.name) },
-        leads = rememberSaveable { mutableStateOf(t0.remindLeadDays.sortedDescending().joinToString(",")) },
-        installmentText = rememberSaveable { mutableStateOf(plain(t0.monthlyInstallment)) },
-        dayText = rememberSaveable { mutableStateOf(t0.installmentDay?.toString().orEmpty()) },
-        paidText = rememberSaveable { mutableStateOf(t0.installmentsPaidOverride?.toString().orEmpty()) },
-        rdReminder = rememberSaveable { mutableStateOf(t0.installmentReminder) }
+        BasicsState(
+            kindName = rememberSaveable { mutableStateOf((initial?.kind ?: startKind).name) },
+            name = rememberSaveable { mutableStateOf(initial?.name.orEmpty()) },
+            institution = rememberSaveable { mutableStateOf(initial?.institution.orEmpty()) },
+            investedText = rememberSaveable { mutableStateOf(plain(initial?.invested?.takeIf { it.signum() > 0 })) },
+            currentText = rememberSaveable { mutableStateOf(plain(initial?.currentValue)) },
+            asOfText = rememberSaveable { mutableStateOf((initial?.valueAsOf ?: today).toString()) },
+            startText = rememberSaveable {
+                mutableStateOf((initial?.startDate ?: if ((initial?.kind ?: startKind).isDeposit) today else null)?.toString().orEmpty())
+            },
+            notes = rememberSaveable { mutableStateOf(initial?.notes.orEmpty()) },
+            receipt = rememberSaveable { mutableStateOf(initial?.receiptNo.orEmpty()) }
+        ),
+        DepositTermsState(
+            rateText = rememberSaveable { mutableStateOf(plain(initial?.terms?.ratePercent?.takeIf { it.signum() > 0 })) },
+            compoundingName = rememberSaveable { mutableStateOf(t0.compounding.name) },
+            byDate = rememberSaveable { mutableStateOf(initial != null && t0.tenureMonths == null && t0.maturityDate != null) },
+            inYears = rememberSaveable { mutableStateOf(startTenure != null && startTenure % 12 == 0) },
+            tenureText = rememberSaveable {
+                val months = startTenure?.let { if (it % 12 == 0) (it / 12).toString() else it.toString() }
+                mutableStateOf(months ?: if (initial == null) "12" else "")
+            },
+            maturityText = rememberSaveable { mutableStateOf(t0.maturityDate?.toString().orEmpty()) },
+            givenText = rememberSaveable { mutableStateOf(plain(t0.maturityAmountGiven)) },
+            payoutName = rememberSaveable { mutableStateOf(t0.payout.name) }
+        ),
+        InstallmentState(
+            leads = rememberSaveable { mutableStateOf(t0.remindLeadDays.sortedDescending().joinToString(",")) },
+            installmentText = rememberSaveable { mutableStateOf(plain(t0.monthlyInstallment)) },
+            dayText = rememberSaveable { mutableStateOf(t0.installmentDay?.toString().orEmpty()) },
+            paidText = rememberSaveable { mutableStateOf(t0.installmentsPaidOverride?.toString().orEmpty()) },
+            rdReminder = rememberSaveable { mutableStateOf(t0.installmentReminder) }
+        )
     )
 }

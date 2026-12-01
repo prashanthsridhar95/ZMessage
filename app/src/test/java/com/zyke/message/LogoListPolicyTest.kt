@@ -108,7 +108,7 @@ class LogoListPolicyTest {
         val export = vm.substringAfter("Intent.ExportLogoList ->").substringBefore("Intent.ExportSetup ->")
         assertTrue("LogoList.toJson(entries)" in export && "Effect.ShareData(" in export && "application/json" in export)
         assertFalse("the export reads nothing but the logo list", listOf("inbox", "nicknames", "categoryOverrides", "cardRepository", "setupExtras").any { it in export })
-        assertTrue("the Settings card is on the Messages page next to Parsing health", "LogoListCard(onExport = { onIntent(Intent.ExportLogoList) })" in main("fun SettingsRoute"))
+        assertTrue("the Settings card is on the Messages page next to Parsing health", "LogoListCard(onExport = { onIntent(Intent.ExportLogoList) })" in main("fun MessagesGroup"))
     }
 
     @Test

@@ -96,7 +96,8 @@ internal fun ShellTab(
             viewModel = home, onNavigate = navigate, onRequestPermission = onRequestPermission, modifier = modifier, page = HomePage.BILLS
         )
         AppTab.ACCOUNTS -> HomeRoute(
-            viewModel = home, onNavigate = navigate, onRequestPermission = onRequestPermission, modifier = modifier, page = HomePage.ACCOUNTS
+            viewModel = home, onNavigate = navigate, onRequestPermission = onRequestPermission,
+            modifier = modifier, page = HomePage.ACCOUNTS
         )
         AppTab.INBOX -> MessagesRoute(messages, composer, modifier)
     }

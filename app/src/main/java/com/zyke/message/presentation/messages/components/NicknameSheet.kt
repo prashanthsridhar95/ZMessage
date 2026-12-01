@@ -1,6 +1,8 @@
 package com.zyke.message.presentation.messages.components
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -10,6 +12,7 @@ import com.zyke.message.domain.categories.CategoryKey
 import com.zyke.message.domain.categories.CustomCategories
 import com.zyke.message.domain.categories.TransactionRules
 import com.zyke.message.domain.model.ClassifiedMessage
+import com.zyke.message.domain.nickname.label
 import com.zyke.message.presentation.common.ChipOption
 import com.zyke.message.presentation.common.Chips
 import com.zyke.message.presentation.common.FormField

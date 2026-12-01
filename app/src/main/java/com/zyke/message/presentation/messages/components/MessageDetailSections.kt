@@ -3,11 +3,18 @@ package com.zyke.message.presentation.messages.components
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
@@ -20,18 +27,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import com.zyke.message.domain.accounts.PaymentInstrument
 import com.zyke.message.domain.classification.TelecomNotices
 import com.zyke.message.domain.conversation.SenderKey
 import com.zyke.message.domain.conversation.SenderLabel
 import com.zyke.message.domain.model.ClassifiedMessage
 import com.zyke.message.domain.model.MessageContent
+import com.zyke.message.domain.nickname.label
 import com.zyke.message.presentation.common.AppButton
 import com.zyke.message.presentation.common.ButtonStyle
 import com.zyke.message.presentation.common.FintechCard
@@ -45,15 +55,19 @@ import com.zyke.message.presentation.format.DetailFact
 import com.zyke.message.presentation.motion.AppearVisibility
 import com.zyke.message.presentation.theme.Spacing
 
-/**
- * What the detail sheet worked out about pictures and naming for one message, so its sections can read it without the sheet
- * passing a dozen loose values: the payee case, the pickers (null when none is offered) and which pictures exist.
- */
-internal class DetailPictures(
+/** How the sheet names what it is about: the payee case, the title of the payee's group and of the sender's. */
+internal class DetailNaming(
     val canTag: Boolean,
     val payeeCase: Boolean,
     val payeeTitle: String,
-    val senderName: String,
+    val senderName: String
+)
+
+/**
+ * What the detail sheet worked out about pictures for one message, so its sections can read it without the sheet
+ * passing a dozen loose values: the pickers (null when none is offered) and which pictures exist.
+ */
+internal class DetailPictures(
     val pickPicture: (() -> Unit)?,
     val pickThisPicture: (() -> Unit)?,
     val pictureKeys: Set<String>,
@@ -213,6 +227,7 @@ internal fun DetailRules(
     title: String,
     canDelete: Boolean,
     actions: FeedActions,
+    naming: DetailNaming,
     pictures: DetailPictures,
     onCategoryScope: (Boolean) -> Unit,
     onNameScope: (Boolean) -> Unit,
@@ -221,10 +236,10 @@ internal fun DetailRules(
     val message = item.message
     val content = item.content
     val sender = SenderKey.displayAddress(message.sender)
-    val canTag = pictures.canTag
-    val payeeCase = pictures.payeeCase
-    val payeeTitle = pictures.payeeTitle
-    val senderName = pictures.senderName
+    val canTag = naming.canTag
+    val payeeCase = naming.payeeCase
+    val payeeTitle = naming.payeeTitle
+    val senderName = naming.senderName
     val pickPicture = pictures.pickPicture
     val pickThisPicture = pictures.pickThisPicture
     val pictureKeys = pictures.pictureKeys

@@ -48,7 +48,9 @@ class SettingsSearchOnboardingPolicyTest {
         val toggle = Sources.body("fun ToggleRow")
         assertTrue("a switch row has a one-line summary (two lines at most)", "Caption(description, maxLines = 2)" in toggle && "learnMore" in toggle)
         // The sheet that deletes everything names what is lost, and keeps its room (maxLines = 8).
-        val tooLong = listOf("fun SettingsRoute", "fun SettingsHub").flatMap { rel ->
+        val tooLong = listOf(
+            "fun SettingsRoute", "fun SettingsHub", "fun MessagesGroup", "fun CardsSection", "fun AppLockToggle", "fun DeveloperContent"
+        ).flatMap { rel ->
             code(rel).mapIndexedNotNull { i, line ->
                 if (Regex("""maxLines = ([3-9]|\d\d)""").containsMatchIn(line) && "maxLines = 8" !in line) "$rel:${i + 1}: ${line.trim()}" else null
             }
@@ -69,7 +71,7 @@ class SettingsSearchOnboardingPolicyTest {
         assertTrue("Delete all my data buzzes before wiping", Regex("""haptics\.reject\(\)\s*onDelete\(\)""").containsMatchIn(screen) && "Intent.DeleteEverything" in screen)
         assertTrue("removing a card asks first", "ConfirmDialog(" in text("fun CardDialog") && "AlertDialog(" !in text("fun CardDialog"))
         assertTrue("replacing the setup from a backup asks first", "ConfirmDialog(" in text("fun RestoreFlow") && "Replace what you have now?" in text("fun RestoreFlow"))
-        assertTrue("clearing the code lists asks first", "Clear the list of texts seen?" in text("fun CodeSharingEntry"))
+        assertTrue("clearing the code lists asks first", "Clear the list of texts seen?" in text("fun CodeSharingDialogsA"))
         assertTrue("a sheet's Remove / Delete gives the buzz", "haptics.reject()" in text("fun FormSheet"))
         listOf("fun RulesSection", "fun CustomCategoriesSection").forEach { assertTrue("$it: deleting buzzes", "haptics.reject()" in text(it)) }
         assertTrue("forgetting a payee rule asks first", "ConfirmDialog(" in text("fun RulesSection") && "Payee rules" in text("fun RulesSection"))

@@ -2,7 +2,10 @@ package com.zyke.message.presentation.messages.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,6 +25,8 @@ import com.zyke.message.presentation.common.AppButton
 import com.zyke.message.presentation.common.LinkButton
 import com.zyke.message.presentation.common.LocalImageStore
 import com.zyke.message.presentation.common.rememberPicturePicker
+import com.zyke.message.presentation.format.detailFacts
+import com.zyke.message.presentation.format.displayName
 import com.zyke.message.presentation.ledger.LocalLedger
 import com.zyke.message.presentation.theme.Spacing
 
@@ -88,9 +93,9 @@ internal fun MessageDetailSheet(
     // The brand logo is looked up by the nickname first, then by the name in the message; re-asked when a logo is turned off or on.
     val logoShown = remember(item.merchant.name, item.merchant.originalName, hiddenLogos) { imageStore?.showsLogo(item.merchant.name, item.merchant.originalName) == true }
 
+    val naming = DetailNaming(canTag, payeeCase, payeeTitle, senderName)
     val pictures = DetailPictures(
-        canTag, payeeCase, payeeTitle, senderName, pickPicture, pickThisPicture, pictureKeys,
-        logoShown, thisHasPicture, senderHasPicture, thisMessageKey
+        pickPicture, pickThisPicture, pictureKeys, logoShown, thisHasPicture, senderHasPicture, thisMessageKey
     )
     AdaptiveSheet(title, onDismiss, asPage = true) {
         Column(
@@ -126,7 +131,7 @@ internal fun MessageDetailSheet(
 
             if (content !is MessageContent.Otp) {
                 DetailRules(
-                    item, title, canDelete, actions, pictures,
+                    item, title, canDelete, actions, naming, pictures,
                     onCategoryScope = { categoryScope = it }, onNameScope = { nameScope = it }, onPictureScope = { pictureScope = it }
                 )
             }

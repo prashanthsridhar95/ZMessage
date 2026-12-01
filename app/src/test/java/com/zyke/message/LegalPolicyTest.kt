@@ -77,7 +77,7 @@ class LegalPolicyTest {
         assertTrue("SettingsGroup.LEGAL -> LegalContent(" in screen)
         assertTrue("SettingsGroup.LICENCES -> LicencesContent()" in screen)
         // The point-of-use links: both SMS-sending features, and the first-run screen.
-        assertTrue("SeeWhatIsSentLink()" in main("fun CodeSharingEntry"))
+        assertTrue("SeeWhatIsSentLink()" in main("fun CodeSharingIntro"))
         assertTrue("SeeWhatIsSentLink()" in main("class BalanceTarget"))
         assertTrue("By continuing you agree to the Terms and Privacy" in main("fun WelcomeBack"))
     }
