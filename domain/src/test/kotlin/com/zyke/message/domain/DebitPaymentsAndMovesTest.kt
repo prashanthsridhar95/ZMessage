@@ -32,34 +32,34 @@ class DebitPaymentsAndMovesTest {
 
     private val announcement = tx(1, LocalDate.of(2026, 10, 15), "Netflix", "499")
 
-    private fun find(payee: String = "Netflix", vararg after: ClassifiedMessage) =
+    private fun find(payee: String = "Netflix", after: List<ClassifiedMessage>) =
         DebitPayments.find(announcement, payee, BigDecimal("499"), due, listOf(announcement) + after, zone)
 
     @Test
     fun theDebitForTheAnnouncedAmountAndNameIsFound() {
-        val paid = find(after = arrayOf(tx(2, due, "NETFLIX INDIA", "499")))
+        val paid = find(after = listOf(tx(2, due, "NETFLIX INDIA", "499")))
         assertEquals(BillPayment(due, BigDecimal("499"), 2L), paid)
     }
 
     @Test
     fun aSmallDifferenceInTheAmountIsTolerated_aBigOneIsNot() {
-        assertEquals(2L, find(after = arrayOf(tx(2, due, "Netflix", "500"))).let { it?.messageId })
-        assertNull(find(after = arrayOf(tx(2, due, "Netflix", "649"))))
+        assertEquals(2L, find(after = listOf(tx(2, due, "Netflix", "500"))).let { it?.messageId })
+        assertNull(find(after = listOf(tx(2, due, "Netflix", "649"))))
     }
 
     @Test
     fun onlyAFewDaysBeforeToAWeekAfterTheDueDayCounts() {
-        assertNull(find(after = arrayOf(tx(2, due.minusDays(4), "Netflix", "499"))))
-        assertEquals(2L, find(after = arrayOf(tx(2, due.minusDays(3), "Netflix", "499")))?.messageId)
-        assertEquals(2L, find(after = arrayOf(tx(2, due.plusDays(7), "Netflix", "499")))?.messageId)
-        assertNull(find(after = arrayOf(tx(2, due.plusDays(8), "Netflix", "499"))))
+        assertNull(find(after = listOf(tx(2, due.minusDays(4), "Netflix", "499"))))
+        assertEquals(2L, find(after = listOf(tx(2, due.minusDays(3), "Netflix", "499")))?.messageId)
+        assertEquals(2L, find(after = listOf(tx(2, due.plusDays(7), "Netflix", "499")))?.messageId)
+        assertNull(find(after = listOf(tx(2, due.plusDays(8), "Netflix", "499"))))
     }
 
     @Test
     fun anotherNameIsNotThePayment_butNoNameMatchesByAmountAlone() {
         val other = tx(2, due, "Spotify", "499")
-        assertNull(find(after = arrayOf(other)))
-        assertEquals(2L, find(payee = "", after = arrayOf(other))?.messageId)
+        assertNull(find(after = listOf(other)))
+        assertEquals(2L, find(payee = "", after = listOf(other))?.messageId)
     }
 
     @Test
@@ -68,7 +68,7 @@ class DebitPaymentsAndMovesTest {
         val refund = tx(2, due, "Netflix", "499", received = true)
         val first = tx(3, due, "Netflix", "499")
         val second = tx(4, due.plusDays(1), "Netflix", "499")
-        assertEquals(3L, find(after = arrayOf(earlier, refund, second, first))?.messageId)
+        assertEquals(3L, find(after = listOf(earlier, refund, second, first))?.messageId)
     }
 
     private fun card(payee: String, received: Boolean) = MessageContent.Transaction(BankName.HDFC, payee, "100", "1234", received, true, isCardPayment = true)
