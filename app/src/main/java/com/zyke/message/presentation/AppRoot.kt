@@ -3,10 +3,8 @@ package com.zyke.message.presentation
 import com.zyke.message.presentation.motion.rememberMotion
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -32,18 +30,10 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.windowInsetsPadding
-import com.zyke.message.presentation.common.ChromeScale
-import com.zyke.message.presentation.common.FitText
+import com.zyke.message.presentation.common.AppBottomBar
+import com.zyke.message.presentation.common.BottomBarItem
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import com.zyke.message.presentation.common.Text
 import androidx.compose.runtime.Composable
 import com.zyke.message.presentation.common.SheetHostLayer
 import com.zyke.message.presentation.common.SheetHost
@@ -61,7 +51,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.zyke.message.R
 import com.zyke.message.domain.tour.TourAnchor
@@ -183,7 +172,7 @@ fun AppRoot(
         // The Zyke toolbar handles the status bar and the bottom bar the navigation bar.
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = { toolbar(tab) { showSettings = true } },
-        bottomBar = { AppBottomBar(selected = tab, inboxBadge = inboxBadge, onSelect = { tab = it }, modifier = Modifier.tourAnchor(TourAnchor.NAV_BAR)) }
+        bottomBar = { MessageBottomBar(selected = tab, inboxBadge = inboxBadge, onSelect = { tab = it }, modifier = Modifier.tourAnchor(TourAnchor.NAV_BAR)) }
     ) { padding ->
         Column(Modifier.padding(padding)) {
         // Demo mode: a slim, always-visible line saying what is shown is made up, with the way out.
@@ -230,62 +219,12 @@ fun AppRoot(
 
 private val SNACKBAR_LIFT = 80.dp
 
+/** Zyke Message's bar: its five places on the shared [AppBottomBar], with the tour's anchors and the unread count on Messages. */
 @Composable
-fun AppBottomBar(selected: AppTab, inboxBadge: Int, onSelect: (AppTab) -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier) {
-        HorizontalDivider(
-            Modifier.padding(horizontal = 8.dp),
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
-        )
-        // Five tabs on a 320 to 360 dp phone get 64 to 72 dp each: the labels follow the text size only up to 1.3, and a
-        // label that still does not fit shrinks (one line, never wrapped or cut mid-word) instead of overflowing.
-        ChromeScale {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                AppTab.entries.forEach { tab ->
-                    NavigationBarItem(
-                        modifier = Modifier.tourAnchor(navAnchor(tab)),
-                        selected = tab == selected,
-                        onClick = { onSelect(tab) },
-                        icon = { AnimatedTabIcon(tab, selected = tab == selected, badge = if (tab == AppTab.INBOX) inboxBadge else 0) },
-                        label = { FitText(tab.label, style = MaterialTheme.typography.labelMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center, minScale = 0.7f) }
-                    )
-                }
-            }
-        }
-    }
-}
-
-/**
- * A tab's icon, drawn as an outline. Choosing the tab fills it in: the solid icon grows in over the outline and the
- * outline fades out, a smooth settle rather than a jump. With reduced motion the change is instant.
- */
-@Composable
-private fun AnimatedTabIcon(tab: AppTab, selected: Boolean, badge: Int) {
-    val motion = rememberMotion()
-    val fill by animateFloatAsState(
-        targetValue = if (selected) 1f else 0f,
-        animationSpec = motion.tween(Motion.STANDARD_MS),
-        label = "tab-fill"
+private fun MessageBottomBar(selected: AppTab, inboxBadge: Int, onSelect: (AppTab) -> Unit, modifier: Modifier = Modifier) {
+    val items = AppTab.entries.map { BottomBarItem(it.label, it.icon, it.outline, if (it == AppTab.INBOX) inboxBadge else 0) }
+    AppBottomBar(
+        items, selected.ordinal, { onSelect(AppTab.entries[it]) }, modifier,
+        itemModifier = { Modifier.tourAnchor(navAnchor(AppTab.entries[it])) }
     )
-    val icon: @Composable () -> Unit = {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(painterResource(tab.outline), contentDescription = null, modifier = Modifier.graphicsLayer { alpha = 1f - fill })
-            Icon(
-                painterResource(tab.icon), contentDescription = null,
-                modifier = Modifier.graphicsLayer {
-                    alpha = fill
-                    val grow = FILL_FROM_SCALE + (1f - FILL_FROM_SCALE) * fill
-                    scaleX = grow
-                    scaleY = grow
-                }
-            )
-        }
-    }
-    if (badge > 0) {
-        BadgedBox(badge = { Badge { Text(if (badge > 99) "99+" else badge.toString()) } }) { icon() }
-    } else {
-        icon()
-    }
 }
-
-private const val FILL_FROM_SCALE = 0.7f

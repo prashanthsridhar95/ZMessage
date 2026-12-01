@@ -17,7 +17,7 @@ import org.junit.Test
  */
 class SuiteDesignPolicyTest {
     private val symbols = arrayOf(
-        "object SuiteTheme", "object PebbleShape", "fun SuiteIcon", "fun SuiteAvatar", "fun SuiteDock", "fun SuiteTopBar", "fun SuiteTray",
+        "object SuiteTheme", "object PebbleShape", "fun SuiteIcon", "fun SuiteAvatar", "fun SuiteTopBar", "fun SuiteTray",
         "fun SuiteActionButton", "fun SuiteKey", "fun SuiteChip", "fun SuiteFab", "fun SuiteEmptyState"
     )
     private val components by lazy { Sources.declaringAll(*symbols).files }
@@ -86,7 +86,7 @@ class SuiteDesignPolicyTest {
     @Test
     fun everyPublicComponentIsDocumentedWithAKdocAndInTheDesignDoc() {
         val doc = Sources.text("docs/SUITE_DESIGN.md")
-        val publicFun = Regex("""(?m)^(@Composable\s+)?fun (Suite\w+|Modifier\.aboveDock|rememberSuite\w+|suiteTopInset|suiteBottomInset)\(""")
+        val publicFun = Regex("""(?m)^(@Composable\s+)?fun (Suite\w+|Modifier\.aboveBar|rememberSuite\w+|suiteTopInset|suiteBottomInset)\(""")
         components.forEach { file ->
             val rows = file.text.lines()
             rows.forEachIndexed { i, row ->

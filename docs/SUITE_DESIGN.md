@@ -14,7 +14,7 @@ The first versions of the three apps reused the money app's cards and the Materi
 dead space above and below, a month grid that was a small block of dots over an empty page, a contact photo clipped under the top bar, the same
 number twice, two identical chat icons, raw account names, heavy cards and one blue for everything. The person's verdict: it looks like a clone
 of Google's apps, and the layout is bad. The language below fixes both: **every screen fills the height it is given, one thing leads, the rest is quiet**,
-and the look (pebbles, trays, a floating dock, warm paper, per-app accent, a large collapsing title) is recognisably ours.
+and the look (pebbles, trays, Zyke Message's own bottom bar, warm paper, per-app accent, a large collapsing title) is recognisably ours.
 
 ## 2. Principles
 
@@ -43,8 +43,7 @@ The accents come from the launcher icons' backgrounds (`ic_launcher_*_background
 | Message | `MESSAGES` | `#1F63A4` Zyke blue | `#9FCAFF` | `zyke_accent` |
 
 Per app and mode (light / dark / true black) the palette gives: `accent` and `onAccent` (filled things), `accentInk` (accent as text on paper, tray or wash),
-`wash` and `washStrong` (the accent as a tint), `paper`, `ink`, `muted`, `tray`, `hairline`, `key` and `keyTop` (the two ends of a key's tone), and the dock
-set (`dock`, `dockInk`, `dockAccent`, `dockOnAccent`: the pill is dark in every mode, so its accent is the light variant). `danger` is for missed calls and deletes.
+`wash` and `washStrong` (the accent as a tint), `paper`, `ink`, `muted`, `tray`, `hairline`, `key` and `keyTop` (the two ends of a key's tone), and the dark set (`dock`, `dockInk`, `dockAccent`, `dockOnAccent`: dark in every mode; the Material inverse colours of the snackbar come from it). `danger` is for missed calls and deletes.
 
 - **Paper and ink.** Light: paper `#FBF8F1`, ink `#1D1A14`. Dark: paper `#15120D`, ink `#F4EEE2`. True black: paper `#000000`. Warm, never cold grey.
 - **Washes.** A tray is the accent at about 7 % over paper (10 % in dark, 13 % in black), a wash 12 to 19 %, a strong wash 20 to 30 %.
@@ -59,11 +58,11 @@ set (`dock`, `dockInk`, `dockAccent`, `dockOnAccent`: the pill is dark in every 
 ## 4. Shape, depth and spacing
 
 - **The pebble** (`PebbleShape`): a superellipse of exponent 3.5. Avatars, keypad keys, date badges and the today marker are pebbles. Trays are rounded rectangles (24 dp, `Radius.card`);
-  buttons, chips, the dock and the FAB are full pills.
+  buttons, chips and the FAB are full pills.
 - **Trays** (`SuiteTray`): the section card, accent-tinted, no outline, a small spaced title and under it the **ledger line**, a 1 dp hairline. Rows inside separate with `SuiteLedger(inset = 20.dp)`.
 - **Gutters and gaps** (`SuiteMetrics`): 20 dp side gutter, 16 dp between blocks, 12 dp between rows of chips, 8 dp between keys, 48 dp least target, 56 dp for the big buttons.
-  Content that scrolls under the dock pads its bottom with `suiteBottomInset()` (`SuiteMetrics.dockClearance`, 96 dp, plus the navigation bar).
-- **No shadows, no blur.** A floating thing (dock, FAB) is a solid pill; on true black it has the hairline edge.
+  The bottom bar is part of the layout (a `Column`: the screen above, the bar below), so content ends above it and nothing scrolls behind it; scrolling content pads its bottom with `suiteBottomInset()` (`SuiteMetrics.contentBottom`, 20 dp), and a list under a floating button adds `SuiteMetrics.fabClearance`.
+- **No shadows, no blur.** A floating thing (the FAB) is a solid pill; on true black it has the hairline edge.
 
 ## 5. Typography
 
@@ -88,7 +87,7 @@ Rounded Material glyphs, filled, on a 24 dp grid, one tint (the content colour o
 Added for the suite: `ic_suite_sms_24` (a square bubble with three dots), `ic_suite_chat_call_24` (a round bubble with a handset: a **generic** chat glyph, it is not any messenger's logo;
 the button says "WhatsApp" in words), and the calendar views `ic_suite_month_24`, `ic_suite_week_24`, `ic_suite_day_24`, `ic_suite_agenda_24`.
 **Rule:** two actions never share a glyph. SMS and chat have different silhouettes and a text label wherever there is room.
-Icons are decoration (`SuiteIcon`, one `contentDescription = null` for the whole suite); the control around them carries the label (`SuiteGlyphButton`, `SuiteActionButton`, `SuiteDockItem.description`).
+Icons are decoration (`SuiteIcon`, one `contentDescription = null` for the whole suite); the control around them carries the label (`SuiteGlyphButton`, `SuiteActionButton`, the bar's labels).
 
 ## 7. Motion and haptics
 
@@ -96,10 +95,10 @@ Everything goes through the Motion funnel (`rememberMotion`: `tween`, `snappy`, 
 (`SuiteDesignPolicyTest`). The rules:
 
 - A press dips the control (`pressFeedback`, 0.96) and a key shows a thin accent ring; release springs back (snappy).
-- The dock's selected item grows to its label and the old one shrinks in 160 ms (`Motion.QUICK_MS`).
+- The bottom bar's selected item fills its glyph in over the outline (`Motion.STANDARD_MS`), as in Zyke Message.
 - The large title shrinks with the scroll position, read while drawing (no recomposition).
 - A page or sheet moves 240 ms; a list item enters once (`enterOnce`); the month does not animate cell by cell.
-- A tap on a key, chip, dock item or primary button ticks; a long press buzzes; a destructive confirm uses the firmer buzz (`rememberHaptics`).
+- A tap on a key, chip or primary button ticks; a long press buzzes; a destructive confirm uses the firmer buzz (`rememberHaptics`).
 
 ## 8. Components (`presentation/suite`, package `com.zyke.message.presentation.suite`)
 
@@ -109,18 +108,18 @@ Stateless, MVI-agnostic, no previews needed. **This API is stable: stage-2 agent
 |---|---|---|
 | `SuiteTheme` | `SuiteTheme(app: SuiteApps) { }` and `SuiteTheme.colors` | provides the app's tokens, the Material override and the ink. Already wrapped around every suite activity by `SuiteAppActivity` |
 | `SuiteColors` | data class in `theme/SuitePalette.kt` | the tokens of section 3; `SuitePalette.colors(app, dark, black)`, `SuitePalette.tint(i)` |
-| `SuiteMetrics` | object | `gutter` 20, `blockGap` 16, `target` 48, `dockHeight` 64, `dockInset` 12, `dockClearance` 96, `fabBottom` |
+| `SuiteMetrics` | object | `gutter` 20, `blockGap` 16, `target` 48, `tallRow` 64, `contentBottom` 20, `fabGap` 16, `fabClearance` 88 |
 | `SuiteType` | object | the text roles of section 5 |
 | `PebbleShape` / `pebblePath(size)` | `Shape` / `Path` | the superellipse, for clipping and drawing |
 | `SuiteIcons` | object | the drawable ids of the set |
 | `SuiteIcon` | `SuiteIcon(res, modifier, tint = LocalContentColor, size = 24.dp)` | a decorative glyph |
 | `SuiteGlyphButton` | `SuiteGlyphButton(res, description, onClick, modifier, tint, dot = false)` | a 48 dp round button holding one glyph; `description` is spoken; `dot` shows an accent dot (filters on) |
 | `SuiteAvatar` | `SuiteAvatar(name: String?, modifier, size = 44.dp, photo: ImageBitmap? = null)` | the pebble avatar: photo, else initials on a deterministic tint, else a person glyph for a blank name. The caller loads the photo |
-| `SuiteDock` | `SuiteDock(items: List<SuiteDockItem>, selected: Int, onSelect: (Int) -> Unit, modifier)` with `SuiteDockItem(icon, label, description = label, badge = 0)` | the floating pill navigation: the selected item shows its label, the others are 48 dp glyphs; up to four items on 320 dp. Place at `Alignment.BottomCenter` of a `Box`; it adds the system bar inset |
+| `AppBottomBar` (`presentation/common`) | `AppBottomBar(items: List<BottomBarItem>, selected: Int, onSelect: (Int) -> Unit, modifier, itemModifier)` with `BottomBarItem(label, icon, outline = icon, badge = 0)` | **Zyke Message's own bottom bar**, shared: a full-width Material navigation bar under a hairline, the indicator pill, one-line labels that shrink, the outline-to-filled glyph, the count badge. Messages, Phone, Contacts and Calendar all use it; inside `SuiteTheme` the indicator and the selected ink are the app's accent. Put it under the content in a `Column` (the content takes `weight(1f)`); it clears the system bar itself. Up to five places |
 | `SuiteTopBar` | `SuiteTopBar(title, collapse: () -> Float, modifier, subtitle: String? = null, onBack: (() -> Unit)? = null, actions: RowScope.() -> Unit = {})` | the large collapsing title (32 sp to a 56 dp bar). Adds the status bar inset; floats over the content |
 | `rememberSuiteCollapse` | `rememberSuiteCollapse(state: ScrollState / LazyListState, subtitle = false): () -> Float` | the collapse fraction for the title bar |
 | `suiteTopInset` | `suiteTopInset(subtitle = false): Dp` | the top padding the content needs under the floating bar |
-| `suiteBottomInset` | `suiteBottomInset(): Dp` | `dockClearance` plus the navigation bar: the bottom padding of scrolling content (and where an unscrolled panel ends) so it clears the dock |
+| `suiteBottomInset` | `suiteBottomInset(): Dp` | `SuiteMetrics.contentBottom` (20 dp): the breathing room under the last row of scrolling content, which already ends above the bar |
 | `SuiteTray` | `SuiteTray(modifier, title: String? = null) { rows }` | the section card with its ledger line |
 | `SuiteLedger` | `SuiteLedger(modifier, inset = 0.dp)` | the hairline |
 | `SuiteActionButton` | `SuiteActionButton(label, onClick, modifier, icon: Int? = null, style = SuiteActionStyle.Primary, enabled = true, description = label)` | the pill button: `Primary` (accent), `Secondary` (strong wash), `Quiet` (words only) |
@@ -129,13 +128,14 @@ Stateless, MVI-agnostic, no previews needed. **This API is stable: stage-2 agent
 | `SuiteChip` | `SuiteChip(label, selected, onClick, modifier, icon, badge = 0, description = label)` | a single-choice filter chip, 36 dp pill in a 48 dp target |
 | `SuiteActionChip` | `SuiteActionChip(label, icon, onClick, modifier, description = label)` | a small action pill for a row in a tray (Call, SMS, WhatsApp under a number); a button, not a choice |
 | `SuiteEmptyState` | `SuiteEmptyState(title, body, art: SuiteArt, modifier, actionLabel, onAction)` | the empty page with a vector illustration (`Dial`, `People`, `Calendar`, `Search`, `Calls`) |
-| `SuiteFab` | `SuiteFab(label, icon, onClick, modifier, expanded = true)` and `Modifier.aboveDock()` | the accent floating action button and its placement above the dock |
+| `SuiteFab` | `SuiteFab(label, icon, onClick, modifier, expanded = true)` and `Modifier.aboveBar()` | the accent floating action button and its placement over the bottom bar (`fabGap` above it, at the gutter) |
 
 How a screen is put together:
 
 ```kotlin
 // SuiteTheme is already applied by the activity.
-Box(Modifier.fillMaxSize()) {
+Column(Modifier.fillMaxSize()) {
+  Box(Modifier.weight(1f)) {
     val list = rememberLazyListState()
     LazyColumn(
         state = list,
@@ -146,7 +146,8 @@ Box(Modifier.fillMaxSize()) {
         verticalArrangement = Arrangement.spacedBy(SuiteMetrics.blockGap)
     ) { /* trays, rows */ }
     SuiteTopBar("Contacts", rememberSuiteCollapse(list, subtitle = true), subtitle = "1,248 people") { /* actions */ }
-    SuiteDock(items, selected, onSelect, Modifier.align(Alignment.BottomCenter))
+  }
+  AppBottomBar(items, selected, onSelect)   // Zyke Message's bar; the screen above it never scrolls behind it
 }
 ```
 
@@ -193,16 +194,16 @@ Every mock shows light and dark at 360 dp and 320 dp (left to right: 360 light, 
   direction glyph, kind, time, duration; a call button at the end of each row.
 - **Favourites** (`phone-favourites.png`): large title; a grid of tray tiles (big pebble avatar, first name, number kind), then "Often called" in a tray.
 - **Search** keeps the same title and uses a pebble-less pill field; results in trays.
-- Dock: Keypad, Recents (a dot while there are missed calls, "N missed" in its description), Favourites, Search.
+- Bottom bar: Keypad, Recents (a count badge while there are missed calls), Favourites, Search.
 
 ### Contacts
 
 - **List** (`contacts-list.png`): large title with "N people"; the menu (Find duplicates, Settings) at the end; a pill **search** field that lives in the list; the **account switcher** (a chip row: All accounts, Google, On this phone,
   SIM, Other); a **Favourites** strip (pebbles with first names); then A to Z, each letter a small wash pebble badge that sticks, its people as a stack of rows that reads as one tray but stays lazy; the alphabet rail at the end;
-  the **New contact** button (`SuiteFab`, a pill that shrinks to its glyph on scroll) above the dock. Dock: Contacts, Favourites, Groups. A large address book stays smooth: the sections are computed off the main thread
+  the **New contact** button (`SuiteFab`, a pill that shrinks to its glyph on scroll) above the bar, never over a row (the list ends clear of it). Bar: Contacts, Favourites, Groups. A large address book stays smooth: the sections are computed off the main thread
   (`produceState` + `Dispatchers.Default`), rows have stable keys (the contact id; `f`/`c` prefixes in search so a favourite in both groups cannot clash) and nothing is composed that is not on screen.
   There is no "Your card" tray: Zyke has no port for the device owner's profile, so it is not drawn.
-- **Search** (`contacts-search.png`): typing replaces the A to Z in the same list (the cursor stays); the dock and the button step aside and the list uses the full height above the keyboard; results are grouped, Favourites first, then
+- **Search** (`contacts-search.png`): typing replaces the A to Z in the same list (the cursor stays); the bar and the button step aside and the list uses the full height above the keyboard; results are grouped, Favourites first, then
   Contacts, each a stack of rows; nothing found is `SuiteEmptyState(Search)`.
 - **Favourites** (`contacts-favourites.png`): large title and count; tiles (big pebble, name, number) two to a row, three on a wide screen, equal height; empty is `SuiteEmptyState`.
 - **Groups**: a stack of rows (a wash pebble with the label glyph, name, "N contacts", chevron); opening one gives it the title (with Back) and lists its members A to Z.
@@ -223,8 +224,8 @@ Every mock shows light and dark at 360 dp and 320 dp (left to right: 360 light, 
 
 - **Month** (`calendar-month.png`): a two-line title (the month large, the year in accent under it) with Today (a pebble with today's date), Search and Calendars at the end; weekday capitals; a **grid that takes all the height above the agenda panel**
   (rows by weight; a day shows its number, up to two event lines with the event colour as a left tick, and "+N"; days with events have a faint wash, today is the accent pebble, the selected day a strong wash); the swipe turns the month.
-  Under it the **agenda panel** (a rounded-top tray docked above the dock): the selected day, "Today", the count, an Add chip, then that day's events (time, colour tick, title, calendar) and bills from Zyke Message; empty is `SuiteEmptyState(Calendar)` in a smaller size.
-  The dock switches the view: Month, Week, Day, Agenda.
+  Under it the **agenda panel** (a rounded-top tray above the bar): the selected day, "Today", the count, an Add chip, then that day's events (time, colour tick, title, calendar) and bills from Zyke Message; empty is `SuiteEmptyState(Calendar)` in a smaller size.
+  The bottom bar switches the view: Month, Week, Day, Agenda.
 - **Week** (`calendar-week.png`): title with the range and the week number; weekday letters with date pebbles (today accent); an all-day row; the hour grid with event blocks (wash of the event colour, left tick) and the now line; FAB.
 - **Day** (`calendar-day.png`): title "Tue 1 Dec"; all-day chips; the hour grid with wide event blocks (title, calendar); the now line; FAB.
 - **Agenda** (`calendar-agenda.png`): each day a date pebble badge (today in accent) beside a tray of that day's events; FAB.
@@ -233,7 +234,7 @@ Every mock shows light and dark at 360 dp and 320 dp (left to right: 360 light, 
 
 Keep the shared components' API as in section 8. Per screen: wrap nothing (the activity already applies `SuiteTheme`), use `SuiteTopBar` or a `SuiteGlyphButton` row instead of the old header, `SuiteTray` instead of `FintechCard`,
 `SuiteAvatar` instead of the private avatars (`PhoneAvatar`, `ContactAvatar`), `SuiteChip` instead of the filter chips, `SuiteActionButton` / `SuiteActionPair` instead of `AppButton` for the one or two lead actions,
-`SuiteEmptyState` instead of `EmptyState`, and `SuiteDock` instead of `NavigationBar`. Pages pushed with `AppPage` keep their transition, back handling and sheet host (they already take the app's accent and paper through the Material
+`SuiteEmptyState` instead of `EmptyState`, and `AppBottomBar` (Zyke Message's own bar) for the places. Pages pushed with `AppPage` keep their transition, back handling and sheet host (they already take the app's accent and paper through the Material
 override); give them a `SuiteTray` body and the pair of actions. Checklist before a push: the screen fills the height at 320 x 640 and 411 x 890; light, dark, black; text at 1.3 and 2.0; every control has a description; no literal colour;
 Motion only through the funnel; detekt-clean (lines at most 140, no unused parameters); `SourceSizeTest` baseline stays empty; a policy test pins what the screen must keep.
 
@@ -246,5 +247,4 @@ Motion only through the funnel; detekt-clean (lines at most 140, no unused param
 ## 11. What is not verified
 
 Nothing here has been run on a device: CI compiles and unit-tests it and the mocks are renders of the intended design, not screenshots. Open points: the pebble's feel at 1.0 versus 1.3 font; the contact photo clip (the cause of
-the previous clipping could not be reproduced without a device: the new header places the avatar inside the layout); whether the 48 dp keys at 320 x 640 feel cramped with the dock; haptic strengths; the dock's width animation on a very
-slow phone; true black edges on an OLED.
+the previous clipping could not be reproduced without a device: the new header places the avatar inside the layout); whether the 52 dp keys at 320 x 640 feel cramped with the bar; haptic strengths; true black edges on an OLED.

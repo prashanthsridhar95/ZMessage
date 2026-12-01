@@ -62,7 +62,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** Extra room under the list while the new-contact button floats over it. */
-internal val FabClearance = 72.dp
 
 private val StripAvatar = 64.dp
 private val StripTile = 76.dp
@@ -88,7 +87,7 @@ internal fun ContactsTab(state: State, onIntent: (Intent) -> Unit, list: LazyLis
     val open: (ContactSummary) -> Unit = { onIntent(Intent.ContactTapped(it)) }
     val showFavourites = !searching && favourites.isNotEmpty()
     val head = (if (state.demo) 1 else 0) + 1 + (if (!searching && kinds.isNotEmpty()) 1 else 0) + (if (showFavourites) 1 else 0)
-    val bottom = if (searching) Spacing.xxl + navigationBar() else suiteBottomInset() + FabClearance
+    val bottom = if (searching) Spacing.xxl + navigationBar() else SuiteMetrics.fabClearance
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.fillMaxSize().imePadding(), list,

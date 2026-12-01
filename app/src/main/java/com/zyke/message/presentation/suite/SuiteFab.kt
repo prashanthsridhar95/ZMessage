@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
@@ -15,6 +14,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.common.tappable
@@ -25,7 +25,7 @@ private val FabHeight = 56.dp
 
 /**
  * The floating action button of the suite: an accent pill with a glyph and, while [expanded], its [label] (collapse it to a 56 dp disc over a
- * busy list). Place it at the bottom end of the screen with [aboveDock] so it clears the dock. The label is always the spoken description.
+ * busy list). Place it at the bottom end of the screen with [aboveBar] so it clears the bottom bar. The label is always the spoken description.
  */
 @Composable
 fun SuiteFab(label: String, icon: Int, onClick: () -> Unit, modifier: Modifier = Modifier, expanded: Boolean = true) {
@@ -48,5 +48,11 @@ fun SuiteFab(label: String, icon: Int, onClick: () -> Unit, modifier: Modifier =
     }
 }
 
-/** Puts a [SuiteFab] at the end of the screen, clear of the system bar and of the [SuiteDock] below it. */
-fun Modifier.aboveDock(): Modifier = navigationBarsPadding().padding(end = SuiteMetrics.gutter, bottom = SuiteMetrics.fabBottom)
+/** Puts a [SuiteFab] at the end of the content above the bottom bar (the bar already clears the system bar), the standard gap over it. */
+fun Modifier.aboveBar(): Modifier = padding(end = SuiteMetrics.gutter, bottom = SuiteMetrics.fabGap)
+
+/**
+ * The bottom padding scrolling content needs so its last row has room under it: [SuiteMetrics.contentBottom]. The content sits above the
+ * bottom bar (a bar in the layout, not floating over the list), so nothing scrolls behind it; add [SuiteMetrics.fabClearance] under a button.
+ */
+fun suiteBottomInset(): Dp = SuiteMetrics.contentBottom

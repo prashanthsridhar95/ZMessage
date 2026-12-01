@@ -120,7 +120,7 @@ internal fun PhoneSearchField(
     )
 }
 
-/** A full-width box for a page that is not a list (an empty state, an explanation): clear of the title bar and the dock. */
+/** A full-width box for a page that is not a list (an empty state, an explanation): clear of the title bar and the bottom bar. */
 @Composable
 internal fun Modifier.phoneStaticPage(): Modifier =
     fillMaxSize().padding(top = suiteTopInset(subtitle = true), bottom = suiteBottomInset())

@@ -59,13 +59,13 @@ private val WideScreen = 600.dp
 private const val NARROW_COLUMNS = 2
 private const val WIDE_COLUMNS = 3
 
-/** The padding of a tab's list: under the large title, clear of the dock, with the suite's gutter. */
+/** The padding of a tab's list: under the large title, clear of the bottom bar, with the suite's gutter. */
 @Composable
 private fun tabPadding(): PaddingValues = PaddingValues(
     top = suiteTopInset(subtitle = true), bottom = suiteBottomInset(), start = SuiteMetrics.gutter, end = SuiteMetrics.gutter
 )
 
-/** An empty tab: the illustration, one line and why, centred in the room between the title and the dock. */
+/** An empty tab: the illustration, one line and why, centred in the room between the title and the bar. */
 @Composable
 private fun CenteredEmpty(title: String, body: String) {
     Box(

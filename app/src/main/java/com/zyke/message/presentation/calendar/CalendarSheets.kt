@@ -112,7 +112,7 @@ private fun CalendarRow(calendar: CalendarInfo, shown: Boolean, onIntent: (Inten
 @Composable
 private fun LayerRow(on: Boolean, onIntent: (Intent) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = SuiteMetrics.dockHeight).toggleRow(on, Role.Switch) { onIntent(Intent.BillsToggled) }
+        Modifier.fillMaxWidth().heightIn(min = SuiteMetrics.tallRow).toggleRow(on, Role.Switch) { onIntent(Intent.BillsToggled) }
             .padding(horizontal = Spacing.xl, vertical = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically
     ) {

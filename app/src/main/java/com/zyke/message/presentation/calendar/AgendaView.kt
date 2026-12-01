@@ -83,7 +83,7 @@ internal fun AgendaView(state: State, onIntent: (Intent) -> Unit, modifier: Modi
         items(days, key = { "d-${it.date}" }) { day ->
             AgendaDayBlock(day.date, day.events, state.overlayByDay[day.date].orEmpty(), state, onIntent)
         }
-        item(key = "end") { Box(Modifier.fillMaxWidth().height(SuiteMetrics.dockClearance + SuiteMetrics.dockHeight)) }
+        item(key = "end") { Box(Modifier.fillMaxWidth().height(SuiteMetrics.fabClearance)) }
     }
 }
 

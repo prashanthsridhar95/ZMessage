@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -29,11 +30,11 @@ import com.zyke.message.domain.calendar.ViewMode
 import com.zyke.message.presentation.calendar.CalendarContract.Intent
 import com.zyke.message.presentation.calendar.CalendarContract.Sheet
 import com.zyke.message.presentation.calendar.CalendarContract.State
+import com.zyke.message.presentation.common.AppBottomBar
+import com.zyke.message.presentation.common.BottomBarItem
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.common.tappable
 import com.zyke.message.presentation.suite.PebbleShape
-import com.zyke.message.presentation.suite.SuiteDock
-import com.zyke.message.presentation.suite.SuiteDockItem
 import com.zyke.message.presentation.suite.SuiteFab
 import com.zyke.message.presentation.suite.SuiteGlyphButton
 import com.zyke.message.presentation.suite.SuiteIcons
@@ -41,7 +42,7 @@ import com.zyke.message.presentation.suite.SuiteMetrics
 import com.zyke.message.presentation.suite.SuiteTheme
 import com.zyke.message.presentation.suite.SuiteTopBar
 import com.zyke.message.presentation.suite.SuiteType
-import com.zyke.message.presentation.suite.aboveDock
+import com.zyke.message.presentation.suite.aboveBar
 import com.zyke.message.presentation.suite.suiteBottomInset
 import com.zyke.message.presentation.theme.Spacing
 import java.time.format.TextStyle
@@ -53,7 +54,7 @@ private val NotCollapsed: () -> Float = { 0f }
 
 /**
  * The calendar itself, in the suite's language (docs/SUITE_DESIGN.md): the large title (the month, with the year under it) and its three buttons,
- * the chosen view filling the height, the floating dock that switches the view and, over the lists, the "Event" button.
+ * the chosen view filling the height, the bottom bar (Zyke Message's own) that switches the view and, over the lists, the "Event" button.
  * The month has its own Add in the day panel, so it shows no floating button.
  */
 @Composable
@@ -68,38 +69,41 @@ internal fun CalendarScreen(state: State, onIntent: (Intent) -> Unit, modifier: 
             }
         }
     }
-    Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        Column(Modifier.fillMaxSize()) {
-            Header(state, onIntent)
-            if (state.demo) {
-                Text(
-                    "Demo: these events are made up", Modifier.padding(horizontal = SuiteMetrics.gutter, vertical = Spacing.xs),
-                    style = SuiteType.caption, color = SuiteTheme.colors.accentInk
-                )
-            }
-            Box(Modifier.weight(1f).nestedScroll(scrollWatch).padding(bottom = if (month) 0.dp else suiteBottomInset())) {
-                when (state.view) {
-                    ViewMode.MONTH -> MonthView(state, onIntent)
-                    ViewMode.WEEK -> TimeGridView(state, CalendarGrid.weekDays(state.anchor, state.firstDay), onIntent)
-                    ViewMode.DAY -> TimeGridView(state, listOf(state.anchor), onIntent)
-                    ViewMode.AGENDA -> AgendaView(state, onIntent)
+    Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            Column(Modifier.fillMaxSize()) {
+                Header(state, onIntent)
+                if (state.demo) {
+                    Text(
+                        "Demo: these events are made up", Modifier.padding(horizontal = SuiteMetrics.gutter, vertical = Spacing.xs),
+                        style = SuiteType.caption, color = SuiteTheme.colors.accentInk
+                    )
+                }
+                Box(Modifier.weight(1f).nestedScroll(scrollWatch).padding(bottom = if (month) 0.dp else suiteBottomInset())) {
+                    when (state.view) {
+                        ViewMode.MONTH -> MonthView(state, onIntent)
+                        ViewMode.WEEK -> TimeGridView(state, CalendarGrid.weekDays(state.anchor, state.firstDay), onIntent)
+                        ViewMode.DAY -> TimeGridView(state, listOf(state.anchor), onIntent)
+                        ViewMode.AGENDA -> AgendaView(state, onIntent)
+                    }
                 }
             }
+            if (!month) {
+                SuiteFab(
+                    "Event", SuiteIcons.Add, { onIntent(Intent.NewEventTapped(state.selected)) },
+                    Modifier.align(Alignment.BottomEnd).aboveBar(), expanded = fabExpanded
+                )
+            }
         }
-        if (!month) {
-            SuiteFab(
-                "Event", SuiteIcons.Add, { onIntent(Intent.NewEventTapped(state.selected)) },
-                Modifier.align(Alignment.BottomEnd).aboveDock(), expanded = fabExpanded
-            )
-        }
-        CalendarDock(state, onIntent, Modifier.align(Alignment.BottomCenter))
+        CalendarBar(state, onIntent)
     }
 }
 
+/** The view switch: Zyke Message's own bottom bar with the four views. */
 @Composable
-private fun CalendarDock(state: State, onIntent: (Intent) -> Unit, modifier: Modifier) {
-    val items = ViewMode.entries.map { SuiteDockItem(viewIcon(it), it.label, "${it.label} view") }
-    SuiteDock(items, state.view.ordinal, { onIntent(Intent.ViewChosen(ViewMode.entries[it])) }, modifier)
+private fun CalendarBar(state: State, onIntent: (Intent) -> Unit) {
+    val items = ViewMode.entries.map { BottomBarItem(it.label, viewIcon(it)) }
+    AppBottomBar(items, state.view.ordinal, { onIntent(Intent.ViewChosen(ViewMode.entries[it])) })
 }
 
 private fun viewIcon(view: ViewMode): Int = when (view) {

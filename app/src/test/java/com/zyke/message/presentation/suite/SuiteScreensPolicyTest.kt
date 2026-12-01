@@ -26,10 +26,10 @@ class SuiteScreensPolicyTest {
     }
 
     @Test
-    fun phoneNavigationIsTheFloatingDockWithTheMissedCallDot() {
-        val screen = Sources.declaring("fun PhoneScreen").code
-        assertTrue("SuiteDock(" in screen && "NavigationBar(" !in screen)
-        assertTrue("the missed-call count is the dock item's badge and description", "state.recents.badge" in screen && "missed" in screen)
+    fun phoneNavigationIsTheSharedBottomBarWithTheMissedCallBadge() {
+        val screen = Sources.declaring("fun PhoneBar").code
+        assertTrue("AppBottomBar(" in screen && "NavigationBar(" !in screen && "SuiteDock" !in screen)
+        assertTrue("the missed-call count is the Recents item's badge", "badge = if (spec.tab == Tab.RECENTS) state.recents.badge" in screen)
     }
 
     @Test
@@ -42,7 +42,7 @@ class SuiteScreensPolicyTest {
         assertTrue("the panel lists the day's events and bills and has an Add", "fun DayPanel" in calendar && "Intent.NewEventTapped(state.selected)" in calendar)
         assertTrue("the swipe keeps its screen reader alternative", "CustomAccessibilityAction(\"Next month\")" in calendar)
         val screen = Sources.declaring("fun CalendarScreen").code
-        assertTrue("the dock switches the view", "SuiteDock(" in screen && "ViewMode.entries" in screen && "PillSwitch" !in screen)
+        assertTrue("the shared bottom bar switches the view", "CalendarBar(" in screen && "AppBottomBar(" in Sources.declaring("fun CalendarBar").code && "ViewMode.entries" in screen && "PillSwitch" !in screen)
         assertTrue("the large title is the suite's", "SuiteTopBar(" in screen)
     }
 

@@ -102,15 +102,17 @@ object SuiteMetrics {
     /** The least size of anything the person taps. */
     val target = 48.dp
 
-    /** The height of the floating dock, and the space between it and the bottom of the screen (above the system bar). */
-    val dockHeight = 64.dp
-    val dockInset = Spacing.md
+    /** The height of a roomy row (a switch row, a tall list row). */
+    val tallRow = 64.dp
 
-    /** Bottom padding for scrolling content, so its last row can be scrolled clear of the dock. */
-    val dockClearance = dockHeight + dockInset + Spacing.xl
+    /** Bottom padding of scrolling content: breathing room under the last row, which ends above the bottom bar. */
+    val contentBottom = Spacing.xl
 
-    /** How far above the screen bottom (and the system bar) a floating action button sits so that it clears the dock. */
-    val fabBottom = dockHeight + dockInset + Spacing.md
+    /** How far above the bottom bar a floating action button sits. */
+    val fabGap = Spacing.lg
+
+    /** Extra bottom padding for a list under a floating action button, so its last row can be scrolled clear of it (button plus gaps). */
+    val fabClearance = 56.dp + fabGap + fabGap
 }
 
 /** The text roles of the language. All are the theme's Plus Jakarta Sans styles; a screen never picks a family or a size of its own. */

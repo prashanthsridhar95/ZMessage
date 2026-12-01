@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
@@ -24,14 +23,14 @@ import com.zyke.message.domain.suite.PermissionState
 import com.zyke.message.domain.suite.SuiteApps
 import com.zyke.message.domain.suite.SuitePermission
 import com.zyke.message.domain.suite.SuitePermissionCopy
+import com.zyke.message.presentation.common.AppBottomBar
+import com.zyke.message.presentation.common.BottomBarItem
 import com.zyke.message.presentation.common.PrivateSnackbarHost
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.dialer.CountryPickerSheet
 import com.zyke.message.presentation.suite.SuiteActionButton
 import com.zyke.message.presentation.suite.SuiteActionStyle
 import com.zyke.message.presentation.suite.SuiteArt
-import com.zyke.message.presentation.suite.SuiteDock
-import com.zyke.message.presentation.suite.SuiteDockItem
 import com.zyke.message.presentation.suite.SuiteIcons
 import com.zyke.message.presentation.suite.SuiteEmptyState
 import com.zyke.message.presentation.suite.SuiteMetrics
@@ -45,24 +44,22 @@ import com.zyke.message.presentation.phone.PhoneContract.State
 import com.zyke.message.presentation.phone.PhoneContract.Tab
 import com.zyke.message.presentation.theme.Spacing
 
-/** All of Zyke Phone: the active tab, the floating dock with the missed-call dot, the message host and the dialogs. Stateless. */
+/** All of Zyke Phone: the active tab above Zyke Message's bottom bar (with the missed-call badge), the message host and the dialogs. Stateless. */
 @Composable
 fun PhoneScreen(state: State, snackbar: SnackbarHostState, onIntent: (Intent) -> Unit) {
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        // Every tab clears the dock itself (the keypad by its layout, the lists by their padding) and the lists scroll under the
-        // title bar, which adds the status bar inset; only the keypad, which has no bar, adds it here.
-        Box(Modifier.fillMaxSize().imePadding()) {
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding()) {
+        // The tabs end above the bar, so nothing scrolls behind it. The lists scroll under the title bar, which adds the status bar
+        // inset; only the keypad, which has no bar, adds it here.
+        Box(Modifier.weight(1f).fillMaxWidth()) {
             when (state.tab) {
                 Tab.KEYPAD -> Box(Modifier.fillMaxSize().statusBarsPadding()) { DialPadTab(state, onIntent) }
                 Tab.RECENTS -> RecentsTab(state, onIntent)
                 Tab.FAVOURITES -> FavouritesTab(state, onIntent)
                 Tab.SEARCH -> SearchTab(state, onIntent)
             }
+            PrivateSnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = SuiteMetrics.fabGap))
         }
-        PhoneDock(state, onIntent, Modifier.align(Alignment.BottomCenter))
-        PrivateSnackbarHost(
-            snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = SuiteMetrics.fabBottom)
-        )
+        PhoneBar(state, onIntent)
     }
     if (state.pad.choosingCountry) {
         CountryPickerSheet(state.pad.country.iso, { onIntent(Intent.PickCountry(it)) }, { onIntent(Intent.CloseCountries) })
@@ -80,12 +77,9 @@ private val Tabs = listOf(
 )
 
 @Composable
-private fun PhoneDock(state: State, onIntent: (Intent) -> Unit, modifier: Modifier) {
-    val items = Tabs.map { spec ->
-        val badge = if (spec.tab == Tab.RECENTS) state.recents.badge else 0
-        SuiteDockItem(spec.icon, spec.label, if (badge > 0) "${spec.label}, $badge missed" else spec.label, badge)
-    }
-    SuiteDock(items, Tabs.indexOfFirst { it.tab == state.tab }, { onIntent(Intent.SelectTab(Tabs[it].tab)) }, modifier)
+private fun PhoneBar(state: State, onIntent: (Intent) -> Unit) {
+    val items = Tabs.map { spec -> BottomBarItem(spec.label, spec.icon, badge = if (spec.tab == Tab.RECENTS) state.recents.badge else 0) }
+    AppBottomBar(items, Tabs.indexOfFirst { it.tab == state.tab }, { onIntent(Intent.SelectTab(Tabs[it].tab)) })
 }
 
 /**

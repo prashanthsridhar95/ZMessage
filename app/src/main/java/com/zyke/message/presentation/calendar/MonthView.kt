@@ -344,7 +344,7 @@ private fun PanelHeader(state: State, count: Int, onIntent: (Intent) -> Unit) {
 private fun PanelEmpty(loading: Boolean) {
     val colors = SuiteTheme.colors
     Row(
-        Modifier.fillMaxWidth().heightIn(min = SuiteMetrics.dockHeight).padding(vertical = Spacing.md),
+        Modifier.fillMaxWidth().heightIn(min = SuiteMetrics.tallRow).padding(vertical = Spacing.md),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.md)
     ) {
         Box(Modifier.size(SuiteMetrics.target).clip(PebbleShape).background(colors.washStrong), contentAlignment = Alignment.Center) {

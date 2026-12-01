@@ -5,7 +5,7 @@ build its parts. It builds on [ARCHITECTURE_STANDARD.md](ARCHITECTURE_STANDARD.m
 objects), [DESIGN.md](DESIGN.md) (how everything looks and moves), [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md).
 Nothing here overrules them.
 
-> **Look and feel.** The three newer apps have their own visual identity, defined in [SUITE_DESIGN.md](SUITE_DESIGN.md) (per-app accent, pebble avatars, trays, the floating dock, large
+> **Look and feel.** The three newer apps have their own visual identity, defined in [SUITE_DESIGN.md](SUITE_DESIGN.md) (per-app accent, pebble avatars, trays, Zyke Message's own bottom bar, large
 > collapsing titles, soft keypad keys) with the shared components in `presentation/suite`. Where this page and SUITE_DESIGN.md disagree about how a screen looks, SUITE_DESIGN.md wins.
 
 > **Status.** The foundation is in: the domain ports and models, the link type, the launcher aliases (all disabled), the

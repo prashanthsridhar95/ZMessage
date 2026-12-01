@@ -133,7 +133,7 @@ internal fun ContactRow(
 }
 
 /**
- * The fast scroller: the letters present, stacked on the end edge ([modifier] sets where it stands, clear of the title and the dock). Touching or
+ * The fast scroller: the letters present, stacked on the end edge ([modifier] sets where it stands, clear of the title and the bar). Touching or
  * dragging jumps the list; hidden from screen readers, who have the sticky headers.
  */
 @Composable

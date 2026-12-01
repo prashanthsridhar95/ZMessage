@@ -22,9 +22,9 @@ class ContactsScreensPolicyTest {
     }
 
     @Test
-    fun theHomeIsTheLargeTitleTheDockAndTheNewContactButton() {
+    fun theHomeIsTheLargeTitleTheSharedBottomBarAndTheNewContactButton() {
         val home = contacts.body("fun HomeBody")
-        assertTrue("the dock switches Contacts, Favourites and Groups", "SuiteDock(" in home && "dockItems" in contacts.code)
+        assertTrue("the shared bottom bar switches Contacts, Favourites and Groups", "AppBottomBar(" in home && "barItems" in contacts.code)
         assertTrue("the large collapsing title follows the active list", "rememberSuiteCollapse(active" in home)
         assertTrue("a floating new-contact button that shrinks on scroll", "SuiteFab(" in contacts.body("fun NewContactButton") && "expanded = atTop" in contacts.code)
         assertTrue("the permission gate is the suite's own page", "SuiteEmptyState(" in contacts.body("fun ContactsGate") && "SuiteTray(" in contacts.body("fun ContactsGate"))
