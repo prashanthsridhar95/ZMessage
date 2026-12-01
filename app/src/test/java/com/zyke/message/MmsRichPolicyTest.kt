@@ -61,7 +61,7 @@ class MmsRichPolicyTest {
         val ui = text("fun SourceTag")
         assertTrue(ui.contains("Image and buttons from the original message are not available here. Open it in Messages."))
         assertTrue(ui.contains("Open in Messages"))
-        assertTrue(text("fun MessageDetailSheet").contains("ChatNote()"))
+        assertTrue(text("fun DetailSourceCard").contains("ChatNote()"))
     }
 
     @Test fun theLegalTextAndDocsSayWhatIsRead() {
