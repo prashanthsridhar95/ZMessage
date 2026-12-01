@@ -51,8 +51,9 @@ class CodeSharingPolicyTest {
         // "Check balance by SMS" asks on its own Send button (see BalanceCheckPolicyTest); it sends through CodeSharer.sendPlain.
         // "Refresh balances before my digest" asks when its switch is turned on (BalanceRefreshSetting).
         assertEquals(listOf(Sources.declaring("class BalanceTarget").name, Sources.declaring("fun BalanceRefreshSetting").name, Sources.declaring("object CodeSharer").name, Sources.declaring("class CodeSharingUi").name, Sources.declaring("fun CodeSharingIntro").name, Sources.declaring("fun ComposerEffects").name, Sources.declaring("class SmsSender").name).sorted(), permission)
-        assertFalse("READ_CONTACTS must never be requested", Sources.appText("src/main/AndroidManifest.xml").contains("CONTACTS"))
-        assertFalse(kotlinFiles().any { f -> code(f).any { it.contains("READ_CONTACTS") } })
+        // Code sharing keeps the system picker. Only the Contacts app of the suite (docs/SUITE.md) asks for the contacts permissions.
+        val contactsApp = Regex("/(presentation|data)/contacts/")
+        assertFalse(kotlinFiles().filter { !contactsApp.containsMatchIn(it.path) }.any { f -> code(f).any { it.contains("READ_CONTACTS") } })
     }
 
     @Test fun theSendPermissionIsOnlyAskedForWhenTheSwitchIsTurnedOn() {

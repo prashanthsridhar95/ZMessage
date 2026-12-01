@@ -45,7 +45,9 @@ class ManifestPolicyTest {
                 "android.permission.POST_PROMOTED_NOTIFICATIONS", // Android 16 Live Updates for the in-flight notification; a normal permission, ignored before 16
                 "android.permission.ACCESS_FINE_LOCATION", // "Remember where I spend": one fix when a purchase text arrives, off until switched on
                 "android.permission.ACCESS_COARSE_LOCATION", // the same, asked together with the fine one so the person may allow approximate
-                "android.permission.ACCESS_BACKGROUND_LOCATION" // the same, because the text arrives while the app is closed; never used for tracking
+                "android.permission.ACCESS_BACKGROUND_LOCATION", // the same, because the text arrives while the app is closed; never used for tracking
+                "android.permission.READ_CONTACTS", // Zyke Contacts: the phone's contacts and the name behind a number; asked on the first open of that app, after an explanation
+                "android.permission.WRITE_CONTACTS" // Zyke Contacts: save, edit, delete, merge; asked at the first save
             ),
             permissions
         )

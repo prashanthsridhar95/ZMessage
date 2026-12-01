@@ -38,6 +38,9 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <!-- Zyke Contacts: read the phone's contacts (asked on the first open of that app) and change them (asked at the first save) -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="android.permission.WRITE_CONTACTS" />
     <uses-feature android:name="android.hardware.location" android:required="false" />
 
     <!-- Package visibility (Android 11 and later) for the "Chat on WhatsApp" widget, which opens the chat of a number the person

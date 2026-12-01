@@ -57,11 +57,11 @@ class LegalTextTest {
         assertFalse("wa.me" in LegalText.networkHosts)
     }
 
-    @Test fun theSuiteIsAnnouncedAsComingAndAsksForNothingYet() {
+    @Test fun theSuiteAsksOnlyWhenAnAppIsOpenedAndSendsNothing() {
         val control = LegalText.sections.first { it.id == "control" }.let { s -> s.items.joinToString(" ") { (it.heading ?: "") + " " + it.body } }
-        assertTrue("Zyke suite (coming)" in control)
-        assertTrue("none adds a permission today" in control)
+        assertTrue("Zyke suite" in control)
+        assertTrue("only the first time you open it" in control)
         assertTrue("sends nothing anywhere" in control)
-        assertTrue(LegalText.permissions.none { it.contains("CONTACTS") || it.contains("CALENDAR") || it.contains("CALL_LOG") })
+        assertTrue(LegalText.permissions.none { it.contains("CALENDAR") || it.contains("CALL_LOG") })
     }
 }

@@ -1,6 +1,15 @@
 # Privacy: data inventory and threat model
 
-*Last updated 1 December 2026 (text version 7). This is a technical description written by the developers, not legal advice and not reviewed by a lawyer. The plain-language version people read is in the app, Settings, Privacy and terms (`LegalText` in `:domain`); a test keeps its hosts and permissions the same as the ones below. See [LEGAL_NOTES.md](LEGAL_NOTES.md).*
+*Last updated 1 December 2026 (text version 8). This is a technical description written by the developers, not legal advice and not reviewed by a lawyer. The plain-language version people read is in the app, Settings, Privacy and terms (`LegalText` in `:domain`); a test keeps its hosts and permissions the same as the ones below. See [LEGAL_NOTES.md](LEGAL_NOTES.md).*
+
+## Zyke Contacts
+
+The Contacts app (docs/SUITE.md, section 3) reads and writes `ContactsContract`, the phone's own contacts provider, which Google's sync adapter fills from the person's Google account.
+It has no network code, no Google sign-in, no API key and no `GET_ACCOUNTS` permission (account names come from the provider's own columns). Contacts are shown from the provider and
+held in memory only; photos are decoded for the screen and cached in memory for the session. Import and export of a `.vcf` file use the system file picker, so no storage permission
+is involved: Zyke reads or writes only the one file the person picked, and only after they pick it. Sharing a contact hands its vCard text to the system share sheet. Calls, messages and
+WhatsApp are links the person taps; nothing starts by itself. Demo mode shows made-up people held in memory and touches no provider. Deleting a contact can be undone right away: Zyke keeps the
+deleted contact's fields in memory for that one snackbar only.
 
 ## Where the app talks to the internet
 
@@ -49,6 +58,8 @@ The mail provider therefore sees: the sign-in (address, the phone's address, the
 | `POST_PROMOTED_NOTIFICATIONS` | Android 16 Live Update for the flight notification; gives no access to anything |
 | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | "Remember where I spend" (opt-in, asked for once at first run or after an update and only after the person taps Turn on and Continue): one quick position when a purchase text arrives. No polling, no geofencing, no service, no Google Play services |
 | `ACCESS_BACKGROUND_LOCATION` | The same, because the text arrives while the app is closed (Android 10+; on 11+ the person picks "Allow all the time" in the phone's settings). Used for that one position per purchase text only; asked for only when the switch is turned on |
+| `READ_CONTACTS` | Zyke Contacts (and the names Zyke Phone shows): the phone's contacts, including those of a Google account synced to the phone, their photos, groups and the accounts they live in, and the name behind a number. Asked on the first open of Zyke Contacts, after an explanation screen; read on request, held in memory, never copied into Zyke's files, backups, logs or the on-device AI, never sent anywhere |
+| `WRITE_CONTACTS` | Zyke Contacts: save, edit, star, delete, merge and label contacts, and set a photo, in the account the person chose (default: the first Google account, else the phone). Asked at the first write, never earlier. The phone's own sync adapter (Google's) moves the change; Zyke has no Google sign-in |
 
 Notification access (RCS chat messages) is a system setting, not a manifest permission, and is off until the person allows it. Chat (RCS) conversations in Google Messages are not in the phone's SMS or MMS store; the app sees only the sender and the text a notification shows (its expanded text and messaging-style entries when present), never a rich message's banner image or buttons.
 
@@ -64,14 +75,12 @@ Settings, Messages, Default messaging app. Off until the person taps "Make Zyke 
 
 ## Planned: Zyke suite permissions (not requested yet)
 
-The Zyke suite (docs/SUITE.md) puts Phone, Contacts and Calendar in the same install, each as its own launcher app. **None of them exists yet and the manifest
+The Zyke suite (docs/SUITE.md) puts Phone, Contacts and Calendar in the same install, each as its own launcher app. **Zyke Contacts has shipped (its two permissions are in the table above); the others do not exist yet and the manifest
 asks for none of the permissions below.** Each feature adds its permissions together with its code, a `ManifestPolicyTest` line, a `LegalText` entry and a move of its row
 out of this section into the table above (`SuitePolicyTest` fails when a permission is in the manifest and still listed here, or in neither place).
 
 | Permission | App | Why, and when it is asked |
 |---|---|---|
-| `READ_CONTACTS` | Contacts | Show the phone's contacts (including those of the person's Google account) and the name behind a number; asked on the first open of Contacts, after an explanation screen |
-| `WRITE_CONTACTS` | Contacts | Save, edit, delete and merge contacts, in the account the person chose; asked at the first save |
 | `READ_CALENDAR` | Calendar | Show the phone's calendars and events (including Google calendars synced to the phone); asked on the first open of Calendar |
 | `WRITE_CALENDAR` | Calendar | Add and change events, in the calendar the person chose; asked at the first save |
 | `CALL_PHONE` | Phone | Place a call the moment the person taps Call; without it the dial pad opens with the number filled in; asked at the first tap on Call |
