@@ -69,8 +69,6 @@ import com.zyke.message.presentation.format.FormatCache
 
 private val DayMonth = FormatCache.pattern("d MMM", Locale.getDefault())
 
-private fun plural(count: Int, one: String, many: String) = if (count == 1) "1 $one" else "$count $many"
-
 /** What the chips filter by; [state] null is "All". */
 internal enum class SubFilter(val label: String, val state: SubscriptionState?) {
     ACTIVE("Active", SubscriptionState.ACTIVE),
