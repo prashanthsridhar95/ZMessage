@@ -1,0 +1,84 @@
+package com.zyke.message.data.phone
+
+import android.content.ActivityNotFoundException
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Bundle
+import android.os.Parcelable
+import android.telecom.TelecomManager
+import com.zyke.message.domain.phone.CallCapability
+import com.zyke.message.domain.phone.CallPlacer
+import com.zyke.message.domain.phone.CallPlacerRules
+import com.zyke.message.domain.phone.PhoneSystem
+import com.zyke.message.domain.phone.PlaceCallResult
+import com.zyke.message.domain.suite.SuitePermission
+
+/**
+ * [CallPlacer] over `TelecomManager.placeCall`, used when CALL_PHONE is granted, and `ACTION_DIAL` (the dial pad, no permission) when
+ * not. The call and its screen belong to the phone's own dialer: Zyke Phone is not the default dialer (docs/SUITE.md, section 4).
+ * Only ever called from a tap; logs nothing. When this app is itself the handler the person picked for `tel:` links, the dial-pad
+ * fallback excludes the app's own entry, so a call can never loop back into it.
+ */
+class CallPlacerAdapter(context: Context, private val system: PhoneSystem) : CallPlacer {
+    private val app: Context = context.applicationContext ?: context
+
+    override fun capability(): CallCapability =
+        CallPlacerRules.capability(system.hasTelephony() && system.granted(SuitePermission.CALL_PHONE), hasDialer())
+
+    override fun place(number: String): PlaceCallResult {
+        val normal = CallPlacerRules.numberFor(number) ?: return PlaceCallResult.INVALID_NUMBER
+        val capability = capability()
+        if (capability == CallCapability.NONE) return PlaceCallResult.NOT_AVAILABLE
+        if (capability == CallCapability.DIRECT && placeDirectly(normal)) return PlaceCallResult.PLACED
+        return if (openDialPad(normal)) PlaceCallResult.OPENED_DIAL_PAD else PlaceCallResult.NOT_AVAILABLE
+    }
+
+    private fun placeDirectly(number: String): Boolean {
+        val telecom = app.getSystemService(Context.TELECOM_SERVICE) as? TelecomManager ?: return false
+        return try {
+            telecom.placeCall(Uri.fromParts(SCHEME_TEL, number, null), Bundle())
+            true
+        } catch (_: SecurityException) {
+            false
+        } catch (_: IllegalArgumentException) {
+            false
+        }
+    }
+
+    private fun openDialPad(number: String): Boolean {
+        val dial = Intent(Intent.ACTION_DIAL, Uri.fromParts(SCHEME_TEL, number, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val own = ComponentName(app.packageName, PHONE_DIAL_ACTIVITY)
+        val resolved = app.packageManager.resolveActivity(dial, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
+        // Another app's dialer takes it directly; when this app (or the system's chooser) would answer, a chooser without this app is used.
+        val direct = resolved != app.packageName && resolved != SYSTEM_PACKAGE
+        val intent = if (direct) {
+            dial
+        } else {
+            Intent.createChooser(dial, null).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf<Parcelable>(own)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return try {
+            app.startActivity(intent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        }
+    }
+
+    private fun hasDialer(): Boolean {
+        val probe = Intent(Intent.ACTION_DIAL, Uri.fromParts(SCHEME_TEL, PROBE_NUMBER, null))
+        return system.hasTelephony() ||
+            app.packageManager.queryIntentActivities(probe, PackageManager.MATCH_DEFAULT_ONLY).any { it.activityInfo.packageName != app.packageName }
+    }
+
+    private companion object {
+        const val SCHEME_TEL = "tel"
+        const val PROBE_NUMBER = "0"
+        const val SYSTEM_PACKAGE = "android"
+        const val PHONE_DIAL_ACTIVITY = "com.zyke.message.presentation.phone.PhoneDialActivity"
+    }
+}

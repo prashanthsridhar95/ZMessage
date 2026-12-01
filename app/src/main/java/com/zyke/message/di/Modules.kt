@@ -25,5 +25,6 @@ internal class Modules(context: Context, demo: Boolean) {
     val email = EmailModule(context, demo)
     val trips = TripsModule(context, demo)
     val contacts = ContactsModule(context, demo)
+    val phone = PhoneModule(context, demo)
     val inbox = InboxModule(demo, appScope, messaging, settings, money, logos, email)
 }
