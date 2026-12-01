@@ -61,6 +61,8 @@ import java.time.LocalDate
 import com.zyke.message.domain.insights.Nudge
 import com.zyke.message.domain.home.FocusPick
 import androidx.compose.foundation.lazy.LazyListScope
+import com.zyke.message.domain.model.ClassifiedMessage
+import com.zyke.message.domain.home.UpcomingItem
 
 /** What Home's summary page can open over itself, handed up to [HomeContent]. */
 internal class SummaryActions(
