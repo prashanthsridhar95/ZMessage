@@ -1,0 +1,2 @@
+# Domain files with no test that names one of their public concrete types, tracked by DomainCoverageTest (path under com/zyke/message/domain).
+# This file may only shrink: write the test, then delete the line.

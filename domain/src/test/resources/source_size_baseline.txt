@@ -1,0 +1,37 @@
+# Files over 600 lines and composables over 150 lines that existed when SourceSizeTest was introduced. Format: file|lines or file#Composable|lines (paths start with domain/ or app/).
+# This file may only shrink: split the file or composable, then lower the number or delete the line (see ARCHITECTURE_STANDARD.md, "File size").
+app/com/zyke/message/presentation/MainActivity.kt|658
+app/com/zyke/message/presentation/backup/AutoBackupCard.kt#AutoBackupCard|212
+app/com/zyke/message/presentation/dashboard/DashboardScreen.kt#DashboardList|248
+app/com/zyke/message/presentation/dashboard/components/DashboardSections.kt|976
+app/com/zyke/message/presentation/dashboard/components/IncomeExpenseCard.kt#IncomeExpenseCard|183
+app/com/zyke/message/presentation/dashboard/components/MonthlySummaryCard.kt#ByDay|164
+app/com/zyke/message/presentation/home/BalanceCheckUi.kt#CheckBalanceSheet|200
+app/com/zyke/message/presentation/home/BillsPage.kt#BillsPage|267
+app/com/zyke/message/presentation/home/CalendarUi.kt#CalendarPage|157
+app/com/zyke/message/presentation/home/FintechUi.kt|888
+app/com/zyke/message/presentation/home/FintechUi.kt#AccountSheet|229
+app/com/zyke/message/presentation/home/FintechUi.kt#AccountsPage|303
+app/com/zyke/message/presentation/home/HomeScreen.kt|893
+app/com/zyke/message/presentation/home/HomeScreen.kt#HomeContent|167
+app/com/zyke/message/presentation/home/HomeScreen.kt#SummaryPage|264
+app/com/zyke/message/presentation/home/LedgerUi.kt#ReviewPage|299
+app/com/zyke/message/presentation/home/SubscriptionsPage.kt|639
+app/com/zyke/message/presentation/home/SubscriptionsPage.kt#SubscriptionsPage|154
+app/com/zyke/message/presentation/home/TriageScreen.kt|666
+app/com/zyke/message/presentation/investments/InvestmentForm.kt#InvestmentFormSheet|199
+app/com/zyke/message/presentation/markets/MarketUi.kt|633
+app/com/zyke/message/presentation/messages/MessagesScreen.kt#MessagesScreen|165
+app/com/zyke/message/presentation/messages/components/MessageDetailSheet.kt|916
+app/com/zyke/message/presentation/messages/components/MessageDetailSheet.kt#CategorySheet|174
+app/com/zyke/message/presentation/messages/components/MessageDetailSheet.kt#MessageDetailSheet|329
+app/com/zyke/message/presentation/places/PlacesSettings.kt#PlacesSettingsContent|208
+app/com/zyke/message/presentation/places/SpendMapPage.kt#SpendMapPage|165
+app/com/zyke/message/presentation/settings/CodeSharingUi.kt|927
+app/com/zyke/message/presentation/settings/CodeSharingUi.kt#CodeSharingContent|607
+app/com/zyke/message/presentation/settings/LimitsSection.kt#LimitsSection|200
+app/com/zyke/message/presentation/settings/SettingsScreen.kt|1070
+app/com/zyke/message/presentation/settings/SettingsScreen.kt#GroupContent|313
+app/com/zyke/message/presentation/tour/TourHost.kt#CoachCard|164
+domain/com/zyke/message/domain/classification/GenericTransactionParser.kt|768
+domain/com/zyke/message/domain/ledger/SamePayment.kt|652
