@@ -1,7 +1,10 @@
 package com.zyke.message.presentation.calendar
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -17,7 +20,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -27,9 +29,7 @@ import com.zyke.message.domain.calendar.EventFormat
 import com.zyke.message.domain.calendar.Recurrence
 import com.zyke.message.presentation.calendar.CalendarContract.Intent
 import com.zyke.message.presentation.calendar.CalendarContract.State
-import com.zyke.message.presentation.common.AppButton
 import com.zyke.message.presentation.common.AppPage
-import com.zyke.message.presentation.common.ButtonStyle
 import com.zyke.message.presentation.common.ConfirmDialog
 import com.zyke.message.presentation.common.DateField
 import com.zyke.message.presentation.common.FormField
@@ -37,7 +37,14 @@ import com.zyke.message.presentation.common.PickField
 import com.zyke.message.presentation.common.TimeField
 import com.zyke.message.presentation.common.toggleRow
 import com.zyke.message.presentation.messages.components.BarIcon
+import com.zyke.message.presentation.suite.SuiteActionButton
+import com.zyke.message.presentation.suite.SuiteActionStyle
+import com.zyke.message.presentation.suite.SuiteChip
+import com.zyke.message.presentation.suite.SuiteMetrics
+import com.zyke.message.presentation.suite.SuiteTray
+import com.zyke.message.presentation.suite.SuiteType
 import com.zyke.message.presentation.theme.Spacing
+import java.time.LocalDate
 
 /** The form that adds or changes an event. Saving asks for the write permission the first time; a title and a calendar are all it needs. */
 @Composable
@@ -48,29 +55,35 @@ internal fun EventEditorPage(state: State, form: EditorState, onIntent: (Intent)
         title = if (form.isNew) "New event" else "Edit event",
         onBack = { if (form.dirty) askDiscard = true else onIntent(Intent.EditorClosed) },
         footer = {
-            AppButton(
+            SuiteActionButton(
                 if (form.saving) "Saving" else "Save", { onIntent(Intent.SaveTapped) },
-                Modifier.fillMaxWidth().padding(Spacing.lg), enabled = !form.saving
+                Modifier.fillMaxWidth().padding(Spacing.lg), enabled = !form.saving, description = "Save the event"
             )
         }
     ) {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SuiteMetrics.blockGap)) {
             if (form.isNew) QuickAddField(form, edit)
             FormField(
-                "Title", form.title, { edit(EditorIntent.TitleChanged(it)) }, autoFocus = form.isNew,
-                    capitalization = KeyboardCapitalization.Sentences,
+                "Title", form.title, { edit(EditorIntent.TitleChanged(it)) }, autoFocus = form.isNew, large = true,
+                capitalization = KeyboardCapitalization.Sentences,
                 error = if (form.problem == EventDraftProblem.NO_TITLE) "Add a title to save the event" else null
             )
-            WhenSection(form, edit)
-            RepeatSection(form, edit)
-            RemindersSection(form, edit)
-            CalendarSection(state, form, edit, onIntent)
-            FormField("Location", form.location, { edit(EditorIntent.LocationChanged(it)) }, capitalization = KeyboardCapitalization.Words)
-            FormField(
-                "Notes", form.notes, { edit(EditorIntent.NotesChanged(it)) }, singleLine = false,
-                    capitalization = KeyboardCapitalization.Sentences,
-                imeAction = ImeAction.Default
-            )
+            if (form.isNew) DayChips(form, state.today, edit)
+            TrayFields("When") { WhenSection(form, edit) }
+            TrayFields("Repeat and reminders") {
+                RepeatSection(form, edit)
+                RemindersSection(form, edit)
+            }
+            TrayFields("Calendar") { CalendarSection(state, form, edit, onIntent) }
+            TrayFields("Details") {
+                FormField(
+                    "Location", form.location, { edit(EditorIntent.LocationChanged(it)) }, capitalization = KeyboardCapitalization.Words
+                )
+                FormField(
+                    "Notes", form.notes, { edit(EditorIntent.NotesChanged(it)) }, singleLine = false,
+                    capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Default
+                )
+            }
             if (form.inSeries) Note("This event repeats. Changes apply to all events in the series.")
             if (form.failed) Note("Could not save. Check that the calendar still exists, then try again.", error = true)
         }
@@ -80,6 +93,27 @@ internal fun EventEditorPage(state: State, form: EditorState, onIntent: (Intent)
             title = "Discard this event?", body = "What you typed will be lost.", confirmLabel = "Discard",
             onConfirm = { askDiscard = false; onIntent(Intent.EditorClosed) }, onDismiss = { askDiscard = false }
         )
+    }
+}
+
+/** A section of the form as a suite tray: its title in small capitals, its fields inside the side gutter. */
+@Composable
+private fun TrayFields(title: String, content: @Composable ColumnScope.() -> Unit) {
+    SuiteTray(title = title) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = Spacing.xl, vertical = Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md), content = content
+        )
+    }
+}
+
+/** Quick picks for the day of a new event: today, tomorrow, and whole day. */
+@Composable
+private fun DayChips(form: EditorState, today: LocalDate, edit: (EditorIntent) -> Unit) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        SuiteChip("Today", form.startDate == today, { edit(EditorIntent.StartDateChanged(today)) })
+        SuiteChip("Tomorrow", form.startDate == today.plusDays(1), { edit(EditorIntent.StartDateChanged(today.plusDays(1))) })
+        SuiteChip("All day", form.allDay, { edit(EditorIntent.AllDayChanged(!form.allDay)) }, description = "All-day event")
     }
 }
 
@@ -98,8 +132,11 @@ private fun QuickAddField(form: EditorState, edit: (EditorIntent) -> Unit) {
             supporting = form.quickPreview?.let { "Understood: $it" } ?: "Say what and when, then fill the form",
             imeAction = ImeAction.Done
         )
-        if (form.quickText.isNotBlank()) AppButton("Fill the form", { edit(EditorIntent.QuickAddApplied) }, Modifier.fillMaxWidth(),
-            style = ButtonStyle.TONAL)
+        if (form.quickText.isNotBlank()) {
+            SuiteActionButton(
+                "Fill the form", { edit(EditorIntent.QuickAddApplied) }, Modifier.fillMaxWidth(), style = SuiteActionStyle.Secondary
+            )
+        }
     }
 }
 
@@ -110,7 +147,7 @@ private fun WhenSection(form: EditorState, edit: (EditorIntent) -> Unit) {
             Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleRow(form.allDay, Role.Switch) { edit(EditorIntent.AllDayChanged(it)) },
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("All-day", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+            Text("All-day", Modifier.weight(1f), style = SuiteType.title)
             Switch(checked = form.allDay, onCheckedChange = null)
         }
         DateField("Starts", form.startDate, { date -> date?.let { edit(EditorIntent.StartDateChanged(it)) } })
@@ -173,7 +210,9 @@ private fun CalendarSection(state: State, form: EditorState, edit: (EditorIntent
     if (writable.isEmpty()) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             Note("No calendar on this phone can take new events. Add a Google account to get one.", error = true)
-            AppButton("Add a Google account", { onIntent(Intent.AddAccountTapped) }, Modifier.fillMaxWidth(), style = ButtonStyle.OUTLINE)
+            SuiteActionButton(
+                "Add a Google account", { onIntent(Intent.AddAccountTapped) }, Modifier.fillMaxWidth(), style = SuiteActionStyle.Secondary
+            )
         }
         return
     }

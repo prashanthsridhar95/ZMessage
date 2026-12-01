@@ -3,7 +3,6 @@ package com.zyke.message.presentation.calendar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.MaterialTheme
 import com.zyke.message.presentation.common.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -12,6 +11,10 @@ import com.zyke.message.presentation.calendar.CalendarContract.Intent
 import com.zyke.message.presentation.calendar.CalendarContract.State
 import com.zyke.message.presentation.common.AppPage
 import com.zyke.message.presentation.common.FormField
+import com.zyke.message.presentation.suite.SuiteArt
+import com.zyke.message.presentation.suite.SuiteEmptyState
+import com.zyke.message.presentation.suite.SuiteTheme
+import com.zyke.message.presentation.suite.SuiteType
 import com.zyke.message.presentation.theme.Spacing
 import java.time.Instant
 
@@ -24,9 +27,10 @@ internal fun CalendarSearchPage(state: State, onIntent: (Intent) -> Unit) {
             FormField("Search events", search.query, { onIntent(Intent.SearchChanged(it)) }, placeholder = "Title, place or guest",
                 autoFocus = true)
             when {
-                search.query.trim().length < 2 -> Hint("Type at least two letters.")
+                search.query.trim().length < 2 -> SuiteEmptyState("Search your calendar", "Type at least two letters.", SuiteArt.Search)
                 search.searching -> Hint("Searching")
-                search.results.isEmpty() -> Hint("No events match \"${search.query.trim()}\".")
+                search.results.isEmpty() ->
+                    SuiteEmptyState("No events found", "Nothing matches \"${search.query.trim()}\".", SuiteArt.Search)
                 else -> search.results.forEach { event ->
                     val day = Instant.ofEpochMilli(event.startMillis).atZone(state.zone).toLocalDate()
                     EventRow(
@@ -41,5 +45,5 @@ internal fun CalendarSearchPage(state: State, onIntent: (Intent) -> Unit) {
 
 @Composable
 private fun Hint(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary)
+    Text(text, style = SuiteType.body, color = SuiteTheme.colors.muted)
 }
