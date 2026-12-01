@@ -166,13 +166,15 @@ object LegalText {
             ),
             LegalItem(
                 "READ_CALENDAR and WRITE_CALENDAR",
-                "Only for the Zyke Calendar app in this install. READ_CALENDAR shows the events and calendars already on the phone, including your Google " +
-                    "calendars that the phone has synced, and their reminders and guests. It is asked the first time you open Zyke Calendar, after a screen that " +
-                    "says why. WRITE_CALENDAR is asked only when you first add, change or delete an event, and it goes to the calendar you pick, as it would " +
-                    "from the phone's own calendar app. Events are read when needed and held in memory: none is copied into Zyke's files, backups or logs, and " +
-                    "none is sent anywhere. Zyke never signs in to Google: Google's own sync on the phone moves your changes, if you have it switched on. " +
-                    "\"Bills and payments\" (off until you switch it on) draws the bills and payments Zyke Message already knows on the calendar, read only; " +
-                    "when you add one to your calendar, no amount is put in the event."
+                "Only for the Zyke Calendar app in this install. READ_CALENDAR shows the events and calendars already on " +
+                    "the phone, including your Google calendars that the phone has synced, and their reminders and guests. It " +
+                    "is asked the first time you open Zyke Calendar, after a screen that says why. WRITE_CALENDAR is asked " +
+                    "only when you first add, change or delete an event, and it goes to the calendar you pick, as it would " +
+                    "from the phone's own calendar app. Events are read when needed and held in memory: none is copied into " +
+                    "Zyke's files, backups or logs, and none is sent anywhere. Zyke never signs in to Google: Google's own " +
+                    "sync on the phone moves your changes, if you have it switched on. \"Bills and payments\" (off until you " +
+                    "switch it on) draws the bills and payments Zyke Message already knows on the calendar, read only; when " +
+                    "you add one to your calendar, no amount is put in the event."
             ),
             LegalItem(
                 "CALL_PHONE, READ_CALL_LOG and WRITE_CALL_LOG",
