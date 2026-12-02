@@ -1,7 +1,6 @@
 package com.zyke.message.presentation.contacts
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -28,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -52,6 +50,7 @@ import com.zyke.message.presentation.theme.IconSize
 import com.zyke.message.presentation.theme.Spacing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.zyke.message.presentation.common.tappable
 
 private val TileAvatar = 72.dp
 private val GroupBadge = 44.dp
@@ -106,7 +105,7 @@ private fun FavouriteTile(person: ContactSummary, onClick: () -> Unit, modifier:
     val name = person.displayName.ifEmpty { "No name" }
     Column(
         modifier.clip(AppShapes.card).background(colors.tray)
-            .clickable(role = Role.Button, onClickLabel = "Open $name", onClick = onClick).padding(Spacing.lg),
+            .tappable(onClick, onClickLabel = "Open $name").padding(Spacing.lg),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.xs)
     ) {
         ContactAvatar(person.displayName, person.id, person.hasPhoto, TileAvatar, thumbnail = false)
@@ -140,7 +139,7 @@ private fun GroupRow(group: ContactGroup, onClick: () -> Unit, shape: Shape, div
         if (divider) SuiteLedger(inset = SuiteMetrics.gutter + GroupBadge + Spacing.lg)
         Row(
             Modifier.fillMaxWidth().heightIn(min = SuiteMetrics.target + Spacing.lg)
-                .clickable(role = Role.Button, onClickLabel = "Open ${group.title}", onClick = onClick)
+                .tappable(onClick, onClickLabel = "Open ${group.title}")
                 .padding(horizontal = SuiteMetrics.gutter, vertical = Spacing.sm),
             horizontalArrangement = Arrangement.spacedBy(Spacing.lg), verticalAlignment = Alignment.CenterVertically
         ) {

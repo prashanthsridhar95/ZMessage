@@ -1,5 +1,6 @@
 package com.zyke.message.presentation.motion
 
+import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
@@ -7,6 +8,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import com.zyke.message.domain.motion.HapticRate
 
 /** Whether the person allows haptic feedback (Settings, Appearance, Haptic feedback; on by default). Provided once at the root. */
 val LocalHapticsEnabled = staticCompositionLocalOf { true }
@@ -18,13 +20,17 @@ val LocalHapticsEnabled = staticCompositionLocalOf { true }
  */
 @Stable
 class Haptics internal constructor(private val feedback: HapticFeedback, private val enabled: Boolean) {
-    /** A light tick: a switch, a selection, the primary action confirmed. */
+    private val rate = HapticRate()
+
+    /** A light tick: a switch, a selection, a step of a drag. A burst is thinned out (one per 45 ms at most), so sliding a finger never buzzes. */
     fun tick() {
-        if (enabled) feedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        if (enabled && rate.allow(SystemClock.uptimeMillis())) feedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
     }
 
-    /** The primary action went through. Same light tick as [tick]. */
-    fun confirm() = tick()
+    /** The primary action went through (a save, a drop, a star). The same light tick as [tick], but never thinned out. */
+    fun confirm() {
+        if (enabled) feedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+    }
 
     /** A long press recognised (selecting a row to start a selection). Same firmer buzz as [reject]. */
     fun longPress() {

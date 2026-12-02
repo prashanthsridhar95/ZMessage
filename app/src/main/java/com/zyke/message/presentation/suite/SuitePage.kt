@@ -54,6 +54,7 @@ import com.zyke.message.presentation.suite.SuiteContract.Effect
 import com.zyke.message.presentation.suite.SuiteContract.Intent
 import com.zyke.message.presentation.suite.SuiteContract.State
 import com.zyke.message.presentation.theme.Spacing
+import com.zyke.message.presentation.motion.rememberHaptics
 
 /**
  * The page's body for Settings. Its view model needs only domain ports that the Application installed (`AppSuiteIcons`, `AppSuiteNavigator`),
@@ -114,12 +115,19 @@ fun SuiteScreen(state: State, onIntent: (Intent) -> Unit, modifier: Modifier = M
 @Composable
 private fun AppRowItem(row: AppRow, demo: Boolean, onIntent: (Intent) -> Unit) {
     val toggleLabel = SuiteCopy.switchLabel(row.app)
+    val haptics = rememberHaptics()
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 56.dp).then(
                 if (row.canToggle && !demo) {
                     Modifier
-                        .toggleable(value = row.shown, role = Role.Switch, onValueChange = { onIntent(Intent.IconSwitched(row.app, it)) })
+                        .toggleable(
+                            value = row.shown, role = Role.Switch,
+                            onValueChange = {
+                                haptics.tick()
+                                onIntent(Intent.IconSwitched(row.app, it))
+                            }
+                        )
                         .semantics { contentDescription = toggleLabel }
                 } else {
                     Modifier

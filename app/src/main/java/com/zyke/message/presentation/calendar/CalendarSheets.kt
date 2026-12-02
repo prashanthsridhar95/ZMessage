@@ -45,6 +45,7 @@ import com.zyke.message.presentation.suite.SuiteType
 import com.zyke.message.presentation.theme.Spacing
 import com.zyke.message.domain.calendar.EventFormat
 import com.zyke.message.domain.calendar.EventScope
+import com.zyke.message.presentation.motion.rememberHaptics
 
 /** Which calendars to show, by account, and the money layer. Hiding here only hides in Zyke Calendar; the phone's other calendar apps are left alone. */
 @Composable
@@ -111,8 +112,10 @@ private fun accountTitle(name: String, type: String): String {
 @Composable
 private fun CalendarRow(calendar: CalendarInfo, shown: Boolean, onIntent: (Intent) -> Unit) {
     val color = calendarColor(calendar.colorArgb)
+    val haptics = rememberHaptics()
     Row(
         Modifier.fillMaxWidth().heightIn(min = SuiteMetrics.target + Spacing.sm).toggleRow(shown, Role.Switch) {
+            haptics.tick()
             onIntent(Intent.CalendarToggled(calendar.id))
         }.padding(horizontal = Spacing.xl),
         verticalAlignment = Alignment.CenterVertically
@@ -129,8 +132,9 @@ private fun CalendarRow(calendar: CalendarInfo, shown: Boolean, onIntent: (Inten
 /** One layer of Zyke Message on the calendar: what it is and the switch that shows it. */
 @Composable
 private fun LayerRow(title: String, caption: String, on: Boolean, toggle: Intent, onIntent: (Intent) -> Unit) {
+    val haptics = rememberHaptics()
     Row(
-        Modifier.fillMaxWidth().heightIn(min = SuiteMetrics.tallRow).toggleRow(on, Role.Switch) { onIntent(toggle) }
+        Modifier.fillMaxWidth().heightIn(min = SuiteMetrics.tallRow).toggleRow(on, Role.Switch) { haptics.tick(); onIntent(toggle) }
             .padding(horizontal = Spacing.xl, vertical = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically
     ) {

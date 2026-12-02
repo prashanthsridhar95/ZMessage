@@ -23,7 +23,7 @@ class SuiteCalendarPolicyTest {
         assertTrue("the months are a pager with a spring, not a hard cut", "HorizontalPager(" in month && "animateScrollToPage(" in month)
         val handle = calendar.body("fun PanelHandle")
         assertTrue("the handle can be dragged, tapped and used by a screen reader", "detectVerticalDragGestures" in handle && "nearestStop(" in handle)
-        assertTrue("a long press on a day makes an event", "onLongClick = { onIntent(Intent.NewEventTapped(date)) }" in calendar.body("fun DayCell"))
+        assertTrue("a long press on a day makes an event", "onIntent(Intent.NewEventTapped(date))" in calendar.body("fun DayCell").substringAfter("onLongClick"))
     }
 
     @Test

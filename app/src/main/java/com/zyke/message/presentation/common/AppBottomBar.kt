@@ -22,6 +22,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.zyke.message.presentation.motion.Motion
+import com.zyke.message.presentation.motion.rememberHaptics
 import com.zyke.message.presentation.motion.rememberMotion
 import com.zyke.message.presentation.suite.suitePop
 
@@ -47,6 +48,7 @@ fun AppBottomBar(
     modifier: Modifier = Modifier,
     itemModifier: (Int) -> Modifier = { Modifier }
 ) {
+    val haptics = rememberHaptics()
     Column(modifier) {
         HorizontalDivider(
             Modifier.padding(horizontal = DIVIDER_INSET),
@@ -58,7 +60,10 @@ fun AppBottomBar(
                     NavigationBarItem(
                         modifier = itemModifier(index),
                         selected = index == selected,
-                        onClick = { onSelect(index) },
+                        onClick = {
+                            if (index != selected) haptics.tick()
+                            onSelect(index)
+                        },
                         icon = { AnimatedTabIcon(item, selected = index == selected) },
                         label = {
                             FitText(

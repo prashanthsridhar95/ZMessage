@@ -87,6 +87,7 @@ import com.zyke.message.presentation.theme.Spacing
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
+import com.zyke.message.presentation.motion.rememberHaptics
 
 private val NumberSize = 24.dp
 private val NumberArea = 28.dp
@@ -209,15 +210,20 @@ private fun DayCell(state: State, date: LocalDate, month: YearMonth, modifier: M
     val colors = SuiteTheme.colors
     val events = state.byDay[date].orEmpty()
     val bills = state.overlayByDay[date].orEmpty()
-    val lines = buildList {
-        events.forEach { add(CellLine(it.title.ifBlank { "Event" }, calendarColor(state.colorOf(it)))) }
-        bills.forEach { add(CellLine(it.title, colors.accent)) }
-        state.tripsByDay[date].orEmpty().forEach { add(CellLine(it.title, colors.accent)) }
+    val trips = state.tripsByDay[date].orEmpty()
+    // Built once per change of this day (42 cells share a month, and most do not change when another day is chosen).
+    val lines = remember(events, bills, trips, state.calendars, colors.accent) {
+        buildList {
+            events.forEach { add(CellLine(it.title.ifBlank { "Event" }, calendarColor(state.colorOf(it)))) }
+            bills.forEach { add(CellLine(it.title, colors.accent)) }
+            trips.forEach { add(CellLine(it.title, colors.accent)) }
+        }
     }
     val lineSp = if (state.settings.density == CalendarDensity.COMPACT) COMPACT_LINE_SP else LINE_SP
     val isToday = date == state.today
     val isSelected = date == state.selected
-    val description = daySpoken(date, state.today, events.size, bills.size)
+    val description = remember(date, state.today, events.size, bills.size) { daySpoken(date, state.today, events.size, bills.size) }
+    val haptics = rememberHaptics()
     val fill = when {
         isSelected -> colors.washStrong
         lines.isNotEmpty() -> colors.wash
@@ -231,8 +237,16 @@ private fun DayCell(state: State, date: LocalDate, month: YearMonth, modifier: M
                 drawLine(colors.hairline, Offset(size.width, 0f), Offset(size.width, size.height), stroke)
             }
             .combinedClickable(
-                role = Role.Button, onClickLabel = "Show this day", onClick = { onIntent(Intent.DayTapped(date)) },
-                onLongClickLabel = "New event on this day", onLongClick = { onIntent(Intent.NewEventTapped(date)) }
+                role = Role.Button, onClickLabel = "Show this day",
+                onClick = {
+                    haptics.tick()
+                    onIntent(Intent.DayTapped(date))
+                },
+                onLongClickLabel = "New event on this day",
+                onLongClick = {
+                    haptics.longPress()
+                    onIntent(Intent.NewEventTapped(date))
+                }
             )
             .clearAndSetSemantics {
                 contentDescription = description
@@ -339,7 +353,11 @@ private fun DayPanel(state: State, onIntent: (Intent) -> Unit, modifier: Modifie
 @Composable
 private fun PanelHandle(share: Float, total: Float, onShare: (Float) -> Unit, onDragging: (Boolean) -> Unit) {
     val current by rememberUpdatedState(share)
-    val next = { onShare(PanelStops.firstOrNull { it > current + STOP_TOLERANCE } ?: PanelStops.first()) }
+    val haptics = rememberHaptics()
+    val next = {
+        haptics.tick()
+        onShare(PanelStops.firstOrNull { it > current + STOP_TOLERANCE } ?: PanelStops.first())
+    }
     Box(
         Modifier.fillMaxWidth().height(Spacing.xl + Spacing.xs)
             .pointerInput(total) {
@@ -347,6 +365,7 @@ private fun PanelHandle(share: Float, total: Float, onShare: (Float) -> Unit, on
                     onDragStart = { onDragging(true) },
                     onDragEnd = {
                         onDragging(false)
+                        haptics.tick()
                         onShare(nearestStop(current))
                     },
                     onDragCancel = {

@@ -1,6 +1,5 @@
 package com.zyke.message.presentation.contacts
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,7 +32,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -62,6 +60,7 @@ import com.zyke.message.presentation.suite.suiteTopInset
 import com.zyke.message.presentation.theme.Spacing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.zyke.message.presentation.common.tappable
 
 /** Extra room under the list while the new-contact button floats over it. */
 
@@ -168,7 +167,7 @@ private fun FavouritesStrip(people: List<ContactSummary>, onOpen: (ContactSummar
             items(people, key = { it.id }, contentType = { "favourite" }) { person ->
                 Column(
                     Modifier.width(StripTile).clip(CircleShape)
-                        .clickable(role = Role.Button, onClickLabel = "Open ${person.displayName}") { onOpen(person) },
+                        .tappable({ onOpen(person) }, onClickLabel = "Open ${person.displayName}"),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.xs)
                 ) {
                     ContactAvatar(person.displayName, person.id, person.hasPhoto, StripAvatar)

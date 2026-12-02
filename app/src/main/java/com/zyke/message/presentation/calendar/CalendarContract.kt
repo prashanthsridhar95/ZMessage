@@ -96,10 +96,14 @@ object CalendarContract {
         val range: DayRange get() = CalendarGrid.loadRange(view, anchor, firstDay, agendaDays, agendaPast)
         val granted: Boolean get() = permission == PermissionState.GRANTED
         val writable: List<CalendarInfo> get() = calendars.filter { it.writable }
-        val overlayByDay: Map<LocalDate, List<OverlayItem>>
-            get() = overlay.filter { layerOn(it.kind) }.groupBy { it.date }
-        val tripsByDay: Map<LocalDate, List<TripItem>>
-            get() = if (settings.showTrips) TripItems.byDay(trips) else emptyMap()
+
+        /** The layers by day, grouped once per state (the month asks for 42 days of it, so a getter would group 42 times). */
+        val overlayByDay: Map<LocalDate, List<OverlayItem>> by lazy(LazyThreadSafetyMode.NONE) {
+            overlay.filter { layerOn(it.kind) }.groupBy { it.date }
+        }
+        val tripsByDay: Map<LocalDate, List<TripItem>> by lazy(LazyThreadSafetyMode.NONE) {
+            if (settings.showTrips) TripItems.byDay(trips) else emptyMap()
+        }
         private fun layerOn(kind: CalendarKind): Boolean =
             if (kind == CalendarKind.REGULAR) settings.showRenewals else settings.showBills
         fun colorOf(event: DeviceEvent): Int =

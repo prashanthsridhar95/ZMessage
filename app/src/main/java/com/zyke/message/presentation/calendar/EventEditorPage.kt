@@ -46,6 +46,7 @@ import com.zyke.message.presentation.suite.SuiteTray
 import com.zyke.message.presentation.suite.SuiteType
 import com.zyke.message.presentation.theme.Spacing
 import java.time.LocalDate
+import com.zyke.message.presentation.motion.rememberHaptics
 
 /** The form that adds or changes an event. Saving asks for the write permission the first time; a title and a calendar are all it needs. */
 @Composable
@@ -146,9 +147,13 @@ private fun QuickAddField(form: EditorState, edit: (EditorIntent) -> Unit) {
 
 @Composable
 private fun WhenSection(form: EditorState, edit: (EditorIntent) -> Unit) {
+    val haptics = rememberHaptics()
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleRow(form.allDay, Role.Switch) { edit(EditorIntent.AllDayChanged(it)) },
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleRow(form.allDay, Role.Switch) {
+                haptics.tick()
+                edit(EditorIntent.AllDayChanged(it))
+            },
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("All-day", Modifier.weight(1f), style = SuiteType.title)

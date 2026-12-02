@@ -149,7 +149,9 @@ private fun Modifier.moveByLongPress(event: DeviceEvent, base: MinuteSpan, drag:
                 dy += amount.y
                 val minutes = (dy / drag.hourPx * MINUTES_PER_HOUR).roundToInt()
                 val index = (drag.dayIndex + TimeGridMath.daysShifted(dx, drag.dayWidthPx)).coerceIn(0, drag.dayCount - 1)
-                latest = GridDrag(event, index, TimeGridMath.moved(base, minutes), DragKind.MOVE).also(drag.onDrag)
+                val next = GridDrag(event, index, TimeGridMath.moved(base, minutes), DragKind.MOVE)
+                if (next.span != latest?.span || next.dayIndex != latest?.dayIndex) drag.onTick()
+                latest = next.also(drag.onDrag)
             },
             onDragEnd = { latest?.let(drag.onCommit) },
             onDragCancel = { drag.onDrag(null) }
@@ -173,7 +175,9 @@ private fun ResizeHandle(event: DeviceEvent, base: MinuteSpan, drag: BlockDraggi
                     change.consume()
                     dy += amount
                     val minutes = (dy / drag.hourPx * MINUTES_PER_HOUR).roundToInt()
-                    latest = GridDrag(event, drag.dayIndex, TimeGridMath.endResized(base, minutes), DragKind.RESIZE).also(drag.onDrag)
+                    val next = GridDrag(event, drag.dayIndex, TimeGridMath.endResized(base, minutes), DragKind.RESIZE)
+                    if (next.span != latest?.span) drag.onTick()
+                    latest = next.also(drag.onDrag)
                 },
                 onDragEnd = { latest?.let(drag.onCommit) },
                 onDragCancel = { drag.onDrag(null) }

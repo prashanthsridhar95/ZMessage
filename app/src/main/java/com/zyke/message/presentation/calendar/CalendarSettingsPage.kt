@@ -36,6 +36,7 @@ import com.zyke.message.presentation.suite.SuiteType
 import com.zyke.message.presentation.theme.Spacing
 import java.time.format.TextStyle
 import java.util.Locale
+import com.zyke.message.presentation.motion.rememberHaptics
 
 private const val NO_REMINDER = "No reminder"
 private const val MINUTES_IN_HOUR = 60
@@ -132,7 +133,8 @@ private fun SettingsTray(title: String, content: @Composable ColumnScope.() -> U
 
 @Composable
 private fun SwitchRow(title: String, caption: String, on: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleRow(on, Role.Switch, onChange),
+    val haptics = rememberHaptics()
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleRow(on, Role.Switch) { haptics.tick(); onChange(it) },
         verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(title, style = SuiteType.title)

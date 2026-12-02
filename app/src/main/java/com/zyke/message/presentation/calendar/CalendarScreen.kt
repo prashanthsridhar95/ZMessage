@@ -140,7 +140,7 @@ private fun Header(state: State, onIntent: (Intent) -> Unit) {
 private fun TodayButton(day: Int, onClick: () -> Unit) {
     val colors = SuiteTheme.colors
     Box(
-        Modifier.size(SuiteMetrics.target).clip(CircleShape).tappable(onClick, onClickLabel = "Go to today")
+        Modifier.size(SuiteMetrics.target).clip(CircleShape).tappable(onClick, onClickLabel = "Go to today", tick = true)
             .clearAndSetSemantics { contentDescription = "Today" },
         contentAlignment = Alignment.Center
     ) {

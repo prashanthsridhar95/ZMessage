@@ -70,6 +70,7 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import com.zyke.message.presentation.motion.rememberHaptics
 
 private val GUTTER = 48.dp
 private val DatePebble = 36.dp
@@ -217,6 +218,7 @@ private fun PlanChip(title: String, onClick: () -> Unit) {
 private fun Grid(state: State, days: List<LocalDate>, onIntent: (Intent) -> Unit) {
     val scroll = rememberScrollState()
     val tick = rememberTick()
+    val haptics = rememberHaptics()
     val density = LocalDensity.current
     var hourDp by remember { mutableFloatStateOf(state.settings.hourHeightDp) }
     val hourPx = with(density) { hourDp.dp.toPx() }
@@ -261,7 +263,11 @@ private fun Grid(state: State, days: List<LocalDate>, onIntent: (Intent) -> Unit
                     }
                 )
                 HourLabels(hourDp, LocalH24.current)
-                val commit = { d: GridDrag -> commitDrag(state, days, d, onIntent); drag = null }
+                val commit = { d: GridDrag ->
+                    haptics.confirm()
+                    commitDrag(state, days, d, onIntent)
+                    drag = null
+                }
                 days.forEachIndexed { index, date ->
                     val placed = remember(state.byDay[date], date, state.zone) {
                         EventLayout.place(state.byDay[date].orEmpty(), date, state.zone)
@@ -269,7 +275,11 @@ private fun Grid(state: State, days: List<LocalDate>, onIntent: (Intent) -> Unit
                     val dragging = BlockDragging(index, days.size, dayWidthPx, hourPx, drag, { drag = it }, commit, tick)
                     Box(
                         Modifier.absoluteOffset(x = GUTTER + dayWidth * index).width(dayWidth).height(hourDp.dp * HOURS)
-                            .createByDragging(date, index, hourPx, tick, { drag = it }, { d -> onCreate(date, d, onIntent); drag = null })
+                            .createByDragging(date, index, hourPx, tick, { drag = it }, { d ->
+                                haptics.confirm()
+                                onCreate(date, d, onIntent)
+                                drag = null
+                            })
                     ) {
                         if (index > 0) Box(Modifier.width(1.dp).fillMaxSize().background(lineColor))
                         placed.forEach { EventBlock(state, it, date, dayWidth, hourDp, dragging, onIntent) }
@@ -320,7 +330,9 @@ private fun Modifier.createByDragging(
             last += amount.y
             val tiny = abs(last - anchor) < hourPx / QUARTER
             val span = if (tiny) TimeGridMath.tapped(anchor, hourPx) else TimeGridMath.created(anchor, last, hourPx)
-            latest = GridDrag(null, index, span, DragKind.CREATE).also(onDrag)
+            val next = GridDrag(null, index, span, DragKind.CREATE)
+            if (next.span != latest?.span) tick()
+            latest = next.also(onDrag)
         },
         onDragEnd = { latest?.let(onDone) },
         onDragCancel = { onDrag(null) }

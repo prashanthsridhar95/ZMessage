@@ -88,7 +88,7 @@ fun SuiteGlyphButton(
     dot: Boolean = false
 ) {
     Box(
-        modifier.size(SuiteMetrics.target).clip(CircleShape).tappable(onClick, onClickLabel = description)
+        modifier.size(SuiteMetrics.target).clip(CircleShape).tappable(onClick, onClickLabel = description, tick = true)
             .clearAndSetSemantics { contentDescription = description },
         contentAlignment = Alignment.Center
     ) {
