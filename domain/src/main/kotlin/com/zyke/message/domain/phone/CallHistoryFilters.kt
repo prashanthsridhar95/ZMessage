@@ -33,12 +33,12 @@ object CallBacks {
     const val MAX_AGE_MILLIS = 3L * 24 * 60 * 60 * 1000
 
     /**
-     * Up to [limit] pending call-backs, newest first. [dismissed] are the ids of newest missed calls the person put away; a number that misses
-     * again returns, because its newest call is a different one.
+     * Up to [limit] pending call-backs, newest first. [dismissed] are the numbers the person put away, each up to the time of its newest missed
+     * call then; a number returns only when a newer miss arrives, and a call (either way) after the miss settles it for good.
      */
     fun pending(
         entries: List<CallLogEntry>,
-        dismissed: Set<Long>,
+        dismissed: DismissedCallBacks,
         now: Long,
         limit: Int = DEFAULT_LIMIT,
         maxAgeMillis: Long = MAX_AGE_MILLIS
@@ -47,7 +47,7 @@ object CallBacks {
             .groupBy { SuiteLinks.numberKey(it.number).orEmpty() }
         return byNumber.values.filter { calls ->
             val latest = calls.first()
-            latest.type == CallType.MISSED && latest.id !in dismissed && now - latest.dateMillis <= maxAgeMillis
+            latest.type == CallType.MISSED && !dismissed.hides(latest.number, latest.dateMillis) && now - latest.dateMillis <= maxAgeMillis
         }.map { calls ->
             val latest = calls.first()
             CallBack(latest.number, calls.firstNotNullOfOrNull { it.name }, calls.takeWhile { it.type == CallType.MISSED }.size, latest.id,

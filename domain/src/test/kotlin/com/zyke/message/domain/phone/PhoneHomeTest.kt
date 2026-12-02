@@ -28,7 +28,7 @@ class PhoneHomeTest {
             call(3, "9988776655", CallType.MISSED, 3 * hour),
             call(4, "9988776655", CallType.OUTGOING, hour / 2)
         )
-        val pending = CallBacks.pending(log, emptySet(), now)
+        val pending = CallBacks.pending(log, DismissedCallBacks(), now)
         assertEquals(1, pending.size)
         assertEquals("Asha", pending.single().name)
         assertEquals(2, pending.single().missed)
@@ -41,9 +41,9 @@ class PhoneHomeTest {
             call(2, "444555666", CallType.MISSED, 5 * 24 * hour),
             call(3, "", CallType.MISSED, hour)
         )
-        assertEquals(listOf(1L), CallBacks.pending(log, emptySet(), now).map { it.newestId })
-        assertTrue(CallBacks.pending(log, setOf(1L), now).isEmpty())
-        assertEquals(2, CallBacks.pending(log + call(9, "777888999", CallType.MISSED, hour), emptySet(), now, limit = 2).size)
+        assertEquals(listOf(1L), CallBacks.pending(log, DismissedCallBacks(), now).map { it.newestId })
+        assertTrue(CallBacks.pending(log, DismissedCallBacks().dismiss("111222333", now - hour, now), now).isEmpty())
+        assertEquals(2, CallBacks.pending(log + call(9, "777888999", CallType.MISSED, hour), DismissedCallBacks(), now, limit = 2).size)
     }
 
     @Test fun theTypedDigitsMarkTheNameTheySpell() {

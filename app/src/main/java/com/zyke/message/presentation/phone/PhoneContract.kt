@@ -3,6 +3,7 @@ package com.zyke.message.presentation.phone
 import com.zyke.message.domain.contacts.ContactSummary
 import com.zyke.message.domain.dialer.WhatsAppApp
 import com.zyke.message.domain.phone.CallBack
+import com.zyke.message.domain.phone.DismissedCallBacks
 import com.zyke.message.domain.phone.CallFilter
 import com.zyke.message.domain.phone.CallLogEntry
 import com.zyke.message.domain.phone.PhoneAccess
@@ -82,8 +83,8 @@ object PhoneContract {
         val frequent: List<Frequent> = emptyList(),
         /** Home's "Call back" cards: people who rang and were not answered, not yet rung back or put away. */
         val callBacks: List<CallBack> = emptyList(),
-        /** Newest missed-call ids the person dismissed from the cards; kept for this visit only. */
-        val dismissedCallBacks: Set<Long> = emptySet(),
+        /** The cards the person put away (a number comes back only with a newer missed call); kept across restarts. */
+        val dismissedCallBacks: DismissedCallBacks = DismissedCallBacks(),
         val searchQuery: String = "",
         val searchContacts: List<ContactSummary> = emptyList(),
         val searchCalls: List<RecentGroup> = emptyList(),
@@ -146,7 +147,11 @@ object PhoneContract {
         data class HistoryFilter(val filter: CallFilter) : Intent
 
         /** Put a "Call back" card away (the newest missed call's id). */
-        data class DismissCallBack(val newestId: Long) : Intent
+        /** Puts the card of [number] away up to its newest missed call at [newestMillis]. */
+        data class DismissCallBack(val number: String, val newestMillis: Long) : Intent
+
+        /** Undo of a dismissal: [number] goes back to [previous] (null: not dismissed). */
+        data class UndoDismissCallBack(val number: String, val previous: Long?) : Intent
 
         /** Home's search field. */
         data class SearchQuery(val text: String) : Intent
@@ -175,5 +180,8 @@ object PhoneContract {
 
         /** A message with an Undo button; [Intent.CommitDelete] follows when it goes away without being used. */
         data class ShowUndo(val text: String, val token: Int) : Effect
+
+        /** "Dismissed" with Undo, for a Call back card put away. */
+        data class ShowDismissed(val number: String, val previous: Long?) : Effect
     }
 }

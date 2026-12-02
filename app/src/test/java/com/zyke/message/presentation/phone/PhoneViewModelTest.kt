@@ -3,12 +3,14 @@ package com.zyke.message.presentation.phone
 import com.zyke.message.domain.contacts.NoContactsRepository
 import com.zyke.message.domain.dialer.InMemoryDialerPreferences
 import com.zyke.message.domain.dialer.WhatsAppApp
+import com.zyke.message.domain.phone.CallBackDismissals
 import com.zyke.message.domain.phone.CallCapability
 import com.zyke.message.domain.phone.CallFilter
 import com.zyke.message.domain.phone.CallLogEntry
 import com.zyke.message.domain.phone.CallLogRepository
 import com.zyke.message.domain.phone.CallPlacer
 import com.zyke.message.domain.phone.CallType
+import com.zyke.message.domain.phone.InMemoryCallBackDismissals
 import com.zyke.message.domain.phone.InMemoryPhoneSystem
 import com.zyke.message.domain.phone.PlaceCallResult
 import com.zyke.message.domain.suite.SuiteApps
@@ -74,7 +76,10 @@ class PhoneViewModelTest {
     private fun entry(id: Long, number: String, type: CallType, seen: Boolean = true) =
         CallLogEntry(id, number, null, type, now - id * 60_000, 0, seen)
 
-    private class Rig(entries: List<CallLogEntry>, grants: Set<SuitePermission>, capability: CallCapability) {
+    private class Rig(
+        entries: List<CallLogEntry>, grants: Set<SuitePermission>, capability: CallCapability,
+        val dismissals: CallBackDismissals = InMemoryCallBackDismissals()
+    ) {
         val log = FakeLog(entries)
         val placer = FakePlacer(capability)
         val navigator = FakeNavigator()
@@ -82,7 +87,8 @@ class PhoneViewModelTest {
         val prefs = InMemoryDialerPreferences(iso = "IN")
         val vm = PhoneViewModel(
             log, NoContactsRepository,
-            PhoneDependencies(placer, navigator, prefs, system, demo = false, installedApps = { listOf(WhatsAppApp.WHATSAPP) }, showRationale = { false }),
+            PhoneDependencies(placer, navigator, prefs, system, demo = false, installedApps = { listOf(WhatsAppApp.WHATSAPP) }, showRationale = { false },
+                dismissals = dismissals),
             null, "in", "IN", clock = { 1_800_000_000_000L }
         )
         fun type(text: String) = text.forEach { vm.onIntent(Intent.Digit(it)) }
@@ -91,8 +97,9 @@ class PhoneViewModelTest {
     private fun rig(
         entries: List<CallLogEntry> = emptyList(),
         grants: Set<SuitePermission> = setOf(SuitePermission.READ_CALL_LOG, SuitePermission.WRITE_CALL_LOG, SuitePermission.CALL_PHONE),
-        capability: CallCapability = CallCapability.DIRECT
-    ) = Rig(entries, grants, capability)
+        capability: CallCapability = CallCapability.DIRECT,
+        dismissals: CallBackDismissals = InMemoryCallBackDismissals()
+    ) = Rig(entries, grants, capability, dismissals)
 
     @Test fun withTheCallPermissionTheCallIsPlacedAtOnce() {
         val rig = rig()
@@ -203,12 +210,38 @@ class PhoneViewModelTest {
     @Test fun aMissedCallIsACallBackUntilDismissedOrRungBack() {
         val rig = rig(entries = listOf(entry(1, "9876543210", CallType.MISSED, seen = false), entry(2, "1112223334", CallType.INCOMING)))
         assertEquals(listOf("9876543210"), rig.vm.state.value.callBacks.map { it.number })
-        rig.vm.onIntent(Intent.DismissCallBack(1L))
+        rig.vm.onIntent(Intent.DismissCallBack("9876543210", now - 60_000))
         assertTrue(rig.vm.state.value.callBacks.isEmpty())
         val rungBack = rig(entries = listOf(entry(1, "9876543210", CallType.OUTGOING), entry(2, "9876543210", CallType.MISSED)))
         assertTrue(rungBack.vm.state.value.callBacks.isEmpty())
         val missedAgain = rig(entries = listOf(entry(1, "9876543210", CallType.MISSED), entry(2, "9876543210", CallType.OUTGOING)))
         assertEquals(listOf("9876543210"), missedAgain.vm.state.value.callBacks.map { it.number })
+    }
+
+    @Test fun aDismissedCallBackStaysAwayAfterARestartUntilTheyCallAgain() = runTest {
+        val store = InMemoryCallBackDismissals()
+        val missed = entry(1, "9876543210", CallType.MISSED)
+        val first = rig(entries = listOf(missed), dismissals = store)
+        first.vm.onIntent(Intent.DismissCallBack("9876543210", missed.dateMillis))
+        assertEquals(Effect.ShowDismissed("9876543210", null), first.vm.effects.first())
+        assertTrue(first.vm.state.value.callBacks.isEmpty())
+        // A new process: a new view model over the same store and the same log.
+        val restarted = rig(entries = listOf(missed), dismissals = store)
+        assertTrue(restarted.vm.state.value.callBacks.isEmpty())
+        // The same number in another spelling is still away; a newer miss brings it back.
+        restarted.log.all.value = listOf(entry(1, "+91 98765 43210", CallType.MISSED))
+        assertTrue(restarted.vm.state.value.callBacks.isEmpty())
+        restarted.log.all.value = listOf(entry(0, "9876543210", CallType.MISSED)) + restarted.log.all.value
+        assertEquals(listOf("9876543210"), restarted.vm.state.value.callBacks.map { it.number })
+    }
+
+    @Test fun undoBringsADismissedCallBackBack() = runTest {
+        val rig = rig(entries = listOf(entry(1, "9876543210", CallType.MISSED)))
+        rig.vm.onIntent(Intent.DismissCallBack("9876543210", now - 60_000))
+        val effect = rig.vm.effects.first() as Effect.ShowDismissed
+        assertTrue(rig.vm.state.value.callBacks.isEmpty())
+        rig.vm.onIntent(Intent.UndoDismissCallBack(effect.number, effect.previous))
+        assertEquals(listOf("9876543210"), rig.vm.state.value.callBacks.map { it.number })
     }
 
     @Test fun aDeleteHidesAtOnceAndRemovesForGoodOnlyAfterTheUndoChance() = runTest {

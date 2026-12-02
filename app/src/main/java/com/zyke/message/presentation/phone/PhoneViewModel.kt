@@ -39,12 +39,12 @@ import kotlinx.coroutines.launch
  * The state holder of Zyke Phone: Home (favourites, call-backs, search), the dial pad with its contact suggestions, History from the call
  * log and the history of a number. It holds no Android type: the call log, the contacts, the call placer and the navigator are domain ports, the
  * system's own answers (installed WhatsApp apps, "should I explain") come in as lambdas. Deleting is two-step: the calls are hidden at
- * once and removed from the phone's log only when the Undo chance is over. Nothing about a number or a call is logged or stored.
+ * once and removed from the phone's log only when the Undo chance is over. Nothing about a number or a call is logged; the only thing kept is which Call back cards were put away (a number key and a time, `CallBackDismissals`).
  */
 class PhoneViewModel(
     private val callLog: CallLogRepository,
     private val contacts: ContactsReader,
-    deps: PhoneDependencies,
+    private val deps: PhoneDependencies,
     initialLink: SuiteLink?,
     simIso: String?,
     localeIso: String?,
@@ -68,6 +68,9 @@ class PhoneViewModel(
         startLog()
         collect(contacts.observeContacts()) { list -> allContacts = list; updateSuggestions() }
         collect(contacts.observeFavourites()) { list -> reduce { copy(favourites = list) }; rebuild() }
+        viewModelScope.launch {
+            deps.dismissals.dismissed.catch { }.collect { dismissed -> reduce { copy(dismissedCallBacks = dismissed) }; rebuild() }
+        }
     }
 
     override fun handleIntent(intent: Intent) {
@@ -101,7 +104,8 @@ class PhoneViewModel(
             Intent.OpenAppSettings -> emitEffect(Effect.OpenAppSettings)
             is Intent.HistoryQuery -> { reduce { copy(recents = recents.copy(query = intent.text)) }; rebuild() }
             is Intent.HistoryFilter -> { reduce { copy(recents = recents.copy(filter = intent.filter)) }; rebuild() }
-            is Intent.DismissCallBack -> { reduce { copy(dismissedCallBacks = dismissedCallBacks + intent.newestId) }; rebuild() }
+            is Intent.DismissCallBack -> dismissCallBack(intent)
+            is Intent.UndoDismissCallBack -> deps.dismissals.update { it.restore(intent.number, intent.previous) }
             is Intent.SearchQuery -> search(intent.text)
             is Intent.Delete -> actions.withWriteAccess { delete(intent.ids) }
             is Intent.UndoDelete -> undo(intent.token)
@@ -155,6 +159,13 @@ class PhoneViewModel(
             }
             reduce { copy(suggestions = ContactSuggestions.pick(allContacts, typed, byNumber)) }
         }
+    }
+
+    /** The card goes now (the state follows the store's flow); "Dismissed" with Undo says what it was before. */
+    private fun dismissCallBack(intent: Intent.DismissCallBack) {
+        val before = deps.dismissals.dismissed.value.timeFor(intent.number)
+        deps.dismissals.update { it.dismiss(intent.number, intent.newestMillis, clock()) }
+        emitEffect(Effect.ShowDismissed(intent.number, before))
     }
 
     // ---- recents
@@ -303,6 +314,7 @@ class PhoneViewModel(
             val pad = DialerContract.State(country = country)
             val typed = (link as? SuiteLink.Dial)?.let { pad.pasted(it.number) } ?: pad
             return State(
+                dismissedCallBacks = deps.dismissals.dismissed.value,
                 tab = if (startOnDialer || link is SuiteLink.Dial) Tab.DIALER else Tab.HOME,
                 demo = deps.demo, pad = typed, contactsReady = SuiteApps.CONTACTS.ready,
                 canCall = deps.placer.capability() != CallCapability.NONE

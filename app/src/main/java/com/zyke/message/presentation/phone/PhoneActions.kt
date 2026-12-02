@@ -5,7 +5,9 @@ import com.zyke.message.domain.dialer.DialNumber
 import com.zyke.message.domain.dialer.DialerPreferences
 import com.zyke.message.domain.dialer.WhatsAppApp
 import com.zyke.message.domain.dialer.WhatsAppTarget
+import com.zyke.message.domain.phone.CallBackDismissals
 import com.zyke.message.domain.phone.CallCapability
+import com.zyke.message.domain.phone.NoCallBackDismissals
 import com.zyke.message.domain.phone.CallPlacer
 import com.zyke.message.domain.phone.CallPlacerRules
 import com.zyke.message.domain.phone.CallPrompt
@@ -33,7 +35,9 @@ class PhoneDependencies(
     val system: PhoneSystem,
     val demo: Boolean,
     val installedApps: () -> List<WhatsAppApp>,
-    val showRationale: (SuitePermission) -> Boolean
+    val showRationale: (SuitePermission) -> Boolean,
+    /** The Call back cards put away, kept across restarts. */
+    val dismissals: CallBackDismissals = NoCallBackDismissals
 )
 
 /**

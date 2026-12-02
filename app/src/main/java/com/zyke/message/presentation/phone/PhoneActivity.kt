@@ -62,7 +62,8 @@ class PhoneActivity : SuiteAppActivity(SuiteApps.PHONE) {
                 system = container.phoneSystem,
                 demo = container.demo,
                 installedApps = { WhatsAppLauncher.installed(applicationContext) },
-                showRationale = { permission -> ActivityCompat.shouldShowRequestPermissionRationale(this, permission.androidName) }
+                showRationale = { permission -> ActivityCompat.shouldShowRequestPermissionRationale(this, permission.androidName) },
+                dismissals = container.callBackDismissals
             ),
             link = com.zyke.message.presentation.suite.SuiteIntents.linkOf(intent),
             simIso = simCountry(),
@@ -108,6 +109,11 @@ class PhoneActivity : SuiteAppActivity(SuiteApps.PHONE) {
             is Effect.LaunchWhatsApp ->
                 if (!WhatsAppLauncher.open(this, effect.uri, effect.packageName)) toast("Could not open WhatsApp")
             is Effect.ShowMessage -> lifecycleScope.launch { snackbar.showSnackbar(effect.text, duration = SnackbarDuration.Short) }
+            is Effect.ShowDismissed -> lifecycleScope.launch {
+                snackbar.currentSnackbarData?.dismiss()
+                val result = snackbar.showSnackbar("Dismissed", actionLabel = "Undo", duration = SnackbarDuration.Short)
+                if (result == SnackbarResult.ActionPerformed) viewModel.onIntent(PhoneIntent.UndoDismissCallBack(effect.number, effect.previous))
+            }
             is Effect.ShowUndo -> lifecycleScope.launch {
                 val result = snackbar.showSnackbar(effect.text, actionLabel = "Undo", duration = SnackbarDuration.Long)
                 viewModel.onIntent(
