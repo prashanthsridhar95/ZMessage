@@ -88,7 +88,8 @@ class ContactsScreensPolicyTest {
     @Test
     fun aRowKeepsOneIconColumnAndCopiesOnALongPress() {
         val row = contacts.body("fun DetailRow")
-        assertTrue("the icon sits on its own 24 dp column", "IconSize.lg" in row && "IntrinsicSize.Min" in row)
+        assertTrue("the icon sits on its own 24 dp column", "IconSize.lg" in row && "heightIn(min = minHeight)" in row)
+        assertFalse("no intrinsic sizes over FitText (a SubcomposeLayout cannot answer them)", "IntrinsicSize" in row)
         assertTrue("a long press copies and says so", "rowTap(" in row && "\"Copy\"" in row)
         assertTrue("SMS and WhatsApp are different glyphs on a number", "SuiteIcons.Sms" in contacts.body("fun NumberRow") && "SuiteIcons.Chat" in contacts.body("fun NumberRow"))
     }
