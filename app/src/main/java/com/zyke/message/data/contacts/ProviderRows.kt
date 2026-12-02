@@ -7,7 +7,7 @@ import com.zyke.message.domain.contacts.ContactAccount
 
 /**
  * The one way the contacts adapters read a provider table: a query that never throws. A missing permission or a provider that is
- * not there (a SecurityException, an IllegalArgumentException) is an empty result, so a phone without READ_CONTACTS shows an
+ * not there (any RuntimeException: SecurityException, IllegalArgumentException, SQLiteException) is an empty result, so a phone without READ_CONTACTS shows an
  * empty list instead of crashing. Nothing read is logged.
  */
 internal fun <T> ContentResolver.rows(
@@ -19,9 +19,9 @@ internal fun <T> ContentResolver.rows(
     map: (Cursor) -> T?
 ): List<T> = try {
     query(uri, projection, selection, args, order)?.use { cursor -> cursor.collect(map) } ?: emptyList()
-} catch (_: SecurityException) {
-    emptyList()
-} catch (_: IllegalArgumentException) {
+} catch (_: RuntimeException) {
+    // A missing permission (SecurityException), a provider that is not there (IllegalArgumentException), a database that misbehaves
+    // (SQLiteException) and a dead provider process (DeadObjectException as a RuntimeException) all read as "nothing".
     emptyList()
 }
 

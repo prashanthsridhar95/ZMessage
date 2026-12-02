@@ -21,7 +21,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.launch
 
 /**
  * The home of Zyke Contacts. It reads the contacts through the port once READ_CONTACTS is granted (the explanation comes first, in the
@@ -67,21 +66,21 @@ class ContactsHomeViewModel(private val deps: ContactsDeps) : MviViewModel<State
             refreshGroups()
             return
         }
-        observing = deps.repository.observeContacts().onEach { list -> reduce { copy(contacts = list,
+        observing = guardedFlow { deps.repository.observeContacts() }.onEach { list -> reduce { copy(contacts = list,
             loaded = true) } }.launchIn(viewModelScope)
-        deps.repository.observeFavourites().onEach { list -> reduce { copy(favourites = list) } }.launchIn(viewModelScope)
+        guardedFlow { deps.repository.observeFavourites() }.onEach { list -> reduce { copy(favourites = list) } }.launchIn(viewModelScope)
         refreshGroups()
     }
 
     private fun refreshGroups() {
-        viewModelScope.launch {
-            val groups = deps.repository.groups()
+        launchSafely {
+            val groups = attempt(emptyList()) { deps.repository.groups() }
             reduce { copy(groups = groups) }
         }
     }
 
     private fun restore(draft: ContactDraft) {
-        viewModelScope.launch {
+        launchSafely {
             val back = deps.repository.create(draft)
             emitEffect(Effect.ShowMessage(if (back is ContactSaveResult.Saved) "Contact restored" else "Could not restore the contact"))
         }
@@ -101,17 +100,17 @@ class ContactsHomeViewModel(private val deps: ContactsDeps) : MviViewModel<State
             reduce { copy(results = emptyList()) }
             return
         }
-        searching = viewModelScope.launch {
+        searching = launchSafely {
             delay(SEARCH_DEBOUNCE_MS)
-            val found = deps.repository.search(text)
+            val found = attempt(emptyList()) { deps.repository.search(text) }
             reduce { copy(results = found) }
         }
     }
 
     private fun openGroup(intent: Intent.GroupOpened) {
         reduce { copy(openGroup = intent.group, groupMembers = emptyList()) }
-        viewModelScope.launch {
-            val members = deps.repository.membersOf(intent.group.id)
+        launchSafely {
+            val members = attempt(emptyList()) { deps.repository.membersOf(intent.group.id) }
             reduce { copy(groupMembers = members) }
         }
     }

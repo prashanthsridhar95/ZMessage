@@ -103,6 +103,7 @@ object BlackBox {
      */
     private fun safeNote(error: Throwable): String? {
         val text = error.message ?: return null
+        if (text.contains("intrinsic measurements")) return "intrinsic measurement asked of a layout that cannot answer"
         if (!text.contains("was already used")) return null
         val kind = text.substringAfter("Key ", "").trimStart('"', '\'').takeWhile { it.isLetter() || it == '_' }.take(14)
         return "duplicate list key" + if (kind.isNotEmpty()) " of kind $kind" else ""

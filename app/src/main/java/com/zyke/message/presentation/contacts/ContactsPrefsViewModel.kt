@@ -18,7 +18,6 @@ import com.zyke.message.presentation.mvi.MviViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.launch
 
 /** Choices of Zyke Contacts, kept on the phone, and importing and exporting `.vcf` files through the system file picker (no storage permission). */
 class ContactsPrefsViewModel(private val deps: ContactsDeps) :
@@ -38,9 +37,9 @@ class ContactsPrefsViewModel(private val deps: ContactsDeps) :
     }
 
     private fun start() {
-        deps.settings.preferences.onEach { prefs -> reduce { copy(preferences = prefs, defaultAccount = defaultOf(prefs,
+        deps.settings.preferences.guarded().onEach { prefs -> reduce { copy(preferences = prefs, defaultAccount = defaultOf(prefs,
             accounts)) } }.launchIn(viewModelScope)
-        viewModelScope.launch {
+        launchSafely {
             val accounts = ContactAccounts.writable(ContactAccounts.ordered(deps.repository.accounts()))
             reduce { copy(accounts = accounts, defaultAccount = defaultOf(preferences, accounts)) }
         }
@@ -56,7 +55,7 @@ class ContactsPrefsViewModel(private val deps: ContactsDeps) :
 
     private fun import(location: String) {
         reduce { copy(busy = true) }
-        viewModelScope.launch {
+        launchSafely {
             val text = deps.files.readText(location)
             val drafts = text?.let { VCards.parse(it) }.orEmpty()
             var saved = 0
@@ -69,7 +68,7 @@ class ContactsPrefsViewModel(private val deps: ContactsDeps) :
 
     private fun export(location: String) {
         reduce { copy(busy = true) }
-        viewModelScope.launch {
+        launchSafely {
             val people = deps.repository.observeContacts().first().mapNotNull { deps.repository.get(it.id) }
             val written = deps.files.writeText(location, VCards.write(people))
             reduce { copy(busy = false) }

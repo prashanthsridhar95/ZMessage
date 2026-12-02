@@ -50,7 +50,11 @@ internal fun writeEmail(context: Context, address: String) {
 /** Puts [text] on the clipboard, labelled [label] (the system shows its own confirmation on newer phones; the page says it too). */
 internal fun copyToClipboard(context: Context, label: String, text: String) {
     val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
-    manager.setPrimaryClip(ClipData.newPlainText(label, text))
+    try {
+        manager.setPrimaryClip(ClipData.newPlainText(label, text))
+    } catch (_: RuntimeException) {
+        // A refused or oversized clip (SecurityException, TransactionTooLargeException): nothing was copied, nothing to crash for.
+    }
 }
 
 /** Shows [address] on the person's map app (a `geo:` search; nothing is sent until they choose a map). */
@@ -61,7 +65,12 @@ internal fun openMap(context: Context, address: String) {
 /** Opens [url] in the browser; a bare address gets https. */
 internal fun openWebsite(context: Context, url: String) {
     val full = if (url.contains("://")) url else "https://$url"
-    startQuietly(context, Intent(Intent.ACTION_VIEW, Uri.parse(full)))
+    val target = try {
+        Uri.parse(full)
+    } catch (_: RuntimeException) {
+        return
+    }
+    startQuietly(context, Intent(Intent.ACTION_VIEW, target))
 }
 
 /** Offers the contact's vCard text to the system share sheet. */
@@ -70,11 +79,16 @@ internal fun shareContact(context: Context, name: String, vcard: String) {
     startQuietly(context, Intent.createChooser(send, name))
 }
 
+/** The one way this app starts another: no app for it, a refusal or an oversized extra is "nothing happened", never a crash. */
 private fun startQuietly(context: Context, intent: Intent) {
     if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     try {
         context.startActivity(intent)
     } catch (_: ActivityNotFoundException) {
         // No app for it on this phone: nothing to show, nothing to log.
+    } catch (_: SecurityException) {
+        // The other app does not take it.
+    } catch (_: RuntimeException) {
+        // A bad address, an oversized extra.
     }
 }

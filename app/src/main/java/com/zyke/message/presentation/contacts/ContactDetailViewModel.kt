@@ -22,7 +22,6 @@ import com.zyke.message.presentation.mvi.MviViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.launch
 
 /**
  * One contact's page. Calls, messages and WhatsApp are links handed to the suite navigator (nothing starts without a tap); star, delete and
@@ -60,15 +59,17 @@ class ContactDetailViewModel(private val deps: ContactsDeps) : MviViewModel<Stat
     private fun start(target: ContactRef) {
         ref = target
         watching?.cancel()
-        watching = deps.repository.observeContacts().onEach { load() }.launchIn(viewModelScope)
+        watching = guardedFlow { deps.repository.observeContacts() }.onEach { load() }.launchIn(viewModelScope)
     }
 
     private fun load() {
         val target = ref ?: return
-        viewModelScope.launch {
-            val contact = when (target) {
-                is ContactRef.Id -> deps.repository.get(target.value)
-                is ContactRef.LookupKey -> deps.repository.getByLookupKey(target.value)
+        launchSafely {
+            val contact = attempt(null) {
+                when (target) {
+                    is ContactRef.Id -> deps.repository.get(target.value)
+                    is ContactRef.LookupKey -> deps.repository.getByLookupKey(target.value)
+                }
             }
             reduce { copy(loading = false, contact = contact) }
             watchCalls(contact?.primaryNumber)
@@ -83,7 +84,7 @@ class ContactDetailViewModel(private val deps: ContactsDeps) : MviViewModel<Stat
             reduce { copy(recentCalls = emptyList()) }
             return
         }
-        history = deps.callLog.observeHistory(number)
+        history = guardedFlow { deps.callLog.observeHistory(number) }
             .onEach { list -> reduce { copy(recentCalls = list.take(RECENT_CALLS)) } }
             .launchIn(viewModelScope)
     }
@@ -96,14 +97,14 @@ class ContactDetailViewModel(private val deps: ContactsDeps) : MviViewModel<Stat
             reduce { copy(messages = emptyList()) }
             return
         }
-        texts = deps.messagePreviews.observeRecent(numbers, MessagePreviews.DEFAULT_LIMIT)
+        texts = guardedFlow { deps.messagePreviews.observeRecent(numbers, MessagePreviews.DEFAULT_LIMIT) }
             .onEach { list -> reduce { copy(messages = list) } }
             .launchIn(viewModelScope)
     }
 
     private suspend fun loadEvents(contact: Contact) {
         val now = System.currentTimeMillis()
-        val found = deps.calendar.events(now, now + EVENT_WINDOW_MS)
+        val found = attempt(emptyList()) { deps.calendar.events(now, now + EVENT_WINDOW_MS) }
         reduce { copy(events = ContactEvents.related(found, contact, now)) }
     }
 
@@ -127,8 +128,8 @@ class ContactDetailViewModel(private val deps: ContactsDeps) : MviViewModel<Stat
             emitEffect(Effect.NeedWrite(again))
             return
         }
-        viewModelScope.launch {
-            if (!change(contact)) emitEffect(Effect.ShowMessage(ContactDetailContract.WRITE_FAILED))
+        launchSafely {
+            if (!attempt(false) { change(contact) }) emitEffect(Effect.ShowMessage(ContactDetailContract.WRITE_FAILED))
         }
     }
 
@@ -139,9 +140,9 @@ class ContactDetailViewModel(private val deps: ContactsDeps) : MviViewModel<Stat
             emitEffect(Effect.NeedWrite(Intent.DeleteConfirmed))
             return
         }
-        viewModelScope.launch {
+        launchSafely {
             watching?.cancel()
-            if (deps.repository.delete(contact.id)) {
+            if (attempt(false) { deps.repository.delete(contact.id) }) {
                 emitEffect(Effect.Deleted(contact.displayName, ContactRestore.draftOf(contact)))
             } else {
                 start(ContactRef.Id(contact.id))

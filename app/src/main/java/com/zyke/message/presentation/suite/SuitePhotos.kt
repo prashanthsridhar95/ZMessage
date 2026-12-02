@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import com.zyke.message.domain.contacts.ContactPhotoSource
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -63,11 +64,28 @@ fun rememberSuitePhoto(source: ContactPhotoSource, contactId: Long?, hasPhoto: B
 }
 
 private suspend fun load(source: ContactPhotoSource, id: Long, thumbnail: Boolean, px: Int, key: String): ImageBitmap? {
-    val bytes = source.photo(id, thumbnail) ?: return null
+    val bytes: ByteArray? = try {
+        source.photo(id, thumbnail)
+    } catch (error: CancellationException) {
+        throw error
+    } catch (_: Exception) {
+        null
+    }
+    if (bytes == null) return null
     return withContext(Dispatchers.Default) {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-        val options = BitmapFactory.Options().apply { inSampleSize = SuitePhotoSampling.sampleSize(bounds.outWidth, bounds.outHeight, px) }
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)?.asImageBitmap()?.also { photoCache.put(key, it) }
+        // A corrupt or enormous picture is no picture (the initials stay), never a crash.
+        try {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            val options = BitmapFactory.Options().apply {
+                inSampleSize = SuitePhotoSampling.sampleSize(bounds.outWidth, bounds.outHeight, px)
+            }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)?.takeIf { it.width > 0 && it.height > 0 }
+                ?.asImageBitmap()?.also { photoCache.put(key, it) }
+        } catch (_: RuntimeException) {
+            null
+        } catch (_: OutOfMemoryError) {
+            null
+        }
     }
 }

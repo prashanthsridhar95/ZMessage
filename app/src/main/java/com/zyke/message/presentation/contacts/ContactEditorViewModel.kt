@@ -2,7 +2,6 @@ package com.zyke.message.presentation.contacts
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import com.zyke.message.domain.contacts.Contact
 import com.zyke.message.domain.contacts.ContactAccounts
@@ -16,7 +15,6 @@ import com.zyke.message.presentation.contacts.ContactEditorContract.Intent
 import com.zyke.message.presentation.contacts.ContactEditorContract.PhoneField
 import com.zyke.message.presentation.contacts.ContactEditorContract.State
 import com.zyke.message.presentation.mvi.MviViewModel
-import kotlinx.coroutines.launch
 
 /**
  * The editor of a new or an existing contact. The form is checked with the same [ContactDrafts] rules the repository uses; WRITE_CONTACTS is
@@ -64,7 +62,7 @@ class ContactEditorViewModel(private val deps: ContactsDeps) : MviViewModel<Stat
     private fun start(intent: Intent.Started) {
         if (started) return
         started = true
-        viewModelScope.launch {
+        launchSafely {
             val accounts = ContactAccounts.writable(ContactAccounts.ordered(deps.repository.accounts()))
             val chosen = ContactAccounts.defaultFor(deps.settings.preferences.value, accounts)
             reduce { copy(id = intent.id, loading = intent.id != null, accounts = accounts, account = chosen) }
@@ -109,7 +107,7 @@ class ContactEditorViewModel(private val deps: ContactsDeps) : MviViewModel<Stat
             return
         }
         reduce { copy(saving = true) }
-        viewModelScope.launch {
+        launchSafely {
             val result = if (state.editing) deps.repository.update(draft) else deps.repository.create(draft)
             reduce { copy(saving = false) }
             when (result) {

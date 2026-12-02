@@ -69,6 +69,21 @@ private const val TEXT_FADE = 1.5f
 private const val TITLE_FADE_FROM = 0.55f
 private const val DISABLED_TEXT_ALPHA = 0.8f
 
+/** The collapse arithmetic of the page, pure and total: a zero, negative or NaN range (a font scale gone odd) never divides by zero. */
+internal object DetailCollapse {
+    private const val MAX_FONT_SCALE = 2f
+
+    /** How far the page scrolls before the hero is gone: [heroPx] grown with the font scale (1 to 2), never zero, negative or NaN. */
+    fun range(heroPx: Float, fontScale: Float): Float {
+        val scaled = heroPx * fontScale.coerceIn(1f, MAX_FONT_SCALE)
+        return if (scaled.isFinite() && scaled > 0f) scaled else 1f
+    }
+
+    /** 0 at the top to 1 when the hero is gone; a broken [range] reads as fully collapsed. */
+    fun progress(scroll: Int, range: Float): Float =
+        if (range.isFinite() && range > 0f) (scroll / range).coerceIn(0f, 1f) else 1f
+}
+
 /**
  * The top of the page, inside the scroll: a wash block under the status bar and the pinned bar with the big pebble photo (or the
  * initials), the name
@@ -88,7 +103,7 @@ internal fun DetailHero(contact: Contact, scroll: ScrollState, range: Float, gat
         ContactAvatar(
             contact.displayName, contact.id, contact.hasPhoto, HeroAvatar,
             Modifier.suiteEnter(gate, 0).graphicsLayer {
-                val progress = (scroll.value / range).coerceIn(0f, 1f)
+                val progress = DetailCollapse.progress(scroll.value, range)
                 translationY = scroll.value * AVATAR_PARALLAX
                 scaleX = 1f - AVATAR_SHRINK * progress
                 scaleY = 1f - AVATAR_SHRINK * progress
@@ -99,7 +114,7 @@ internal fun DetailHero(contact: Contact, scroll: ScrollState, range: Float, gat
         Column(
             Modifier.padding(top = Spacing.lg).suiteEnter(gate, 1).graphicsLayer {
                 translationY = scroll.value * TEXT_PARALLAX
-                alpha = (1f - TEXT_FADE * (scroll.value / range)).coerceIn(0f, 1f)
+                alpha = (1f - TEXT_FADE * DetailCollapse.progress(scroll.value, range)).coerceIn(0f, 1f)
             },
             horizontalAlignment = Alignment.CenterHorizontally
         ) {

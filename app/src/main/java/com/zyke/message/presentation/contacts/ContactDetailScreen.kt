@@ -37,7 +37,6 @@ private val BarHeight = 56.dp
 
 /** How far the page scrolls before the hero is gone, at normal text size; it grows with the text so a large font never clips the name. */
 private val HeroRange = 150.dp
-private const val MAX_FONT_SCALE = 2f
 
 /**
  * One contact as a page, in the suite's language (docs/SUITE_DESIGN.md): the hero (photo, name, organisation) scrolls with parallax under a bar that
@@ -83,8 +82,8 @@ private fun Gone(notFound: Boolean, leave: () -> Unit) {
 private fun BoxScope.DetailPage(contact: Contact, state: State, onIntent: (Intent) -> Unit, leave: () -> Unit) {
     val scroll = rememberScrollState()
     val density = LocalDensity.current
-    val range = with(density) { HeroRange.toPx() * density.fontScale.coerceIn(1f, MAX_FONT_SCALE) }
-    val collapse: () -> Float = remember(scroll, range) { { (scroll.value / range).coerceIn(0f, 1f) } }
+    val range = DetailCollapse.range(with(density) { HeroRange.toPx() }, density.fontScale)
+    val collapse: () -> Float = remember(scroll, range) { { DetailCollapse.progress(scroll.value, range) } }
     val gate = rememberSuiteEntrance()
     Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
         DetailHero(contact, scroll, range, gate)

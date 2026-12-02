@@ -8,12 +8,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -108,9 +105,11 @@ internal fun DetailRow(
     tail: (@Composable RowScope.() -> Unit)? = null
 ) {
     val colors = SuiteTheme.colors
-    Row(modifier.fillMaxWidth().heightIn(min = if (caption != null) RowTall else RowShort).height(IntrinsicSize.Min)) {
+    // No intrinsic measurements here: FitText is a BoxWithConstraints (a SubcomposeLayout), which cannot answer them and crashed the page.
+    val minHeight = if (caption != null) RowTall else RowShort
+    Row(modifier.fillMaxWidth().heightIn(min = minHeight), verticalAlignment = Alignment.CenterVertically) {
         Row(
-            Modifier.weight(1f).fillMaxHeight().rowTap(onClick, onLongClick, clickLabel, "Copy")
+            Modifier.weight(1f).heightIn(min = minHeight).rowTap(onClick, onLongClick, clickLabel, "Copy")
                 .padding(
                     start = SuiteMetrics.gutter, end = if (tail != null) Spacing.sm else SuiteMetrics.gutter,
                     top = Spacing.md, bottom = Spacing.md
