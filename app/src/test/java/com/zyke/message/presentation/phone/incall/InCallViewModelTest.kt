@@ -10,6 +10,9 @@ import com.zyke.message.domain.phone.incall.DemoInCall
 import com.zyke.message.domain.phone.incall.DemoScenario
 import com.zyke.message.domain.phone.incall.DisconnectReason
 import com.zyke.message.domain.phone.incall.InCallRules
+import com.zyke.message.domain.phone.incall.NoCallController
+import com.zyke.message.domain.phone.incall.NoInCallRepository
+import com.zyke.message.domain.phone.incall.PendingDial
 import com.zyke.message.domain.suite.NoSuiteNavigator
 import com.zyke.message.domain.suite.SuiteApps
 import com.zyke.message.domain.suite.SuiteLink
@@ -262,5 +265,40 @@ class InCallViewModelTest {
         }
         viewModel(reader, isDemo = true)
         assertFalse(asked)
+    }
+
+    private fun placed() = InCallViewModel(
+        NoInCallRepository, NoCallController, NoContactsRepository, navigator, false, { clock }, dialing = "5550100"
+    )
+
+    @Test fun aPlacedCallShowsCallingAtOnceBeforeThePhoneReportsIt() = runTest(scheduler) {
+        val vm = placed()
+        val front = vm.state.value.primary!!
+        assertEquals(PendingDial.ID, front.id)
+        assertEquals(CallState.Dialing, front.state)
+        assertEquals("5550100", front.number)
+        assertTrue(vm.state.value.snapshot.hasLive)
+    }
+
+    @Test fun theStandInGivesUpWhenNoCallComes() = runTest(scheduler) {
+        val vm = placed()
+        clock += PendingDial.WAIT_MS
+        scheduler.advanceTimeBy(PendingDial.WAIT_MS + 1)
+        scheduler.runCurrent()
+        assertEquals(Effect.Finish, vm.effects.first())
+        assertNull(vm.state.value.primary)
+    }
+
+    @Test fun endingTheStandInOnlyClosesTheScreen() = runTest(scheduler) {
+        val vm = placed()
+        vm.onIntent(Intent.End(PendingDial.ID))
+        assertEquals(Effect.Finish, vm.effects.first())
+    }
+
+    @Test fun leavingForAnotherAppAsksTheLockScreenToOpenFirst() = runTest(scheduler) {
+        demo.start(DemoScenario.ONGOING)
+        val vm = viewModel()
+        vm.onIntent(Intent.OpenContacts)
+        assertEquals(Effect.Unlock, vm.effects.first())
     }
 }

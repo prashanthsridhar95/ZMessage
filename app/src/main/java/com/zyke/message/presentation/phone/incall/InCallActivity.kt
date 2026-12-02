@@ -1,5 +1,6 @@
 package com.zyke.message.presentation.phone.incall
 
+import android.app.KeyguardManager
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -56,7 +57,8 @@ class InCallActivity : SuiteAppActivity(SuiteApps.PHONE) {
         } else {
             InCallViewModel.Factory(
                 AppInCall.repository, AppInCall.controller, AppContacts, AppSuiteNavigator, false, System::currentTimeMillis,
-                recording = RecordingParts.real(), sources = AppCallContextSources
+                recording = RecordingParts.real(), sources = AppCallContextSources,
+                dialing = intent.getStringExtra(InCallIntents.EXTRA_DIALING)
             )
         }
     }
@@ -71,6 +73,7 @@ class InCallActivity : SuiteAppActivity(SuiteApps.PHONE) {
                         Effect.Finish -> finishAndRemoveTask()
                         Effect.RequestMicrophone -> requestMicrophone()
                         is Effect.OpenThread -> openThread(effect.address)
+                        Effect.Unlock -> unlockIfLocked()
                     }
                 }
             }
@@ -87,6 +90,17 @@ class InCallActivity : SuiteAppActivity(SuiteApps.PHONE) {
         }
         super.onNewIntent(intent)
         answerIfAsked(intent)
+        intent.getStringExtra(InCallIntents.EXTRA_DIALING)?.let { viewModel.onIntent(CallIntent.Dialing(it)) }
+    }
+
+    /**
+     * A call answered on the lock screen stays behind it, as in every phone app, until the person leaves the call screen for something else
+     * (Message, Call back, Contacts): only then is the lock screen asked to open, and the person unlocks as usual. Nothing is asked when the
+     * phone is not locked.
+     */
+    private fun unlockIfLocked() {
+        val keyguard = getSystemService(KEYGUARD_SERVICE) as? KeyguardManager ?: return
+        if (keyguard.isKeyguardLocked) runCatching { keyguard.requestDismissKeyguard(this, null) }
     }
 
     /** Opens Zyke Message on the conversation with [address] (the same extra a message notification carries). */

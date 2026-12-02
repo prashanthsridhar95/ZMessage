@@ -33,6 +33,12 @@ class Haptics internal constructor(private val feedback: HapticFeedback, private
 
     /** A firmer buzz: a destructive action confirmed. */
     fun reject() = longPress()
+
+    /** A notch under the finger while dragging (a slider passing a threshold): the light tick. */
+    fun detent() = tick()
+
+    /** A call answered by the slider: the firmer buzz, so it is felt through a hand that is already moving. */
+    fun answer() = longPress()
 }
 
 @Composable

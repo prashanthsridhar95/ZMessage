@@ -200,12 +200,9 @@ private fun CallRecordSetupPanel(state: State, onIntent: (Intent) -> Unit) {
     val agreed = RecordingRules.consentGiven(state.recordSettings)
     CallPanelFrame(RecordingCopy.EXPLAINER_TITLE, { onIntent(Intent.ClosePanel) }) {
         Text(RecordingCopy.EXPLAINER, style = SuiteType.title, maxLines = 4)
-        Text(RecordingCopy.LIMITS, style = SuiteType.body, color = colors.muted, maxLines = 8)
-        Text(RecordingCopy.LAW, style = SuiteType.body, maxLines = 8)
-        Text(RecordingCopy.PRIVACY, style = SuiteType.caption, color = colors.muted, maxLines = 6)
-        if (agreed) Text(RecordingCopy.PERMISSION_BODY, style = SuiteType.caption, color = colors.muted, maxLines = 4)
+        if (agreed) Text(RecordingCopy.PERMISSION_BODY, style = SuiteType.caption, color = colors.muted, maxLines = 2)
         SuiteActionPair(
-            SuiteAction(if (agreed) "Allow the microphone" else RecordingCopy.AGREE, { onIntent(Intent.AcceptRecording) }),
+            SuiteAction(if (agreed) RecordingCopy.PERMISSION_TITLE else RecordingCopy.AGREE, { onIntent(Intent.AcceptRecording) }),
             SuiteAction(RecordingCopy.NOT_NOW, { onIntent(Intent.ClosePanel) })
         )
     }

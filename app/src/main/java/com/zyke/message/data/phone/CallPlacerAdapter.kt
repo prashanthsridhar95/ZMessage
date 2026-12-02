@@ -14,6 +14,8 @@ import com.zyke.message.domain.phone.CallPlacer
 import com.zyke.message.domain.phone.CallPlacerRules
 import com.zyke.message.domain.phone.PhoneSystem
 import com.zyke.message.domain.phone.PlaceCallResult
+import com.zyke.message.domain.phone.incall.AppDialerRole
+import com.zyke.message.domain.phone.incall.InCallIntents
 import com.zyke.message.domain.suite.SuitePermission
 
 /**
@@ -38,6 +40,7 @@ class CallPlacerAdapter(context: Context, private val system: PhoneSystem) : Cal
 
     private fun placeDirectly(number: String): Boolean {
         val telecom = app.getSystemService(Context.TELECOM_SERVICE) as? TelecomManager ?: return false
+        showCallScreen(number)
         return try {
             telecom.placeCall(Uri.fromParts(SCHEME_TEL, number, null), Bundle())
             true
@@ -45,6 +48,23 @@ class CallPlacerAdapter(context: Context, private val system: PhoneSystem) : Cal
             false
         } catch (_: IllegalArgumentException) {
             false
+        }
+    }
+
+    /**
+     * Zyke Phone as the default phone app opens its call screen the moment the call is placed, on "Calling...", without waiting for the phone to
+     * report the call (that takes a moment). The screen closes itself when no call follows. Never for any other default app.
+     */
+    private fun showCallScreen(number: String) {
+        if (!AppDialerRole.isDefault()) return
+        val screen = Intent().setClassName(app, IN_CALL_ACTIVITY).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            .putExtra(InCallIntents.EXTRA_DIALING, number)
+        try {
+            app.startActivity(screen)
+        } catch (_: ActivityNotFoundException) {
+            // The call is still placed; the call service opens the screen when the phone reports it.
+        } catch (_: SecurityException) {
+            // Same.
         }
     }
 
@@ -82,5 +102,6 @@ class CallPlacerAdapter(context: Context, private val system: PhoneSystem) : Cal
         const val PROBE_NUMBER = "0"
         const val SYSTEM_PACKAGE = "android"
         const val PHONE_DIAL_ACTIVITY = "com.zyke.message.presentation.phone.PhoneDialActivity"
+        const val IN_CALL_ACTIVITY = "com.zyke.message.presentation.phone.incall.InCallActivity"
     }
 }

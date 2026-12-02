@@ -27,6 +27,7 @@ import com.zyke.message.presentation.common.AppBottomBar
 import com.zyke.message.presentation.common.BottomBarItem
 import com.zyke.message.presentation.common.PrivateSnackbarHost
 import com.zyke.message.presentation.common.Text
+import com.zyke.message.presentation.phone.incall.ReturnToCallBanner
 import com.zyke.message.presentation.suite.SuiteActionButton
 import com.zyke.message.presentation.suite.SuiteActionStyle
 import com.zyke.message.presentation.suite.SuiteArt
@@ -48,6 +49,7 @@ import com.zyke.message.presentation.theme.Spacing
 @Composable
 fun PhoneScreen(state: State, snackbar: SnackbarHostState, onIntent: (Intent) -> Unit) {
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding()) {
+        ReturnToCallBanner()
         // The tabs end above the bar, so nothing scrolls behind it. The lists scroll under the title bar, which adds the status bar
         // inset; only the keypad, which has no bar, adds it here.
         Box(Modifier.weight(1f).fillMaxWidth()) {

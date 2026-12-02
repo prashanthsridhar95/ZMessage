@@ -51,6 +51,10 @@
     <!-- Zyke Phone as the default phone app (opt-in, docs/SUITE.md): the incoming call's full-screen notification over the lock screen. A normal
          permission; Android 14 may ask the person to allow it, and without it the call shows as a heads-up notification instead. -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <!-- Zyke Phone as the default phone app: the display goes dark when the phone is held to the ear during a call (the proximity wake lock, and no
+         other kind: InCallPolicyTest), and a short buzz when a call connects, ends or fails. Both are normal permissions, asked of nobody. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Call recording (opt-in, off until the person has read the explainer and tapped Record or switched the automatic mode on): the microphone,
          asked just in time with an explanation, and the foreground-service type that lets the recording go on with the screen off. Nothing is
          uploaded; see PRIVACY.md and RecordingPolicyTest. -->

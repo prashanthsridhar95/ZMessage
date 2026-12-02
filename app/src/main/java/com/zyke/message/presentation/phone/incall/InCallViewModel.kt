@@ -24,6 +24,8 @@ import com.zyke.message.domain.phone.incall.CallInfo
 import com.zyke.message.domain.phone.incall.CallState
 import com.zyke.message.domain.phone.incall.Dtmf
 import com.zyke.message.domain.phone.incall.InCallLinger
+import com.zyke.message.domain.phone.incall.InCallOverlays
+import com.zyke.message.domain.phone.incall.PendingDial
 import com.zyke.message.domain.phone.incall.InCallRepository
 import com.zyke.message.domain.phone.incall.InCallRules
 import com.zyke.message.domain.phone.incall.InCallSnapshot
@@ -57,17 +59,52 @@ class InCallViewModel(
     private val toneMs: Long = DTMF_TONE_MS,
     private val recording: RecordingParts = RecordingParts.none(),
     private val sources: CallContextSources = NoCallContextSources,
-    private val summaryMs: Long = lingerMs
+    private val summaryMs: Long = lingerMs,
+    dialing: String? = null
 ) : MviViewModel<State, Intent, Effect>(State(demo = demo)) {
     private var live = InCallSnapshot()
     private var closing: Job? = null
     private val asked = HashSet<String>()
+    private var pendingNumber: String? = dialing?.takeIf { it.isNotBlank() }
+    private var pendingAt = if (pendingNumber != null) clock() else 0L
 
     init {
+        if (!demo) viewModelScope.launch { state.collect { InCallOverlays.set(it.panel != Panel.NONE) } }
+        if (pendingNumber != null) expirePending()
         apply(repository.snapshot.value)
         viewModelScope.launch { repository.snapshot.collect { apply(it) } }
         viewModelScope.launch { recording.recorder.status.collect { onRecorder(it) } }
         viewModelScope.launch { recording.settings.settings.collect { value -> reduce { copy(recordSettings = value) } } }
+    }
+
+    override fun onCleared() {
+        if (!demo) InCallOverlays.set(false)
+        super.onCleared()
+    }
+
+    /** Takes the stand-in call away again when the phone has not reported the call after [PendingDial.WAIT_MS]. */
+    private fun expirePending() {
+        viewModelScope.launch {
+            delay(PendingDial.WAIT_MS)
+            apply(live)
+        }
+    }
+
+    private fun dialingNow(number: String) {
+        pendingNumber = number.takeIf { it.isNotBlank() } ?: return
+        pendingAt = clock()
+        expirePending()
+        apply(live)
+    }
+
+    /** [merged] with the "Calling..." stand-in while a placed call has not shown up yet; the stand-in goes as soon as a real call is there. */
+    private fun withStandIn(merged: InCallSnapshot, at: Long): InCallSnapshot {
+        val number = pendingNumber ?: return merged
+        if (merged.calls.isNotEmpty() || !PendingDial.waiting(pendingAt, at)) {
+            pendingNumber = null
+            return merged
+        }
+        return merged.copy(calls = listOf(PendingDial.standIn(number, pendingAt)))
     }
 
     private fun onRecorder(status: RecorderStatus) {
@@ -81,7 +118,9 @@ class InCallViewModel(
     private fun apply(next: InCallSnapshot) {
         live = next
         val at = clock()
-        val shown = InCallLinger.merge(currentState().snapshot, next, at)
+        val before = currentState().snapshot
+        val real = before.copy(calls = before.calls.filter { it.id != PendingDial.ID })
+        val shown = withStandIn(InCallLinger.merge(real, next, at), at)
         reduce { copy(snapshot = shown, now = at, loaded = true).settled() }
         resolvePeople(shown)
         // The call service follows the calls for a real recording; the demo has no service, so the screen does it.
@@ -131,7 +170,8 @@ class InCallViewModel(
             Intent.Silence -> controller.silenceRinger()
             is Intent.OpenPanel -> reduce { if (copy(panel = intent.panel).panelStillValid()) copy(panel = intent.panel) else this }
             Intent.ClosePanel -> reduce { copy(panel = Panel.NONE, typed = "") }
-            is Intent.End -> controller.hangUp(intent.callId)
+            is Intent.End -> end(intent.callId)
+            is Intent.Dialing -> dialingNow(intent.number)
             else -> handleMore(intent)
         }
     }
@@ -144,10 +184,10 @@ class InCallViewModel(
                 copy(panel = Panel.NONE, recordNotice = RecordFailure.NO_PERMISSION.message)
             }
             is Intent.AlwaysRecord -> alwaysRecord(intent.number)
-            is Intent.CallBack -> SuiteLinks.dial(intent.number)?.let { navigator.open(it) }
-            is Intent.MessageNumber -> SuiteLinks.message(intent.number)?.let { navigator.open(it) }
-            is Intent.SaveContact -> navigator.open(SuiteLink.NewContact(number = intent.number))
-            is Intent.OpenThread -> emitEffect(Effect.OpenThread(intent.address))
+            is Intent.CallBack -> SuiteLinks.dial(intent.number)?.let { leaving { navigator.open(it) } }
+            is Intent.MessageNumber -> SuiteLinks.message(intent.number)?.let { leaving { navigator.open(it) } }
+            is Intent.SaveContact -> leaving { navigator.open(SuiteLink.NewContact(number = intent.number)) }
+            is Intent.OpenThread -> leaving { emitEffect(Effect.OpenThread(intent.address)) }
             else -> handleControl(intent)
         }
     }
@@ -187,8 +227,8 @@ class InCallViewModel(
         when (intent) {
             Intent.ToggleMute -> controller.setMuted(!currentState().snapshot.audio.muted)
             is Intent.ToggleHold -> toggleHold(intent.callId)
-            Intent.AddCall -> controller.addCall()
-            Intent.OpenContacts -> navigator.openApp(SuiteApps.CONTACTS)
+            Intent.AddCall -> leaving { controller.addCall() }
+            Intent.OpenContacts -> leaving { navigator.openApp(SuiteApps.CONTACTS) }
             Intent.Merge -> InCallRules.mergeTarget(currentState().snapshot)?.let { controller.merge(it.id) }
             Intent.Swap -> InCallRules.swapTarget(currentState().snapshot)?.let { controller.swap(it.id) }
             is Intent.Split -> controller.split(intent.callId)
@@ -198,6 +238,22 @@ class InCallViewModel(
             is Intent.ChooseAccount -> controller.chooseAccount(intent.callId, intent.accountId)
             Intent.Close -> emitEffect(Effect.Finish)
             else -> Unit
+        }
+    }
+
+    /** Hands over to another app: the lock screen is asked to open first (a call answered on the lock screen stays behind it until now). */
+    private inline fun leaving(block: () -> Unit) {
+        emitEffect(Effect.Unlock)
+        block()
+    }
+
+    /** Ends [callId]; the "Calling..." stand-in has no phone call yet, so ending it only closes the screen. */
+    private fun end(callId: String) {
+        if (callId == PendingDial.ID) {
+            pendingNumber = null
+            emitEffect(Effect.Finish)
+        } else {
+            controller.hangUp(callId)
         }
     }
 
@@ -239,12 +295,13 @@ class InCallViewModel(
         private val demo: Boolean,
         private val clock: () -> Long,
         private val recording: RecordingParts = RecordingParts.none(),
-        private val sources: CallContextSources = NoCallContextSources
+        private val sources: CallContextSources = NoCallContextSources,
+        private val dialing: String? = null
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T = InCallViewModel(
             repository, controller, contacts, navigator, demo, clock, recording = recording, sources = sources,
-            summaryMs = SUMMARY_MS
+            summaryMs = SUMMARY_MS, dialing = dialing
         ) as T
     }
 
@@ -252,7 +309,7 @@ class InCallViewModel(
         const val DTMF_TONE_MS = 150L
 
         /** An answered call keeps its summary (duration, Call back, Message) this long, unless the person closes it. */
-        const val SUMMARY_MS = 8_000L
+        const val SUMMARY_MS = 4_000L
         val DEMO_CONTEXT = CallContext(
             organisation = "Demo Studio", label = "Mobile", lastSpoke = "Last spoke 2 days ago",
             related = RelatedMessage("demo", "Running late, see you at 6?", 0L)

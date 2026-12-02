@@ -62,7 +62,7 @@ class CallContextTest {
 
     @Test fun statusLineWords() {
         val base = CallInfo("a", "1", CallState.Active, CallDirection.OUTGOING, connectedAt = 1_000L)
-        assertEquals("On call 01:05", CallLine.status(base, 66_000L))
+        assertEquals("01:05", CallLine.status(base, 66_000L))
         assertEquals(CallLine.CALLING, CallLine.status(base.copy(state = CallState.Dialing), 0L))
         assertEquals(CallLine.INCOMING, CallLine.status(base.copy(state = CallState.Ringing), 0L))
         assertEquals("1 minute 5 seconds", CallLine.duration(base.copy(endedAt = 66_000L)))

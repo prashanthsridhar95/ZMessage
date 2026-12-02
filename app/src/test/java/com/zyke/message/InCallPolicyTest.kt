@@ -65,7 +65,9 @@ class InCallPolicyTest {
         assertTrue("the dial door answers ACTION_DIAL with and without a tel: number", actions.all { it == listOf("android.intent.action.DIAL") })
         val permissions = elements("uses-permission").map { it.getAttributeNS(android, "name") }
         assertTrue("android.permission.USE_FULL_SCREEN_INTENT" in permissions)
-        val never = listOf("READ_PHONE_STATE", "MANAGE_OWN_CALLS", "ANSWER_PHONE_CALLS", "MODIFY_AUDIO_SETTINGS", "WAKE_LOCK", "BLUETOOTH_CONNECT")
+        assertTrue("android.permission.WAKE_LOCK (the proximity lock) and VIBRATE (the call cues) are the two normal permissions of the call UI",
+            "android.permission.WAKE_LOCK" in permissions && "android.permission.VIBRATE" in permissions)
+        val never = listOf("READ_PHONE_STATE", "MANAGE_OWN_CALLS", "ANSWER_PHONE_CALLS", "MODIFY_AUDIO_SETTINGS", "BLUETOOTH_CONNECT")
         never.forEach { assertFalse("$it is not needed and not asked", "android.permission.$it" in permissions) }
     }
 
@@ -150,6 +152,36 @@ class InCallPolicyTest {
         // DefaultPhoneRequest alone names TelecomManager, for the change-default-dialer screen before Android 10.
         val screens = Sources.presentation("phone").files.filter { "/incall/" in it.path && it.name != "DefaultPhoneRequest.kt" }.joinToString("\n") { it.code }
         assertFalse("no screen of the call UI reads the phone's call service or the container", Regex("""TelecomCallBridge|InCallService|android\.telecom|AppContainer|\.container\b""").containsMatchIn(screens))
+    }
+
+    @Test
+    fun theWakeLockIsTheProximityOneOnlyAndIsLetGoOnEveryWayOut() {
+        val everywhere = Sources.allMain().files.filter { it.name != "ProximityScreen.kt" }.joinToString("\n") { it.code }
+        assertFalse("no other file takes a wake lock", Regex("""newWakeLock|WakeLock|PARTIAL_WAKE_LOCK|FULL_WAKE_LOCK|FLAG_KEEP_SCREEN_ON|keepScreenOn""").containsMatchIn(
+            everywhere))
+        val adapter = Sources.declaring("class ProximityScreen").code
+        assertTrue("only the proximity level", Regex("""newWakeLock\(PowerManager\.PROXIMITY_SCREEN_OFF_WAKE_LOCK""").containsMatchIn(adapter))
+        assertFalse("never another level", Regex("""PARTIAL|FULL_WAKE|SCREEN_DIM|SCREEN_BRIGHT|ACQUIRE_CAUSES_WAKEUP""").containsMatchIn(adapter))
+        assertTrue("support is checked first", "isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK)" in adapter)
+        assertTrue("it has a time limit", Regex("""acquire\(MAX_HOLD_MS\)""").containsMatchIn(adapter))
+        assertTrue("release waits for the phone to leave the ear", "RELEASE_FLAG_WAIT_FOR_NO_PROXIMITY" in adapter)
+        assertTrue("every step is guarded", adapter.split("try {").size - 1 >= 2 && "CallGuard.failed" in adapter)
+        val service = Sources.declaring("class ZykeInCallService").code
+        assertTrue("the service lets go when it goes down and when no call is left", "proximity?.release()" in service && "proximity?.set(false)" in service)
+        assertTrue("the lock follows the domain rule and the open panels", "ProximityRules.shouldTurnScreenOff(" in service && "InCallOverlays.isOpen" in service)
+        val rules = Sources.declaring("object ProximityRules").code
+        assertTrue("a ringing call, a held call, the speaker, a headset and an open panel never turn the screen off",
+            "CallState.Dialing" in rules && "CallState.Active" in rules && "CallAudioRoute.Earpiece" in rules && "!overlaysOpen" in rules && "Ringing" !in rules.substringAfter("fun shouldTurnScreenOff"))
+    }
+
+    @Test
+    fun theCallScreenIsReachableAtOnceAndHandsOverToTheLockScreenOnlyWhenLeaving() {
+        val adapter = Sources.declaring("class CallPlacerAdapter").code
+        assertTrue("the screen opens before the phone reports the call, only when Zyke Phone is the default", adapter.indexOf("showCallScreen(number)") in 0 until adapter.indexOf("telecom.placeCall(") && "AppDialerRole.isDefault()" in adapter)
+        val activity = Sources.declaring("class InCallActivity").code
+        assertTrue("requestDismissKeyguard is asked only for an Unlock effect", activity.split("requestDismissKeyguard").size - 1 == 1 && "Effect.Unlock -> unlockIfLocked()" in activity)
+        val model = Sources.declaring("class InCallViewModel").code
+        assertEquals("the screen answers only on an Answer tap and for the notification's Answer, never by itself", 2, Regex("""controller\.answer\(""").findAll(model).count())
     }
 
     @Test

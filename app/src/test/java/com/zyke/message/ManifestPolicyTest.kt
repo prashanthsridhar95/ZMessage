@@ -54,6 +54,8 @@ class ManifestPolicyTest {
                 "android.permission.READ_CALL_LOG", // Zyke Phone: recents and the history of a number; asked on the first open of Recents, after an explanation
                 "android.permission.WRITE_CALL_LOG", // Zyke Phone: delete or clear calls on the person's command; asked at the first delete
                 "android.permission.USE_FULL_SCREEN_INTENT", // Zyke Phone as the default phone app (opt-in): the incoming call over the lock screen
+                "android.permission.WAKE_LOCK", // Zyke Phone as the default phone app: the proximity wake lock only, so the display goes dark at the ear
+                "android.permission.VIBRATE", // Zyke Phone as the default phone app: the short buzz when a call connects, ends or fails
                 "android.permission.RECORD_AUDIO", // Zyke Phone call recording (opt-in, asked just in time after an explanation): the microphone, only for a recording the person chose
                 "android.permission.FOREGROUND_SERVICE_MICROPHONE" // the same recording's foreground service (type microphone, with a visible notification)
             ),

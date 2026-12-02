@@ -163,7 +163,7 @@ fun RecordingsScreen(state: State, onIntent: (Intent) -> Unit, snackbar: Snackba
                 item(key = "empty") {
                     SuiteEmptyState(
                         if (state.query.isBlank()) RecordingCopy.EMPTY_TITLE else "Nothing matches",
-                        if (state.query.isBlank()) RecordingCopy.EMPTY_BODY else "Try a name, a number or a word from a note",
+                        if (state.query.isBlank()) RecordingCopy.EMPTY_BODY else "Try a name or number",
                         SuiteArt.Calls
                     )
                 }

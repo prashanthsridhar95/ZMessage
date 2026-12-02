@@ -89,6 +89,9 @@ object InCallContract {
         data class ChooseAccount(val callId: String, val accountId: String) : Intent
         data object Close : Intent
 
+        /** A call was just placed to [number] (the dial pad opened this screen before the phone reported it): show "Calling..." at once. */
+        data class Dialing(val number: String) : Intent
+
         /** The Record control: starts, or stops, a recording of the call in front. Opens the explanation first when consent or the microphone is missing. */
         data object ToggleRecord : Intent
 
@@ -109,6 +112,9 @@ object InCallContract {
         /** Ask Android for the microphone (the system dialog), after the explanation sheet. */
         data object RequestMicrophone : Effect
         data class OpenThread(val address: String) : Effect
+
+        /** The screen is about to hand over to another app: ask the lock screen to open now (nothing happens when the phone is not locked). */
+        data object Unlock : Effect
     }
 }
 

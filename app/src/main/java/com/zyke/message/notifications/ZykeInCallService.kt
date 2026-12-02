@@ -4,9 +4,15 @@ import android.content.Intent
 import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.InCallService
+import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.data.phone.incall.CallGuard
+import com.zyke.message.data.phone.incall.CallVibrator
+import com.zyke.message.data.phone.incall.ProximityScreen
 import com.zyke.message.data.phone.incall.TelecomCallBridge
+import com.zyke.message.domain.phone.incall.CallCueRules
 import com.zyke.message.domain.phone.incall.InCallLaunchRules
+import com.zyke.message.domain.phone.incall.InCallOverlays
+import com.zyke.message.domain.phone.incall.ProximityRules
 import com.zyke.message.domain.phone.incall.InCallNotificationPlan
 import com.zyke.message.domain.phone.incall.InCallSnapshot
 import com.zyke.message.domain.phone.recording.AppRecording
@@ -14,6 +20,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /**
@@ -25,6 +32,8 @@ import kotlinx.coroutines.launch
 class ZykeInCallService : InCallService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var notifier: InCallNotifier? = null
+    private var proximity: ProximityScreen? = null
+    private var vibrator: CallVibrator? = null
     private var last = InCallSnapshot()
     private var lastPlan = InCallNotificationPlan()
 
@@ -33,6 +42,19 @@ class ZykeInCallService : InCallService() {
         // Three independent steps: a failure in one (a notification channel, say) must never keep the calls from reaching the screen.
         CallGuard.run("attach") { TelecomCallBridge.of(this).attach(this) }
         CallGuard.run("notifier") { notifier = InCallNotifier(this) }
+        CallGuard.run("proximity") { proximity = ProximityScreen(this) }
+        CallGuard.run("vibrator") {
+            val container = (application as? ZykeMessagesApplication)?.container
+            vibrator = CallVibrator(this) { container?.settings?.settings?.value?.hapticFeedback ?: true }
+        }
+        CallGuard.run("watch-proximity") {
+            // The display goes dark near the ear only for a call on the earpiece with nothing open over it; every other state lets go.
+            val calls = TelecomCallBridge.of(this).snapshot
+            scope.launch {
+                val wanted = combine(calls, InCallOverlays.isOpen) { snapshot, open -> ProximityRules.shouldTurnScreenOff(snapshot, open) }
+                wanted.collect { off -> CallGuard.run("proximity-set") { proximity?.set(off) } }
+            }
+        }
         CallGuard.run("watch") {
             // A coroutine that throws would end the process: every snapshot is handled inside the guard.
             val calls = TelecomCallBridge.of(this).snapshot
@@ -59,6 +81,8 @@ class ZykeInCallService : InCallService() {
     override fun onDestroy() {
         CallGuard.run("destroy") {
             notifier?.cancelAll()
+            proximity?.release()
+            InCallOverlays.set(false)
             scope.cancel()
             TelecomCallBridge.of(this).detach()
         }
@@ -73,6 +97,8 @@ class ZykeInCallService : InCallService() {
             lastPlan = plan
             CallGuard.run("notify") { notifier?.update(plan) }
         }
+        CallCueRules.cue(before, snapshot)?.let { cue -> CallGuard.run("cue") { vibrator?.play(cue) } }
+        if (!snapshot.hasLive) CallGuard.run("proximity-off") { proximity?.set(false) }
         if (InCallLaunchRules.opensForOutgoing(before, snapshot)) openScreen()
         CallGuard.run("recording") { recordingFollows(snapshot) }
     }

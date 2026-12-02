@@ -82,11 +82,9 @@ fun RecordingSettingsPage(state: State, onIntent: (Intent) -> Unit, onAllowMicro
         SuiteTray(title = RecordingCopy.EXPLAINER_TITLE) {
             Column(Modifier.padding(horizontal = Spacing.xl, vertical = Spacing.md), Arrangement.spacedBy(Spacing.sm)) {
                 Text(RecordingCopy.EXPLAINER, style = SuiteType.title)
-                Text(RecordingCopy.LIMITS, style = SuiteType.body, color = colors.muted)
-                Text(RecordingCopy.LAW, style = SuiteType.body)
                 Text(RecordingCopy.PRIVACY, style = SuiteType.caption, color = colors.muted)
                 if (state.consented) {
-                    SuiteActionButton("Withdraw my agreement", { onIntent(Intent.Withdraw) },
+                    SuiteActionButton("Withdraw", { onIntent(Intent.Withdraw) },
                         Modifier.fillMaxWidth(), style = SuiteActionStyle.Quiet)
                 } else {
                     SuiteActionButton(RecordingCopy.AGREE, { onIntent(Intent.Agree) }, Modifier.fillMaxWidth())
@@ -101,7 +99,7 @@ fun RecordingSettingsPage(state: State, onIntent: (Intent) -> Unit, onAllowMicro
                 }
             }
             if (!state.consented) {
-                Text("Read and accept the notes above first.", Modifier.padding(Spacing.xl),
+                Text("Allow recording above first.", Modifier.padding(Spacing.xl),
                     style = SuiteType.caption, color = colors.muted)
             }
         }
@@ -127,7 +125,7 @@ fun RecordingSettingsPage(state: State, onIntent: (Intent) -> Unit, onAllowMicro
         SuiteTray(title = "Microphone") {
             Column(Modifier.padding(horizontal = Spacing.xl, vertical = Spacing.md), Arrangement.spacedBy(Spacing.md)) {
                 Text(
-                    if (state.micGranted) "Allowed. Zyke uses it only for a recording you chose." else RecordingCopy.PERMISSION_BODY,
+                    if (state.micGranted) "Allowed. Only used when you record." else RecordingCopy.PERMISSION_BODY,
                     style = SuiteType.body
                 )
                 if (!state.micGranted && state.consented) {
@@ -146,7 +144,7 @@ fun RecordingSettingsPage(state: State, onIntent: (Intent) -> Unit, onAllowMicro
             Column(Modifier.padding(horizontal = Spacing.xl, vertical = Spacing.md), Arrangement.spacedBy(Spacing.md)) {
                 val noun = if (state.count == 1) "recording" else "recordings"
                 Text("${state.count} $noun · ${RecordingRules.size(state.bytes)}", style = SuiteType.title)
-                Text("Kept only in Zyke's private storage on this phone. Not in any backup, never uploaded.",
+                Text("On this phone only, not backed up.",
                     style = SuiteType.caption, color = colors.muted)
                 if (state.demo) Text(RecordingCopy.DEMO_NOTE, style = SuiteType.caption, color = colors.muted)
                 SuiteActionPair(
@@ -160,7 +158,7 @@ fun RecordingSettingsPage(state: State, onIntent: (Intent) -> Unit, onAllowMicro
         AlertDialog(
             onDismissRequest = { onIntent(Intent.CancelDeleteAll) },
             title = { Text(RecordingCopy.DELETE_ALL) },
-            text = { Text("All ${state.count} recordings and their files will be deleted. This cannot be undone.") },
+            text = { Text("Delete all ${state.count} recordings? This cannot be undone.") },
             confirmButton = { TextButton({ onIntent(Intent.ConfirmDeleteAll) }) { Text("Delete") } },
             dismissButton = { TextButton({ onIntent(Intent.CancelDeleteAll) }) { Text("Cancel") } }
         )

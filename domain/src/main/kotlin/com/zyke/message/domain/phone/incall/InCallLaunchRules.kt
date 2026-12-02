@@ -49,6 +49,9 @@ object InCallIntents {
     /** On the screen's intent: answer this call as soon as the screen is up (the notification's Answer button). */
     const val EXTRA_ANSWER = PREFIX + "ANSWER"
 
+    /** On the screen's intent: a call was just placed to this number; show "Calling..." at once, before the phone reports the call. */
+    const val EXTRA_DIALING = PREFIX + "DIALING"
+
     /** On the screen's intent: run the made-up call of "Test the call screen"; it touches no call. */
     const val EXTRA_DEMO = PREFIX + "DEMO"
 }

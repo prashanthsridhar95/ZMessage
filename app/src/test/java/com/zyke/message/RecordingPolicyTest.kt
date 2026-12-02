@@ -105,7 +105,8 @@ class RecordingPolicyTest {
     @Test
     fun theExplainerStatesTheLimitsAndTheLaw() {
         assertTrue("microphone" in RecordingCopy.EXPLAINER && "speaker" in RecordingCopy.EXPLAINER)
-        assertTrue("laws vary" in RecordingCopy.LAW.lowercase() && "tell the other person" in RecordingCopy.LAW)
+        assertTrue("the law is said once, in the explainer", "laws vary" in RecordingCopy.EXPLAINER.lowercase() && "tell them" in RecordingCopy.EXPLAINER)
+        assertTrue("the explainer stays short: two sentences", RecordingCopy.EXPLAINER.count { it == '.' } <= 2 && RecordingCopy.EXPLAINER.length <= 140)
         assertTrue("not uploaded" in RecordingCopy.PRIVACY)
         assertTrue("Both sides" in com.zyke.message.domain.phone.recording.RecordingSource.BOTH_SIDES.label)
     }

@@ -141,6 +141,6 @@ class RecordingsViewModel(
         const val NOT_SHARED = "That did not work. Try again."
         const val SAVED_COPY = "Copy saved"
         const val MISSING = "The audio file is missing."
-        const val DEMO_NOTE = "Demo recording: there is no audio to play."
+        const val DEMO_NOTE = "Demo recording: no audio."
     }
 }

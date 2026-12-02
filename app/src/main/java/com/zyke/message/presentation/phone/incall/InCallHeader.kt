@@ -56,8 +56,9 @@ private const val RING_GROWTH = 0.28f
 private const val RING_ALPHA = 0.55f
 
 /**
- * Who and what: the emergency label when it applies, the pebble (with a ring that pulses a few times while the call rings or is dialled),
- * the name, the number, the state line (with the running timer), what the contacts and the call log know, and a chip to the latest text.
+ * Who and what, in Google Phone's order: the emergency label when it applies, the name, the number, the state line (with the running timer),
+ * the pebble (with a ring that pulses a few times while the call rings or is dialled), what the contacts and the call log know, and a chip
+ * to the latest text.
  */
 @Composable
 internal fun CallHeader(state: State, call: CallInfo, avatar: Dp, onIntent: (Intent) -> Unit) {
@@ -74,18 +75,17 @@ internal fun CallHeader(state: State, call: CallInfo, avatar: Dp, onIntent: (Int
                 style = SuiteType.overline, color = colors.accentInk, maxLines = 1
             )
         }
+        Text(
+            CallText.title(call), Modifier.fillMaxWidth(), style = SuiteType.display, textAlign = TextAlign.Center, maxLines = 2
+        )
+        CallText.subtitle(call)?.let { Text(it, style = SuiteType.body, color = colors.muted, textAlign = TextAlign.Center, maxLines = 1) }
+        CallStatusLine(call, state.now)
         RingedAvatar(ringing = call.state == CallState.Ringing || call.state == CallState.Dialing, size = avatar) {
             PhoneAvatar(
                 call.displayName, person?.contactId, person?.hasPhoto == true,
                     Modifier.graphicsLayer { alpha = reveal.value }, size = avatar
             )
         }
-        Text(
-            CallText.title(call), Modifier.fillMaxWidth().padding(top = Spacing.sm), style = SuiteType.display,
-            textAlign = TextAlign.Center, maxLines = 3
-        )
-        CallText.subtitle(call)?.let { Text(it, style = SuiteType.body, color = colors.muted, textAlign = TextAlign.Center, maxLines = 2) }
-        CallStatusLine(call, state.now)
         if (state.recording) RecordingBadge(state)
         CallContextLines(state, call, onIntent)
     }

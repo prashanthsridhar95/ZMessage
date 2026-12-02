@@ -3,41 +3,33 @@ package com.zyke.message.domain.phone.incall
 /** The words of the "Default phone app" page and of the call notifications, in one place so the page, the tests and the docs say the same thing. */
 object DefaultPhoneCopy {
     const val TITLE = "Default phone app"
-    const val SUMMARY_IS = "Zyke Phone shows your calls"
-    const val SUMMARY_NOT = "Another app shows your calls"
-    const val STATUS_IS = "Zyke Phone is your default phone app"
-    const val STATUS_NOT = "Zyke Phone is not your default phone app"
-    const val WHAT_CHANGES =
-        "Zyke Phone will show the incoming call, dialling and ongoing call screens, and the notifications for calls. " +
-            "You can switch back any time in Android settings, Apps, Default apps, Phone app. Emergency calls always work."
-    const val WHAT_YOU_LOSE =
-        "Features that belong to the other phone app stop while Zyke Phone is the default: call screening, Call Assist and Hold for me, " +
-            "visual voicemail, spam protection and the Wi-Fi calling screens that live in Google Phone. " +
-            "Zyke Phone has its own, more limited " +
-            "Record call: it uses your microphone and says so before it ever records."
+    const val SUMMARY_IS = "Zyke Phone handles your calls"
+    const val SUMMARY_NOT = "Another app handles your calls"
+    const val STATUS_IS = "Zyke Phone is your phone app"
+    const val STATUS_NOT = "Zyke Phone is not your phone app"
+    const val WHAT_CHANGES = "Zyke Phone shows incoming, dialling and ongoing calls. Emergency calls always work."
+    const val WHAT_YOU_LOSE = "You give up call screening, Hold for me, visual voicemail and spam protection from your other phone app. " +
+        "Recording is simpler here."
     const val MAKE = "Make Zyke Phone my default"
     const val NOT_NOW = "Not now"
     const val TEST = "Test the call screen"
-    const val TEST_HINT = "Shows a made-up incoming call. Nothing is dialled and nothing leaves your phone."
-    const val SWITCH_BACK_TITLE = "How to switch back"
-    const val SWITCH_BACK = "Open Android Settings, then Apps, Default apps, Phone app, and choose your other phone app."
-    const val DECLINED = "Nothing changed. Your other phone app still shows your calls."
-    const val UNAVAILABLE = "This phone does not offer a choice of phone app."
-    const val DEMO_LABEL = "Demo call: nothing is dialled"
-    const val EMERGENCY = "Emergency calls always work, with or without Zyke Phone as the default."
+    const val TEST_HINT = "A made-up incoming call. Nothing is dialled."
+    const val SWITCH_BACK_TITLE = "Switch back"
+    const val SWITCH_BACK = "Android Settings, Apps, Default apps, Phone app."
+    const val DECLINED = "No change. Your other phone app is still in charge."
+    const val UNAVAILABLE = "This phone has no choice of phone app."
+    const val DEMO_LABEL = "Demo call"
+    const val EMERGENCY = "Emergency calls always work."
     const val MENU_ENTRY = "Default phone app"
     const val BEFORE = "Before you choose"
-    const val LOSE_TITLE = "What you may give up"
+    const val LOSE_TITLE = "What you give up"
     const val CHANGED_TITLE = "What changed"
-    const val IS_BODY =
-        "Zyke Phone shows the incoming, dialling and ongoing call screens and the call notifications. Emergency calls always work."
+    const val IS_BODY = "Zyke Phone shows your calls. Emergency calls always work."
     const val ALERTS_OFF_TITLE = "Call alerts are off"
-    const val ALERTS_OFF_BODY =
-        "Android is not letting Zyke Phone post notifications, and an incoming call shows over the lock screen through one. " +
-            "Allow them so you do not miss a call."
-    const val ALERTS_BUTTON = "Open notification settings"
-    const val CALL_IN_PROGRESS = "A call is in progress. Try the test again when it has ended."
-    const val HUB_SUMMARY = "Choose Zyke Phone for your calls, or keep your current app"
+    const val ALERTS_OFF_BODY = "Incoming calls need notifications. Allow them so you do not miss a call."
+    const val ALERTS_BUTTON = "Notification settings"
+    const val CALL_IN_PROGRESS = "You are on a call. Try again after it ends."
+    const val HUB_SUMMARY = "Zyke Phone or your current app"
 }
 
 /** What a call notification says. Pure, so the thin notifier only posts it. */

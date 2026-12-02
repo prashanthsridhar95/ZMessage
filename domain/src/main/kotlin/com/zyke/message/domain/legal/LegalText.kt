@@ -22,7 +22,7 @@ object LegalText {
         "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_DATA_SYNC", "POST_PROMOTED_NOTIFICATIONS",
         "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION",
         "READ_CONTACTS", "WRITE_CONTACTS", "READ_CALENDAR", "WRITE_CALENDAR", "CALL_PHONE", "READ_CALL_LOG", "WRITE_CALL_LOG",
-        "USE_FULL_SCREEN_INTENT", "RECORD_AUDIO", "FOREGROUND_SERVICE_MICROPHONE"
+        "USE_FULL_SCREEN_INTENT", "WAKE_LOCK", "VIBRATE", "RECORD_AUDIO", "FOREGROUND_SERVICE_MICROPHONE"
     )
 
     const val HOST_GOOGLE = "www.google.com"
@@ -197,6 +197,14 @@ object LegalText {
                 "Only if you choose Zyke Phone as your default phone app. It lets an incoming call open its screen over the lock " +
                     "screen, as a phone's own call screen does; while you are using the phone it shows as a notification at the top " +
                     "instead. Nothing is sent anywhere. Android may ask you to allow it. Your phone's emergency calls never depend on Zyke."
+            ),
+            LegalItem(
+                "WAKE_LOCK and VIBRATE",
+                "Only if you choose Zyke Phone as your default phone app. WAKE_LOCK is used for one thing: the proximity lock that turns the " +
+                    "screen off while you hold the phone to your ear during a call, and on again when you take it away; it is released the " +
+                    "moment the call ends, goes on hold, moves to the speaker or a headset, or you open the keypad. It never keeps the phone " +
+                    "awake. VIBRATE gives a short buzz when your call connects, ends or fails, and follows your haptic setting. Neither sends " +
+                    "or stores anything."
             ),
             LegalItem(
                 "RECORD_AUDIO and FOREGROUND_SERVICE_MICROPHONE",

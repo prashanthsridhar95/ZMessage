@@ -6,15 +6,15 @@ package com.zyke.message.domain.phone.recording
  * reach it. [BOTH_SIDES] is used only when the phone itself allowed the call source without any special permission.
  */
 enum class RecordingSource(val label: String, val detail: String) {
-    BOTH_SIDES("Both sides", "The phone let Zyke capture the whole call."),
-    YOUR_SIDE("Your side", "Your microphone. The other person is heard only if the speaker was on.")
+    BOTH_SIDES("Both sides", "Whole call"),
+    YOUR_SIDE("Your side", "Your microphone")
 }
 
 /** Which calls are recorded without a tap. Nothing is ever recorded before the person has agreed to the explanation ([RecordingSettings.consented]). */
 enum class AutoRecordMode(val label: String, val hint: String) {
     OFF("Off", "Only when you tap Record"),
-    UNKNOWN_NUMBERS("Unknown numbers", "Calls from numbers that are not in your contacts"),
-    EVERYONE("Everyone", "Every call, except emergency calls"),
+    UNKNOWN_NUMBERS("Unknown numbers", "Numbers not in your contacts"),
+    EVERYONE("Everyone", "Every call"),
     SELECTED("Only selected numbers", "The numbers you chose")
 }
 
@@ -80,10 +80,10 @@ sealed interface RecorderStatus {
 
 enum class RecordFailure(val message: String) {
     NO_PERMISSION("Zyke needs the microphone to record."),
-    NO_CONSENT("Read and accept the recording notes first."),
+    NO_CONSENT("Allow recording first."),
     EMERGENCY("Emergency calls are never recorded."),
-    MIC_BUSY("The phone would not give Zyke the microphone."),
-    SERVICE_REFUSED("Android did not let Zyke start recording from here. Open the call screen and try again."),
+    MIC_BUSY("The microphone is busy."),
+    SERVICE_REFUSED("Android refused. Try again from the call screen."),
     STORAGE("There is no room to save the recording."),
     UNKNOWN("The recording could not be started.")
 }
