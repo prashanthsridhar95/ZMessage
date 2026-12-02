@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import com.zyke.message.domain.calendar.CalendarInfo
 import com.zyke.message.domain.calendar.OverlayItem
+import com.zyke.message.domain.calendar.TripItem
 import com.zyke.message.domain.suite.SuitePermissionCopy
 import com.zyke.message.domain.suite.SuiteApps
 import com.zyke.message.presentation.calendar.CalendarContract.Intent
@@ -64,7 +65,23 @@ internal fun CalendarsSheet(state: State, onIntent: (Intent) -> Unit) {
                     }
                 }
             }
-            SuiteTray(title = "Layers") { LayerRow(state.settings.showBills, onIntent) }
+            SuiteTray(title = "Layers from Zyke Message") {
+                val settings = state.settings
+                LayerRow(
+                    "Bills and payments", "Card bills and auto-debits, read only. Amounts follow Hide amounts.", settings.showBills,
+                    Intent.BillsToggled, onIntent
+                )
+                SuiteLedger(Modifier.padding(horizontal = Spacing.xl))
+                LayerRow(
+                    "Subscriptions and EMIs", "Renewals, EMIs and rent from your plan, on their usual day.", settings.showRenewals,
+                    Intent.RenewalsToggled, onIntent
+                )
+                SuiteLedger(Modifier.padding(horizontal = Spacing.xl))
+                LayerRow(
+                    "Trips", "Flights and trains found in your messages or added by hand. Tap one to open Zyke Message.",
+                    settings.showTrips, Intent.TripsToggled, onIntent
+                )
+            }
             if (state.calendars.none { it.isGoogle }) {
                 SuiteActionButton(
                     "Add a Google account", { onIntent(Intent.AddAccountTapped) }, Modifier.fillMaxWidth(),
@@ -108,21 +125,18 @@ private fun CalendarRow(calendar: CalendarInfo, shown: Boolean, onIntent: (Inten
     }
 }
 
-/** The money layer: Zyke Message's bills, subscriptions and EMIs on the calendar, read only. */
+/** One layer of Zyke Message on the calendar: what it is and the switch that shows it. */
 @Composable
-private fun LayerRow(on: Boolean, onIntent: (Intent) -> Unit) {
+private fun LayerRow(title: String, caption: String, on: Boolean, toggle: Intent, onIntent: (Intent) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = SuiteMetrics.tallRow).toggleRow(on, Role.Switch) { onIntent(Intent.BillsToggled) }
+        Modifier.fillMaxWidth().heightIn(min = SuiteMetrics.tallRow).toggleRow(on, Role.Switch) { onIntent(toggle) }
             .padding(horizontal = Spacing.xl, vertical = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.size(Spacing.md).clip(CircleShape).background(SuiteTheme.colors.accent))
         Column(Modifier.weight(1f).padding(horizontal = Spacing.md)) {
-            Text("Bills and payments", style = SuiteType.title)
-            Text(
-                "Bills due, subscriptions and EMIs from Zyke Message, shown read only. Amounts follow Hide amounts.",
-                style = SuiteType.caption, color = SuiteTheme.colors.muted
-            )
+            Text(title, style = SuiteType.title)
+            Text(caption, style = SuiteType.caption, color = SuiteTheme.colors.muted)
         }
         Switch(checked = on, onCheckedChange = null)
     }
@@ -166,6 +180,27 @@ internal fun PlanItemSheet(item: OverlayItem, today: java.time.LocalDate, onInte
             SuiteActionPair(
                 SuiteAction("Add to calendar", { onIntent(Intent.PlanItemAdded(item)) }, SuiteIcons.Add),
                 SuiteAction("Open Zyke Message", { onIntent(Intent.MessageAppOpened) })
+            )
+        }
+    }
+}
+
+/** A flight or train of Zyke Message: read only here, and the way into the app that tracks it. */
+@Composable
+internal fun TripItemSheet(item: TripItem, today: java.time.LocalDate, onIntent: (Intent) -> Unit) {
+    AdaptiveSheet(title = item.title, onDismiss = { onIntent(Intent.SheetClosed) }, autoPage = false, subtitle = item.mode.label) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.xl).padding(bottom = Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            val time = item.time?.let { ", " + it.format(java.time.format.DateTimeFormatter.ofPattern("h:mm a")) }.orEmpty()
+            Text(EventFormat.dayLabel(item.date, today) + time, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+            Text(item.subtitle, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                "This trip comes from Zyke Message and cannot be changed here. Open Zyke Message for the live status and the alarm.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary
+            )
+            SuiteActionPair(
+                SuiteAction("Open Zyke Message", { onIntent(Intent.MessageAppOpened) }, SuiteIcons.Chat),
+                SuiteAction("Close", { onIntent(Intent.SheetClosed) })
             )
         }
     }

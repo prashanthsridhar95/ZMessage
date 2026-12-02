@@ -27,6 +27,7 @@ internal fun CalendarOverlays(state: State, onIntent: (Intent) -> Unit) {
         Sheet.Search -> CalendarSearchPage(state, onIntent)
         Sheet.WriteExplain -> WriteExplainSheet(onIntent)
         is Sheet.Plan -> PlanItemSheet(sheet.item, state.today, onIntent)
+        is Sheet.Trip -> TripItemSheet(sheet.item, state.today, onIntent)
         null -> Unit
     }
 }

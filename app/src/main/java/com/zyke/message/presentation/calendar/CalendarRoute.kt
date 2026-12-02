@@ -143,6 +143,13 @@ private fun performEffect(
         is Effect.OpenMap -> {
             if (!CalendarLaunch.map(context, effect.query)) scope.launch { snackbar.showSnackbar("No map app found") }
         }
+        is Effect.OpenUrl -> {
+            if (!CalendarLaunch.url(context, effect.url)) scope.launch { snackbar.showSnackbar("Nothing on this phone can open that link") }
+        }
+        is Effect.CopyText -> CalendarLaunch.copy(context, effect.text)
+        is Effect.ShareIcs -> com.zyke.message.presentation.settings.ReportSharing.share(
+            context, effect.fileName, effect.text, "text/calendar", "Event from Zyke Calendar"
+        )
         Effect.OpenAccountSettings -> AppSuiteNavigator.openAccountSettings()
     }
 }

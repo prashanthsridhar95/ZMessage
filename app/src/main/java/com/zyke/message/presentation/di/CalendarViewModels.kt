@@ -20,6 +20,7 @@ object CalendarViewModels {
             calendar = container.deviceCalendar,
             prefs = container.calendarPreferences,
             planAhead = container.planAhead,
+            tripsPlan = container.tripsPlan,
             hideAmounts = container.settings.settings.map { it.hideAmounts }.distinctUntilChanged(),
             findContact = { name -> findContact(container, name) },
             demo = container.demo

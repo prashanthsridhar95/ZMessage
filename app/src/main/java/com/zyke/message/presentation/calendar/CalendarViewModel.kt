@@ -15,6 +15,8 @@ import com.zyke.message.domain.calendar.EventScope
 import com.zyke.message.domain.calendar.NoCalendarPreferences
 import com.zyke.message.domain.calendar.NoCalendarRepository
 import com.zyke.message.domain.calendar.NoPlanAheadSource
+import com.zyke.message.domain.calendar.NoTripsPlanSource
+import com.zyke.message.domain.calendar.TripsPlanSource
 import com.zyke.message.domain.calendar.PlanAheadSource
 import com.zyke.message.domain.calendar.PlanOverlay
 import com.zyke.message.domain.calendar.ViewMode
@@ -51,7 +53,8 @@ class CalendarViewModel(
     private val findContact: suspend (String) -> SuiteLink.Contact? = { null },
     private val demo: Boolean = false,
     private val clock: () -> Instant = { Instant.now() },
-    private val zoneOf: () -> ZoneId = { ZoneId.systemDefault() }
+    private val zoneOf: () -> ZoneId = { ZoneId.systemDefault() },
+    private val tripsPlan: TripsPlanSource = NoTripsPlanSource
 ) : MviViewModel<State, Intent, Effect>(initial(prefs, demo, clock, zoneOf)) {
     private var eventsJob: Job? = null
     private var overlayJob: Job? = null
@@ -60,7 +63,12 @@ class CalendarViewModel(
     private var overlayKey: Triple<com.zyke.message.domain.calendar.DayRange, Boolean, Boolean>? = null
     private var pendingWrite: (() -> Unit)? = null
     private var pendingLink: SuiteLink? = null
-    private var lastDeleted: DeviceEvent? = null
+    private var tripsJob: Job? = null
+    private var tripsKey: com.zyke.message.domain.calendar.DayRange? = null
+    private val actions = CalendarEventActions(
+        calendar, viewModelScope, { currentState() }, { change -> reduce { change(this) } }, { effect -> emitEffect(effect) },
+        { action -> requireWrite(action) }, clock
+    )
 
     init {
         viewModelScope.launch {
@@ -68,6 +76,7 @@ class CalendarViewModel(
                 reduce { CalendarContract.rebuilt(copy(settings = settings)) }
                 reload()
                 loadOverlay()
+                loadTrips()
             }
         }
         viewModelScope.launch {
@@ -83,13 +92,18 @@ class CalendarViewModel(
             is Intent.PermissionsChecked, Intent.ReadAllowed, Intent.WriteAllowed, Intent.ClosedWriteExplain, Intent.AppSettingsTapped ->
                 permissions(intent)
             is Intent.ViewChosen, Intent.PagedForward, Intent.PagedBack, Intent.TodayTapped, is Intent.DayTapped,
-            Intent.AgendaReachedEnd, is Intent.Refreshed -> navigate(intent)
+            Intent.AgendaReachedEnd, Intent.AgendaReachedStart, is Intent.Refreshed -> navigate(intent)
             is Intent.EventTapped, Intent.DetailClosed, Intent.EditTapped, is Intent.NewEventTapped, is Intent.NewEventAt,
+            is Intent.NewEventRange,
             is Intent.Edit, Intent.SaveTapped, Intent.EditorClosed -> editing(intent)
             Intent.DeleteTapped, Intent.DeleteConfirmed, is Intent.DeleteScopeChosen, Intent.DeleteDismissed,
                 Intent.UndoTapped -> deleting(intent)
             is Intent.CalendarToggled, Intent.BillsToggled, is Intent.DefaultCalendarChosen, is Intent.WeekStartChosen,
-            is Intent.DefaultReminderChosen, is Intent.WeekNumbersToggled, is Intent.DeclinedToggled -> choices(intent)
+            is Intent.DefaultReminderChosen, is Intent.WeekNumbersToggled, is Intent.DeclinedToggled, Intent.TripsToggled,
+            Intent.RenewalsToggled, is Intent.DensityChosen, is Intent.ClockChosen, is Intent.DefaultViewChosen,
+            is Intent.DefaultDurationChosen, is Intent.HourHeightChanged -> choices(intent)
+            is Intent.EventRescheduled, is Intent.RsvpChosen, is Intent.ReminderAddedToEvent, is Intent.ReminderRemovedFromEvent,
+            Intent.JoinTapped, Intent.LocationCopied, Intent.ShareTapped, Intent.DuplicateTapped -> eventActions(intent)
             else -> other(intent)
         }
     }
@@ -209,11 +223,44 @@ class CalendarViewModel(
                 copy(selected = intent.date, anchor = if (view == ViewMode.MONTH && !sameMonth) intent.date else anchor)
             }
             Intent.AgendaReachedEnd -> reduce { copy(agendaDays = agendaDays + CalendarGrid.AGENDA_CHUNK_DAYS) }
+            Intent.AgendaReachedStart -> reduce { copy(agendaPast = agendaPast + CalendarGrid.AGENDA_CHUNK_DAYS) }
             is Intent.Refreshed -> reduce { copy(today = intent.today, zone = zoneOf()) }
             else -> Unit
         }
         reload()
         loadOverlay()
+        loadTrips()
+    }
+
+    private fun eventActions(intent: Intent) {
+        when (intent) {
+            is Intent.EventRescheduled -> actions.reschedule(intent.event, intent.startMillis, intent.endMillis)
+            is Intent.RsvpChosen -> actions.answer(intent.status)
+            is Intent.ReminderAddedToEvent -> actions.reminder(intent.minutes, add = true)
+            is Intent.ReminderRemovedFromEvent -> actions.reminder(intent.minutes, add = false)
+            Intent.JoinTapped -> actions.join()
+            Intent.LocationCopied -> actions.copyLocation()
+            Intent.ShareTapped -> actions.share()
+            else -> actions.duplicate()
+        }
+    }
+
+    private fun loadTrips() {
+        val state = currentState()
+        if (!state.settings.showTrips) {
+            tripsJob?.cancel()
+            tripsKey = null
+            if (state.trips.isNotEmpty()) reduce { copy(trips = emptyList()) }
+            return
+        }
+        val range = state.range
+        if (range == tripsKey) return
+        tripsKey = range
+        tripsJob?.cancel()
+        tripsJob = viewModelScope.launch {
+            val found = runCatching { tripsPlan.trips(range.start, range.endExclusive) }.getOrDefault(emptyList())
+            reduce { copy(trips = found) }
+        }
     }
 
     // Opening, editing and saving
@@ -229,6 +276,10 @@ class CalendarViewModel(
                 val now = LocalDateTime.ofInstant(clock(), zone)
                 val form = CalendarSteps.newForm(this, intent.day, now)
                 copy(editor = EditorReducer.reduce(form, EditorIntent.StartTimeChanged(intent.time), today, now))
+            }
+            is Intent.NewEventRange -> reduce {
+                val now = LocalDateTime.ofInstant(clock(), zone)
+                copy(editor = CalendarSteps.rangeForm(CalendarSteps.newForm(this, intent.day, now), intent.day, intent.startMinute, intent.endMinute))
             }
             is Intent.Edit -> reduce {
                 val form = editor ?: return@reduce this
@@ -306,7 +357,7 @@ class CalendarViewModel(
                 } else {
                     reduce { copy(detail = null) }
                     if (scope == null) {
-                        lastDeleted = open.series ?: open.event
+                        actions.deleted(open.series ?: open.event)
                         emitEffect(Effect.ShowUndo("Deleted ${open.event.title.ifBlank { "event" }}"))
                     } else {
                         emitEffect(Effect.Say(if (scope == EventScope.ALL) "Deleted all events" else "Deleted"))
@@ -316,16 +367,7 @@ class CalendarViewModel(
         }
     }
 
-    private fun undoDelete() {
-        val event = lastDeleted ?: return
-        lastDeleted = null
-        requireWrite {
-            viewModelScope.launch {
-                val result = calendar.create(EventDraftFactory.fromEvent(event).copy(id = null))
-                emitEffect(Effect.Say(if (result is EventSaveResult.Saved) "Event restored" else "Could not restore the event"))
-            }
-        }
-    }
+    private fun undoDelete() = actions.undoLast()
 
     // Settings and layers
 
@@ -336,6 +378,7 @@ class CalendarViewModel(
     private fun other(intent: Intent) {
         when (intent) {
             is Intent.SheetOpened -> reduce { copy(sheet = intent.sheet) }
+            is Intent.TripTapped -> reduce { copy(sheet = Sheet.Trip(intent.item)) }
             Intent.SheetClosed -> reduce { copy(sheet = null, search = CalendarContract.SearchState()) }
             is Intent.SearchChanged -> search(intent.query)
             is Intent.PlanItemAdded -> {
@@ -408,11 +451,12 @@ class CalendarViewModel(
         private val planAhead: PlanAheadSource,
         private val hideAmounts: Flow<Boolean>,
         private val findContact: suspend (String) -> SuiteLink.Contact?,
-        private val demo: Boolean
+        private val demo: Boolean,
+        private val tripsPlan: TripsPlanSource = NoTripsPlanSource
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            CalendarViewModel(calendar, prefs, planAhead, hideAmounts, findContact, demo) as T
+            CalendarViewModel(calendar, prefs, planAhead, hideAmounts, findContact, demo, tripsPlan = tripsPlan) as T
     }
 
     private companion object {

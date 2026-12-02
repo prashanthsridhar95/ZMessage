@@ -74,6 +74,20 @@ object CalendarGrid {
         ViewMode.AGENDA -> DayRange(anchor, anchor.plusDays(agendaDays.toLong()))
     }
 
+    /**
+     * The days to read while [mode] shows [anchor]: like [range], but the month also holds the grids of the months either side (so a
+     * swipe shows them already filled) and the agenda reaches [agendaPast] days back from the chosen day.
+     */
+    fun loadRange(mode: ViewMode, anchor: LocalDate, first: DayOfWeek, agendaDays: Int = AGENDA_CHUNK_DAYS, agendaPast: Int = 0): DayRange =
+        when (mode) {
+            ViewMode.MONTH -> {
+                val month = YearMonth.from(anchor)
+                DayRange(range(mode, month.minusMonths(1).atDay(1), first).start, range(mode, month.plusMonths(1).atDay(1), first).endExclusive)
+            }
+            ViewMode.AGENDA -> DayRange(anchor.minusDays(agendaPast.toLong()), anchor.plusDays(agendaDays.toLong()))
+            else -> range(mode, anchor, first, agendaDays)
+        }
+
     /** The anchor after the person pages one step [forward] (or back) in [mode]. */
     fun step(mode: ViewMode, anchor: LocalDate, forward: Boolean): LocalDate {
         val sign = if (forward) 1L else -1L

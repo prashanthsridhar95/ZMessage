@@ -253,3 +253,24 @@ class CalendarOverhaulSettingsTest {
         assertEquals(false, demo.move(standup.id, 10, 5))
     }
 }
+
+class LoadRangeTest {
+    private val anchor = java.time.LocalDate.of(2026, 12, 9)
+    private val monday = java.time.DayOfWeek.MONDAY
+
+    @Test
+    fun theMonthAlsoLoadsTheGridsEitherSide() {
+        val one = CalendarGrid.range(ViewMode.MONTH, anchor, monday)
+        val wide = CalendarGrid.loadRange(ViewMode.MONTH, anchor, monday)
+        assertTrue(wide.start < one.start)
+        assertTrue(wide.endExclusive > one.endExclusive)
+        assertEquals(CalendarGrid.range(ViewMode.MONTH, java.time.LocalDate.of(2026, 11, 1), monday).start, wide.start)
+    }
+
+    @Test
+    fun theAgendaReachesBackAndOtherViewsAreUnchanged() {
+        assertEquals(anchor.minusDays(10), CalendarGrid.loadRange(ViewMode.AGENDA, anchor, monday, 30, 10).start)
+        assertEquals(anchor.plusDays(30), CalendarGrid.loadRange(ViewMode.AGENDA, anchor, monday, 30, 10).endExclusive)
+        assertEquals(CalendarGrid.range(ViewMode.WEEK, anchor, monday), CalendarGrid.loadRange(ViewMode.WEEK, anchor, monday))
+    }
+}

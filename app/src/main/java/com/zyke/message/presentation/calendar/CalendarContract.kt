@@ -1,6 +1,13 @@
 package com.zyke.message.presentation.calendar
 
+import com.zyke.message.domain.calendar.AttendeeStatus
+import com.zyke.message.domain.calendar.CalendarDensity
 import com.zyke.message.domain.calendar.CalendarFilter
+import com.zyke.message.domain.calendar.CalendarKind
+import com.zyke.message.domain.calendar.ClockChoice
+import com.zyke.message.domain.calendar.ConferenceLink
+import com.zyke.message.domain.calendar.TripItem
+import com.zyke.message.domain.calendar.TripItems
 import com.zyke.message.domain.calendar.CalendarGrid
 import com.zyke.message.domain.calendar.CalendarInfo
 import com.zyke.message.domain.calendar.CalendarSettings
@@ -34,6 +41,10 @@ object CalendarContract {
         val numbers: List<NumberAction> = emptyList(),
         val birthday: Boolean = false,
         val birthdayName: String = "",
+        /** The Meet, Zoom, Teams or Webex link in the place or the notes, for the Join button. */
+        val conference: ConferenceLink? = null,
+        /** The person's own address on this event (their account on the calendar), to answer an invitation. */
+        val selfEmail: String? = null,
         val loaded: Boolean = false,
         val askDelete: Boolean = false,
         val askScope: Boolean = false
@@ -49,6 +60,7 @@ object CalendarContract {
         data object Search : Sheet
         data object WriteExplain : Sheet
         data class Plan(val item: OverlayItem) : Sheet
+        data class Trip(val item: TripItem) : Sheet
     }
 
     data class State(
@@ -66,9 +78,12 @@ object CalendarContract {
         val anchor: LocalDate = today,
         val selected: LocalDate = today,
         val agendaDays: Int = CalendarGrid.AGENDA_CHUNK_DAYS,
+        /** How many days before the chosen day the agenda also lists (it grows as the person scrolls up). */
+        val agendaPast: Int = 0,
         val rawEvents: List<DeviceEvent> = emptyList(),
         val loading: Boolean = true,
         val overlay: List<OverlayItem> = emptyList(),
+        val trips: List<TripItem> = emptyList(),
         val sheet: Sheet? = null,
         val detail: Detail? = null,
         val editor: EditorState? = null,
@@ -78,11 +93,15 @@ object CalendarContract {
         val byDay: Map<LocalDate, List<DeviceEvent>> = emptyMap()
     ) {
         val firstDay: DayOfWeek get() = settings.weekStart.resolve()
-        val range: DayRange get() = CalendarGrid.range(view, anchor, firstDay, agendaDays)
+        val range: DayRange get() = CalendarGrid.loadRange(view, anchor, firstDay, agendaDays, agendaPast)
         val granted: Boolean get() = permission == PermissionState.GRANTED
         val writable: List<CalendarInfo> get() = calendars.filter { it.writable }
         val overlayByDay: Map<LocalDate, List<OverlayItem>>
-            get() = if (settings.showBills) overlay.groupBy { it.date } else emptyMap()
+            get() = overlay.filter { layerOn(it.kind) }.groupBy { it.date }
+        val tripsByDay: Map<LocalDate, List<TripItem>>
+            get() = if (settings.showTrips) TripItems.byDay(trips) else emptyMap()
+        private fun layerOn(kind: CalendarKind): Boolean =
+            if (kind == CalendarKind.REGULAR) settings.showRenewals else settings.showBills
         fun colorOf(event: DeviceEvent): Int =
             event.colorArgb ?: calendars.firstOrNull { it.id == event.calendarId }?.colorArgb ?: FALLBACK_COLOR
         fun calendarOf(event: DeviceEvent): CalendarInfo? = calendars.firstOrNull { it.id == event.calendarId }
@@ -110,6 +129,21 @@ object CalendarContract {
 
         /** A long press on a free slot of the week or day grid: a new event starting at [time] on [day]. */
         data class NewEventAt(val day: LocalDate, val time: LocalTime) : Intent
+
+        /** A drag over empty time of the grid: a new event from [startMinute] to [endMinute] of [day]. */
+        data class NewEventRange(val day: LocalDate, val startMinute: Int, val endMinute: Int) : Intent
+
+        /** A block of the grid was moved or stretched: write the new times (with Undo). */
+        data class EventRescheduled(val event: DeviceEvent, val startMillis: Long, val endMillis: Long) : Intent
+        data class RsvpChosen(val status: AttendeeStatus) : Intent
+        data class ReminderAddedToEvent(val minutes: Int) : Intent
+        data class ReminderRemovedFromEvent(val minutes: Int) : Intent
+        data object JoinTapped : Intent
+        data object LocationCopied : Intent
+        data object ShareTapped : Intent
+        data object DuplicateTapped : Intent
+        data class TripTapped(val item: TripItem) : Intent
+        data object AgendaReachedStart : Intent
         data class Edit(val change: EditorIntent) : Intent
         data object SaveTapped : Intent
         data object EditorClosed : Intent
@@ -121,6 +155,13 @@ object CalendarContract {
 
         data class CalendarToggled(val id: Long) : Intent
         data object BillsToggled : Intent
+        data object TripsToggled : Intent
+        data object RenewalsToggled : Intent
+        data class DensityChosen(val density: CalendarDensity) : Intent
+        data class ClockChosen(val clock: ClockChoice) : Intent
+        data class DefaultViewChosen(val view: ViewMode) : Intent
+        data class DefaultDurationChosen(val minutes: Int) : Intent
+        data class HourHeightChanged(val dp: Float) : Intent
         data class DefaultCalendarChosen(val id: Long?) : Intent
         data class WeekStartChosen(val choice: WeekStartChoice) : Intent
         data class DefaultReminderChosen(val minutes: Int?) : Intent
@@ -149,6 +190,9 @@ object CalendarContract {
         data class Open(val link: SuiteLink) : Effect
         data class OpenApp(val app: SuiteApps) : Effect
         data class OpenMap(val query: String) : Effect
+        data class OpenUrl(val url: String) : Effect
+        data class CopyText(val text: String) : Effect
+        data class ShareIcs(val fileName: String, val text: String) : Effect
         data object OpenAccountSettings : Effect
     }
 
