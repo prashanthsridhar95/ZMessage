@@ -130,6 +130,7 @@ class DemoInCall(private val now: () -> Long) : InCallRepository, CallController
     }
 
     override fun silenceRinger() = Unit
+    override fun chooseAccount(callId: String, accountId: String) = Unit
 
     companion object {
         const val DEMO_NAME = "Alex Demo"

@@ -27,6 +27,9 @@ sealed interface CallState {
     data class Disconnected(val reason: DisconnectReason) : CallState
 }
 
+/** A SIM (phone account) a call can be placed on when the phone asks which one. [id] is only valid for the call it came with. */
+data class CallAccount(val id: String, val label: String)
+
 /**
  * One call, as the in-call screen needs it and with no `android.telecom` type. [id] is only valid inside this process and only while the call
  * lives. Times are epoch milliseconds, 0 when it has not happened ([connectedAt]: the call was never answered).
@@ -54,7 +57,11 @@ data class CallInfo(
     val canMute: Boolean = true,
     val canSeparate: Boolean = false,
     /** The call is waiting for the person to confirm the next digits of a dialled sequence (a pause or wait in a number). */
-    val waitingForPostDial: Boolean = false
+    val waitingForPostDial: Boolean = false,
+    /** The phone is waiting for the person to choose which SIM places this call (a phone set to ask every time). */
+    val selectingAccount: Boolean = false,
+    /** The SIMs to choose from while [selectingAccount]; empty when the phone does not tell them. */
+    val accountChoices: List<CallAccount> = emptyList()
 ) {
     /** The call has not ended. */
     val isLive: Boolean get() = state !is CallState.Disconnected

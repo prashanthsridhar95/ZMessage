@@ -118,6 +118,7 @@ class DemoInCallTest {
     @Test fun theNullObjectsAreInert() {
         NoCallController.answer("x")
         NoCallController.addCall()
+        NoCallController.chooseAccount("x", "0")
         assertTrue(NoInCallRepository.snapshot.value.calls.isEmpty())
         assertFalse(NoDialerRole.isDefault() || NoDialerRole.isAvailable())
         AppInCall.install(demo, demo)

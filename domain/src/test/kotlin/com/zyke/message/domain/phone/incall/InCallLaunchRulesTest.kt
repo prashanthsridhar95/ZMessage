@@ -1,0 +1,67 @@
+package com.zyke.message.domain.phone.incall
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class InCallLaunchRulesTest {
+    private fun call(id: String, state: CallState, direction: CallDirection = CallDirection.OUTGOING, started: Long = 1L) =
+        CallInfo(id, "5550100", state, direction, startedAt = started)
+
+    private fun snap(vararg calls: CallInfo) = InCallSnapshot(calls.toList())
+
+    @Test fun aNewOutgoingCallOpensTheScreenButAnIncomingOneDoesNot() {
+        val before = InCallSnapshot()
+        assertTrue(InCallLaunchRules.opensForOutgoing(before, snap(call("a", CallState.Dialing))))
+        assertFalse(InCallLaunchRules.opensForOutgoing(before, snap(call("a", CallState.Ringing, CallDirection.INCOMING))))
+        val same = snap(call("a", CallState.Dialing))
+        assertFalse(InCallLaunchRules.opensForOutgoing(same, same))
+    }
+
+    @Test fun anEndedNewCallDoesNotOpenTheScreen() {
+        val ended = call("a", CallState.Disconnected(DisconnectReason.REMOTE))
+        assertFalse(InCallLaunchRules.opensForOutgoing(InCallSnapshot(), snap(ended)))
+    }
+
+    @Test fun aNewRingingCallIsNoticedOnce() {
+        val ringing = call("a", CallState.Ringing, CallDirection.INCOMING)
+        assertTrue(InCallLaunchRules.startedRinging(InCallSnapshot(), snap(ringing)))
+        assertFalse(InCallLaunchRules.startedRinging(snap(ringing), snap(ringing)))
+        assertEquals(listOf("a"), InCallLaunchRules.newCalls(InCallSnapshot(), snap(ringing)).map { it.id })
+    }
+
+    @Test fun aRingingCallIsTheIncomingNotification() {
+        val ringing = call("a", CallState.Ringing, CallDirection.INCOMING)
+        val plan = InCallLaunchRules.plan(snap(ringing))
+        assertEquals("a", plan.incoming?.id)
+        assertFalse(plan.incomingWaiting)
+        assertNull(plan.ongoing)
+    }
+
+    @Test fun aTalkingCallIsTheOngoingNotificationAndAWaitingOneIsIncoming() {
+        val talking = call("a", CallState.Active)
+        val waiting = call("b", CallState.Ringing, CallDirection.INCOMING, started = 5L)
+        val plan = InCallLaunchRules.plan(snap(talking, waiting))
+        assertEquals("a", plan.ongoing?.id)
+        assertEquals("b", plan.incoming?.id)
+        assertTrue(plan.incomingWaiting)
+    }
+
+    @Test fun aRingingCallWithAHeldOneKeepsBothNotifications() {
+        val plan = InCallLaunchRules.plan(snap(call("held", CallState.Holding), call("ring", CallState.Ringing, CallDirection.INCOMING)))
+        assertEquals("ring", plan.incoming?.id)
+        assertEquals("held", plan.ongoing?.id)
+    }
+
+    @Test fun nothingLiveMeansNoNotification() {
+        assertEquals(InCallNotificationPlan(), InCallLaunchRules.plan(InCallSnapshot()))
+        assertEquals(InCallNotificationPlan(), InCallLaunchRules.plan(snap(call("a", CallState.Disconnected(DisconnectReason.LOCAL)))))
+    }
+
+    @Test fun conferenceMembersNeverOpenOrNotifyOnTheirOwn() {
+        val member = call("m", CallState.Active).copy(parentId = "c")
+        assertTrue(InCallLaunchRules.newCalls(InCallSnapshot(), snap(member)).isEmpty())
+    }
+}

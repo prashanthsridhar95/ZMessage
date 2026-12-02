@@ -18,7 +18,8 @@ data class CallActions(
     val addCall: Boolean = false,
     val merge: Boolean = false,
     val swap: Boolean = false,
-    val manage: Boolean = false
+    val manage: Boolean = false,
+    val chooseAccount: Boolean = false
 )
 
 /**
@@ -79,7 +80,10 @@ object InCallRules {
             answer = true, decline = true, declineWithMessage = call.number.isNotBlank(),
             silence = call.direction == CallDirection.INCOMING
         )
-        CallState.Dialing -> CallActions(end = true, mute = call.canMute, audio = true)
+        CallState.Dialing -> CallActions(
+            end = true, mute = call.canMute && !call.selectingAccount, audio = !call.selectingAccount,
+            chooseAccount = call.selectingAccount && call.accountChoices.isNotEmpty()
+        )
         CallState.Active -> activeActions(call, snapshot.secondary)
         CallState.Holding -> CallActions(end = true, resume = true, audio = true)
         CallState.Disconnecting, is CallState.Disconnected -> CallActions()

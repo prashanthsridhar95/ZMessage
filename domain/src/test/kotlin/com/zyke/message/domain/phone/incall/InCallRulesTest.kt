@@ -103,6 +103,14 @@ class InCallRulesTest {
         assertEquals(CallActions(end = true, mute = true, audio = true), InCallRules.actions(dialing, snap(dialing)))
     }
 
+    @Test fun aCallWaitingForASimOffersTheChoiceAndOnlyEnd() {
+        val choices = listOf(CallAccount("0", "SIM 1"), CallAccount("1", "SIM 2"))
+        val waiting = call("a", CallState.Dialing).copy(selectingAccount = true, accountChoices = choices)
+        assertEquals(CallActions(end = true, chooseAccount = true), InCallRules.actions(waiting, snap(waiting)))
+        val unknown = waiting.copy(accountChoices = emptyList())
+        assertEquals(CallActions(end = true), InCallRules.actions(unknown, snap(unknown)))
+    }
+
     @Test fun anActiveCallOffersWhatThePhoneAllows() {
         val talking = call("a", CallState.Active).copy(canHold = true)
         val actions = InCallRules.actions(talking, snap(talking))

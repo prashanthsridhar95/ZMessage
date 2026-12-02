@@ -41,6 +41,9 @@ interface CallController {
     fun swap(callId: String)
     fun split(callId: String)
     fun silenceRinger()
+
+    /** Places the call that is waiting for a SIM on the account [accountId] of its [CallInfo.accountChoices]. */
+    fun chooseAccount(callId: String, accountId: String)
 }
 
 /** Does nothing: the controller of a process with no calls, and of tests. */
@@ -61,6 +64,7 @@ object NoCallController : CallController {
     override fun swap(callId: String) = Unit
     override fun split(callId: String) = Unit
     override fun silenceRinger() = Unit
+    override fun chooseAccount(callId: String, accountId: String) = Unit
 }
 
 /**
