@@ -307,6 +307,18 @@
             android:taskAffinity="com.zyke.message.phone"
             android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.ZykeMessage" />
+        <!-- Zyke Phone's call screen as the default phone app (docs/SUITE.md, phase 2). Not exported and no filter: only this app's call
+             notifications and the "Test the call screen" button start it, by name. Shown over the lock screen and wakes the phone for a call; a
+             task of its own so it is its own window in Recents while a call lives. It closes itself when there is no call (or after its made-up one). -->
+        <activity
+            android:name=".presentation.phone.incall.InCallActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.zyke.message.incall"
+            android:excludeFromRecents="false"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:theme="@style/Theme.ZykeMessage" />
         <!-- Its launcher icon: disabled until the app is ready (SuiteApps.ready); Settings, Zyke suite shows and hides it with PackageManager. -->
         <activity-alias
             android:name=".PhoneLauncher"

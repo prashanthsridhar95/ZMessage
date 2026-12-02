@@ -47,7 +47,7 @@ class ZykeInCallService : InCallService() {
         CallGuard.run("removed") { TelecomCallBridge.of(this).removed(call) }
     }
 
-    @Suppress("DEPRECATION")
+    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
     override fun onCallAudioStateChanged(audioState: CallAudioState?) {
         super.onCallAudioStateChanged(audioState)
         CallGuard.run("audio") { TelecomCallBridge.of(this).audioChanged(audioState) }

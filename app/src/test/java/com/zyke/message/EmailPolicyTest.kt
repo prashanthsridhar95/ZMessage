@@ -240,7 +240,7 @@ class EmailPolicyTest {
 
     @Test
     fun theWordsSaySoEverywhere() {
-        assertEquals(10, LegalInfo.TEXT_VERSION)
+        assertEquals(11, LegalInfo.TEXT_VERSION)
         val page = LegalText.fullText()
         for (needle in listOf("app password", "Bank alert emails", "never marks, moves, flags or deletes", "port", "secure (TLS)")) {
             assertTrue("the page must say \"$needle\"", needle.lowercase().replace("port", "") in page.lowercase())

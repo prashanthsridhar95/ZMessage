@@ -1,0 +1,246 @@
+package com.zyke.message.presentation.phone.incall
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import com.zyke.message.R
+import com.zyke.message.domain.phone.incall.AudioRoutes
+import com.zyke.message.domain.phone.incall.CallAudioRoute
+import com.zyke.message.domain.phone.incall.CallInfo
+import com.zyke.message.domain.phone.incall.CallState
+import com.zyke.message.domain.phone.incall.CallText
+import com.zyke.message.presentation.common.Text
+import com.zyke.message.presentation.common.tappable
+import com.zyke.message.presentation.phone.incall.InCallContract.Intent
+import com.zyke.message.presentation.phone.incall.InCallContract.Panel
+import com.zyke.message.presentation.phone.incall.InCallContract.State
+import com.zyke.message.presentation.suite.SuiteAction
+import com.zyke.message.presentation.suite.SuiteActionButton
+import com.zyke.message.presentation.suite.SuiteActionPair
+import com.zyke.message.presentation.suite.SuiteActionStyle
+import com.zyke.message.presentation.suite.SuiteIcons
+import com.zyke.message.presentation.suite.SuiteMetrics
+import com.zyke.message.presentation.suite.SuiteTheme
+import com.zyke.message.presentation.suite.SuiteTray
+import com.zyke.message.presentation.suite.SuiteType
+import com.zyke.message.presentation.theme.Spacing
+
+/** The controls of a ringing call: Silence and Message above, the big Decline and Answer (a tap, or a swipe up) below. */
+@Composable
+internal fun IncomingControls(state: State, call: CallInfo, onIntent: (Intent) -> Unit) {
+    val colors = SuiteTheme.colors
+    val actions = state.actions
+    val who = CallText.title(call)
+    Column(
+        Modifier.fillMaxWidth().padding(top = Spacing.xxl),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.xl)
+    ) {
+        ControlRow {
+            if (actions.silence) {
+                CallControl(
+                    "Silence", R.drawable.ic_incall_silence_24, { onIntent(Intent.Silence) }, Modifier.weight(1f),
+                    description = "Silence the ringer"
+                )
+            }
+            if (actions.declineWithMessage) {
+                CallControl(
+                    "Message", R.drawable.baseline_message_24, { onIntent(Intent.OpenPanel(Panel.REPLIES)) }, Modifier.weight(1f),
+                    description = "Decline $who with a message"
+                )
+            }
+        }
+        ControlRow {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                CallPebbleButton(
+                    "Decline", R.drawable.ic_incall_end_24, MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError,
+                    { onIntent(Intent.Decline(call.id)) }, description = "Decline the call from $who"
+                )
+            }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                CallPebbleButton(
+                    "Answer", R.drawable.ic_phone_call_24, colors.accent, colors.onAccent, { onIntent(Intent.Answer(call.id)) },
+                    description = "Answer the call from $who", swipeUp = { onIntent(Intent.Answer(call.id)) }
+                )
+            }
+        }
+        Text("Tap, or swipe up, to answer", style = SuiteType.caption, color = colors.muted, textAlign = TextAlign.Center)
+    }
+}
+
+/** The controls of a call that is going out or going on: the 3 by 2 grid, the held call behind it, the SIM choice, and End call. */
+@Composable
+internal fun OngoingControls(state: State, call: CallInfo, onIntent: (Intent) -> Unit) {
+    val actions = state.actions
+    Column(Modifier.fillMaxWidth().padding(top = Spacing.xl), verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
+        state.secondary?.takeIf { it.state == CallState.Holding }?.let { HeldRow(it, actions.swap, onIntent) }
+        if (call.selectingAccount) {
+            AccountChoices(call, onIntent)
+        } else {
+            ControlGrid(state, call, onIntent)
+        }
+        if (actions.end) {
+            CallEndButton(
+                "End call", R.drawable.ic_incall_end_24, { onIntent(Intent.End(call.id)) },
+                description = "End the call with ${CallText.title(call)}"
+            )
+        }
+    }
+}
+
+@Composable
+private fun ControlGrid(state: State, call: CallInfo, onIntent: (Intent) -> Unit) {
+    val actions = state.actions
+    val audio = state.snapshot.audio
+    val holding = call.state == CallState.Holding
+    val third = ThirdControl.of(actions.manage, actions.merge)
+    SuiteTray {
+        Column(Modifier.padding(horizontal = Spacing.md, vertical = Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
+            ControlRow {
+                CallControl(
+                    if (audio.muted) "Unmute" else "Mute",
+                    if (audio.muted) R.drawable.ic_incall_mic_off_24 else R.drawable.ic_incall_mic_24,
+                    { onIntent(Intent.ToggleMute) }, Modifier.weight(1f), on = audio.muted, enabled = actions.mute,
+                    description = if (audio.muted) "Unmute the microphone" else "Mute the microphone"
+                )
+                CallControl(
+                    "Keypad", SuiteIcons.Keypad, { onIntent(Intent.OpenPanel(Panel.KEYPAD)) }, Modifier.weight(1f), enabled = actions.keypad
+                )
+                CallControl(
+                    AudioRoutes.label(audio.route), routeIcon(audio.route),
+                    { onIntent(if (AudioRoutes.needsChooser(audio)) Intent.OpenPanel(Panel.AUDIO) else Intent.ToggleSpeaker) },
+                    Modifier.weight(1f), on = audio.route == CallAudioRoute.Speaker, enabled = actions.audio,
+                    description = "Sound output, now ${AudioRoutes.label(audio.route)}"
+                )
+            }
+            ControlRow {
+                CallControl(
+                    if (holding) "Resume" else "Hold", if (holding) R.drawable.ic_incall_play_24 else R.drawable.ic_incall_pause_24,
+                    { onIntent(Intent.ToggleHold(call.id)) }, Modifier.weight(1f), on = holding, enabled = actions.hold || actions.resume,
+                    description = if (holding) "Resume the call" else "Put the call on hold"
+                )
+                CallControl("Add call", SuiteIcons.Add, { onIntent(Intent.AddCall) }, Modifier.weight(1f), enabled = actions.addCall)
+                when (third) {
+                    ThirdControl.MANAGE -> CallControl(
+                        "Manage", SuiteIcons.People, { onIntent(Intent.OpenPanel(Panel.CONFERENCE)) }, Modifier.weight(1f),
+                        description = "Manage the conference call"
+                    )
+                    ThirdControl.MERGE -> CallControl(
+                        "Merge", R.drawable.ic_incall_merge_24, { onIntent(Intent.Merge) }, Modifier.weight(1f), description = "Merge the calls"
+                    )
+                    ThirdControl.CONTACTS -> CallControl(
+                        "Contacts", SuiteIcons.People, { onIntent(Intent.OpenContacts) }, Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** What the sixth control of the grid is: the conference list, merging two calls, or (with nothing else to do) the contacts. */
+private enum class ThirdControl {
+    MANAGE, MERGE, CONTACTS;
+
+    companion object {
+        fun of(manage: Boolean, merge: Boolean): ThirdControl = when {
+            manage -> MANAGE
+            merge -> MERGE
+            else -> CONTACTS
+        }
+    }
+}
+
+internal fun routeIcon(route: CallAudioRoute): Int = when (route) {
+    CallAudioRoute.Speaker -> R.drawable.ic_incall_speaker_24
+    is CallAudioRoute.Bluetooth -> R.drawable.ic_incall_bluetooth_24
+    CallAudioRoute.Wired -> R.drawable.ic_incall_headset_24
+    CallAudioRoute.Earpiece -> R.drawable.ic_contacts_call_24
+}
+
+/** The call on hold behind the one in front, with Swap when the phone allows it. */
+@Composable
+private fun HeldRow(held: CallInfo, canSwap: Boolean, onIntent: (Intent) -> Unit) {
+    val colors = SuiteTheme.colors
+    SuiteTray {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = SuiteMetrics.tallRow).padding(horizontal = Spacing.lg),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md)
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(CallText.title(held), style = SuiteType.title, maxLines = 1)
+                Text(CallText.HOLDING, style = SuiteType.caption, color = colors.muted, maxLines = 1)
+            }
+            if (canSwap) {
+                SuiteActionButton(
+                    "Swap", { onIntent(Intent.Swap) }, icon = R.drawable.ic_incall_swap_24, style = SuiteActionStyle.Secondary,
+                    description = "Swap to ${CallText.title(held)}"
+                )
+            }
+        }
+    }
+}
+
+/** A second call is ringing while one is going on: who, and Answer (the first call is put on hold) or Decline. */
+@Composable
+internal fun WaitingBanner(waiting: CallInfo, onIntent: (Intent) -> Unit) {
+    val who = CallText.title(waiting)
+    SuiteTray(title = CallText.WAITING) {
+        Column(Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            Text(who, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = SuiteType.title, maxLines = 2)
+            SuiteActionPair(
+                SuiteAction(
+                    "Answer", { onIntent(Intent.Answer(waiting.id)) }, description = "Answer the waiting call from $who and hold the first"
+                ),
+                SuiteAction("Decline", { onIntent(Intent.Decline(waiting.id)) }, description = "Decline the waiting call from $who")
+            )
+        }
+    }
+}
+
+/** When the phone asks which SIM to call on: one row for each, tap to place the call. */
+@Composable
+private fun AccountChoices(call: CallInfo, onIntent: (Intent) -> Unit) {
+    SuiteTray(title = "Call with which SIM") {
+        if (call.accountChoices.isEmpty()) {
+            Text(
+                "Your phone needs you to pick a SIM, and Zyke cannot list them. End the call and use your phone's own dial pad.",
+                Modifier.padding(Spacing.lg), style = SuiteType.body, maxLines = 5
+            )
+        }
+        call.accountChoices.forEach { account ->
+            Text(
+                account.label,
+                Modifier.fillMaxWidth().heightIn(min = SuiteMetrics.tallRow)
+                    .tappable(
+                        { onIntent(Intent.ChooseAccount(call.id, account.id)) }, onClickLabel = "Call with ${account.label}", tick = true
+                    )
+                    .padding(horizontal = Spacing.lg, vertical = Spacing.lg),
+                style = SuiteType.title, maxLines = 1
+            )
+        }
+    }
+}
+
+/** What stays under a call that has ended: a quiet Close (the screen closes by itself in a moment). */
+@Composable
+internal fun EndedControls(onIntent: (Intent) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(top = Spacing.xl), horizontalAlignment = Alignment.CenterHorizontally) {
+        SuiteActionButton(
+            "Close", { onIntent(Intent.Close) }, Modifier.fillMaxWidth(), style = SuiteActionStyle.Secondary,
+            description = "Close the call screen"
+        )
+    }
+}

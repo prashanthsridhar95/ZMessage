@@ -169,7 +169,7 @@ class ManifestPolicyTest {
     @Test
     fun onlyTheLauncherActivityIsExported_andTheOnlyServiceIsTheSystemBoundRcsListener() {
         val activities = manifest.getElementsByTagName("activity")
-        assertEquals(11, activities.length) // the launcher activity, three helpers, the WhatsApp widget sheet, the compose entry (SmsDefaultPolicyTest pins that one), the three suite apps (SuitePolicyTest pins those) the calendar intent door (CalendarPolicyTest pins it) and the Phone app's tel: door (PhonePolicyTest pins it)
+        assertEquals(12, activities.length) // Zyke Phone's call screen (InCallPolicyTest pins it), the launcher activity, three helpers, the WhatsApp widget sheet, the compose entry (SmsDefaultPolicyTest pins that one), the three suite apps (SuitePolicyTest pins those) the calendar intent door (CalendarPolicyTest pins it) and the Phone app's tel: door (PhonePolicyTest pins it)
         val main = (0 until activities.length).map { activities.item(it) as Element }
             .single { it.getAttributeNS(android, "name") == ".presentation.MainActivity" }
         assertEquals("true", main.getAttributeNS(android, "exported"))
