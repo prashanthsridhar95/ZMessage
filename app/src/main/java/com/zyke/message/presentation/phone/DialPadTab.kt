@@ -81,10 +81,10 @@ private fun SuggestionList(
     ) {
         if (typed) {
             item(key = "action-add") {
-                PadActionRow(SuiteIcons.AddPerson, "Add to contacts", Modifier.itemMotion()) { onIntent(Intent.SaveTyped) }
+                PadActionRow(SuiteIcons.AddPerson, "Add to contacts", itemMotion()) { onIntent(Intent.SaveTyped) }
             }
             item(key = "action-message") {
-                PadActionRow(SuiteIcons.Sms, "Send message", Modifier.itemMotion()) { onIntent(Intent.MessageTyped) }
+                PadActionRow(SuiteIcons.Sms, "Send message", itemMotion()) { onIntent(Intent.MessageTyped) }
             }
         }
         if (rows.isEmpty()) {
@@ -104,7 +104,7 @@ private fun SuggestionList(
                 )
             }
             itemsIndexed(list, key = { _, row -> row.number }) { index, row ->
-                Column(Modifier.itemMotion()) {
+                Column(itemMotion()) {
                     if (index > 0) SuiteLedger(Modifier.padding(end = Spacing.sm), inset = RowRuleInset)
                     SuggestionRow(row, digits, onIntent)
                 }

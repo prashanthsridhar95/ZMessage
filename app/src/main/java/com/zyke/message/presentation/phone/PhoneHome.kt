@@ -118,7 +118,7 @@ private fun LazyListScope.homeSections(state: State, gate: EnterGate, onIntent: 
     val empty = state.favourites.isEmpty() && state.frequent.isEmpty() && state.callBacks.isEmpty()
     if (state.callBacks.isNotEmpty()) {
         item(key = "callbacks") {
-            SuiteTray(gutter.suiteEnter(gate, 0).itemMotion(), title = "Call back") {
+            SuiteTray(gutter.suiteEnter(gate, 0).then(itemMotion()), title = "Call back") {
                 PhoneRowsIn(state.callBacks) { callBack -> CallBackRow(callBack, state, onIntent) }
             }
         }
