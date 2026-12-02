@@ -89,19 +89,12 @@ Time zones: an all-day event is stored in UTC midnights, so `DeviceEvent.startDa
 - Each recents row offers Call, Message, WhatsApp, Add or Open contact, Delete (`WRITE_CALL_LOG`), Block number is **not** offered.
 - Missed-call badge: `CallLogEntry.newMissed`, cleared by `markSeen()`.
 
-**Later phase: becoming the default phone app (`ROLE_DIALER`). Not planned for the first release.** Scope, risks and requirements:
+**Phase 2: becoming the default phone app (`ROLE_DIALER`), opt-in. Built (see "Phone, phase 2 as built" below).** What the original scope asked for, and what is and is not in it:
 
-- *Scope.* An `InCallService` with a full in-call UI (answer, decline, hold, mute, speaker, add call, merge, keypad, Bluetooth and
-  headset routing, proximity sensor, incoming-call full-screen notification and the lock-screen case), a `Connection`-aware call
-  screen via `Call`/`CallAudioState`, `ACTION_DIAL`/`ACTION_VIEW tel:` handlers, voicemail and visual voicemail integration,
-  emergency-call handling, call blocking (`CallScreeningService` and the block list), `BLOCKED_NUMBERS` and `READ_PHONE_STATE`,
-  `MANAGE_OWN_CALLS` for self-managed use, and a call-log writer for every outcome.
-- *Risks.* A bug can stop a person answering a call or placing an emergency call; that is a safety risk, not an annoyance. Every
-  OEM routes audio, proximity and Bluetooth slightly differently; hardware tests across many phones are needed. Play's policy is
-  strict for default handlers. The role replaces the person's current phone app, which is a bigger step than the SMS role.
-- *Requirements before starting.* The Phone app has been the daily dialer for a release without call-handling regressions; a device
-  matrix; the emergency-call path reviewed; a one-tap way back to the previous dialer (as the SMS role has); an explanation screen
-  in the style of `DefaultSmsPage`. Until then no call is ever intercepted.
+- *Built.* An `InCallService` with its own in-call screen (answer, decline, decline with a message, silence, hang up, hold, mute, keypad tones, speaker and the sound-output chooser, add call, merge, swap, split from a conference, call waiting, the SIM choice for a phone that asks), the incoming call as a full-screen notification over the lock screen, the ongoing call as a call-style notification with Hang up, `ACTION_DIAL` handlers (already there) and the `ROLE_DIALER` request behind an explanation page.
+- *Not built, on purpose.* Call screening and blocking (`CallScreeningService`, `BLOCKED_NUMBERS`), visual voicemail, `MANAGE_OWN_CALLS` and self-managed calls, `READ_PHONE_STATE`, call recording, video calls, RTT, Wi-Fi calling screens, a `ConnectionService`, a call-log writer for outcomes (the phone's telecom service writes the log itself).
+- *Risks.* A bug can stop a person answering a call or placing an emergency call; that is a safety risk, not an annoyance. Every OEM routes audio, proximity and Bluetooth slightly differently; hardware tests across many phones are needed and have **not** been done. Play's policy is strict for default handlers. The role replaces the person's current phone app, which is a bigger step than the SMS role.
+- *What keeps it safe.* It is opt-in on a page of its own, never requested by itself; one tap in Android's settings switches back; emergency calls are never gated; every callback of the call service is wrapped so a bug cannot crash it; with the role not held, none of it runs.
 
 ### Phone, as built (phase 1)
 
@@ -123,8 +116,29 @@ Time zones: an all-day event is stored in UTC midnights, so `DeviceEvent.startDa
   (`SenderActionsRow`). Not wired (gaps): Save contact and the conversation header of Zyke Message; opening "the thread for a number" from Recents (the Message link opens compose to the number).
 - **Not done / honest limits**: no SIM label (it needs `READ_PHONE_STATE`, which is deliberately not requested); no swipe-to-call (long press and the "i" button cover it); Block number is not offered;
   `SuiteLauncher`'s WhatsApp link opens the first installed app, while the dial pad's own WhatsApp button asks and remembers when both are installed.
-- **Phase 2 (default dialer)** needs everything listed above under "Later phase": `ROLE_DIALER` through `RoleManager`, an `InCallService` with the in-call screen, a `ConnectionService`-aware call model, `CallScreeningService`
+- **Phase 2 (default dialer)** is built as an opt-in: see the next section. The rest of phase 1 is unchanged and still works without it: with the role not held, `PhonePolicyTest` and `InCallPolicyTest` keep the call service unbound and the call screen unreachable.
   and `BLOCKED_NUMBERS`, `READ_PHONE_STATE` and `MANAGE_OWN_CALLS`, visual voicemail, an emergency-call review and a device matrix. Until then `PhonePolicyTest` keeps all of it out of the code.
+
+### Phone, phase 2 as built (default phone app, opt-in)
+
+**What the person sees.** Zyke Phone, "More" in the title bar of Recents or Favourites, or Settings, Zyke suite, Default phone app: the status, what changes, what may be given up (call screening, Call Assist and Hold for me, visual voicemail, spam protection, call recording, the Wi-Fi calling screens that belong to Google Phone), an equal pair "Make Zyke Phone my default" and "Not now", how to switch back (Android settings, Apps, Default apps, Phone app), a line that emergency calls always work, and "Test the call screen" (a made-up incoming call, labelled "Demo call: nothing is dialled", no telecom). The role dialog is shown only after the tap; the status is read again when the page comes back (`LifecycleEventEffect(ON_RESUME)`), never assumed; nothing nags and nothing is requested at start-up.
+
+**Pieces** (one rule each, all in the architecture standard's layers):
+
+| Layer | What |
+|---|---|
+| `:domain` `phone/incall` | `CallInfo` (state Dialing, Ringing, Active, Holding, Disconnecting, Disconnected(reason); direction; times; conference links; the can-flags the phone reports; the SIM choice), `CallAudioRoute` and `CallAudioState`, `InCallSnapshot`; the pure rules `InCallRules` (which call leads: a talking or dialling call, then a ringing one, then a held one; call waiting; conference as one call; which controls each state offers), `CallText` and `CallTimer` (names, status line, "Call ended 03:12", spoken sentences, reasons), `QuickReplies`, `Dtmf`, `AudioRoutes`, `EmergencyNumbers` (a label, never a gate), `InCallLinger` (an ended call stays on screen for 2.5 s), `InCallLaunchRules` (when the screen opens, which notifications exist), the ports `CallController` and `InCallRepository` with `NoCallController`/`NoInCallRepository`, the `AppInCall` holder, `DialerRole`, and `DemoInCall` (the made-up call) |
+| `data/phone/incall` | `TelecomCallBridge` (the process-wide link: keeps the `android.telecom.Call` objects, maps them with `TelecomCallMapper`, carries out commands), `CallGuard` (every entry and command in try/catch, counts-only diagnostics), `DialerRoleAdapter` (reads `ROLE_DIALER`; before Android 10 the default-dialer package) |
+| `notifications` | `ZykeInCallService` (the `InCallService`), `InCallNotifier` (the incoming call: a high-importance notification with a full-screen intent, Answer and Decline; the ongoing call: Hang up and a chronometer; the call style on Android 12 and later, with a plain fallback when Android refuses it), `InCallActionReceiver` (Decline and Hang up) |
+| `presentation/phone/incall` | `InCallContract`/`InCallViewModel` (MVI), the stateless `InCallScreen` and its parts and panels, `InCallActivity`, `DefaultPhoneContract`/`DefaultPhoneViewModel`/`DefaultPhonePage`/`DefaultPhoneRequest` |
+
+**Manifest.** `ZykeInCallService` (exported, `BIND_INCALL_SERVICE`, `android.telecom.IN_CALL_SERVICE_UI = true`, action `android.telecom.InCallService`), `InCallActivity` (not exported, no filter, `showWhenLocked`, `turnScreenOn`, its own task affinity, shown in Recents), `InCallActionReceiver` (not exported), and one permission, `USE_FULL_SCREEN_INTENT`. Role eligibility also needs an `ACTION_DIAL` handler with and without a `tel:` number: `PhoneDialActivity` has both. `MANAGE_OWN_CALLS`, `READ_PHONE_STATE`, `ANSWER_PHONE_CALLS`, `WAKE_LOCK`, `BLUETOOTH_CONNECT` and `RECORD_AUDIO` are not declared (`InCallPolicyTest`). The respond-via-message service stays as it was for other dialers; Zyke's own decline-with-message goes through `Call.reject(true, text)`.
+
+**Screens** (mocks `phone-incall-*.png`, section 9 of SUITE_DESIGN.md). *Incoming:* a large pebble avatar, the name or the number or "Unknown", Silence and Message above, big Decline and Answer pebbles (tap, or swipe up on Answer), a quick-replies panel. *Ongoing and dialling:* the name, the number, the timer, a 3 by 2 grid (Mute, Keypad, sound output, Hold, Add call, Merge or Manage or Contacts), the held call with Swap, a wide End call. *Call waiting:* a tray above with Answer (the first call is put on hold by the phone) and Decline. *Ended:* "Call ended 03:12", then the screen closes. *Panels:* keypad (tones go to the call; typed digits are not kept after it closes), sound output (phone, speaker, Bluetooth, wired), quick replies, conference members with Split. A call that leaves the screen is kept alive by its notification (Return to call, Hang up).
+
+**What is unsupported or limited, honestly.** No video, RTT, Wi-Fi calling extras, call recording, screening, blocking, visual voicemail, caller ID lookups beyond the phone's own and the contacts, conference creation beyond what the carrier offers, `Hold for me` or any assistant. Bluetooth devices are shown as "Bluetooth" (the device name needs a permission that is not asked for). A phone that asks which SIM to use for a call shows the SIMs if Android lets the app list them, else says to end the call and use the phone's own dial pad. The notification for an incoming call needs Android's notification permission: with it off, an incoming call may not show over the lock screen (the page warns and links to the setting). Proximity screen-off during a call is left to the platform's telecom service; Zyke holds no wake lock and asks no `WAKE_LOCK`.
+
+**Not verified (nothing here has run on a phone).** The role flow on each Android version; the incoming call over the lock screen across phone makers, and the Android 14 full-screen-intent allowance; audio routing with Bluetooth and wired headsets; hold, merge and swap on real carriers; DTMF tones; proximity screen-off; Doze and battery behaviour; the call-style notification on Android 14; the SIM choice on dual-SIM phones; and above all that an emergency call, a missed call and an incoming call during another call behave as on the phone's own app. Test plan: SUITE_DESIGN.md section 11.
 
 ## 5. Cross-app actions: `SuiteLink`
 
