@@ -31,9 +31,9 @@ class SuiteHapticsPolicyTest {
 
     @Test
     fun theCalendarTicksOnEveryFifteenMinuteStepAndConfirmsTheDrop() {
-        val blocks = Sources.declaring("fun Modifier.moveByLongPress").text
+        val blocks = Sources.declaring("fun moveByLongPress").text
         assertTrue("moving ticks when the block lands on a new step", "next.span != latest?.span" in blocks && "drag.onTick()" in blocks)
-        val grid = Sources.declaring("fun Modifier.createByDragging").text
+        val grid = Sources.declaring("fun createByDragging").text
         assertTrue("creating ticks on each step", "next.span != latest?.span" in grid)
         assertTrue("a drop confirms", "haptics.confirm()" in grid)
         val month = Sources.declaring("fun DayCell").text
