@@ -104,7 +104,10 @@ class InCallPolicyTest {
     fun noEmergencyNumberIsEverGatedRedirectedOrChanged() {
         // The label is the only use of the list: the domain's call text and the call model, and nothing that places or answers a call.
         val users = (Sources.allMain() + Sources.allDomain()).files.filter { Regex("""EmergencyNumbers|isEmergency""").containsMatchIn(it.code) }.map { it.name }.toSet()
-        assertEquals(setOf("EmergencyNumbers.kt", "CallModel.kt", "CallText.kt"), users)
+        // Recording reads it too, to REFUSE to record an emergency call; that is a gate on recording, never on a call (RecordingPolicyTest).
+        assertEquals(
+            setOf("EmergencyNumbers.kt", "CallModel.kt", "CallText.kt", "RecordingRules.kt", "RecordingCoordinator.kt", "DemoRecording.kt"), users
+        )
         listOf("class CallPlacerAdapter", "object CallPlacerRules", "object CallPrompt", "class PhoneActions", "class TelecomCallBridge", "class ZykeInCallService").forEach {
             assertFalse("$it must not look at emergency numbers", Regex("""(?i)emergency""").containsMatchIn(Sources.declaring(it).code))
         }
