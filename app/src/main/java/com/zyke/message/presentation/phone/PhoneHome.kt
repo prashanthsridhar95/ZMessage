@@ -138,7 +138,7 @@ private fun LazyListScope.homeSections(state: State, gate: EnterGate, onIntent: 
         item(key = "empty") {
             SuiteEmptyState(
                 "Your people live here",
-                "Star people in Zyke Contacts. The numbers you call most, and anyone you missed, appear here on their own.",
+                "Star people in Zyke Contacts. Your most-called numbers and missed calls show up here.",
                 SuiteArt.People, Modifier.fillParentMaxHeight(EMPTY_SHARE),
                 actionLabel = if (state.contactsReady) "Open Zyke Contacts" else null,
                 onAction = if (state.contactsReady) ({ onIntent(Intent.OpenContactsApp) }) else null
