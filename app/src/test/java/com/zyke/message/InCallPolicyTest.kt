@@ -1,5 +1,8 @@
 package com.zyke.message
 
+import com.zyke.message.domain.phone.incall.DefaultPhoneCopy
+import com.zyke.message.domain.settings.SettingsIndex
+import com.zyke.message.domain.settings.SettingsPageId
 import com.zyke.message.testsupport.Sources
 import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
@@ -152,5 +155,24 @@ class InCallPolicyTest {
         assertTrue("LiveRegionMode.Polite" in code && "liveRegion" in code)
         assertFalse("no literal colour and no one-off motion in the call UI", Regex("""Color\(\s*0x|Color\.(Black|White)\b|(?<![\w.])(tween|spring)\s*\(|rememberInfiniteTransition""").containsMatchIn(code))
         assertTrue("the end of a call can always be reached by touch", "CallEndButton(" in code && "CallPebbleButton(" in code)
+    }
+
+    @Test
+    fun theOptInPageIsInPhonesMenuAndInSettingsWithSearchEntriesAndNeverNags() {
+        val route = Sources.declaring("fun SettingsRoute").text
+        assertTrue("SettingsGroup.DEFAULT_PHONE -> com.zyke.message.presentation.phone.incall.DefaultPhoneContent()" in route)
+        assertTrue(SettingsIndex.all.count { it.page == SettingsPageId.DEFAULT_PHONE } >= 2)
+        val menu = Sources.declaring("fun PhoneMenu").code
+        assertTrue("Intent.OpenDefaultPhone" in menu && "DropdownMenu(" in menu)
+        // Opening the page asks nothing: the role is asked for by the button, and the application never starts the request.
+        assertFalse(Regex("""DefaultPhoneRequest|createRequestRoleIntent|ROLE_DIALER""").containsMatchIn(Sources.declaring("class ZykeMessagesApplication").code))
+        assertFalse(Regex("""DefaultPhoneRequest|createRequestRoleIntent|ROLE_DIALER""").containsMatchIn(Sources.declaring("class PhoneActivity").code))
+        val page = Sources.declaring("fun DefaultPhonePage").text
+        assertEquals("Make Zyke Phone my default", DefaultPhoneCopy.MAKE)
+        assertEquals("Not now", DefaultPhoneCopy.NOT_NOW)
+        assertEquals("Test the call screen", DefaultPhoneCopy.TEST)
+        assertTrue("Emergency calls always work" in DefaultPhoneCopy.WHAT_CHANGES && "Phone app" in DefaultPhoneCopy.SWITCH_BACK)
+        assertTrue("the explanation comes before the buttons", page.indexOf("DefaultPhoneCopy.WHAT_CHANGES") < page.indexOf("DefaultPhoneCopy.MAKE"))
+        assertTrue("the two buttons are one equal pair", "ResponsiveRow" in page && "Modifier.cell()" in page)
     }
 }

@@ -18,7 +18,7 @@ import com.zyke.message.domain.suite.SuitePermission
 
 /**
  * [CallPlacer] over `TelecomManager.placeCall`, used when CALL_PHONE is granted, and `ACTION_DIAL` (the dial pad, no permission) when
- * not. The call and its screen belong to the phone's own dialer: Zyke Phone is not the default dialer (docs/SUITE.md, section 4).
+ * not. The call's screen belongs to the phone's default phone app: Zyke Phone's own only if the person chose it (docs/SUITE.md, section 4). What was typed is what is placed: nothing here looks at what the number is.
  * Only ever called from a tap; logs nothing. When this app is itself the handler the person picked for `tel:` links, the dial-pad
  * fallback excludes the app's own entry, so a call can never loop back into it.
  */

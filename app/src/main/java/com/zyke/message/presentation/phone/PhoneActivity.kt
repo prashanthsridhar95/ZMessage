@@ -38,8 +38,8 @@ import com.zyke.message.presentation.phone.PhoneContract.Intent as PhoneIntent
 
 /**
  * Zyke Phone: dial pad with a WhatsApp option, recents, favourites and search. Not exported, with a task of its own; its icon is the
- * `PhoneLauncher` alias and `PhoneDialActivity` brings in `tel:` links. Not the default dialer: a call is placed through the phone's own
- * call screen (docs/SUITE.md, section 4). This class only wires the ports in and carries out what the view model asks (a permission
+ * `PhoneLauncher` alias and `PhoneDialActivity` brings in `tel:` links. The default phone app only if the person chose it on the Default phone app page: otherwise
+ * a call is placed through the phone's own call screen (docs/SUITE.md, section 4). This class only wires the ports in and carries out what the view model asks (a permission
  * dialog, a WhatsApp chat, the settings page, a message with Undo).
  */
 class PhoneActivity : SuiteAppActivity(SuiteApps.PHONE) {
