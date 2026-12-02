@@ -87,6 +87,7 @@ fun InCallScreen(state: State, onIntent: (Intent) -> Unit, modifier: Modifier = 
 @Composable
 private fun CallBody(state: State, call: CallInfo, onIntent: (Intent) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), contentAlignment = Alignment.TopCenter) {
+        val tall = maxHeight >= TallScreen
         val avatar = when {
             maxHeight >= TallScreen -> BigAvatar
             maxHeight >= MediumScreen -> SmallAvatar
@@ -104,7 +105,7 @@ private fun CallBody(state: State, call: CallInfo, onIntent: (Intent) -> Unit) {
             ) {
                 if (state.demo) CallDemoBadge()
                 SuiteExpand(state.waiting != null) { state.waiting?.let { WaitingBanner(it, onIntent) } }
-                CallHeader(state, call, avatar, onIntent, showContext = maxHeight >= TallScreen)
+                CallHeader(state, call, avatar, onIntent, showContext = tall)
             }
             val shown = InCallRules.phase(call).takeIf { it == CallPhase.INCOMING || it == CallPhase.ENDED } ?: CallPhase.ONGOING
             CrossfadeContent(shown) { phase ->
