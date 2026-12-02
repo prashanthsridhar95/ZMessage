@@ -100,6 +100,20 @@ Everything goes through the Motion funnel (`rememberMotion`: `tween`, `snappy`, 
 - A page or sheet moves 240 ms; a list item enters once (`enterOnce`); the month does not animate cell by cell.
 - A tap on a key, chip or primary button ticks; a long press buzzes; a destructive confirm uses the firmer buzz (`rememberHaptics`).
 
+### 7a. The shared motion kit (`presentation/suite/SuiteMotion.kt`)
+
+One file, so Phone, Contacts and Calendar move the same way. **Reuse these; do not write a second version.** Every helper asks `rememberMotion()` for its specs (instant under reduced motion or Lite), nothing loops,
+the entrance plays once.
+
+| Symbol | What it does |
+|---|---|
+| `rememberSuiteEntrance()` and `Modifier.suiteEnter(gate, index)` | the staggered one-shot list entrance (`enterOnce`): fade and a 12 dp rise, 40 ms apart, only the first eight, never again on scroll or when the person returns to the tab |
+| `Modifier.suitePress(source, scale)` | the press dip (0.96) of a key, row or button; pass the click's interaction source |
+| `SuiteTabSwap(targetState, order) { }` | the shared-axis slide (16 dp, 200 ms, with a fade) between the places of an app; the direction follows `order` |
+| `SuiteExpand(visible) { }` | a panel that grows from its top edge with a soft spring and closes faster: the keypad panel, a row's actions |
+| `Modifier.suitePop(trigger)` | a small pop (25 % to 100 %) when `trigger` changes: a badge whose count went up; nothing on the first showing |
+| `SuiteTicker(text, style, color)` | text whose new or changed characters rise 10 dp into place: the dialled number; nothing on the first showing |
+
 ## 8. Components (`presentation/suite`, package `com.zyke.message.presentation.suite`)
 
 Stateless, MVI-agnostic, no previews needed. **This API is stable: stage-2 agents use it as is; ask before changing a signature.** All text goes through `common.Text`.
