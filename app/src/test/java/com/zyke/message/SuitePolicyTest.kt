@@ -152,7 +152,7 @@ class SuitePolicyTest {
     @Test
     fun settingsListsTheSuitePageWithSearchEntries() {
         val route = Sources.declaring("fun SettingsRoute").text
-        assertTrue("SettingsGroup.SUITE -> com.zyke.message.presentation.suite.SuiteSettingsContent()" in route)
+        assertTrue("SettingsGroup.SUITE -> com.zyke.message.presentation.suite.SuiteSettingsContent(" in route)
         assertTrue(SettingsIndex.all.count { it.page == SettingsPageId.SUITE } >= 3)
         val content = Sources.declaring("fun SuiteSettingsContent").text
         assertTrue("AppSuiteIcons" in content && "AppSuiteNavigator" in content)

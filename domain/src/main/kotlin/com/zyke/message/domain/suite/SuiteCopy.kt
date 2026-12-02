@@ -17,6 +17,9 @@ object SuiteCopy {
     const val OPEN_FAILED = "That app could not be opened."
     const val ACCOUNTS_FAILED = "This phone has no account settings to open."
     const val OPEN_LABEL = "Open"
+    const val APPEARANCE_TITLE = "Appearance"
+    const val APPEARANCE_BODY = "One theme for all four apps. It follows your phone unless you choose Day, Night or True black."
+    const val APPEARANCE_ACTION = "Open Appearance"
 
     /** The one line under an app's name: where its icon is, or that it is not built yet. */
     fun status(app: SuiteApps, icon: SuiteIconState): String = when {

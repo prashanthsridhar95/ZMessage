@@ -5,7 +5,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -13,12 +12,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zyke.message.ZykeMessagesApplication
-import com.zyke.message.domain.model.ThemeMode
 import com.zyke.message.domain.suite.SuiteApps
 import com.zyke.message.domain.suite.SuiteLink
 import com.zyke.message.presentation.common.ProvideResponsive
 import com.zyke.message.presentation.motion.LocalHapticsEnabled
-import com.zyke.message.presentation.theme.ZykeMessageTheme
+import com.zyke.message.presentation.theme.ZykeAppTheme
 
 /**
  * The shell shared by the three newer apps of the suite (Phone, Contacts, Calendar): edge to edge, the app's theme (light, dark, true black,
@@ -36,16 +34,8 @@ abstract class SuiteAppActivity(private val app: SuiteApps) : ComponentActivity(
         link = SuiteIntents.linkOf(intent)
         setContent {
             val settings by container.settings.settings.collectAsStateWithLifecycle()
-            val dark = when (settings.themeMode) {
-                ThemeMode.SYSTEM -> isSystemInDarkTheme()
-                ThemeMode.LIGHT -> false
-                ThemeMode.DARK, ThemeMode.BLACK -> true
-            }
             CompositionLocalProvider(LocalHapticsEnabled provides settings.hapticFeedback) {
-                ZykeMessageTheme(
-                    darkTheme = dark, trueBlack = settings.themeMode == ThemeMode.BLACK,
-                    accent = settings.accent, customAccent = settings.customAccent
-                ) {
+                ZykeAppTheme(settings) {
                     ProvideResponsive(isLowEnd = false) {
                         SuiteTheme(app) { Content(link) }
                     }

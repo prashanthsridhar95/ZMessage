@@ -327,7 +327,9 @@ private fun GroupContent(
         SettingsGroup.AI -> com.zyke.message.presentation.ai.AiSettingsContent()
         SettingsGroup.EMAIL -> com.zyke.message.presentation.email.EmailSettingsContent()
         SettingsGroup.DEFAULT_SMS -> com.zyke.message.presentation.messaging.DefaultSmsContent()
-        SettingsGroup.SUITE -> com.zyke.message.presentation.suite.SuiteSettingsContent()
+        SettingsGroup.SUITE -> com.zyke.message.presentation.suite.SuiteSettingsContent(
+            appearance = state.settings.themeMode.label, onOpenAppearance = { onOpenGroup(SettingsGroup.APPEARANCE) }
+        )
         SettingsGroup.DEFAULT_PHONE -> com.zyke.message.presentation.suite.DefaultPhoneContent()
         SettingsGroup.CALL_RECORDING -> com.zyke.message.presentation.phone.recording.RecordingSettingsContent()
         SettingsGroup.FLIGHTS -> {

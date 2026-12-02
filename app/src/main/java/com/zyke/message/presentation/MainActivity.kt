@@ -15,10 +15,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.platform.LocalView
-import androidx.core.view.WindowCompat
 import androidx.compose.runtime.CompositionLocalProvider
 import com.zyke.message.presentation.common.LocalImageStore
 import androidx.compose.runtime.getValue
@@ -30,12 +26,10 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.data.backup.DriveAuthResult
-import com.zyke.message.domain.model.ThemeMode
 import com.zyke.message.presentation.dashboard.DashboardContract
 import com.zyke.message.presentation.home.HomeContract
 import com.zyke.message.presentation.messages.MessagesContract
 import com.zyke.message.presentation.settings.SettingsRoute
-import com.zyke.message.presentation.theme.ZykeMessageTheme
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -256,19 +250,6 @@ class MainActivity : ComponentActivity() {
             val developer by com.zyke.message.domain.diag.AppDeveloper.developerMode.collectAsStateWithLifecycle()
             val pretend by com.zyke.message.domain.diag.AppDeveloper.deviceProfile.collectAsStateWithLifecycle()
             val profile = if (developer) pretend else com.zyke.message.domain.device.DeviceProfile.OFF
-            val darkTheme = when (appSettings.themeMode) {
-                ThemeMode.SYSTEM -> isSystemInDarkTheme()
-                ThemeMode.LIGHT -> false
-                ThemeMode.DARK, ThemeMode.BLACK -> true
-            }
-            // The bar icons follow the app's theme, not the phone's: a Day theme on a dark phone needs dark icons.
-            val view = LocalView.current
-            SideEffect {
-                WindowCompat.getInsetsController(window, view).apply {
-                    isAppearanceLightStatusBars = !darkTheme
-                    isAppearanceLightNavigationBars = !darkTheme
-                }
-            }
             val amountsRevealed by amountReveal.revealed.collectAsStateWithLifecycle()
             CompositionLocalProvider(
                 com.zyke.message.presentation.common.LocalLite provides lite,
@@ -303,7 +284,7 @@ class MainActivity : ComponentActivity() {
                     )
                 }
             ) {
-            ZykeMessageTheme(darkTheme = darkTheme, trueBlack = appSettings.themeMode == ThemeMode.BLACK, accent = appSettings.accent, customAccent = appSettings.customAccent) {
+            com.zyke.message.presentation.theme.ZykeAppTheme(appSettings) {
             com.zyke.message.presentation.common.SimulatedDevice(
                 profile = profile,
                 onReset = { com.zyke.message.domain.diag.AppDeveloper.setDeviceProfile(com.zyke.message.domain.device.DeviceProfile.OFF) }

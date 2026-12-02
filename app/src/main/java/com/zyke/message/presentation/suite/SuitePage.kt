@@ -61,19 +61,19 @@ import com.zyke.message.presentation.motion.rememberHaptics
  * so it is made here, in the activity's store, and no container is involved.
  */
 @Composable
-fun SuiteSettingsContent() {
+fun SuiteSettingsContent(appearance: String = "", onOpenAppearance: () -> Unit = {}) {
     val activity = findActivity(LocalContext.current) ?: return
     val viewModel = remember(activity) {
         ViewModelProvider(activity, SuiteViewModel.Factory(AppSuiteIcons, AppSuiteNavigator, AppDemo.active))[SuiteViewModel::class.java]
     }
-    SuiteRoute(viewModel)
+    SuiteRoute(viewModel, appearance, onOpenAppearance)
 }
 
 private fun findActivity(context: Context): ComponentActivity? = generateSequence(context) { (it as? ContextWrapper)?.baseContext }
     .filterIsInstance<ComponentActivity>().firstOrNull()
 
 @Composable
-fun SuiteRoute(viewModel: SuiteViewModel) {
+fun SuiteRoute(viewModel: SuiteViewModel, appearance: String = "", onOpenAppearance: () -> Unit = {}) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     // The phone, or a launcher, may have changed an icon while the page was behind another screen.
@@ -85,12 +85,18 @@ fun SuiteRoute(viewModel: SuiteViewModel) {
             }
         }
     }
-    SuiteScreen(state, viewModel::onIntent)
+    SuiteScreen(state, viewModel::onIntent, appearance = appearance, onOpenAppearance = onOpenAppearance)
 }
 
 /** Stateless: [state] in, [onIntent] out. One card that says what this is, one with the four apps, one about accounts. */
 @Composable
-fun SuiteScreen(state: State, onIntent: (Intent) -> Unit, modifier: Modifier = Modifier) {
+fun SuiteScreen(
+    state: State,
+    onIntent: (Intent) -> Unit,
+    modifier: Modifier = Modifier,
+    appearance: String = "",
+    onOpenAppearance: () -> Unit = {}
+) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
         FintechCard(Modifier.fillMaxWidth()) {
             Text(SuiteCopy.INTRO_TITLE, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -103,6 +109,14 @@ fun SuiteScreen(state: State, onIntent: (Intent) -> Unit, modifier: Modifier = M
             }
         }
         if (state.demo) Caption(SuiteCopy.DEMO_NOTE, maxLines = 2)
+        FintechCard(Modifier.fillMaxWidth()) {
+            Text(SuiteCopy.APPEARANCE_TITLE, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Caption(
+                SuiteCopy.APPEARANCE_BODY + if (appearance.isEmpty()) "" else " Now: $appearance.",
+                Modifier.padding(top = Spacing.xs, bottom = Spacing.md), maxLines = 6
+            )
+            AppButton(SuiteCopy.APPEARANCE_ACTION, onOpenAppearance, Modifier.fillMaxWidth(), style = ButtonStyle.OUTLINE)
+        }
         FintechCard(Modifier.fillMaxWidth()) {
             Text(SuiteCopy.ACCOUNTS_TITLE, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             Caption(SuiteCopy.ACCOUNTS_BODY, Modifier.padding(top = Spacing.xs, bottom = Spacing.md), maxLines = 6)

@@ -891,6 +891,8 @@ India's DLT headers differ by route and category ("AIRTEL-S", "VM-AIRTEL-S", "AX
 
 `presentation/theme/Tokens.kt` holds the spacing, radius, tonal, icon and type-role tokens; `presentation/motion/` holds the motion tokens (`Motion`), the one function every animation spec comes from (`rememberMotion()`, instant when reduced or lite), and the pieces built on it (press feedback, one-shot staggered entrance, counting amounts, crossfade, appear/disappear, progress reveal, still skeletons, haptics). The arithmetic (stagger delays, count-up, progress clamp) is pure and tested in `:domain` (`MotionMath`). `MotionPolicyTest` keeps loops and raw animation specs out of the shared components. See [DESIGN.md](DESIGN.md).
 
+Theme resolution is one rule: `ResolvedTheme.of(ThemeMode, systemDark)` in `:domain`, applied only by `ZykeAppTheme` (`presentation/theme`), which every activity uses; it also sets the system bar icons. See [SUITE_DESIGN.md](SUITE_DESIGN.md), "One theme for the whole suite".
+
 ## Budget phones and lite mode
 
 `presentation/common/Responsive.kt` (`LocalResponsive`, `ChromeScale`, `FitText`, `ResponsiveRow`) holds the layout rules for

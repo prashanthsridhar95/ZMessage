@@ -9,7 +9,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
@@ -17,13 +16,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.zyke.message.ZykeMessagesApplication
-import com.zyke.message.domain.model.ThemeMode
 import com.zyke.message.presentation.dialer.DialerContract.Effect
 import com.zyke.message.presentation.dialer.DialerSheet
 import com.zyke.message.presentation.dialer.DialerViewModel
 import com.zyke.message.presentation.dialer.WhatsAppLauncher
 import com.zyke.message.presentation.motion.LocalHapticsEnabled
-import com.zyke.message.presentation.theme.ZykeMessageTheme
+import com.zyke.message.presentation.theme.ZykeAppTheme
 import java.util.Locale
 import kotlinx.coroutines.launch
 
@@ -58,16 +56,8 @@ class DialerSheetActivity : ComponentActivity() {
         setContent {
             val settings by container.settings.settings.collectAsStateWithLifecycle()
             val state by viewModel.state.collectAsStateWithLifecycle()
-            val dark = when (settings.themeMode) {
-                ThemeMode.SYSTEM -> isSystemInDarkTheme()
-                ThemeMode.LIGHT -> false
-                ThemeMode.DARK, ThemeMode.BLACK -> true
-            }
             CompositionLocalProvider(LocalHapticsEnabled provides settings.hapticFeedback) {
-                ZykeMessageTheme(
-                    darkTheme = dark, trueBlack = settings.themeMode == ThemeMode.BLACK,
-                    accent = settings.accent, customAccent = settings.customAccent
-                ) {
+                ZykeAppTheme(settings) {
                     DialerSheet(state, viewModel::onIntent)
                 }
             }
