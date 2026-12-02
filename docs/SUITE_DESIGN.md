@@ -115,6 +115,27 @@ the entrance plays once.
 | `Modifier.suitePop(trigger)` | a small pop (25 % to 100 %) when `trigger` changes: a badge whose count went up; nothing on the first showing |
 | `SuiteTicker(text, style, color)` | text whose new or changed characters rise 10 dp into place: the dialled number; nothing on the first showing |
 
+### 7b. Icon sizes (`SuiteIconPolicyTest`)
+
+The three launcher glyphs share one optical size with the Zyke Message mark: each is drawn inside the 66 dp safe zone of the 108 dp canvas (21 to 87), 36 to 44 units on its longer side, centred, and the same drawable is the themed (monochrome) layer. The Contacts glyph used to fill 46 units and looked oversize beside the others; it is now 40, the Calendar 40 and the Phone 38 (it was 34). Every glyph the suite draws in its UI (`SuiteIcons`) is a 24 dp vector on a 24 unit grid and is sized at the call site (24 dp in the bars and buttons, 20 to 24 dp in rows). `docs/design/suite/launcher-icons.png` shows the four icons side by side.
+
+### 7c. Speed (`SuitePerformancePolicyTest`)
+
+- **Tabs stay composed.** `SuiteTabSwap` (`SuiteTabs.kt`) keeps the last three places (two for Calendar's four views) composed, so Home, Dialer and History, or Contacts, Favourites and Groups, or Month, Week, Day and Agenda come back as a 180 ms fade and a 12 dp shift, with their scroll position, typed text and decoded photos intact. A place out of sight is inert, hidden from a screen reader and has its focus dropped. Only opacity (without an offscreen layer) and a small shift animate: never the size of the content, never a crossfade of a whole lazy list.
+- **One photo cache.** `rememberSuitePhoto` decodes a contact's picture once, off the main thread, down to the pixel size of its pebble (`inSampleSize`), and keeps up to 12 MB of them in an `LruCache` sized in bytes, keyed by contact, thumbnail or full, and size. Phone, Contacts and Calendar share it; the initials show until a picture is ready, and one already cached is there on the first frame.
+- **Work out of the composition.** Sections of the address book are built in `Dispatchers.Default`; the month's layers are grouped once per state (they were grouped once per day cell); a day cell builds its lines once per change; the dial suggestions stop at the first screenful of matches.
+- **Pinned.** Lazy items have keys, nothing sorts or groups in a composable without `remember`, no app decodes bitmaps itself, and the domain models are stable through `compose_compiler_config.txt`.
+
+Not measurable here: frame times and jank on a device. The likely hot spots left are the week and day grid on a very full calendar (every block of every visible day is composed), a very long call log in the Dialer suggestions (filtered in `remember` on the main thread), and the first composition of a place that has not been shown yet.
+
+### 7d. Haptics (`SuiteHapticsPolicyTest`)
+
+Everything goes through the `Haptics` funnel: `tick()` for a selection, a switch, a snap (thinned to one per 45 ms by `HapticRate`, so a finger sliding over the alphabet rail never buzzes), `confirm()` for a primary action or a drop (never thinned), `longPress()` and `reject()` for a long press and a destructive confirm. The bottom bar ticks when the place changes; the glyph buttons, floating button, action buttons and chips tick; the switch rows of Calendar and of the suite page tick; a month day ticks and a long press buzzes; the day panel handle ticks at its stops; the time grid ticks on every 15 minute step of a create, move or resize and confirms the drop; the keypad, the alphabet rail, the call swipes and the long presses of Phone and Contacts already did. A test fails when a file adds a touch target without one of the helpers.
+
+### 7e. Words (`SuiteCopyPolicyTest`)
+
+Titles of 40 characters or fewer with no full stop; bodies of 100 or fewer and two sentences at most; no filler ("seamlessly", "effortlessly", "simply", "please"). Say what is there or what to do, once: "Missed calls show here.", not a sentence that repeats the title.
+
 ## 8. Components (`presentation/suite`, package `com.zyke.message.presentation.suite`)
 
 Stateless, MVI-agnostic, no previews needed. **This API is stable: stage-2 agents use it as is; ask before changing a signature.** All text goes through `common.Text`.
