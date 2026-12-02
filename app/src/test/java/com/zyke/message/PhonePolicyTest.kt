@@ -91,7 +91,8 @@ class PhonePolicyTest {
     fun demoModeShowsMadeUpCallsAndTouchesNothing() {
         val module = Sources.declaring("class PhoneModule").code
         assertTrue("DemoCallLog(" in module && "NoPhoneSystem" in module && "NoCallPlacer" in module)
-        assertEquals(3, Regex("""if \(demo\)""").findAll(module).count())
+        assertEquals("call log, system, placer and the dismissals", 4, Regex("""if \(demo\)""").findAll(module).count())
+        assertTrue("Demo dismissals live in memory only", "InMemoryCallBackDismissals()" in module)
         val screen = Sources.presentation("phone").text
         assertTrue("Demo data: made-up calls and people, nothing from your phone" in screen)
     }

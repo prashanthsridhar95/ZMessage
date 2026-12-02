@@ -112,7 +112,9 @@ class PhoneActivity : SuiteAppActivity(SuiteApps.PHONE) {
             is Effect.ShowDismissed -> lifecycleScope.launch {
                 snackbar.currentSnackbarData?.dismiss()
                 val result = snackbar.showSnackbar("Dismissed", actionLabel = "Undo", duration = SnackbarDuration.Short)
-                if (result == SnackbarResult.ActionPerformed) viewModel.onIntent(PhoneIntent.UndoDismissCallBack(effect.number, effect.previous))
+                if (result == SnackbarResult.ActionPerformed) {
+                    viewModel.onIntent(PhoneIntent.UndoDismissCallBack(effect.number, effect.previous))
+                }
             }
             is Effect.ShowUndo -> lifecycleScope.launch {
                 val result = snackbar.showSnackbar(effect.text, actionLabel = "Undo", duration = SnackbarDuration.Long)

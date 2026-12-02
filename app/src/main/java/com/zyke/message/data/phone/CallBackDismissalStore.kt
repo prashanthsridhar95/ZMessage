@@ -30,7 +30,9 @@ class CallBackDismissalStore(context: Context, private val clock: () -> Long = S
 
     private fun read(): DismissedCallBacks {
         val found = runCatching {
-            prefs.all.mapNotNull { (key, value) -> (value as? Long)?.takeIf { key.startsWith(PREFIX) }?.let { key.removePrefix(PREFIX) to it } }.toMap()
+            prefs.all.mapNotNull { (key, value) ->
+                (value as? Long)?.takeIf { key.startsWith(PREFIX) }?.let { key.removePrefix(PREFIX) to it }
+            }.toMap()
         }.getOrDefault(emptyMap())
         return DismissedCallBacks(found).pruned(clock())
     }

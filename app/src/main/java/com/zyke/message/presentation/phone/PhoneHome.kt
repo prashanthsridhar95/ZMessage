@@ -166,7 +166,8 @@ private fun CallBackRow(callBack: CallBack, state: State, onIntent: (Intent) -> 
         trailing = {
             if (state.canCall) PhoneCallButton(name) { onIntent(Intent.Call(callBack.number)) }
             SuiteGlyphButton(
-                R.drawable.baseline_close_24, "Dismiss call back from $name", { onIntent(Intent.DismissCallBack(callBack.number, callBack.newestMillis)) },
+                R.drawable.baseline_close_24, "Dismiss call back from $name",
+                { onIntent(Intent.DismissCallBack(callBack.number, callBack.newestMillis)) },
                 tint = SuiteTheme.colors.muted
             )
         }

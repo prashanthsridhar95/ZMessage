@@ -69,7 +69,7 @@ class PhoneViewModel(
         collect(contacts.observeContacts()) { list -> allContacts = list; updateSuggestions() }
         collect(contacts.observeFavourites()) { list -> reduce { copy(favourites = list) }; rebuild() }
         viewModelScope.launch {
-            deps.dismissals.dismissed.catch { }.collect { dismissed -> reduce { copy(dismissedCallBacks = dismissed) }; rebuild() }
+            deps.dismissals.dismissed.collect { dismissed -> reduce { copy(dismissedCallBacks = dismissed) }; rebuild() }
         }
     }
 
@@ -104,7 +104,11 @@ class PhoneViewModel(
             Intent.OpenAppSettings -> emitEffect(Effect.OpenAppSettings)
             is Intent.HistoryQuery -> { reduce { copy(recents = recents.copy(query = intent.text)) }; rebuild() }
             is Intent.HistoryFilter -> { reduce { copy(recents = recents.copy(filter = intent.filter)) }; rebuild() }
-            is Intent.DismissCallBack -> dismissCallBack(intent)
+            is Intent.DismissCallBack -> {
+                val before = deps.dismissals.dismissed.value.timeFor(intent.number)
+                deps.dismissals.update { it.dismiss(intent.number, intent.newestMillis, clock()) }
+                emitEffect(Effect.ShowDismissed(intent.number, before))
+            }
             is Intent.UndoDismissCallBack -> deps.dismissals.update { it.restore(intent.number, intent.previous) }
             is Intent.SearchQuery -> search(intent.text)
             is Intent.Delete -> actions.withWriteAccess { delete(intent.ids) }
@@ -159,13 +163,6 @@ class PhoneViewModel(
             }
             reduce { copy(suggestions = ContactSuggestions.pick(allContacts, typed, byNumber)) }
         }
-    }
-
-    /** The card goes now (the state follows the store's flow); "Dismissed" with Undo says what it was before. */
-    private fun dismissCallBack(intent: Intent.DismissCallBack) {
-        val before = deps.dismissals.dismissed.value.timeFor(intent.number)
-        deps.dismissals.update { it.dismiss(intent.number, intent.newestMillis, clock()) }
-        emitEffect(Effect.ShowDismissed(intent.number, before))
     }
 
     // ---- recents
