@@ -43,7 +43,16 @@ data class CalendarSettings(
 enum class CalendarDensity(val label: String) { COMFORTABLE("Comfortable"), COMPACT("Compact") }
 
 /** Whether times are written with am and pm, on a 24-hour clock, or as the phone does. */
-enum class ClockChoice(val label: String) { SYSTEM("Phone's setting"), H12("12-hour"), H24("24-hour") }
+enum class ClockChoice(val label: String) {
+    SYSTEM("Phone's setting"), H12("12-hour"), H24("24-hour");
+
+    /** Whether times are written on a 24-hour clock, given what the phone's own setting says ([systemIs24]). */
+    fun is24(systemIs24: Boolean): Boolean = when (this) {
+        SYSTEM -> systemIs24
+        H12 -> false
+        H24 -> true
+    }
+}
 
 /** Reads and changes [CalendarSettings]. Implemented in `data/calendar`; [InMemoryCalendarPreferences] in tests. */
 interface CalendarPreferences {

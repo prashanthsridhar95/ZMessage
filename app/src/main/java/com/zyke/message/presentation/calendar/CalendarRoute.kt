@@ -104,8 +104,11 @@ internal fun CalendarRoute(viewModel: CalendarViewModel, link: SuiteLink?) {
         !state.permissionChecked -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
         !state.granted -> CalendarPermissionPage(state.permission, onIntent)
         else -> {
-            CalendarScreen(state, onIntent)
-            CalendarOverlays(state, onIntent)
+            val h24 = state.settings.clock.is24(android.text.format.DateFormat.is24HourFormat(context))
+            CompositionLocalProvider(LocalH24 provides h24) {
+                CalendarScreen(state, onIntent)
+                CalendarOverlays(state, onIntent)
+            }
         }
     }
 }

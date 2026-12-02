@@ -48,15 +48,16 @@ object EventFormat {
     }
 
     /** "1:00 PM". */
-    fun clock(millis: Long, zone: ZoneId, locale: Locale = Locale.getDefault()): String =
-        DateTimeFormatter.ofPattern("h:mm a", locale).format(Instant.ofEpochMilli(millis).atZone(zone))
+    fun clock(millis: Long, zone: ZoneId, locale: Locale = Locale.getDefault(), h24: Boolean = false): String =
+        DateTimeFormatter.ofPattern(if (h24) "HH:mm" else "h:mm a", locale).format(Instant.ofEpochMilli(millis).atZone(zone))
 
     /** The time of a timed event in one line: "1:00 - 2:00 PM", "11:00 PM - 1:00 AM", "1:00 PM". All-day is "All day". */
-    fun timeRange(event: DeviceEvent, viewerZone: ZoneId, locale: Locale = Locale.getDefault()): String {
+    fun timeRange(event: DeviceEvent, viewerZone: ZoneId, locale: Locale = Locale.getDefault(), h24: Boolean = false): String {
         if (event.allDay) return "All day"
-        val start = clock(event.startMillis, viewerZone, locale)
+        val start = clock(event.startMillis, viewerZone, locale, h24)
         if (event.endMillis == event.startMillis) return start
-        val end = clock(event.endMillis, viewerZone, locale)
+        val end = clock(event.endMillis, viewerZone, locale, h24)
+        if (h24) return "$start - $end"
         val startPeriod = start.substringAfterLast(' ')
         return if (startPeriod == end.substringAfterLast(' ') && event.startDate(viewerZone) == event.endDate(viewerZone)) {
             "${start.substringBeforeLast(' ')} - $end"
@@ -66,16 +67,16 @@ object EventFormat {
     }
 
     /** The whole "when" of the detail page: "Wed 9 Dec, 1:00 - 2:00 PM", "Wed 9 Dec - Fri 11 Dec, all day". */
-    fun whenLine(event: DeviceEvent, viewerZone: ZoneId, today: LocalDate, locale: Locale = Locale.getDefault()): String {
+    fun whenLine(event: DeviceEvent, viewerZone: ZoneId, today: LocalDate, locale: Locale = Locale.getDefault(), h24: Boolean = false): String {
         val first = event.startDate(viewerZone)
         val last = event.endDate(viewerZone)
         if (event.allDay) {
             return if (first == last) "${dayLabel(first, today, locale)}, all day"
             else "${dayLabel(first, today, locale)} - ${dayLabel(last, today, locale)}, all day"
         }
-        if (first == last) return "${dayLabel(first, today, locale)}, ${timeRange(event, viewerZone, locale)}"
-        return "${dayLabel(first, today, locale)}, ${clock(event.startMillis, viewerZone, locale)} - " +
-            "${dayLabel(last, today, locale)}, ${clock(event.endMillis, viewerZone, locale)}"
+        if (first == last) return "${dayLabel(first, today, locale)}, ${timeRange(event, viewerZone, locale, h24)}"
+        return "${dayLabel(first, today, locale)}, ${clock(event.startMillis, viewerZone, locale, h24)} - " +
+            "${dayLabel(last, today, locale)}, ${clock(event.endMillis, viewerZone, locale, h24)}"
     }
 
     /** "UTC+05:30" for [zone] at [atMillis]. */

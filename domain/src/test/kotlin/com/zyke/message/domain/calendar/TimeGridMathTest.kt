@@ -274,3 +274,25 @@ class LoadRangeTest {
         assertEquals(CalendarGrid.range(ViewMode.WEEK, anchor, monday), CalendarGrid.loadRange(ViewMode.WEEK, anchor, monday))
     }
 }
+
+class ClockStyleTest {
+    private val start = java.time.Instant.parse("2026-12-03T13:05:00Z").toEpochMilli()
+    private val event = DeviceEvent(1, 1, "x", start, start + 5_400_000)
+    private val utc = java.time.ZoneOffset.UTC
+
+    @Test
+    fun theChoiceDecidesTheClock() {
+        assertTrue(ClockChoice.SYSTEM.is24(true))
+        assertEquals(false, ClockChoice.SYSTEM.is24(false))
+        assertEquals(false, ClockChoice.H12.is24(true))
+        assertTrue(ClockChoice.H24.is24(false))
+    }
+
+    @Test
+    fun timesFollowTheClock() {
+        val locale = java.util.Locale.US
+        assertEquals("13:05 - 14:35", EventFormat.timeRange(event, utc, locale, h24 = true))
+        assertEquals("1:05 - 2:35 PM", EventFormat.timeRange(event, utc, locale))
+        assertEquals("13:05", EventFormat.clock(start, utc, locale, true))
+    }
+}
