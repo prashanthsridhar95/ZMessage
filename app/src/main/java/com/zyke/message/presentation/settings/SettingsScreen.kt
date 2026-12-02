@@ -94,7 +94,8 @@ internal enum class SettingsGroup(val title: String, val icon: Int) {
     AI("On-device AI", R.drawable.baseline_message_24),
     EMAIL("Email alerts", R.drawable.baseline_message_24),
     DEFAULT_SMS("Default messaging app", R.drawable.baseline_message_24),
-    SUITE("Zyke suite", R.drawable.baseline_dashboard_24)
+    SUITE("Zyke suite", R.drawable.baseline_dashboard_24),
+    DEFAULT_PHONE("Default phone app", R.drawable.ic_contacts_call_24)
 }
 
 /**
@@ -158,6 +159,7 @@ fun SettingsPage(
             SettingsGroup.DEVELOPER -> if (logging) "Writing a log file" else "Log is off"
             SettingsGroup.AI -> when { demoOn -> "Not used in the demo"; aiSettings.master && aiSettings.explained -> "On \u00B7 " + com.zyke.message.presentation.ai.availabilityLabel(aiAvailability); else -> "Off" }
             SettingsGroup.SUITE -> com.zyke.message.domain.suite.SuiteCopy.hubSummary()
+            SettingsGroup.DEFAULT_PHONE -> com.zyke.message.domain.phone.incall.DefaultPhoneCopy.HUB_SUMMARY
             SettingsGroup.DEFAULT_SMS -> if (demoOn) "Not used in the demo" else "Choose Zyke for your texts, or keep your current app"
             SettingsGroup.EMAIL -> when { demoOn -> "Not used in the demo"; emailState.settings.enabled && emailState.settings.connected -> "On \u00B7 " + com.zyke.message.presentation.format.DisplayFormatters.count(emailState.understood, "alert", "alerts"); emailState.settings.enabled -> "On, not connected"; else -> "Off" }
         }
@@ -324,6 +326,7 @@ private fun GroupContent(
         SettingsGroup.EMAIL -> com.zyke.message.presentation.email.EmailSettingsContent()
         SettingsGroup.DEFAULT_SMS -> com.zyke.message.presentation.messaging.DefaultSmsContent()
         SettingsGroup.SUITE -> com.zyke.message.presentation.suite.SuiteSettingsContent()
+        SettingsGroup.DEFAULT_PHONE -> com.zyke.message.presentation.phone.incall.DefaultPhoneContent()
         SettingsGroup.FLIGHTS -> {
             com.zyke.message.presentation.flights.FlightSettingsSection()
             com.zyke.message.presentation.trains.TrainSettingsSection()

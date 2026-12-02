@@ -46,8 +46,12 @@ object CallPlacerRules {
         val code = raw.trim()
         // A service code typed on the pad (*#06#, *123#) is dialled exactly as typed; every other number is normalised.
         if (isServiceCode(code)) return code
+        // One or two digits are dialled as typed: a short number can be an emergency number somewhere, and nothing here decides that.
+        if (code.length in 1..MAX_SHORT_DIGITS && code.all { it.isDigit() }) return code
         return SuiteLinks.normalizeNumber(raw)
     }
+
+    private const val MAX_SHORT_DIGITS = 2
 
     private fun isServiceCode(code: String): Boolean =
         code.length >= 2 && code.any { it == '*' || it == '#' } && code.all { it.isDigit() || it in DIAL_CODE_MARKS }

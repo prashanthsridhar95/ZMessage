@@ -56,16 +56,16 @@ private val KeyHeight = 56.dp
 internal fun CallPanels(state: State, call: CallInfo, onIntent: (Intent) -> Unit) {
     when (state.panel) {
         Panel.NONE -> Unit
-        Panel.KEYPAD -> KeypadPanel(state.typed, onIntent)
-        Panel.AUDIO -> AudioPanel(state, onIntent)
-        Panel.REPLIES -> RepliesPanel(call, onIntent)
-        Panel.CONFERENCE -> ConferencePanel(state, call, onIntent)
+        Panel.KEYPAD -> CallKeypadPanel(state.typed, onIntent)
+        Panel.AUDIO -> CallAudioPanel(state, onIntent)
+        Panel.REPLIES -> CallRepliesPanel(call, onIntent)
+        Panel.CONFERENCE -> CallConferencePanel(state, call, onIntent)
     }
 }
 
 /** The frame of every panel: a scrim that closes it, and a tray rising from the bottom with a title and a Close. */
 @Composable
-private fun PanelFrame(title: String, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+private fun CallPanelFrame(title: String, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val colors = SuiteTheme.colors
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         Box(
@@ -88,9 +88,9 @@ private fun PanelFrame(title: String, onClose: () -> Unit, content: @Composable 
 
 /** The in-call keypad: what was typed so far, and the twelve keys. Each key sends its tone to the call at once. */
 @Composable
-private fun KeypadPanel(typed: String, onIntent: (Intent) -> Unit) {
+private fun CallKeypadPanel(typed: String, onIntent: (Intent) -> Unit) {
     val colors = SuiteTheme.colors
-    PanelFrame("Keypad", { onIntent(Intent.ClosePanel) }) {
+    CallPanelFrame("Keypad", { onIntent(Intent.ClosePanel) }) {
         Text(
             typed.takeLast(VISIBLE_KEYS).ifEmpty { "Tap a key" }, Modifier.fillMaxWidth().heightIn(min = SuiteMetrics.target),
             style = SuiteType.number, color = if (typed.isEmpty()) colors.muted else colors.ink, textAlign = TextAlign.Center,
@@ -111,10 +111,10 @@ private fun KeypadPanel(typed: String, onIntent: (Intent) -> Unit) {
 
 /** Where the sound goes: one row for each output the phone offers, the current one marked. */
 @Composable
-private fun AudioPanel(state: State, onIntent: (Intent) -> Unit) {
+private fun CallAudioPanel(state: State, onIntent: (Intent) -> Unit) {
     val colors = SuiteTheme.colors
     val audio = state.snapshot.audio
-    PanelFrame("Sound output", { onIntent(Intent.ClosePanel) }) {
+    CallPanelFrame("Sound output", { onIntent(Intent.ClosePanel) }) {
         audio.available.forEach { route ->
             val selected = AudioRoutes.sameKind(route, audio.route)
             val label = AudioRoutes.label(route)
@@ -137,8 +137,8 @@ private fun AudioPanel(state: State, onIntent: (Intent) -> Unit) {
 
 /** Decline with a message: the presets, one tap each. The text goes out through the phone's own decline-with-message. */
 @Composable
-private fun RepliesPanel(call: CallInfo, onIntent: (Intent) -> Unit) {
-    PanelFrame("Decline with a message", { onIntent(Intent.ClosePanel) }) {
+private fun CallRepliesPanel(call: CallInfo, onIntent: (Intent) -> Unit) {
+    CallPanelFrame("Decline with a message", { onIntent(Intent.ClosePanel) }) {
         QuickReplies.presets.forEach { text ->
             Text(
                 text,
@@ -153,9 +153,9 @@ private fun RepliesPanel(call: CallInfo, onIntent: (Intent) -> Unit) {
 
 /** The calls inside a conference, each with Split (talk to one alone) when the phone allows it. */
 @Composable
-private fun ConferencePanel(state: State, call: CallInfo, onIntent: (Intent) -> Unit) {
+private fun CallConferencePanel(state: State, call: CallInfo, onIntent: (Intent) -> Unit) {
     val colors = SuiteTheme.colors
-    PanelFrame("Conference call", { onIntent(Intent.ClosePanel) }) {
+    CallPanelFrame("Conference call", { onIntent(Intent.ClosePanel) }) {
         state.snapshot.membersOf(call).map { state.named(it) }.forEach { member ->
             Row(
                 Modifier.fillMaxWidth().heightIn(min = SuiteMetrics.tallRow),

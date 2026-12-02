@@ -89,7 +89,7 @@ internal fun OngoingControls(state: State, call: CallInfo, onIntent: (Intent) ->
         if (call.selectingAccount) {
             AccountChoices(call, onIntent)
         } else {
-            ControlGrid(state, call, onIntent)
+            CallControlGrid(state, call, onIntent)
         }
         if (actions.end) {
             CallEndButton(
@@ -101,7 +101,7 @@ internal fun OngoingControls(state: State, call: CallInfo, onIntent: (Intent) ->
 }
 
 @Composable
-private fun ControlGrid(state: State, call: CallInfo, onIntent: (Intent) -> Unit) {
+private fun CallControlGrid(state: State, call: CallInfo, onIntent: (Intent) -> Unit) {
     val actions = state.actions
     val audio = state.snapshot.audio
     val holding = call.state == CallState.Holding
@@ -138,7 +138,8 @@ private fun ControlGrid(state: State, call: CallInfo, onIntent: (Intent) -> Unit
                         description = "Manage the conference call"
                     )
                     ThirdControl.MERGE -> CallControl(
-                        "Merge", R.drawable.ic_incall_merge_24, { onIntent(Intent.Merge) }, Modifier.weight(1f), description = "Merge the calls"
+                        "Merge", R.drawable.ic_incall_merge_24, { onIntent(Intent.Merge) }, Modifier.weight(1f),
+                        description = "Merge the calls"
                     )
                     ThirdControl.CONTACTS -> CallControl(
                         "Contacts", SuiteIcons.People, { onIntent(Intent.OpenContacts) }, Modifier.weight(1f)

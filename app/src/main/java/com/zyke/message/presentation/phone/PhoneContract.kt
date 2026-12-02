@@ -80,7 +80,9 @@ object PhoneContract {
         val contactsReady: Boolean = false,
         /** Calls waiting to be removed from the log: hidden now, removed for good when the Undo chance has passed. */
         val pendingDelete: Set<Long> = emptySet(),
-        val canCall: Boolean = true
+        val canCall: Boolean = true,
+        /** The Default phone app page (docs/SUITE.md, phase 2) is open over the tabs. */
+        val defaultPhoneOpen: Boolean = false
     ) {
         /** The History dialog's target, refreshed from the live log so a delete shows at once. */
         val historyTarget: Target? get() = (dialog as? Dialog.History)?.target
@@ -107,6 +109,8 @@ object PhoneContract {
         data class Save(val number: String, val name: String?) : Intent
         data class OpenContact(val contact: ContactSummary) : Intent
         data object OpenContactsApp : Intent
+        data object OpenDefaultPhone : Intent
+        data object CloseDefaultPhone : Intent
         data class ChooseApp(val app: WhatsAppApp) : Intent
 
         data class Menu(val target: Target) : Intent

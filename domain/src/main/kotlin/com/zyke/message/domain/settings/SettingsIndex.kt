@@ -42,7 +42,8 @@ enum class SettingsPageId(val title: String) {
     AI("On-device AI"),
     EMAIL("Email alerts"),
     DEFAULT_SMS("Default messaging app"),
-    SUITE("Zyke suite")
+    SUITE("Zyke suite"),
+    DEFAULT_PHONE("Default phone app")
 }
 
 /**
@@ -78,7 +79,7 @@ object SettingsLayout {
         SettingsGroupId.MONEY to listOf(SettingsPageId.MONEY, SettingsPageId.LIMITS, SettingsPageId.MARKETS),
         SettingsGroupId.ACCOUNTS to listOf(SettingsPageId.CARDS),
         SettingsGroupId.MESSAGES to listOf(SettingsPageId.MESSAGES, SettingsPageId.RULES, SettingsPageId.AI, SettingsPageId.EMAIL, SettingsPageId.DEFAULT_SMS),
-        SettingsGroupId.SUITE to listOf(SettingsPageId.SUITE),
+        SettingsGroupId.SUITE to listOf(SettingsPageId.SUITE, SettingsPageId.DEFAULT_PHONE),
         SettingsGroupId.TRAVEL to listOf(SettingsPageId.FLIGHTS),
         SettingsGroupId.BACKUP to listOf(SettingsPageId.ABOUT),
         SettingsGroupId.PRIVACY to listOf(SettingsPageId.PRIVACY, SettingsPageId.PLACES),
@@ -165,6 +166,16 @@ object SettingsIndex {
         // Default messaging app
         e("sms.default", "Default messaging app", "Make Zyke the app that receives, stores and sends your texts", SettingsGroupId.MESSAGES, SettingsPageId.DEFAULT_SMS, "sms", "default sms app", "texts", "text messages", "messaging app", "google messages", "role", "send", "reply", "mms", "rcs", "switch back", hiddenInDemo = true),
         e("sms.default.lock", "Show message text on lock screen", "Off: the lock screen says only that a message arrived", SettingsGroupId.MESSAGES, SettingsPageId.DEFAULT_SMS, "lock screen", "notification", "private", "preview", "hide", "sms", hiddenInDemo = true),
+        // Default phone app
+        e(
+            "phone.default", "Default phone app", "Let Zyke Phone show your incoming and ongoing calls, or keep your current phone app",
+            SettingsGroupId.SUITE, SettingsPageId.DEFAULT_PHONE, "phone", "dialer", "call screen", "in-call", "calls", "role", "google phone",
+            "incoming", "answer", "default", "switch back", "emergency", hiddenInDemo = true
+        ),
+        e(
+            "phone.default.test", "Test the call screen", "Shows a made-up incoming call; nothing is dialled",
+            SettingsGroupId.SUITE, SettingsPageId.DEFAULT_PHONE, "test", "demo call", "preview", "call screen", "try", "phone"
+        ),
         // Zyke suite
         e(
             "suite.icons", "Show or hide app icons", "Phone, Contacts and Calendar on your launcher",

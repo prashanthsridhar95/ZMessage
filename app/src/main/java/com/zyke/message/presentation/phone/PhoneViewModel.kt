@@ -87,6 +87,8 @@ class PhoneViewModel(
             is Intent.Save -> actions.save(intent.number, intent.name)
             is Intent.OpenContact -> actions.openContact(intent.contact)
             Intent.OpenContactsApp -> actions.openContactsApp()
+            Intent.OpenDefaultPhone -> reduce { copy(defaultPhoneOpen = true) }
+            Intent.CloseDefaultPhone -> reduce { copy(defaultPhoneOpen = false) }
             is Intent.ChooseApp -> actions.chooseApp(intent.app)
             is Intent.Menu -> reduce { copy(dialog = Dialog.Menu(intent.target)) }
             is Intent.History -> openHistory(intent.target)

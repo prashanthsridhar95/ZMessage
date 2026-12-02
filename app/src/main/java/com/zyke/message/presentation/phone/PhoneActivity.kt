@@ -26,7 +26,10 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.domain.suite.SuiteApps
 import com.zyke.message.domain.suite.SuiteLink
+import com.zyke.message.domain.phone.incall.AppInCall
 import com.zyke.message.presentation.dialer.WhatsAppLauncher
+import com.zyke.message.presentation.phone.incall.DefaultPhoneOverlay
+import com.zyke.message.presentation.phone.incall.DefaultPhoneViewModel
 import com.zyke.message.presentation.phone.PhoneContract.Effect
 import com.zyke.message.presentation.suite.SuiteAppActivity
 import java.util.Locale
@@ -66,6 +69,11 @@ class PhoneActivity : SuiteAppActivity(SuiteApps.PHONE) {
         )
     }
 
+    /** The Default phone app page: its own view model, over the tabs only while it is open (the role is asked for from there, on a tap). */
+    private val defaultPhone: DefaultPhoneViewModel by viewModels {
+        DefaultPhoneViewModel.Factory(container.dialerRole, AppInCall.repository, container.demo)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         lifecycleScope.launch {
@@ -82,6 +90,7 @@ class PhoneActivity : SuiteAppActivity(SuiteApps.PHONE) {
         val photos = remember { container.contactPhotos }
         CompositionLocalProvider(LocalPhonePhotos provides photos) {
             PhoneScreen(state, snackbar, viewModel::onIntent)
+            if (state.defaultPhoneOpen) DefaultPhoneOverlay(defaultPhone) { viewModel.onIntent(PhoneIntent.CloseDefaultPhone) }
         }
     }
 

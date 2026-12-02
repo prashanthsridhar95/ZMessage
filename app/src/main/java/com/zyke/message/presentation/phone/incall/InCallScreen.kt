@@ -103,7 +103,7 @@ private fun CallBody(state: State, call: CallInfo, onIntent: (Intent) -> Unit) {
                 Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(Spacing.md)
             ) {
-                if (state.demo) DemoBadge()
+                if (state.demo) CallDemoBadge()
                 state.waiting?.let { WaitingBanner(it, onIntent) }
                 CallHeader(state, call, avatar)
             }
@@ -118,7 +118,7 @@ private fun CallBody(state: State, call: CallInfo, onIntent: (Intent) -> Unit) {
 
 /** The line that says this is a made-up call: nothing is dialled, nothing is touched. */
 @Composable
-private fun DemoBadge() {
+private fun CallDemoBadge() {
     val colors = SuiteTheme.colors
     Text(
         DefaultPhoneCopy.DEMO_LABEL,
@@ -148,7 +148,7 @@ private fun CallHeader(state: State, call: CallInfo, avatar: Dp) {
             textAlign = TextAlign.Center, maxLines = 3
         )
         CallText.subtitle(call)?.let { Text(it, style = SuiteType.body, color = colors.muted, textAlign = TextAlign.Center, maxLines = 2) }
-        StatusLine(call, state.now)
+        CallStatusLine(call, state.now)
     }
 }
 
@@ -157,7 +157,7 @@ private fun CallHeader(state: State, call: CallInfo, avatar: Dp) {
  * announced every second.
  */
 @Composable
-private fun StatusLine(call: CallInfo, now: Long) {
+private fun CallStatusLine(call: CallInfo, now: Long) {
     val talking = call.state == CallState.Active
     val spoken = if (talking) CallTimer.spoken(CallTimer.elapsedSeconds(call, now)) else CallText.spoken(call, now)
     Text(

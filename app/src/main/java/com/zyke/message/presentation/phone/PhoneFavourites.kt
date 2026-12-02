@@ -61,7 +61,7 @@ private const val NARROW_COLUMNS = 2
 internal fun FavouritesTab(state: State, onIntent: (Intent) -> Unit) {
     val list = rememberLazyListState()
     val subtitle = if (state.favourites.isEmpty() && state.frequent.isEmpty()) "Nobody starred yet" else "Starred people, one tap away"
-    PhoneFrame("Favourites", subtitle, list) {
+    PhoneFrame("Favourites", subtitle, list, actions = { PhoneMenu(onIntent) }) {
         if (state.favourites.isEmpty() && state.frequent.isEmpty()) {
             Box(Modifier.phoneStaticPage(), contentAlignment = Alignment.Center) {
                 SuiteEmptyState(

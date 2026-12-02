@@ -103,6 +103,7 @@ internal fun RecentsTab(state: State, onIntent: (Intent) -> Unit) {
             if (readable && !recents.empty && recents.query.isEmpty()) {
                 SuiteGlyphButton(R.drawable.ic_delete_24, "Clear call history", { onIntent(Intent.AskClear) })
             }
+            PhoneMenu(onIntent)
         }
     ) {
         when {
