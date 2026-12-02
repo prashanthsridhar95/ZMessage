@@ -30,7 +30,7 @@ class ContactsCrashPolicyTest {
         contacts.files.filter { "FitText(" in it.code }.forEach { file ->
             assertFalse("${file.path}: no IntrinsicSize next to FitText", "IntrinsicSize" in file.code)
         }
-        assertFalse("the detail row measures without intrinsics", "IntrinsicSize" in Sources.body("fun DetailRow"))
+        assertFalse("the detail row measures without intrinsics", "IntrinsicSize" in contacts.body("fun DetailRow"))
     }
 
     @Test
@@ -41,7 +41,7 @@ class ContactsCrashPolicyTest {
             assertFalse("a lazy key is an id, never the position: '$key'", "index" in key.lowercase() && "_, " !in key)
             assertFalse("a lazy key is never a name: '$key'", "displayName" in key || ".name" in key || "number" in key)
         }
-        assertFalse("the detail page has no lazy list: its rows repeat freely", "LazyColumn" in Sources.body("fun ContactDetailScreen"))
+        assertFalse("the detail page has no lazy list: its rows repeat freely", "LazyColumn" in contacts.body("fun ContactDetailScreen"))
     }
 
     @Test
@@ -62,7 +62,7 @@ class ContactsCrashPolicyTest {
         assertEquals(1, starts.size)
         val quiet = starts.single().body("fun startQuietly")
         assertTrue("ActivityNotFoundException" in quiet && "SecurityException" in quiet && "RuntimeException" in quiet)
-        assertTrue("the clipboard is guarded too", "RuntimeException" in Sources.body("fun copyToClipboard"))
+        assertTrue("the clipboard is guarded too", "RuntimeException" in contacts.body("fun copyToClipboard"))
     }
 
     @Test
