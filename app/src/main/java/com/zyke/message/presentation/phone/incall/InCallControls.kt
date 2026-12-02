@@ -37,7 +37,7 @@ import com.zyke.message.presentation.suite.SuiteTheme
 import com.zyke.message.presentation.suite.SuiteType
 import com.zyke.message.presentation.theme.Spacing
 
-private val BigButton = 80.dp
+private val BigButton = 72.dp
 private val ControlButton = 64.dp
 private val EndHeight = 72.dp
 private val EndWidth = 176.dp

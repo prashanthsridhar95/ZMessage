@@ -44,8 +44,10 @@ import kotlinx.coroutines.delay
 
 private const val TICK_MS = 1000L
 private val TallScreen = 620.dp
+private val MediumScreen = 580.dp
 private val BigAvatar = 144.dp
 private val SmallAvatar = 96.dp
+private val TinyAvatar = 72.dp
 
 /** Hosts the in-call screen: collects the state, ticks the timer once a second while a call lives and the screen is visible. */
 @Composable
@@ -85,7 +87,11 @@ fun InCallScreen(state: State, onIntent: (Intent) -> Unit, modifier: Modifier = 
 @Composable
 private fun CallBody(state: State, call: CallInfo, onIntent: (Intent) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), contentAlignment = Alignment.TopCenter) {
-        val avatar = if (maxHeight < TallScreen) SmallAvatar else BigAvatar
+        val avatar = when {
+            maxHeight >= TallScreen -> BigAvatar
+            maxHeight >= MediumScreen -> SmallAvatar
+            else -> TinyAvatar
+        }
         Column(
             Modifier.widthIn(max = CallContentWidth).heightIn(min = maxHeight).verticalScroll(rememberScrollState())
                 .padding(horizontal = SuiteMetrics.gutter, vertical = Spacing.lg),
@@ -98,7 +104,7 @@ private fun CallBody(state: State, call: CallInfo, onIntent: (Intent) -> Unit) {
             ) {
                 if (state.demo) CallDemoBadge()
                 SuiteExpand(state.waiting != null) { state.waiting?.let { WaitingBanner(it, onIntent) } }
-                CallHeader(state, call, avatar, onIntent)
+                CallHeader(state, call, avatar, onIntent, showContext = maxHeight >= TallScreen)
             }
             val shown = InCallRules.phase(call).takeIf { it == CallPhase.INCOMING || it == CallPhase.ENDED } ?: CallPhase.ONGOING
             CrossfadeContent(shown) { phase ->

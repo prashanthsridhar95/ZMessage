@@ -200,11 +200,11 @@ object LegalText {
             ),
             LegalItem(
                 "WAKE_LOCK and VIBRATE",
-                "Only if you choose Zyke Phone as your default phone app. WAKE_LOCK is used for one thing: the proximity lock that turns the " +
-                    "screen off while you hold the phone to your ear during a call, and on again when you take it away; it is released the " +
-                    "moment the call ends, goes on hold, moves to the speaker or a headset, or you open the keypad. It never keeps the phone " +
-                    "awake. VIBRATE gives a short buzz when your call connects, ends or fails, and follows your haptic setting. Neither sends " +
-                    "or stores anything."
+                "Only if you choose Zyke Phone as your default phone app. WAKE_LOCK is used for one thing: the proximity lock that " +
+                    "turns the screen off while you hold the phone to your ear during a call, and on again when you take it away. " +
+                    "It is released the moment the call ends, goes on hold, moves to the speaker or a headset, or you open the " +
+                    "keypad. It never keeps the phone awake. VIBRATE gives a short buzz when your call connects, ends or fails, " +
+                    "and follows your haptic setting. Neither sends or stores anything."
             ),
             LegalItem(
                 "RECORD_AUDIO and FOREGROUND_SERVICE_MICROPHONE",

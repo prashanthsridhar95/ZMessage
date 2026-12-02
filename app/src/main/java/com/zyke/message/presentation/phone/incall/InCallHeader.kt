@@ -58,10 +58,10 @@ private const val RING_ALPHA = 0.55f
 /**
  * Who and what, in Google Phone's order: the emergency label when it applies, the name, the number, the state line (with the running timer),
  * the pebble (with a ring that pulses a few times while the call rings or is dialled), what the contacts and the call log know, and a chip
- * to the latest text.
+ * to the latest text. [showContext] is false on a short screen, where the name, state and End matter more.
  */
 @Composable
-internal fun CallHeader(state: State, call: CallInfo, avatar: Dp, onIntent: (Intent) -> Unit) {
+internal fun CallHeader(state: State, call: CallInfo, avatar: Dp, onIntent: (Intent) -> Unit, showContext: Boolean = true) {
     val colors = SuiteTheme.colors
     val person = state.personOf(call)
     val reveal = rememberProgressReveal(1f)
@@ -87,7 +87,7 @@ internal fun CallHeader(state: State, call: CallInfo, avatar: Dp, onIntent: (Int
             )
         }
         if (state.recording) RecordingBadge(state)
-        CallContextLines(state, call, onIntent)
+        if (showContext) CallContextLines(state, call, onIntent)
     }
 }
 

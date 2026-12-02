@@ -52,8 +52,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-private val TrackHeight = 80.dp
-private val ThumbSize = 64.dp
+private val TrackHeight = 72.dp
+private val ThumbSize = 56.dp
 private val ThumbInset = 8.dp
 private const val FILL_ALPHA = 0.22f
 private const val BAND_SHARE = 0.4f
@@ -61,7 +61,7 @@ private const val SHIMMER_ALPHA = 0.85f
 private const val RESET_AFTER_MS = 1500L
 
 /**
- * Slide to answer: a pill track with a round thumb (64 dp) at its start and the words in the middle, which a highlight passes over twice and
+ * Slide to answer: a pill track with a round thumb (56 dp) at its start and the words in the space after it, which a highlight passes over twice and
  * then leaves alone. Drag the thumb right: a tick is felt at a quarter, the middle and the answering point, and letting go past
  * [SlideRules.ANSWER_AT] answers (a firmer buzz); letting go earlier springs back. One gesture only. For TalkBack the thumb is one action,
  * [description], also reachable by double tap; the spring and the shimmer are instant or absent when motion is reduced.
@@ -85,7 +85,7 @@ internal fun SlideToAnswer(label: String, description: String, onAnswer: () -> U
         val inkBand = colors.paper.copy(alpha = SHIMMER_ALPHA)
         Text(
             label,
-            Modifier.align(Alignment.Center).graphicsLayer {
+            Modifier.align(Alignment.Center).padding(start = ThumbSize + ThumbInset * 2, end = ThumbInset).graphicsLayer {
                 alpha = SlideRules.labelAlpha(SlideRules.progress(offset.value, reach))
                 compositingStrategy = CompositingStrategy.Offscreen
             }.drawWithContent {
@@ -100,7 +100,7 @@ internal fun SlideToAnswer(label: String, description: String, onAnswer: () -> U
                     )
                 }
             },
-            style = SuiteType.title, color = colors.accentInk, maxLines = 1
+            style = SuiteType.label, color = colors.accentInk, maxLines = 1
         )
         Box(
             Modifier.offset { IntOffset(offset.value.roundToInt(), 0) }.padding(ThumbInset).size(ThumbSize).clip(CircleShape)

@@ -21,7 +21,19 @@ mocks.CSS += """
 .cb .pb{width:64px;height:64px;background:var(--wash2);color:var(--acci);display:flex;align-items:center;justify-content:center}
 .cb.on .pb{background:var(--acc);color:var(--on)}.cb.dis{opacity:.4}
 .grid2{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 8px;padding:16px 12px}
-.endb{display:flex;align-items:center;justify-content:center;gap:8px;height:64px;border-radius:32px;background:var(--err);color:var(--onerr);font:700 16px PJ;width:100%%;margin-top:14px}
+.endb{display:flex;align-items:center;justify-content:center;height:72px;width:176px;border-radius:36px;background:var(--err);color:var(--onerr);margin:14px auto 0}
+.slrow{display:flex;gap:12px;width:100%%;align-items:flex-start}
+.dec{display:flex;flex-direction:column;align-items:center;gap:6px;font:700 15px PJ}
+.dec .c{width:72px;height:72px;border-radius:36px;background:var(--err);color:var(--onerr);display:flex;align-items:center;justify-content:center}
+.sl{flex:1;height:72px;border-radius:36px;padding-left:72px;background:var(--wash2);position:relative;display:flex;align-items:center;justify-content:center;font:700 14px PJ;color:var(--acci);overflow:hidden}
+.sl .sh{position:absolute;top:0;bottom:0;left:42%%;width:80px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--paper) 70%%,transparent),transparent)}
+.sl .th2{position:absolute;left:8px;top:8px;width:56px;height:56px;border-radius:28px;background:var(--acc);color:var(--on);display:flex;align-items:center;justify-content:center}
+.ret{position:absolute;top:0;left:0;right:0;height:76px;background:var(--acc);color:var(--on);display:flex;align-items:flex-end;padding:0 20px 12px;gap:12px;font:700 15px PJ;z-index:5}
+.ret span{flex:1}.ret b{font-variant-numeric:tabular-nums}
+.hu{position:absolute;top:44px;left:12px;right:12px;background:var(--tray);border-radius:28px;padding:14px 16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 6px 24px rgba(0,0,0,.25);z-index:6}
+.hu .r{display:flex;align-items:center;gap:12px}.hu .r b{display:block;font:700 17px PJ}.hu .r small{font:500 13px PJ;color:var(--muted)}
+.hu .bt{display:flex;gap:10px}.hu .bt div{flex:1;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;gap:8px;font:700 15px PJ}
+.hu .bt .a{background:var(--acc);color:var(--on)}.hu .bt .d{background:var(--err);color:var(--onerr)}
 .hint{font:500 12px PJ;color:var(--muted);margin-top:10px}
 .lower{width:100%%}
 .scrim{position:absolute;inset:0;background:color-mix(in srgb,var(--ink) 40%%,transparent);z-index:7}
@@ -69,34 +81,53 @@ def cb(icon, label, on=False, dis=False):
 def who(W, name, number, st, big=None, cls="", label=None, demo=True):
     size = 144 if (big is None and W >= 360) else (96 if big is None else big)
     lab = '<div class="em">%s</div>' % label if label else ""
-    d = '<div class="demo">Demo call: nothing is dialled</div>' if demo else ""
+    d = '<div class="demo">Demo call</div>' if demo else ""
     sub = '<div class="num">%s</div>' % number if number else ""
-    return '%s<div class="who">%s%s<h1>%s</h1>%s<div class="st %s">%s</div></div>' % (d, lab, avatar(name, size), name, sub, cls, st)
+    return '%s<div class="who">%s<h1>%s</h1>%s<div class="st %s">%s</div>%s</div>' % (d, lab, name, sub, cls, st, avatar(name, size))
 
 def incoming(W, H, t):
-    top = who(W, "Alex Demo", "+1 555 0100", "Incoming call", cls="q") + ctx(W)
+    top = who(W, "Alex Demo", "+1 555 0100", "Incoming call", cls="q", big=(72 if W < 360 else None)) + ctx(W)
     small = '<div class="smalls">%s%s</div>' % (cb("ic_incall_silence_24", "Silence"), cb("baseline_message_24", "Message"))
-    track = '<div class="track">Swipe to answer<div class="th2 peb">%s</div></div>' % ic("ic_phone_call_24", 32)
-    big = '%s<div style="height:18px"></div>%s' % (track, pbtn("ic_incall_end_24", "Decline", "red"))
-    return status() + '<div class="callcol"><div style="width:100%%">%s</div><div class="lower" style="text-align:center">%s%s</div></div>' % (top, small, big)
+    row = ('<div class="slrow"><div class="dec"><div class="c">%s</div>Decline</div>'
+           '<div class="sl"><span>Slide to answer</span><i class="sh"></i><div class="th2">%s</div></div></div>') % (ic("ic_incall_end_24", 32), ic("ic_phone_call_24", 28))
+    return status() + '<div class="callcol"><div style="width:100%%">%s</div><div class="lower" style="text-align:center">%s%s</div></div>' % (top, small, row)
+
+def dialing(W, H, t):
+    top = who(W, "Alex Demo", "+1 555 0100", "Calling\u2026", cls="q", demo=False, big=(96 if W < 360 else None))
+    row1 = cb("ic_incall_mic_24", "Mute", dis=True) + cb("ic_dialpad_24", "Keypad", dis=True) + cb("ic_contacts_call_24", "Phone")
+    row2 = cb("ic_contacts_add_24", "Add call", dis=True) + cb("ic_incall_pause_24", "Hold", dis=True) + cb("ic_incall_record_24", "Record", dis=True)
+    low = '<div class="lower"><div class="tray"><div class="grid2">%s%s</div></div><div class="endb">%s</div></div>' % (row1, row2, ic("ic_incall_end_24", 32))
+    return status() + '<div class="callcol"><div style="width:100%%">%s</div>%s</div>' % (top, low)
+
+def headsup(W, H, t):
+    card = ('<div class="hu"><div class="r">%s<div style="flex:1"><b>Alex Demo</b><small>Incoming call</small></div></div>'
+            '<div class="bt"><div class="d">%s Decline</div><div class="a">%s Answer</div></div></div>') % (avatar("Alex Demo", 44), ic("ic_incall_end_24", 22), ic("ic_phone_call_24", 22))
+    return status() + '<div style="position:absolute;top:300px;left:20px;right:20px;font:600 15px PJ;color:var(--muted)">In use: a compact banner, not full screen.<br>Locked or screen off: the call screen with the slide.</div>' + card
+
+def returning(W, H, t):
+    bar = '<div class="ret">%s<span>Return to call</span><b>03:12</b></div>' % ic("ic_phone_call_24", 24)
+    body = '<div style="position:absolute;top:110px;left:20px;right:20px"><h1 style="font:800 32px PJ;margin:14px 0 6px">Home</h1><div class="ctx" style="text-align:left">Back or Home leaves the call running. One tap here, or on the green notification, comes back to it.</div></div>'
+    return bar + body
 
 def ctx(W):
+    if W < 360:
+        return ""
     return '<div class="ctx">Demo Studio &middot; Mobile<br>Last spoke 2 days ago</div><div class="chipm">%s Running late, see you at 6?</div>' % ic("baseline_message_24", 18)
 
-def controls(muted=False, hold=False, spk=False, rec=False, third=("ic_contacts_add_24", "Contacts")):
+def controls(muted=False, hold=False, spk=False, rec=False, third=None):
     row1 = cb("ic_incall_mic_off_24" if muted else "ic_incall_mic_24", "Unmute" if muted else "Mute", on=muted) + cb("ic_dialpad_24", "Keypad") + cb("ic_incall_speaker_24" if spk else "ic_contacts_call_24", "Speaker" if spk else "Phone", on=spk)
     r = cb("ic_incall_stop_24" if rec else "ic_incall_record_24", "Stop" if rec else "Record", on=rec).replace('class="cb', 'class="cb rec', 1)
-    row2 = cb("ic_incall_play_24" if hold else "ic_incall_pause_24", "Resume" if hold else "Hold", on=hold) + cb("ic_contacts_add_24", "Add call") + r
-    row3 = cb(third[0], third[1]) + cb("ic_incall_swap_24", "Swap", dis=True) + cb("baseline_message_24", "Message")
+    row2 = cb("ic_contacts_add_24", "Add call") + cb("ic_incall_play_24" if hold else "ic_incall_pause_24", "Resume" if hold else "Hold", on=hold) + r
+    row3 = (cb(third[0], third[1]) + cb("ic_incall_swap_24", "Swap") + cb("baseline_message_24", "Message")) if third else ""
     return '<div class="tray"><div class="grid2">%s%s%s</div></div>' % (row1, row2, row3)
 
 def ongoing(W, H, t, sheet="", em=None, held=False, merge=False, rec=False):
-    top = who(W, "Alex Demo", "+1 555 0100", "On call 03:12", label=em, big=(96 if W < 360 or rec else None)) + ctx(W)
+    top = who(W, "Alex Demo", "+1 555 0100", "03:12", label=em, big=(72 if W < 360 else (96 if rec else None))) + ctx(W)
     if rec:
-        top += '<div class="recb"><i></i>Recording <em>00:48</em></div>'
+        top += '<div class="recb"><i></i>Recording <em>00:12</em></div>'
     h = ('<div class="held"><div><b>Sam Demo</b><small>On hold</small></div><div class="sw">%s Swap</div></div>' % ic("ic_incall_swap_24", 20)) if held else ""
-    third = ("ic_incall_merge_24", "Merge") if merge else ("baseline_group_24", "Contacts")
-    low = '<div class="lower">%s%s<div class="endb">%s End call</div></div>' % (h, controls(third=third, rec=rec), ic("ic_incall_end_24", 28))
+    third = ("ic_incall_merge_24", "Merge") if (merge or held) else None
+    low = '<div class="lower">%s%s<div class="endb">%s</div></div>' % (h, controls(third=third, rec=rec), ic("ic_incall_end_24", 32))
     return status() + '<div class="callcol"><div style="width:100%%">%s</div>%s</div>%s' % (top, low, sheet)
 
 def audio_sheet():
@@ -111,20 +142,19 @@ def keypad_sheet():
 def waiting(W, H, t):
     banner = ('<div class="wb"><div class="th">Call waiting</div><div class="tb"><b>Sam Demo</b><div class="pair2"><div class="a">Answer</div><div class="d">Decline</div></div></div></div>')
     top = banner + who(W, "Alex Demo", "+1 555 0100", "03:12", big=96 if W >= 360 else 72, demo=False)
-    low = '<div class="lower">%s<div class="endb">%s End call</div></div>' % (controls(), ic("ic_incall_end_24", 28))
+    low = '<div class="lower">%s<div class="endb">%s</div></div>' % (controls(), ic("ic_incall_end_24", 32))
     return status() + '<div class="callcol"><div style="width:100%%;display:flex;flex-direction:column;gap:10px">%s</div>%s</div>' % (top, low)
 
 def ended(W, H, t):
     top = who(W, "Alex Demo", "+1 555 0100", "Call ended 03:12", cls="q", big=96, demo=False)
-    low = ('<div class="lower" style="text-align:center"><div class="sum">Talked for 3 minutes 12 seconds<br><b style="color:var(--acci)">Recording saved</b></div>'
-           '<div class="pair3"><div class="a">Call back</div><div class="d">Message</div></div><div class="wide">Always record this number</div>'
+    low = ('<div class="lower" style="text-align:center"><div class="sum"><b style="color:var(--acci)">Recording saved</b></div>'
+           '<div class="pair3"><div class="a">Call back</div><div class="d">Message</div></div><div class="wide">Always record</div>'
            '<div class="closeq">Close</div></div>')
     return status() + '<div class="callcol"><div style="width:100%%">%s</div>%s</div>' % (top, low)
 
 def rec_sheet():
-    body = ('<div class="ov">Before you record a call</div><b style="font:700 16px PJ">Recording uses your microphone. To capture the other person, turn on the speaker.</b>'
-            '<div class="ctx" style="text-align:left">Android does not let apps hear the other end of a call directly. Each recording says "Both sides" or "Your side".<br><br>Recording laws vary: in many places you must tell the other person.</div>'
-            '<div class="pair2"><div class="a">I understand, allow recording</div><div class="d">Not now</div></div>')
+    body = ('<div class="ov">Record this call?</div><b style="font:700 16px PJ">Recording uses your microphone, so the other person is only heard on speaker. Laws vary: tell them you\'re recording.</b>'
+            '<div class="pair2"><div class="a">Allow recording</div><div class="d">Not now</div></div>')
     return '<div class="scrim"></div><div class="sheet">%s</div>' % body
 
 def recordings(W, H, t):
@@ -132,7 +162,7 @@ def recordings(W, H, t):
         return '<div class="rrow">%s<div class="tx"><div class="t1">%s</div><div class="t2">%s</div></div><span class="badge">%s</span></div>' % (avatar(n, 44), title, sub, badge)
     rows = row("Asha", "Asha (demo)", "Today 9:41 am &middot; 5:12 &middot; 2.3 MB", "Your side") + row("Landlord", "Rent agreement", "Sun 4:05 pm &middot; 1:35 &middot; 742 KB", "Both sides") + row("Unknown", "+91 98765 00003", "21 Nov &middot; 0:41 &middot; 322 KB", "Your side")
     bars = "".join('<i class="%s" style="height:%dpx"></i>' % ("p" if i < 22 else "", 12 + (i * 7) % 26) for i in range(52 if W >= 360 else 44))
-    player = ('<div class="bar2"><div style="display:flex;justify-content:space-between"><div><b style="font:700 16px PJ">Asha (demo)</b><div class="ctx" style="text-align:left">Your microphone. The other person is heard only if the speaker was on.</div></div><span class="badge">1.5x</span></div>'
+    player = ('<div class="bar2"><div style="display:flex;justify-content:space-between"><div><b style="font:700 16px PJ">Asha (demo)</b><div class="ctx" style="text-align:left">Your microphone</div></div><span class="badge">1.5x</span></div>'
               '<div class="seek">%s</div><div class="playr peb">%s</div></div>' % (bars, ic("ic_incall_pause_24", 24)))
     return status() + '<div style="position:absolute;top:44px;left:0;right:0;padding:0 20px"><h1 style="font:800 32px PJ;margin:14px 0 6px">Recordings</h1><div class="ctx" style="text-align:left;margin-bottom:10px">3 recordings &middot; 3.3 MB &middot; only on this phone &middot; Demo data</div>%s</div>%s' % (rows, player)
 
@@ -145,9 +175,12 @@ mocks.SCREENS.update({
     "phone-incall-recording": lambda W, H, t: ongoing(W, H, t, rec=True),
     "phone-incall-record-consent": lambda W, H, t: ongoing(W, H, t, sheet=rec_sheet()),
     "phone-incall-ended": ended,
+    "phone-incall-dialing": dialing,
+    "phone-incall-headsup": headsup,
+    "phone-return-to-call": returning,
     "phone-recordings": recordings,
 })
 
 if __name__ == "__main__":
-    for n in ("phone-incall-incoming", "phone-incall-ongoing", "phone-incall-audio", "phone-incall-keypad", "phone-incall-waiting", "phone-incall-recording", "phone-incall-record-consent", "phone-incall-ended", "phone-recordings"):
+    for n in ("phone-incall-incoming", "phone-incall-ongoing", "phone-incall-audio", "phone-incall-keypad", "phone-incall-waiting", "phone-incall-recording", "phone-incall-record-consent", "phone-incall-ended", "phone-incall-dialing", "phone-incall-headsup", "phone-return-to-call", "phone-recordings"):
         mocks.render(n); print("ok", n)
