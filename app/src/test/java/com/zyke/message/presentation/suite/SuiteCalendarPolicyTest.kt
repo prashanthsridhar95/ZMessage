@@ -17,17 +17,23 @@ class SuiteCalendarPolicyTest {
     }
 
     @Test
-    fun theMonthPanelHasAHandleAndThePageFadesThroughTheFunnel() {
+    fun theMonthPanelHasAHandleThatSnapsAndTheMonthsPageSideways() {
         val month = calendar.body("fun MonthView")
-        assertTrue("the split is state, moved by the handle", "panelShare" in month && "CrossfadeContent(" in month)
-        assertTrue("the handle can be dragged, tapped and used by a screen reader", "detectVerticalDragGestures" in calendar.body("fun PanelHandle"))
+        assertTrue("the split is state, moved by the handle and settled by a spring from the funnel", "panelShare" in month && "motion.snappy()" in month)
+        assertTrue("the months are a pager with a spring, not a hard cut", "HorizontalPager(" in month && "animateScrollToPage(" in month)
+        val handle = calendar.body("fun PanelHandle")
+        assertTrue("the handle can be dragged, tapped and used by a screen reader", "detectVerticalDragGestures" in handle && "nearestStop(" in handle)
+        assertTrue("a long press on a day makes an event", "onLongClick = { onIntent(Intent.NewEventTapped(date)) }" in calendar.body("fun DayCell"))
     }
 
     @Test
-    fun theTimeGridsCreateByLongPressAndUseTheSuiteColours() {
+    fun theTimeGridsCreateMoveAndStretchByDraggingAndUseTheSuiteColours() {
         val grid = calendar.body("fun Grid")
-        assertTrue("a long press on a slot makes an event at that hour", "onLongPress" in grid && "Intent.NewEventAt(" in grid)
-        assertTrue("blocks are a wash of the calendar colour", "WASH_ALPHA" in calendar.body("fun PlacedBlock"))
+        assertTrue("a long press and a drag on empty time makes an event in quarter hours", "createByDragging(" in grid && "Intent.NewEventRange(" in calendar.body("fun onCreate"))
+        assertTrue("two fingers change the hour height", "pinchToZoom(" in grid && "Intent.HourHeightChanged(" in grid)
+        assertTrue("a long press moves a block and its bottom edge stretches it", "detectDragGesturesAfterLongPress" in Sources.declaring("fun EventBlock").code && "detectVerticalDragGestures" in calendar.body("fun ResizeHandle"))
+        assertTrue("a change is written as one rescheduling intent", "Intent.EventRescheduled(" in calendar.body("fun commitDrag"))
+        assertTrue("blocks are a wash of the calendar colour", "WASH_ALPHA" in calendar.body("fun EventBlock"))
         assertFalse("no Material colours in the grid", "MaterialTheme.colorScheme" in Sources.declaring("fun TimeGridView").code)
     }
 

@@ -172,7 +172,8 @@ private fun AllDayRow(state: State, days: List<LocalDate>, onIntent: (Intent) ->
             Column(Modifier.weight(1f).padding(horizontal = 1.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 val events = perDay[index]
                 events.take(limit).forEach { event ->
-                    AllDayChip(event.title.ifBlank { "(No title)" }, calendarColor(state.colorOf(event))) { onIntent(Intent.EventTapped(event)) }
+                    val color = calendarColor(state.colorOf(event))
+                    AllDayChip(event.title.ifBlank { "(No title)" }, color) { onIntent(Intent.EventTapped(event)) }
                 }
                 bills[index].take(limit).forEach { item ->
                     PlanChip(item.title) { onIntent(Intent.SheetOpened(CalendarContract.Sheet.Plan(item))) }
@@ -317,7 +318,8 @@ private fun Modifier.createByDragging(
         onDrag = { change, amount ->
             change.consume()
             last += amount.y
-            val span = if (abs(last - anchor) < hourPx / QUARTER) TimeGridMath.tapped(anchor, hourPx) else TimeGridMath.created(anchor, last, hourPx)
+            val tiny = abs(last - anchor) < hourPx / QUARTER
+            val span = if (tiny) TimeGridMath.tapped(anchor, hourPx) else TimeGridMath.created(anchor, last, hourPx)
             latest = GridDrag(null, index, span, DragKind.CREATE).also(onDrag)
         },
         onDragEnd = { latest?.let(onDone) },

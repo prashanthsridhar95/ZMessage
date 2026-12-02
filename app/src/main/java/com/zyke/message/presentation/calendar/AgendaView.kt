@@ -124,7 +124,8 @@ internal fun AgendaView(state: State, onIntent: (Intent) -> Unit, modifier: Modi
                 is AgendaRow.Month -> stickyHeader(key = "m-${row.month}") { AgendaMonthHeader(row.month) }
                 is AgendaRow.Day -> item(key = "d-${row.day.date}") {
                     val date = row.day.date
-                    AgendaDayBlock(date, row.day.events, state.overlayByDay[date].orEmpty(), state.tripsByDay[date].orEmpty(), state, onIntent)
+                    val bills = state.overlayByDay[date].orEmpty()
+                    AgendaDayBlock(date, row.day.events, bills, state.tripsByDay[date].orEmpty(), state, onIntent)
                 }
             }
         }
@@ -137,7 +138,8 @@ internal fun AgendaView(state: State, onIntent: (Intent) -> Unit, modifier: Modi
 private fun AgendaMonthHeader(month: YearMonth) {
     val label = month.format(java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault()))
     Text(
-        label, Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(vertical = Spacing.sm).semantics { heading() },
+        label,
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(vertical = Spacing.sm).semantics { heading() },
         style = SuiteType.title, fontWeight = FontWeight.Bold, color = SuiteTheme.colors.accentInk, maxLines = 1
     )
 }

@@ -273,7 +273,8 @@ class CalendarViewModel(
             }
             is Intent.NewEventRange -> reduce {
                 val now = LocalDateTime.ofInstant(clock(), zone)
-                copy(editor = CalendarSteps.rangeForm(CalendarSteps.newForm(this, intent.day, now), intent.day, intent.startMinute, intent.endMinute))
+                val form = CalendarSteps.newForm(this, intent.day, now)
+                copy(editor = CalendarSteps.rangeForm(form, intent.day, intent.startMinute, intent.endMinute))
             }
             is Intent.Edit -> reduce {
                 val form = editor ?: return@reduce this

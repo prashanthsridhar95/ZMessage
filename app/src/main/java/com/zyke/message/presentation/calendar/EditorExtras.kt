@@ -105,7 +105,8 @@ private fun ColorRow(current: Int?, calendarColor: Color, edit: (EditorIntent) -
 private fun Swatch(color: Color, selected: Boolean, label: String, onClick: () -> Unit) {
     val ring = if (selected) Modifier.border(3.dp, SuiteTheme.colors.ink, CircleShape) else Modifier
     Box(
-        Modifier.size(SwatchSize).then(ring).clip(CircleShape).background(color).tappable(onClick, role = Role.RadioButton, onClickLabel = label)
+        Modifier.size(SwatchSize).then(ring).clip(CircleShape).background(color)
+            .tappable(onClick, role = Role.RadioButton, onClickLabel = label)
             .semantics {
                 contentDescription = label
                 this.selected = selected
@@ -127,7 +128,8 @@ private fun GuestsField(form: EditorState, edit: (EditorIntent) -> Unit) {
         )
         if (typed.isNotBlank()) {
             SuiteActionButton(
-                "Add guest", { edit(EditorIntent.GuestAdded(typed)); typed = "" }, Modifier.fillMaxWidth(), style = SuiteActionStyle.Secondary
+                "Add guest", { edit(EditorIntent.GuestAdded(typed)); typed = "" }, Modifier.fillMaxWidth(),
+                style = SuiteActionStyle.Secondary
             )
         }
     }

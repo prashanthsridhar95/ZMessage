@@ -106,7 +106,8 @@ private const val STOP_TOLERANCE = 0.01f
 private val PanelStops = listOf(LEAST_PANEL_SHARE, DEFAULT_PANEL_SHARE, MOST_PANEL_SHARE)
 private val MonthBase: YearMonth = YearMonth.of(1900, 1)
 
-private fun pageOf(month: YearMonth): Int = ((month.year - MonthBase.year) * 12 + month.monthValue - MonthBase.monthValue).coerceIn(0, MONTH_PAGES - 1)
+private fun pageOf(month: YearMonth): Int =
+    ((month.year - MonthBase.year) * 12 + month.monthValue - MonthBase.monthValue).coerceIn(0, MONTH_PAGES - 1)
 private fun monthOf(page: Int): YearMonth = MonthBase.plusMonths(page.toLong())
 private fun nearestStop(share: Float): Float = PanelStops.minByOrNull { kotlin.math.abs(it - share) } ?: DEFAULT_PANEL_SHARE
 private val HandleWidth = 36.dp
@@ -325,7 +326,9 @@ private fun DayPanel(state: State, onIntent: (Intent) -> Unit, modifier: Modifie
             }
             items(trips, key = { it.id }) { trip ->
                 PanelBillRow(
-                    OverlayItem(trip.id, trip.date, trip.title, trip.mode.label + ", " + trip.subtitle, CalendarKind.EVENT, false, null, trip.time)
+                    OverlayItem(
+                        trip.id, trip.date, trip.title, trip.mode.label + ", " + trip.subtitle, CalendarKind.EVENT, false, null, trip.time
+                    )
                 ) { onIntent(Intent.TripTapped(trip)) }
             }
         }

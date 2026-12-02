@@ -73,7 +73,8 @@ internal fun EventDetailPage(state: State, detail: Detail, onIntent: (Intent) ->
             if (!canChange) Muted("This calendar is read only, so the event cannot be changed here.")
             detail.conference?.let { link ->
                 SuiteActionButton(
-                    "Join ${link.provider}", { onIntent(Intent.JoinTapped) }, Modifier.fillMaxWidth(), description = "Join the ${link.provider} meeting"
+                    "Join ${link.provider}", { onIntent(Intent.JoinTapped) }, Modifier.fillMaxWidth(),
+                    description = "Join the ${link.provider} meeting"
                 )
             }
             if (detail.selfEmail != null && event.attendees.any { it.email.equals(detail.selfEmail, ignoreCase = true) }) {
@@ -89,7 +90,9 @@ internal fun EventDetailPage(state: State, detail: Detail, onIntent: (Intent) ->
                 InfoCard("Location") {
                     Text(place, style = SuiteType.title)
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                        SuiteActionChip("Open in maps", SuiteIcons.Place, { onIntent(Intent.MapOpened) }, description = "Open $place in maps")
+                        SuiteActionChip(
+                            "Open in maps", SuiteIcons.Place, { onIntent(Intent.MapOpened) }, description = "Open $place in maps"
+                        )
                         SuiteActionChip("Copy", SuiteIcons.Copy, { onIntent(Intent.LocationCopied) }, description = "Copy the place")
                     }
                 }
@@ -100,8 +103,14 @@ internal fun EventDetailPage(state: State, detail: Detail, onIntent: (Intent) ->
                 InfoCard("Guests") { GuestLines(detail) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                SuiteActionChip("Share", SuiteIcons.Share, { onIntent(Intent.ShareTapped) }, description = "Share the event as a calendar file")
-                if (canChange) SuiteActionChip("Duplicate", SuiteIcons.Add, { onIntent(Intent.DuplicateTapped) }, description = "Duplicate the event")
+                SuiteActionChip(
+                    "Share", SuiteIcons.Share, { onIntent(Intent.ShareTapped) }, description = "Share the event as a calendar file"
+                )
+                if (canChange) {
+                    SuiteActionChip(
+                        "Duplicate", SuiteIcons.Add, { onIntent(Intent.DuplicateTapped) }, description = "Duplicate the event"
+                    )
+                }
             }
             event.description?.let { notes ->
                 InfoCard("Notes") { SelectionContainer { Text(notes, style = SuiteType.body) } }
@@ -119,7 +128,8 @@ private fun DetailHeader(state: State, detail: Detail) {
         Box(Modifier.width(Spacing.sm).fillMaxHeight().background(calendarColor(state.colorOf(event))))
         Column(Modifier.weight(1f).padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             Text(event.title.ifBlank { "(No title)" }, Modifier.semantics { heading() }, style = SuiteType.headline)
-            Text(EventFormat.whenLine(event, state.zone, state.today, h24 = LocalH24.current), style = SuiteType.body, color = colors.accentInk)
+            val whenText = EventFormat.whenLine(event, state.zone, state.today, h24 = LocalH24.current)
+            Text(whenText, style = SuiteType.body, color = colors.accentInk)
             if (event.repeats) Muted(repeatText(event.repeatRule))
             EventFormat.zoneNote(event, state.zone)?.let { Muted(it) }
         }
@@ -131,7 +141,7 @@ private fun DetailHeader(state: State, detail: Detail) {
 private fun ReplyTray(current: AttendeeStatus, onIntent: (Intent) -> Unit) {
     InfoCard("Going?") {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            listOf("Yes" to AttendeeStatus.ACCEPTED, "Maybe" to AttendeeStatus.TENTATIVE, "No" to AttendeeStatus.DECLINED).forEach { (label, status) ->
+            REPLIES.forEach { (label, status) ->
                 SuiteChip(label, current == status, { onIntent(Intent.RsvpChosen(status)) }, description = "Reply $label")
             }
         }
@@ -146,7 +156,9 @@ private fun ReminderLines(event: DeviceEvent, canChange: Boolean, onIntent: (Int
         event.reminders.forEach { reminder ->
             val label = EventFormat.reminder(reminder.minutesBefore)
             if (canChange) {
-                SuiteChip(label, true, { onIntent(Intent.ReminderRemovedFromEvent(reminder.minutesBefore)) }, description = "Remove reminder: $label")
+                SuiteChip(
+                    label, true, { onIntent(Intent.ReminderRemovedFromEvent(reminder.minutesBefore)) }, description = "Remove reminder: $label"
+                )
             } else {
                 Text(label, style = SuiteType.body)
             }
@@ -165,6 +177,7 @@ private fun ReminderLines(event: DeviceEvent, canChange: Boolean, onIntent: (Int
     }
 }
 
+private val REPLIES = listOf("Yes" to AttendeeStatus.ACCEPTED, "Maybe" to AttendeeStatus.TENTATIVE, "No" to AttendeeStatus.DECLINED)
 private val QUICK_REMINDERS = listOf(10, 30, 60, 1440)
 
 private fun repeatText(rule: String?): String {

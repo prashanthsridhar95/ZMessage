@@ -55,7 +55,9 @@ class CalendarPolicyTest {
         assertEquals("the read permission is asked from the explanation page only", 1, Regex("""SuitePermission\.READ_CALENDAR""").findAll(model).count())
         assertEquals(1, Regex("""SuitePermission\.WRITE_CALENDAR""").findAll(model).count())
         val write = model.substringAfter("private fun requireWrite")
-        assertTrue("every write goes through requireWrite", Regex("""requireWrite \{""").findAll(model).count() >= 3)
+        val writes = model + Sources.declaring("class CalendarEventActions").code
+        assertTrue("every write goes through requireWrite", Regex("""requireWrite \{""").findAll(writes).count() >= 6)
+        assertTrue("the event actions are handed the same gate", "{ action -> requireWrite(action) }" in model)
         assertTrue("the explanation sheet comes first, then the system dialog", "Sheet.WriteExplain" in write)
         val effects = Sources.declaring("fun performEffect").code
         assertTrue("the system is asked only for what the model asked", "is Effect.RequestPermissions -> requestPermissions(" in effects)

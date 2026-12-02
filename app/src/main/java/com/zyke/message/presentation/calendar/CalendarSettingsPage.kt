@@ -71,7 +71,8 @@ internal fun CalendarSettingsPage(state: State, onIntent: (Intent) -> Unit) {
             }
             SettingsTray("New events, length and views") {
                 PickField(
-                    "New events last", CalendarSettings.durationChoices.map { durationLabel(it) }, durationLabel(settings.defaultDurationMinutes),
+                    "New events last", CalendarSettings.durationChoices.map { durationLabel(it) },
+                    durationLabel(settings.defaultDurationMinutes),
                     { label ->
                         CalendarSettings.durationChoices.firstOrNull { durationLabel(it) == label }
                             ?.let { onIntent(Intent.DefaultDurationChosen(it)) }

@@ -78,7 +78,7 @@ internal class CalendarEventActions(
             return
         }
         if (startMillis == event.startMillis && endMillis == event.endMillis) return
-        reduce { shown -> CalendarContract.rebuilt(shown.copy(rawEvents = shown.rawEvents.map { moved(it, event, startMillis, endMillis) })) }
+        showTimes(event, startMillis, endMillis)
         requireWrite {
             scope.launch {
                 val ok = calendar.move(event.id, startMillis, endMillis)
@@ -86,12 +86,17 @@ internal class CalendarEventActions(
                     undo = Undo.Moved(event.id, event.startMillis, event.endMillis)
                     emit(Effect.ShowUndo("Moved ${event.title.ifBlank { "event" }}"))
                 } else {
-                    reduce { shown ->
-                        CalendarContract.rebuilt(shown.copy(rawEvents = shown.rawEvents.map { moved(it, event, event.startMillis, event.endMillis) }))
-                    }
+                    showTimes(event, event.startMillis, event.endMillis)
                     emit(Effect.Say("Could not move the event"))
                 }
             }
+        }
+    }
+
+    private fun showTimes(event: DeviceEvent, startMillis: Long, endMillis: Long) {
+        reduce { shown ->
+            val events = shown.rawEvents.map { moved(it, event, startMillis, endMillis) }
+            CalendarContract.rebuilt(shown.copy(rawEvents = events))
         }
     }
 

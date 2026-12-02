@@ -296,3 +296,30 @@ class ClockStyleTest {
         assertEquals("13:05", EventFormat.clock(start, utc, locale, true))
     }
 }
+
+class WidgetAgendaTest {
+    private val zone = java.time.ZoneOffset.UTC
+    private val now = java.time.Instant.parse("2026-12-02T09:30:00Z")
+    private fun at(day: Int, hour: Int) = java.time.Instant.parse("2026-12-%02dT%02d:00:00Z".format(day, hour)).toEpochMilli()
+
+    @Test
+    fun listsWhatIsLeftTodayThenTheNextDays() {
+        val events = listOf(
+            DeviceEvent(1, 1, "Done", at(2, 8), at(2, 9)),
+            DeviceEvent(2, 1, "Standup", at(2, 10), at(2, 11)),
+            DeviceEvent(3, 1, "Dentist", at(3, 16), at(3, 17)),
+            DeviceEvent(4, 1, "Holiday", at(2, 0), at(3, 0), allDay = true)
+        )
+        val rows = WidgetAgenda.rows(events, now, zone, max = 4, locale = java.util.Locale.US)
+        assertEquals(listOf("Holiday", "Standup", "Dentist"), rows.map { it.title })
+        assertEquals(listOf("All day", "10:00 AM", "Thu 4:00 PM"), rows.map { it.time })
+    }
+
+    @Test
+    fun takesAtMostMaxAndWritesA24HourClockWhenAsked() {
+        val events = (10..15).map { DeviceEvent(it.toLong(), 1, "E$it", at(2, it), at(2, it + 1)) }
+        val rows = WidgetAgenda.rows(events, now, zone, max = 2, h24 = true, locale = java.util.Locale.US)
+        assertEquals(listOf("10:00", "11:00"), rows.map { it.time })
+        assertEquals("Wed 2 Dec", WidgetAgenda.heading(now, zone, java.util.Locale.US))
+    }
+}

@@ -192,7 +192,9 @@ internal fun TripItemSheet(item: TripItem, today: java.time.LocalDate, onIntent:
         Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.xl).padding(bottom = Spacing.lg),
             verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
             val time = item.time?.let { ", " + it.format(java.time.format.DateTimeFormatter.ofPattern("h:mm a")) }.orEmpty()
-            Text(EventFormat.dayLabel(item.date, today) + time, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+            Text(
+                EventFormat.dayLabel(item.date, today) + time, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold
+            )
             Text(item.subtitle, style = MaterialTheme.typography.bodyMedium)
             Text(
                 "This trip comes from Zyke Message and cannot be changed here. Open Zyke Message for the live status and the alarm.",
