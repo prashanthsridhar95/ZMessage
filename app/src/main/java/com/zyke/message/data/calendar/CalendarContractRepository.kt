@@ -9,12 +9,14 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.provider.CalendarContract
+import com.zyke.message.domain.calendar.AttendeeStatus
 import com.zyke.message.domain.calendar.CalendarInfo
 import com.zyke.message.domain.calendar.CalendarRepository
 import com.zyke.message.domain.calendar.DeviceEvent
 import com.zyke.message.domain.calendar.EventDraft
 import com.zyke.message.domain.calendar.EventDrafts
 import com.zyke.message.domain.calendar.EventDuration
+import com.zyke.message.domain.calendar.EventReminder
 import com.zyke.message.domain.calendar.EventSaveResult
 import com.zyke.message.domain.calendar.EventScope
 import kotlinx.coroutines.Dispatchers
@@ -95,8 +97,21 @@ class CalendarContractRepository(context: Context) : CalendarRepository {
             val uri = resolver.insert(CalendarContract.Events.CONTENT_URI, sql.values(draft)) ?: return@runCatching EventSaveResult.Failed
             val id = ContentUris.parseId(uri)
             sql.writeReminders(id, draft)
+            sql.writeGuests(id, draft.guests)
             EventSaveResult.Saved(id)
         }.getOrDefault(EventSaveResult.Failed)
+    }
+
+    override suspend fun move(id: Long, startMillis: Long, endMillis: Long): Boolean = withContext(Dispatchers.IO) {
+        runCatching { endMillis > startMillis && sql.writeTimes(id, startMillis, endMillis) }.getOrDefault(false)
+    }
+
+    override suspend fun setSelfStatus(id: Long, selfEmail: String, status: AttendeeStatus): Boolean = withContext(Dispatchers.IO) {
+        runCatching { sql.writeSelfStatus(id, selfEmail, CalendarRows.statusValue(status)) }.getOrDefault(false)
+    }
+
+    override suspend fun setReminders(id: Long, reminders: List<EventReminder>): Boolean = withContext(Dispatchers.IO) {
+        runCatching { sql.replaceReminders(id, reminders); true }.getOrDefault(false)
     }
 
     override suspend fun update(draft: EventDraft): EventSaveResult = withContext(Dispatchers.IO) {

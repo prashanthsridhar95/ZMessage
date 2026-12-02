@@ -10,6 +10,8 @@ import com.zyke.message.domain.calendar.AttendeeStatus
 import com.zyke.message.domain.calendar.CalendarInfo
 import com.zyke.message.domain.calendar.DeviceEvent
 import com.zyke.message.domain.calendar.EventAttendee
+import com.zyke.message.domain.calendar.EventAvailability
+import com.zyke.message.domain.calendar.EventVisibility
 import com.zyke.message.domain.calendar.EventDuration
 import com.zyke.message.domain.calendar.EventReminder
 import com.zyke.message.domain.calendar.ReminderMethod
@@ -36,7 +38,7 @@ internal object CalendarRows {
     val instanceColumns = arrayOf(
         Inst.EVENT_ID, Inst.CALENDAR_ID, Inst.TITLE, Inst.BEGIN, Inst.END,
         Inst.ALL_DAY, Inst.EVENT_TIMEZONE, Inst.EVENT_LOCATION, Inst.DESCRIPTION,
-        Inst.RRULE, Inst.EVENT_COLOR, Inst.SELF_ATTENDEE_STATUS, Inst.ORGANIZER
+        Inst.RRULE, Inst.EVENT_COLOR, Inst.SELF_ATTENDEE_STATUS, Inst.ORGANIZER, Inst.AVAILABILITY, Inst.ACCESS_LEVEL
     )
 
     fun instance(c: Cursor): DeviceEvent {
@@ -49,7 +51,9 @@ internal object CalendarRows {
             repeatRule = c.text(Inst.RRULE)?.takeIf { it.isNotBlank() },
             colorArgb = if (c.empty(Inst.EVENT_COLOR)) null else c.int(Inst.EVENT_COLOR),
             declined = c.int(Inst.SELF_ATTENDEE_STATUS) == Att.ATTENDEE_STATUS_DECLINED,
-            organizer = c.text(Inst.ORGANIZER)
+            organizer = c.text(Inst.ORGANIZER),
+            availability = availability(c.int(Inst.AVAILABILITY)), visibility = visibility(c.int(Inst.ACCESS_LEVEL)),
+            selfStatus = status(c.int(Inst.SELF_ATTENDEE_STATUS))
         )
     }
 
@@ -57,7 +61,7 @@ internal object CalendarRows {
     val eventColumns = arrayOf(
         Evt._ID, Evt.CALENDAR_ID, Evt.TITLE, Evt.DTSTART, Evt.DTEND, Evt.DURATION,
         Evt.ALL_DAY, Evt.EVENT_TIMEZONE, Evt.EVENT_LOCATION, Evt.DESCRIPTION, Evt.RRULE,
-        Evt.EVENT_COLOR, Evt.SELF_ATTENDEE_STATUS, Evt.ORGANIZER
+        Evt.EVENT_COLOR, Evt.SELF_ATTENDEE_STATUS, Evt.ORGANIZER, Evt.AVAILABILITY, Evt.ACCESS_LEVEL
     )
 
     fun event(c: Cursor): DeviceEvent {
@@ -71,8 +75,42 @@ internal object CalendarRows {
             repeatRule = c.text(Evt.RRULE)?.takeIf { it.isNotBlank() },
             colorArgb = if (c.empty(Evt.EVENT_COLOR)) null else c.int(Evt.EVENT_COLOR),
             declined = c.int(Evt.SELF_ATTENDEE_STATUS) == Att.ATTENDEE_STATUS_DECLINED,
-            organizer = c.text(Evt.ORGANIZER)
+            organizer = c.text(Evt.ORGANIZER),
+            availability = availability(c.int(Evt.AVAILABILITY)), visibility = visibility(c.int(Evt.ACCESS_LEVEL)),
+            selfStatus = status(c.int(Evt.SELF_ATTENDEE_STATUS))
         )
+    }
+
+    fun availability(value: Int): EventAvailability = if (value == Evt.AVAILABILITY_FREE) EventAvailability.FREE else EventAvailability.BUSY
+
+    fun availabilityValue(value: EventAvailability): Int = if (value == EventAvailability.FREE) Evt.AVAILABILITY_FREE else Evt.AVAILABILITY_BUSY
+
+    fun visibility(value: Int): EventVisibility = when (value) {
+        Evt.ACCESS_PRIVATE -> EventVisibility.PRIVATE
+        Evt.ACCESS_PUBLIC -> EventVisibility.PUBLIC
+        else -> EventVisibility.DEFAULT
+    }
+
+    fun visibilityValue(value: EventVisibility): Int = when (value) {
+        EventVisibility.PRIVATE -> Evt.ACCESS_PRIVATE
+        EventVisibility.PUBLIC -> Evt.ACCESS_PUBLIC
+        EventVisibility.DEFAULT -> Evt.ACCESS_DEFAULT
+    }
+
+    fun status(value: Int): AttendeeStatus = when (value) {
+        Att.ATTENDEE_STATUS_ACCEPTED -> AttendeeStatus.ACCEPTED
+        Att.ATTENDEE_STATUS_DECLINED -> AttendeeStatus.DECLINED
+        Att.ATTENDEE_STATUS_TENTATIVE -> AttendeeStatus.TENTATIVE
+        Att.ATTENDEE_STATUS_INVITED -> AttendeeStatus.INVITED
+        else -> AttendeeStatus.NONE
+    }
+
+    fun statusValue(value: AttendeeStatus): Int = when (value) {
+        AttendeeStatus.ACCEPTED -> Att.ATTENDEE_STATUS_ACCEPTED
+        AttendeeStatus.DECLINED -> Att.ATTENDEE_STATUS_DECLINED
+        AttendeeStatus.TENTATIVE -> Att.ATTENDEE_STATUS_TENTATIVE
+        AttendeeStatus.INVITED -> Att.ATTENDEE_STATUS_INVITED
+        AttendeeStatus.NONE -> Att.ATTENDEE_STATUS_NONE
     }
 
     val reminderColumns = arrayOf(Rem.MINUTES, Rem.METHOD)
@@ -102,15 +140,8 @@ internal object CalendarRows {
 
     fun attendee(c: Cursor): EventAttendee? {
         val email = c.text(Att.ATTENDEE_EMAIL)?.takeIf { it.isNotBlank() } ?: return null
-        val status = when (c.int(Att.ATTENDEE_STATUS)) {
-            Att.ATTENDEE_STATUS_ACCEPTED -> AttendeeStatus.ACCEPTED
-            Att.ATTENDEE_STATUS_DECLINED -> AttendeeStatus.DECLINED
-            Att.ATTENDEE_STATUS_TENTATIVE -> AttendeeStatus.TENTATIVE
-            Att.ATTENDEE_STATUS_INVITED -> AttendeeStatus.INVITED
-            else -> AttendeeStatus.NONE
-        }
         return EventAttendee(
-            c.text(Att.ATTENDEE_NAME)?.takeIf { it.isNotBlank() }, email, status,
+            c.text(Att.ATTENDEE_NAME)?.takeIf { it.isNotBlank() }, email, status(c.int(Att.ATTENDEE_STATUS)),
             c.int(Att.ATTENDEE_RELATIONSHIP) == Att.RELATIONSHIP_ORGANIZER
         )
     }

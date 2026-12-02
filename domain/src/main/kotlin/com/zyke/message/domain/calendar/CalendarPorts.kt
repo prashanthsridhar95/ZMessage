@@ -46,6 +46,15 @@ interface CalendarRepository {
      * A single event ignores the scope. False when the provider refused or the permission is missing.
      */
     suspend fun delete(id: Long, scope: EventScope, instanceStartMillis: Long): Boolean = scope == EventScope.ALL && delete(id)
+
+    /** Changes only the start and end of the single event [id] (a drag on the grid). False when refused or not allowed. */
+    suspend fun move(id: Long, startMillis: Long, endMillis: Long): Boolean = false
+
+    /** Writes the person's own answer ([selfEmail] is their address on the event) to the guest list. */
+    suspend fun setSelfStatus(id: Long, selfEmail: String, status: AttendeeStatus): Boolean = false
+
+    /** Replaces the reminders of the event [id]. */
+    suspend fun setReminders(id: Long, reminders: List<EventReminder>): Boolean = false
 }
 
 /** How much of a repeating event a change or a delete touches. */

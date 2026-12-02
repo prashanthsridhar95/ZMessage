@@ -73,6 +73,7 @@ object QuickAdd {
     private val slashDate = Regex("""\b(\d{1,2})/(\d{1,2})(?:/(\d{2,4}))?\b""")
     private val isoDate = Regex("""\b(\d{4})-(\d{2})-(\d{2})\b""")
     private val place = Regex("""\s@\s*(.+)$""")
+    private val atPlace = Regex("""\s(?:at|in)\s+([A-Z][^\n]*?)\s*$""")
 
     private class Work(var text: String) {
         fun take(regex: Regex): MatchResult? {
@@ -90,14 +91,24 @@ object QuickAdd {
         val minutes = takeDuration(work)
         val times = takeTimes(work)
         val date = takeDate(work, today) ?: if (times.start != null && times.tonightWord) today else null
+        val spoken = if (location == null) takeAtPlace(work) else null
         val title = work.text.replace(Regex("""\s+"""), " ").trim().trim(',', '-', ':').trim()
         val start = times.start
         return QuickAddResult(
             title = title.ifEmpty { input.trim() }, date = date, start = if (allDay) null else start,
             end = if (allDay) null else times.end, durationMinutes = minutes.takeIf { start != null && times.end == null && !allDay },
             allDay = allDay || (date != null && start == null && minutes == null),
-            location = location?.takeIf { it.isNotEmpty() }, repeat = repeat?.let { withAnchor(it, date, today) }
+            location = (location ?: spoken)?.takeIf { it.isNotEmpty() }, repeat = repeat?.let { withAnchor(it, date, today) }
         )
+    }
+
+    /** "Lunch at Cafe Coffee Day": a capitalised place after "at" (or "in"), once the times and days are out of the words. */
+    private fun takeAtPlace(work: Work): String? {
+        val match = atPlace.find(work.text) ?: return null
+        val name = match.groupValues[1].trim().trimEnd(',', '.')
+        if (name.isEmpty() || work.text.removeRange(match.range).isBlank()) return null
+        work.text = work.text.removeRange(match.range)
+        return name
     }
 
     private fun withAnchor(rule: RepeatRule, date: LocalDate?, today: LocalDate): RepeatRule {

@@ -28,13 +28,26 @@ class DemoCalendarRepository(
     private val added = CopyOnWriteArrayList<DeviceEvent>()
     private val removed = CopyOnWriteArrayList<Long>()
     private val changes = MutableStateFlow(0)
+    private val moved = java.util.concurrent.ConcurrentHashMap<Long, Pair<Long, Long>>()
+    private val answers = java.util.concurrent.ConcurrentHashMap<Long, AttendeeStatus>()
+    private val remindersOf = java.util.concurrent.ConcurrentHashMap<Long, List<EventReminder>>()
     private var nextId = FIRST_ADDED_ID
 
     override suspend fun calendars(): List<CalendarInfo> = infos
 
     override suspend fun events(fromMillis: Long, toMillis: Long): List<DeviceEvent> =
-        (seeded(fromMillis, toMillis) + added).filter { it.id !in removed && it.endMillis >= fromMillis && it.startMillis < toMillis }
-            .sortedBy { it.startMillis }
+        (seeded(fromMillis, toMillis) + added).map { adjusted(it) }
+            .filter { it.id !in removed && it.endMillis >= fromMillis && it.startMillis < toMillis }.sortedBy { it.startMillis }
+
+    private fun adjusted(event: DeviceEvent): DeviceEvent {
+        val span = moved[event.id]
+        val answer = answers[event.id]
+        val reminders = remindersOf[event.id] ?: event.reminders
+        val withTime = span?.let { event.copy(startMillis = it.first, endMillis = it.second) } ?: event
+        val guests = if (answer == null) withTime.attendees
+            else withTime.attendees.map { if (it.email == DEMO_SELF) it.copy(status = answer) else it }
+        return withTime.copy(reminders = reminders, attendees = guests, selfStatus = answer ?: withTime.selfStatus)
+    }
 
     override fun observeEvents(fromMillis: Long, toMillis: Long): Flow<List<DeviceEvent>> =
         changes.map { events(fromMillis, toMillis) }
@@ -78,6 +91,25 @@ class DemoCalendarRepository(
 
     override suspend fun setVisible(calendarId: Long, visible: Boolean): Boolean = true
 
+    override suspend fun move(id: Long, startMillis: Long, endMillis: Long): Boolean {
+        if (endMillis <= startMillis) return false
+        moved[id] = startMillis to endMillis
+        changes.value++
+        return true
+    }
+
+    override suspend fun setSelfStatus(id: Long, selfEmail: String, status: AttendeeStatus): Boolean {
+        answers[id] = status
+        changes.value++
+        return true
+    }
+
+    override suspend fun setReminders(id: Long, reminders: List<EventReminder>): Boolean {
+        remindersOf[id] = reminders
+        changes.value++
+        return true
+    }
+
     private fun EventDraft.toEvent(id: Long) = DeviceEvent(
         id, calendarId, title, startMillis, endMillis, allDay, this.zone, location, description, repeatRule, reminders = reminders
     )
@@ -116,7 +148,15 @@ class DemoCalendarRepository(
         val start = day.atTime(slot.hour, 0).atZone(z).toInstant().toEpochMilli()
         return DeviceEvent(
             slot.id, slot.calendar, slot.title, start, start + slot.minutes * MS_PER_MINUTE, zone = z.id, location = slot.place,
-            repeatRule = rule, reminders = listOf(EventReminder(REMINDER_MINUTES))
+            repeatRule = rule, reminders = listOf(EventReminder(REMINDER_MINUTES)),
+            description = if (rule != null) "Join: https://meet.google.com/abc-defg-hij" else null,
+            attendees = if (rule != null) {
+                listOf(
+                    EventAttendee("Demo organiser", "organiser@example.com", AttendeeStatus.ACCEPTED, organizer = true),
+                    EventAttendee("You", DEMO_SELF, AttendeeStatus.INVITED)
+                )
+            } else emptyList(),
+            selfStatus = if (rule != null) AttendeeStatus.INVITED else AttendeeStatus.NONE
         )
     }
 
@@ -129,6 +169,7 @@ class DemoCalendarRepository(
         const val DEMO_PERSONAL = 9_001L
         const val DEMO_WORK = 9_002L
         const val DEMO_HOLIDAYS = 9_003L
+        const val DEMO_SELF = "demo@example.com"
         private val BLUE = 0xFF4285F4.toInt()
         private val GREEN = 0xFF0F9D58.toInt()
         private val RED = 0xFFDB4437.toInt()

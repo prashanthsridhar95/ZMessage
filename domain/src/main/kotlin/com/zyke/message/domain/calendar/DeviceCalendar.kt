@@ -40,6 +40,12 @@ data class EventReminder(val minutesBefore: Int, val method: ReminderMethod = Re
 
 enum class AttendeeStatus { NONE, ACCEPTED, DECLINED, TENTATIVE, INVITED }
 
+/** Whether the person shows as busy or free while the event runs. */
+enum class EventAvailability { BUSY, FREE }
+
+/** Who else may see the event on a shared calendar. */
+enum class EventVisibility(val label: String) { DEFAULT("Calendar default"), PRIVATE("Private"), PUBLIC("Public") }
+
 /** A person on an event, as simple fields: the app shows them and can add an email; it does not send invitations itself. */
 data class EventAttendee(
     val name: String?,
@@ -70,7 +76,11 @@ data class DeviceEvent(
     /** The person's own answer is "no" (the provider's self attendee status); [CalendarFilter] hides these unless asked. */
     val declined: Boolean = false,
     /** The organiser's address, when the provider knows it. */
-    val organizer: String? = null
+    val organizer: String? = null,
+    val availability: EventAvailability = EventAvailability.BUSY,
+    val visibility: EventVisibility = EventVisibility.DEFAULT,
+    /** The person's own answer as the provider holds it (none when they were not invited). */
+    val selfStatus: AttendeeStatus = AttendeeStatus.NONE
 ) {
     init {
         require(endMillis >= startMillis) { "end before start" }
@@ -107,7 +117,13 @@ data class EventDraft(
     val description: String? = null,
     val reminders: List<EventReminder> = emptyList(),
     /** The repeat rule (RFC 5545, see [Recurrence]), or null for a single event. */
-    val repeatRule: String? = null
+    val repeatRule: String? = null,
+    val availability: EventAvailability = EventAvailability.BUSY,
+    val visibility: EventVisibility = EventVisibility.DEFAULT,
+    /** Email addresses to invite; only added to a new event (the provider's sync adapter sends the invitations). */
+    val guests: List<String> = emptyList(),
+    /** The event's own colour, or null for its calendar's. */
+    val colorArgb: Int? = null
 )
 
 /** Why a draft cannot be saved. */

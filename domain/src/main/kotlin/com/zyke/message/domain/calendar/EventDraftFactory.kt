@@ -26,7 +26,7 @@ object EventDraftFactory {
     fun blank(day: LocalDate, now: LocalDateTime, zone: ZoneId, calendarId: Long, settings: CalendarSettings): EventDraft {
         val start = startOn(day, now).atZone(zone).toInstant().toEpochMilli()
         return EventDraft(
-            calendarId = calendarId, title = "", startMillis = start, endMillis = start + DEFAULT_MINUTES * MS_PER_MINUTE,
+            calendarId = calendarId, title = "", startMillis = start, endMillis = start + settings.defaultDurationMinutes * MS_PER_MINUTE,
             zone = zone.id, reminders = listOfNotNull(settings.defaultReminderMinutes?.let { EventReminder(it) })
         )
     }
@@ -64,7 +64,8 @@ object EventDraftFactory {
     fun fromEvent(event: DeviceEvent): EventDraft = EventDraft(
         id = event.id, calendarId = event.calendarId, title = event.title, startMillis = event.startMillis, endMillis = event.endMillis,
         allDay = event.allDay, zone = event.zone, location = event.location, description = event.description,
-        reminders = event.reminders, repeatRule = event.repeatRule
+        reminders = event.reminders, repeatRule = event.repeatRule, availability = event.availability, visibility = event.visibility,
+        colorArgb = event.colorArgb
     )
 
     /** An all-day draft's days: the first day and the last (the stored end is the start of the day after). */

@@ -9,6 +9,10 @@ import com.zyke.message.domain.calendar.DemoCalendarRepository
 import com.zyke.message.domain.calendar.MessagesPlanAhead
 import com.zyke.message.domain.calendar.PlanAheadSnapshot
 import com.zyke.message.domain.calendar.PlanAheadSource
+import com.zyke.message.domain.calendar.MessagesTripsPlan
+import com.zyke.message.domain.calendar.TripsPlanSource
+import com.zyke.message.domain.flight.ManualFlights
+import com.zyke.message.domain.train.ManualTrains
 import kotlinx.coroutines.flow.first
 
 /** Zyke Calendar: the phone's calendars and events, its own settings, and the money layer read from Zyke Message's plan ahead. */
@@ -21,6 +25,9 @@ interface CalendarParts {
 
     /** The "Bills and payments" layer: bills due, auto-debits and regular payments of Zyke Message, read only. */
     val planAhead: PlanAheadSource
+
+    /** The "Trips" layer: the flights and trains of Zyke Message, read only. */
+    val tripsPlan: TripsPlanSource
 }
 
 /** [inbox], [settings] and [money] are asked for only when the money layer is first read. */
@@ -29,7 +36,8 @@ internal class CalendarModule(
     private val demo: Boolean,
     private val inbox: () -> InboxParts,
     private val settings: () -> SettingsParts,
-    private val money: () -> MoneyParts
+    private val money: () -> MoneyParts,
+    private val trips: () -> TripsParts
 ) : CalendarParts {
     override val deviceCalendar: CalendarRepository by lazy { if (demo) DemoCalendarRepository() else CalendarContractRepository(context) }
 
@@ -46,5 +54,12 @@ internal class CalendarModule(
                 holdings = money().investments.state.value.holdings
             )
         })
+    }
+
+    override val tripsPlan: TripsPlanSource by lazy {
+        MessagesTripsPlan(
+            flights = { trips().let { ManualFlights.merge(it.flightPlan.fromTexts(), it.manualFlights.flights.value) } },
+            trains = { trips().let { ManualTrains.merge(it.trainPlan.fromTexts(), it.manualTrains.trains.value) } }
+        )
     }
 }

@@ -2,8 +2,12 @@ package com.zyke.message.data.calendar
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.zyke.message.domain.calendar.CalendarDensity
 import com.zyke.message.domain.calendar.CalendarPreferences
 import com.zyke.message.domain.calendar.CalendarSettings
+import com.zyke.message.domain.calendar.ClockChoice
+import com.zyke.message.domain.calendar.EventDraftFactory
+import com.zyke.message.domain.calendar.TimeGridMath
 import com.zyke.message.domain.calendar.ViewMode
 import com.zyke.message.domain.calendar.WeekStartChoice
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,7 +38,13 @@ class CalendarPreferencesAdapter(context: Context) : CalendarPreferences {
         hiddenCalendarIds = prefs.getStringSet(HIDDEN, emptySet()).orEmpty().mapNotNull { it.toLongOrNull() }.toSet(),
         showBills = prefs.getBoolean(BILLS, false),
         askedRead = prefs.getBoolean(ASKED_READ, false),
-        askedWrite = prefs.getBoolean(ASKED_WRITE, false)
+        askedWrite = prefs.getBoolean(ASKED_WRITE, false),
+        showTrips = prefs.getBoolean(TRIPS, false),
+        showRenewals = prefs.getBoolean(RENEWALS, false),
+        density = CalendarDensity.entries.firstOrNull { it.name == prefs.getString(DENSITY, null) } ?: CalendarDensity.COMFORTABLE,
+        clock = ClockChoice.entries.firstOrNull { it.name == prefs.getString(CLOCK, null) } ?: ClockChoice.SYSTEM,
+        defaultDurationMinutes = prefs.getInt(DURATION, EventDraftFactory.DEFAULT_MINUTES),
+        hourHeightDp = prefs.getFloat(HOUR_HEIGHT, TimeGridMath.DEFAULT_HOUR_DP).coerceIn(TimeGridMath.MIN_HOUR_DP, TimeGridMath.MAX_HOUR_DP)
     )
 
     private fun write(s: CalendarSettings) {
@@ -49,6 +59,12 @@ class CalendarPreferencesAdapter(context: Context) : CalendarPreferences {
             .putBoolean(BILLS, s.showBills)
             .putBoolean(ASKED_READ, s.askedRead)
             .putBoolean(ASKED_WRITE, s.askedWrite)
+            .putBoolean(TRIPS, s.showTrips)
+            .putBoolean(RENEWALS, s.showRenewals)
+            .putString(DENSITY, s.density.name)
+            .putString(CLOCK, s.clock.name)
+            .putInt(DURATION, s.defaultDurationMinutes)
+            .putFloat(HOUR_HEIGHT, s.hourHeightDp)
             .apply()
     }
 
@@ -65,5 +81,11 @@ class CalendarPreferencesAdapter(context: Context) : CalendarPreferences {
         const val BILLS = "bills"
         const val ASKED_READ = "asked_read"
         const val ASKED_WRITE = "asked_write"
+        const val TRIPS = "trips"
+        const val RENEWALS = "renewals"
+        const val DENSITY = "density"
+        const val CLOCK = "clock"
+        const val DURATION = "duration"
+        const val HOUR_HEIGHT = "hour_height"
     }
 }
