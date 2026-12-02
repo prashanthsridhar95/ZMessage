@@ -12,12 +12,14 @@ object Conferencing {
         "Webex" to Regex("""https?://[a-z0-9.\-]*webex\.com/[^\s<>"')]+""", RegexOption.IGNORE_CASE),
         "Jitsi" to Regex("""https?://meet\.jit\.si/[^\s<>"')]+""", RegexOption.IGNORE_CASE)
     )
-    private val trailing = charArrayOf('.', ',', ';', ':', '!', '?')
+    private const val TRAILING = ".,;:!?"
 
     /** The first meeting link in [texts] (place first, then notes), or null. Trailing punctuation is not part of the address. */
     fun find(vararg texts: String?): ConferenceLink? {
         for (text in texts.filterNotNull()) {
-            val hits = services.mapNotNull { (name, regex) -> regex.find(text)?.let { it.range.first to ConferenceLink(name, it.value.trimEnd(*trailing)) } }
+            val hits = services.mapNotNull { (name, regex) ->
+                regex.find(text)?.let { it.range.first to ConferenceLink(name, it.value.trimEnd { ch -> ch in TRAILING }) }
+            }
             hits.minByOrNull { it.first }?.let { return it.second }
         }
         return null

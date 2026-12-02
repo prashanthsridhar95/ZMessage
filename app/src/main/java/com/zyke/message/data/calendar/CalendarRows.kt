@@ -83,7 +83,8 @@ internal object CalendarRows {
 
     fun availability(value: Int): EventAvailability = if (value == Evt.AVAILABILITY_FREE) EventAvailability.FREE else EventAvailability.BUSY
 
-    fun availabilityValue(value: EventAvailability): Int = if (value == EventAvailability.FREE) Evt.AVAILABILITY_FREE else Evt.AVAILABILITY_BUSY
+    fun availabilityValue(value: EventAvailability): Int =
+        if (value == EventAvailability.FREE) Evt.AVAILABILITY_FREE else Evt.AVAILABILITY_BUSY
 
     fun visibility(value: Int): EventVisibility = when (value) {
         Evt.ACCESS_PRIVATE -> EventVisibility.PRIVATE

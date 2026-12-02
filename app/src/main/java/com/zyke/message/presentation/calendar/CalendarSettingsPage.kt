@@ -27,6 +27,10 @@ import com.zyke.message.presentation.suite.SuiteActionButton
 import com.zyke.message.presentation.suite.SuiteActionStyle
 import com.zyke.message.presentation.suite.SuiteMetrics
 import com.zyke.message.presentation.suite.SuiteTheme
+import com.zyke.message.domain.calendar.CalendarDensity
+import com.zyke.message.domain.calendar.CalendarSettings
+import com.zyke.message.domain.calendar.ClockChoice
+import com.zyke.message.domain.calendar.ViewMode
 import com.zyke.message.presentation.suite.SuiteTray
 import com.zyke.message.presentation.suite.SuiteType
 import com.zyke.message.presentation.theme.Spacing
@@ -34,6 +38,12 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 private const val NO_REMINDER = "No reminder"
+private const val MINUTES_IN_HOUR = 60
+
+private fun durationLabel(minutes: Int): String = when {
+    minutes % MINUTES_IN_HOUR == 0 -> (minutes / MINUTES_IN_HOUR).toString() + if (minutes == MINUTES_IN_HOUR) " hour" else " hours"
+    else -> "$minutes minutes"
+}
 private const val ACCOUNT_DEFAULT = "The Google account's main calendar"
 
 /** Zyke Calendar's own choices. Times are always shown in this phone's time zone; an event made in another zone says so on its page. */
@@ -59,7 +69,30 @@ internal fun CalendarSettingsPage(state: State, onIntent: (Intent) -> Unit) {
                     }
                 )
             }
+            SettingsTray("New events, length and views") {
+                PickField(
+                    "New events last", CalendarSettings.durationChoices.map { durationLabel(it) }, durationLabel(settings.defaultDurationMinutes),
+                    { label ->
+                        CalendarSettings.durationChoices.firstOrNull { durationLabel(it) == label }
+                            ?.let { onIntent(Intent.DefaultDurationChosen(it)) }
+                    }
+                )
+                PickField(
+                    "Opens on", ViewMode.entries.map { it.label }, settings.view.label,
+                    { label -> ViewMode.entries.firstOrNull { it.label == label }?.let { onIntent(Intent.DefaultViewChosen(it)) } },
+                    supporting = "Follows the view you used last"
+                )
+            }
             SettingsTray("Display") {
+                PickField(
+                    "Density", CalendarDensity.entries.map { it.label }, settings.density.label,
+                    { label -> CalendarDensity.entries.firstOrNull { it.label == label }?.let { onIntent(Intent.DensityChosen(it)) } },
+                    supporting = "Compact draws smaller chips so a month holds more"
+                )
+                PickField(
+                    "Clock", ClockChoice.entries.map { it.label }, settings.clock.label,
+                    { label -> ClockChoice.entries.firstOrNull { it.label == label }?.let { onIntent(Intent.ClockChosen(it)) } }
+                )
                 PickField(
                     "Week starts on", WeekStartChoice.entries.map { it.label }, settings.weekStart.label,
                     { label -> WeekStartChoice.entries.firstOrNull { it.label == label }?.let { onIntent(Intent.WeekStartChosen(it)) } },

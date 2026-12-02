@@ -103,7 +103,7 @@ class CalendarViewModel(
             Intent.RenewalsToggled, is Intent.DensityChosen, is Intent.ClockChosen, is Intent.DefaultViewChosen,
             is Intent.DefaultDurationChosen, is Intent.HourHeightChanged -> choices(intent)
             is Intent.EventRescheduled, is Intent.RsvpChosen, is Intent.ReminderAddedToEvent, is Intent.ReminderRemovedFromEvent,
-            Intent.JoinTapped, Intent.LocationCopied, Intent.ShareTapped, Intent.DuplicateTapped -> eventActions(intent)
+            Intent.JoinTapped, Intent.LocationCopied, Intent.ShareTapped, Intent.DuplicateTapped -> actions.handle(intent)
             else -> other(intent)
         }
     }
@@ -239,19 +239,6 @@ class CalendarViewModel(
         loadTrips()
     }
 
-    private fun eventActions(intent: Intent) {
-        when (intent) {
-            is Intent.EventRescheduled -> actions.reschedule(intent.event, intent.startMillis, intent.endMillis)
-            is Intent.RsvpChosen -> actions.answer(intent.status)
-            is Intent.ReminderAddedToEvent -> actions.reminder(intent.minutes, add = true)
-            is Intent.ReminderRemovedFromEvent -> actions.reminder(intent.minutes, add = false)
-            Intent.JoinTapped -> actions.join()
-            Intent.LocationCopied -> actions.copyLocation()
-            Intent.ShareTapped -> actions.share()
-            else -> actions.duplicate()
-        }
-    }
-
     private fun loadTrips() {
         val state = currentState()
         if (!state.settings.showTrips) {
@@ -347,7 +334,7 @@ class CalendarViewModel(
             Intent.DeleteConfirmed -> delete(null)
             is Intent.DeleteScopeChosen -> delete(intent.scope)
             Intent.DeleteDismissed -> reduce { copy(detail = detail?.copy(askDelete = false, askScope = false)) }
-            else -> undoDelete()
+            else -> actions.undoLast()
         }
     }
 
@@ -373,8 +360,6 @@ class CalendarViewModel(
             }
         }
     }
-
-    private fun undoDelete() = actions.undoLast()
 
     // Settings and layers
 

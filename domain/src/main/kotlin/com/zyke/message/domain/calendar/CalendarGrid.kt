@@ -82,7 +82,9 @@ object CalendarGrid {
         when (mode) {
             ViewMode.MONTH -> {
                 val month = YearMonth.from(anchor)
-                DayRange(range(mode, month.minusMonths(1).atDay(1), first).start, range(mode, month.plusMonths(1).atDay(1), first).endExclusive)
+                val before = range(mode, month.minusMonths(1).atDay(1), first)
+                val after = range(mode, month.plusMonths(1).atDay(1), first)
+                DayRange(before.start, after.endExclusive)
             }
             ViewMode.AGENDA -> DayRange(anchor.minusDays(agendaPast.toLong()), anchor.plusDays(agendaDays.toLong()))
             else -> range(mode, anchor, first, agendaDays)

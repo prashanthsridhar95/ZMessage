@@ -34,6 +34,20 @@ internal class CalendarEventActions(
 
     private var undo: Undo? = null
 
+    /** Does what an event-page or grid [intent] asks; the view model passes these on as they are. */
+    fun handle(intent: CalendarContract.Intent) {
+        when (intent) {
+            is CalendarContract.Intent.EventRescheduled -> reschedule(intent.event, intent.startMillis, intent.endMillis)
+            is CalendarContract.Intent.RsvpChosen -> answer(intent.status)
+            is CalendarContract.Intent.ReminderAddedToEvent -> reminder(intent.minutes, add = true)
+            is CalendarContract.Intent.ReminderRemovedFromEvent -> reminder(intent.minutes, add = false)
+            CalendarContract.Intent.JoinTapped -> join()
+            CalendarContract.Intent.LocationCopied -> copyLocation()
+            CalendarContract.Intent.ShareTapped -> share()
+            else -> duplicate()
+        }
+    }
+
     fun deleted(event: DeviceEvent) {
         undo = Undo.Deleted(event)
     }

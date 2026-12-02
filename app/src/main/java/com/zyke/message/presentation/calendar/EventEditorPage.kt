@@ -38,6 +38,7 @@ import com.zyke.message.presentation.common.TimeField
 import com.zyke.message.presentation.common.toggleRow
 import com.zyke.message.presentation.messages.components.BarIcon
 import com.zyke.message.presentation.suite.SuiteActionButton
+import com.zyke.message.presentation.suite.SuiteTheme
 import com.zyke.message.presentation.suite.SuiteActionStyle
 import com.zyke.message.presentation.suite.SuiteChip
 import com.zyke.message.presentation.suite.SuiteMetrics
@@ -84,6 +85,8 @@ internal fun EventEditorPage(state: State, form: EditorState, onIntent: (Intent)
                     capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Default
                 )
             }
+            val own = state.calendars.firstOrNull { it.id == form.calendarId }?.let { calendarColor(it.colorArgb) }
+            MoreOptions(form, own ?: SuiteTheme.colors.accent, edit)
             if (form.inSeries) Note("This event repeats. Changes apply to all events in the series.")
             if (form.failed) Note("Could not save. Check that the calendar still exists, then try again.", error = true)
         }
@@ -132,6 +135,7 @@ private fun QuickAddField(form: EditorState, edit: (EditorIntent) -> Unit) {
             supporting = form.quickPreview?.let { "Understood: $it" } ?: "Say what and when, then fill the form",
             imeAction = ImeAction.Done
         )
+        QuickChips(form.quickPreview)
         if (form.quickText.isNotBlank()) {
             SuiteActionButton(
                 "Fill the form", { edit(EditorIntent.QuickAddApplied) }, Modifier.fillMaxWidth(), style = SuiteActionStyle.Secondary

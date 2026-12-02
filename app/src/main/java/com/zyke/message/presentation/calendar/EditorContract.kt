@@ -2,7 +2,9 @@ package com.zyke.message.presentation.calendar
 
 import com.zyke.message.domain.calendar.EventDraft
 import com.zyke.message.domain.calendar.EventDraftFactory
+import com.zyke.message.domain.calendar.EventAvailability
 import com.zyke.message.domain.calendar.EventDraftProblem
+import com.zyke.message.domain.calendar.EventVisibility
 import com.zyke.message.domain.calendar.EventFormat
 import com.zyke.message.domain.calendar.EventReminder
 import com.zyke.message.domain.calendar.QuickAdd
@@ -35,6 +37,12 @@ data class EditorState(
     val repeat: RepeatRule? = null,
     /** A repeat rule the form cannot show is kept as it was unless the person picks another. */
     val keptRule: String? = null,
+    val availability: EventAvailability = EventAvailability.BUSY,
+    val visibility: EventVisibility = EventVisibility.DEFAULT,
+    /** People to invite (a new event only); the calendar's account sends the invitations. */
+    val guests: List<String> = emptyList(),
+    /** The event's own colour, or null for its calendar's. */
+    val colorArgb: Int? = null,
     val quickText: String = "",
     val quickPreview: String? = null,
     /** The start of the occurrence that was opened, for a series. */
@@ -57,7 +65,8 @@ data class EditorState(
         val common = EventDraft(
             id = id, calendarId = calendarId ?: NO_CALENDAR, title = title.trim(), startMillis = 0, endMillis = 0, allDay = allDay,
             location = location.trim().ifEmpty { null }, description = notes.trim().ifEmpty { null },
-            reminders = reminders.distinct().sorted().map { EventReminder(it) }, repeatRule = rule
+            reminders = reminders.distinct().sorted().map { EventReminder(it) }, repeatRule = rule,
+            availability = availability, visibility = visibility, guests = guests, colorArgb = colorArgb
         )
         if (allDay) {
             val start = startDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
@@ -86,7 +95,8 @@ data class EditorState(
                 title = draft.title, allDay = draft.allDay, location = draft.location.orEmpty(), notes = draft.description.orEmpty(),
                 reminders = draft.reminders.map { it.minutesBefore }, repeat = parsed,
                     keptRule = if (rule != null && parsed == null) rule else null,
-                instanceStart = instanceStart, inSeries = inSeries
+                instanceStart = instanceStart, inSeries = inSeries,
+                availability = draft.availability, visibility = draft.visibility, guests = draft.guests, colorArgb = draft.colorArgb
             )
             if (draft.allDay) {
                 val (first, last) = EventDraftFactory.allDayDates(draft)
@@ -117,6 +127,11 @@ sealed interface EditorIntent {
     data class ReminderRemoved(val minutes: Int) : EditorIntent
     data class RepeatChosen(val rule: RepeatRule?) : EditorIntent
     data class CalendarChosen(val id: Long) : EditorIntent
+    data class AvailabilityChanged(val value: EventAvailability) : EditorIntent
+    data class VisibilityChanged(val value: EventVisibility) : EditorIntent
+    data class GuestAdded(val email: String) : EditorIntent
+    data class GuestRemoved(val email: String) : EditorIntent
+    data class ColorChosen(val argb: Int?) : EditorIntent
     data class QuickAddChanged(val text: String) : EditorIntent
     data object QuickAddApplied : EditorIntent
 }
@@ -139,6 +154,11 @@ object EditorReducer {
             is EditorIntent.ReminderRemoved -> state.copy(reminders = state.reminders - intent.minutes)
             is EditorIntent.RepeatChosen -> state.copy(repeat = intent.rule, keptRule = null)
             is EditorIntent.CalendarChosen -> state.copy(calendarId = intent.id)
+            is EditorIntent.AvailabilityChanged -> state.copy(availability = intent.value)
+            is EditorIntent.VisibilityChanged -> state.copy(visibility = intent.value)
+            is EditorIntent.GuestAdded -> guestAdded(state, intent.email)
+            is EditorIntent.GuestRemoved -> state.copy(guests = state.guests - intent.email)
+            is EditorIntent.ColorChosen -> state.copy(colorArgb = intent.argb)
             is EditorIntent.QuickAddChanged -> quickText(state, intent.text, today)
             is EditorIntent.QuickAddApplied -> quickApplied(state, today, now)
         }
@@ -171,6 +191,13 @@ object EditorReducer {
         val start = state.startDate.atTime(state.startTime)
         val fixed = if (end.isBefore(start)) start else end
         return state.copy(endDate = fixed.toLocalDate(), endTime = fixed.toLocalTime())
+    }
+
+    /** An address with an @ and a dot after it, once; anything else is ignored. */
+    private fun guestAdded(state: EditorState, email: String): EditorState {
+        val clean = email.trim()
+        val ok = clean.indexOf('@') in 1 until clean.lastIndexOf('.') && !clean.contains(' ')
+        return if (!ok || state.guests.any { it.equals(clean, ignoreCase = true) }) state else state.copy(guests = state.guests + clean)
     }
 
     private fun reminderAdded(state: EditorState, minutes: Int): EditorState =

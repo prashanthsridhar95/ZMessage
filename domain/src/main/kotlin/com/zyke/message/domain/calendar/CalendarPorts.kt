@@ -17,7 +17,7 @@ sealed interface EventSaveResult {
  * READ_CALENDAR and (for the writes) WRITE_CALENDAR; without them the implementation gives empty results and failures. Writes go to the
  * provider and the account's sync adapter takes them from there; Zyke has no network code. Implemented in `data/calendar`.
  */
-interface CalendarRepository {
+interface CalendarRepository : EventEdits {
     /** Every calendar of every account on the phone, with its colour and whether it can be written. */
     suspend fun calendars(): List<CalendarInfo>
 
@@ -46,7 +46,10 @@ interface CalendarRepository {
      * A single event ignores the scope. False when the provider refused or the permission is missing.
      */
     suspend fun delete(id: Long, scope: EventScope, instanceStartMillis: Long): Boolean = scope == EventScope.ALL && delete(id)
+}
 
+/** The small changes made to an event that is already there: a drag on the grid, an answer to an invitation, the reminders. */
+interface EventEdits {
     /** Changes only the start and end of the single event [id] (a drag on the grid). False when refused or not allowed. */
     suspend fun move(id: Long, startMillis: Long, endMillis: Long): Boolean = false
 

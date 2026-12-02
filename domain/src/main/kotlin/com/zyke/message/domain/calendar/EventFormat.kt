@@ -67,7 +67,9 @@ object EventFormat {
     }
 
     /** The whole "when" of the detail page: "Wed 9 Dec, 1:00 - 2:00 PM", "Wed 9 Dec - Fri 11 Dec, all day". */
-    fun whenLine(event: DeviceEvent, viewerZone: ZoneId, today: LocalDate, locale: Locale = Locale.getDefault(), h24: Boolean = false): String {
+    fun whenLine(
+        event: DeviceEvent, viewerZone: ZoneId, today: LocalDate, locale: Locale = Locale.getDefault(), h24: Boolean = false
+    ): String {
         val first = event.startDate(viewerZone)
         val last = event.endDate(viewerZone)
         if (event.allDay) {

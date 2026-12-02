@@ -44,7 +44,8 @@ class CalendarPreferencesAdapter(context: Context) : CalendarPreferences {
         density = CalendarDensity.entries.firstOrNull { it.name == prefs.getString(DENSITY, null) } ?: CalendarDensity.COMFORTABLE,
         clock = ClockChoice.entries.firstOrNull { it.name == prefs.getString(CLOCK, null) } ?: ClockChoice.SYSTEM,
         defaultDurationMinutes = prefs.getInt(DURATION, EventDraftFactory.DEFAULT_MINUTES),
-        hourHeightDp = prefs.getFloat(HOUR_HEIGHT, TimeGridMath.DEFAULT_HOUR_DP).coerceIn(TimeGridMath.MIN_HOUR_DP, TimeGridMath.MAX_HOUR_DP)
+        hourHeightDp = prefs.getFloat(HOUR_HEIGHT, TimeGridMath.DEFAULT_HOUR_DP)
+            .coerceIn(TimeGridMath.MIN_HOUR_DP, TimeGridMath.MAX_HOUR_DP)
     )
 
     private fun write(s: CalendarSettings) {
