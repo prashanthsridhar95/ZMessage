@@ -36,7 +36,7 @@ class SuiteHapticsPolicyTest {
         val grid = Sources.declaring("fun createByDragging").text
         assertTrue("creating ticks on each step", "next.span != latest?.span" in grid)
         assertTrue("a drop confirms", "haptics.confirm()" in grid)
-        val month = Sources.declaring("fun DayCell").text
+        val month = Sources.presentation("calendar").files.first { it.name == "MonthView.kt" }.text
         assertTrue("a day ticks, a long press buzzes", "haptics.tick()" in month && "haptics.longPress()" in month)
     }
 
