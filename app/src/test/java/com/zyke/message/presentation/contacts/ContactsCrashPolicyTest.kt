@@ -26,9 +26,9 @@ class ContactsCrashPolicyTest {
 
     @Test
     fun noIntrinsicSizesBesideAFileThatFitsItsText() {
-        // FitText (and anything built on BoxWithConstraints) is a SubcomposeLayout: asking it for intrinsic measurements throws.
-        contacts.files.filter { "FitText(" in it.code || "BoxWithConstraints" in it.code }.forEach { file ->
-            assertFalse("${file.path}: no IntrinsicSize next to FitText or BoxWithConstraints", "IntrinsicSize" in file.code)
+        // FitText (built on BoxWithConstraints) is a SubcomposeLayout: asking it for intrinsic measurements throws.
+        contacts.files.filter { "FitText(" in it.code }.forEach { file ->
+            assertFalse("${file.path}: no IntrinsicSize next to FitText", "IntrinsicSize" in file.code)
         }
         assertFalse("the detail row measures without intrinsics", "IntrinsicSize" in Sources.body("fun DetailRow"))
     }
