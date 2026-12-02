@@ -47,12 +47,13 @@ class SuitePerformancePolicyTest {
 
     @Test
     fun nothingSortsOrGroupsInsideAComposableWithoutRemember() {
+        val guards = listOf("remember", "produceState", "derivedStateOf")
         val heavy = Regex("""\.(sorted|sortedBy|sortedWith|sortedByDescending|groupBy)\b""")
         val offenders = apps.flatMap { Sources.presentation(it).files }.filterNot { it.name.contains("ViewModel") || it.name.contains("Contract") || "/incall/" in it.path || "/recording/" in it.path }
             .flatMap { file ->
                 file.text.lines().mapIndexedNotNull { index, line ->
                     val code = line.substringBefore("//")
-                    if (heavy.containsMatchIn(code) && "remember" !in code && "produceState" !in code && "derivedStateOf" !in code)
+                    if (heavy.containsMatchIn(code) && guards.none { it in code })
                         "${file.name}:${index + 1}: ${line.trim()}" else null
                 }
             }.filterNot { "CalendarEventActions" in it }
