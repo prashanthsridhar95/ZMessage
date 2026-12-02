@@ -49,8 +49,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -155,7 +157,7 @@ internal fun ContactRow(
     val colors = SuiteTheme.colors
     Column(modifier.fillMaxWidth().clip(shape).background(colors.tray)) {
         if (divider) SuiteLedger(inset = DividerInset)
-        SwipeActions(onCall != null && onMessage != null && contact.primaryNumber != null, onCall, onMessage) {
+        ContactSwipeActions(onCall != null && onMessage != null && contact.primaryNumber != null, onCall, onMessage) {
             Row(
                 Modifier.fillMaxWidth().background(colors.tray).heightIn(min = RowMinHeight)
                     .clickable(role = Role.Button, onClickLabel = "Open ${contact.displayName.ifEmpty { "contact" }}", onClick = onClick)
@@ -205,7 +207,7 @@ private fun marked(text: String, query: String): AnnotatedString {
 /** Swipe right to call, left to message: the row follows the finger over a coloured bar with the word, ticks when it fires and springs back. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SwipeActions(enabled: Boolean, onCall: (() -> Unit)?, onMessage: (() -> Unit)?, content: @Composable () -> Unit) {
+private fun ContactSwipeActions(enabled: Boolean, onCall: (() -> Unit)?, onMessage: (() -> Unit)?, content: @Composable () -> Unit) {
     if (!enabled) {
         content()
         return
@@ -221,11 +223,18 @@ private fun SwipeActions(enabled: Boolean, onCall: (() -> Unit)?, onMessage: (()
         }
         false
     })
-    SwipeToDismissBox(state, backgroundContent = { SwipeBar(state.dismissDirection) }, content = { content() })
+    val actions = listOf(
+        CustomAccessibilityAction("Call") { call?.invoke(); call != null },
+        CustomAccessibilityAction("Message") { message?.invoke(); message != null }
+    )
+    SwipeToDismissBox(
+        state, backgroundContent = { ContactSwipeBar(state.dismissDirection) },
+        content = { Box(Modifier.semantics { customActions = actions }) { content() } }
+    )
 }
 
 @Composable
-private fun SwipeBar(direction: SwipeToDismissBoxValue) {
+private fun ContactSwipeBar(direction: SwipeToDismissBoxValue) {
     val colors = SuiteTheme.colors
     val calling = direction == SwipeToDismissBoxValue.StartToEnd
     if (direction == SwipeToDismissBoxValue.Settled) {
