@@ -41,6 +41,31 @@ object PhoneT9 {
         return words.any { it.startsWith(digits) } || words.joinToString("").startsWith(digits)
     }
 
+    /**
+     * The part of [name] (as written) that the typed [digits] spell, to show it in bold: the start of the first word that matches, or the start of
+     * the words run together. Null when [name] is not found by the digits.
+     */
+    fun matchRange(name: String, digits: String): IntRange? {
+        if (!matchesName(name, digits)) return null
+        val spelled = name.map { ch -> spellChar(ch) }
+        val wordStarts = spelled.indices.filter { spelled[it] != ' ' && (it == 0 || spelled[it - 1] == ' ') }
+        val inWord = wordStarts.firstOrNull { start -> startsWithAt(spelled, start, digits) }
+        if (inWord != null) return inWord until inWord + digits.length
+        // The words run together ("AshaRao"): the match may cross a space; it ends where the last digit is spelled.
+        val letters = spelled.indices.filter { spelled[it] != ' ' }
+        val last = letters.getOrNull(digits.length - 1) ?: return null
+        return letters.first()..last
+    }
+
+    private fun startsWithAt(spelled: List<Char>, start: Int, digits: String): Boolean =
+        start + digits.length <= spelled.size && digits.indices.all { spelled[start + it] == digits[it] }
+
+    private fun spellChar(ch: Char): Char {
+        val base = marks.replace(Normalizer.normalize(ch.toString().lowercase(), Normalizer.Form.NFD), "")
+        val first = base.firstOrNull() ?: return ' '
+        return keyOf[first] ?: if (first in '0'..'9') first else ' '
+    }
+
     /** Whether [number] contains [digits] (formatting ignored); needs [MIN_NUMBER_DIGITS] digits. */
     fun matchesNumber(number: String, digits: String): Boolean =
         digits.length >= MIN_NUMBER_DIGITS && number.filter { it.isDigit() }.contains(digits)
