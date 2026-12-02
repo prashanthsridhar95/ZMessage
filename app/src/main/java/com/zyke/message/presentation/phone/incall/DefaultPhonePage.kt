@@ -17,7 +17,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -43,9 +42,6 @@ import com.zyke.message.presentation.suite.rememberSuiteCollapse
 import com.zyke.message.presentation.suite.suiteBottomInset
 import com.zyke.message.presentation.suite.suiteTopInset
 import com.zyke.message.presentation.theme.Spacing
-
-/** The view model of the Default phone app page, provided by MainActivity so no composable reaches the container. */
-val LocalDefaultPhone = compositionLocalOf<DefaultPhoneViewModel?> { null }
 
 /** Hosts a Default phone app page: collects the state, asks the system only for the effects the view model sends, and draws [page]. */
 @Composable

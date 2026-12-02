@@ -57,15 +57,6 @@ class ShellViewModels(private val activity: ComponentActivity, private val conta
         )
     }
 
-    val defaultPhone: com.zyke.message.presentation.phone.incall.DefaultPhoneViewModel by lazy {
-        of(
-            com.zyke.message.presentation.phone.incall.DefaultPhoneViewModel::class.java,
-            com.zyke.message.presentation.phone.incall.DefaultPhoneViewModel.Factory(
-                container.dialerRole, com.zyke.message.domain.phone.incall.AppInCall.repository, container.demo
-            )
-        )
-    }
-
     val composer: com.zyke.message.presentation.messaging.ComposerViewModel by lazy {
         of(
             com.zyke.message.presentation.messaging.ComposerViewModel::class.java,

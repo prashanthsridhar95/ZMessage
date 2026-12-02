@@ -1,13 +1,21 @@
 package com.zyke.message.presentation.suite
 
+import android.content.ContextWrapper
+import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.lifecycle.ViewModelProvider
+import com.zyke.message.domain.demo.AppDemo
+import com.zyke.message.domain.phone.incall.AppDialerRole
+import com.zyke.message.domain.phone.incall.AppInCall
 import com.zyke.message.domain.phone.incall.DefaultPhoneCopy
 import com.zyke.message.presentation.common.AppButton
 import com.zyke.message.presentation.common.ButtonStyle
@@ -18,15 +26,25 @@ import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.messages.components.Caption
 import com.zyke.message.presentation.phone.incall.DefaultPhoneContract.State
 import com.zyke.message.presentation.phone.incall.DefaultPhoneRoute
-import com.zyke.message.presentation.phone.incall.LocalDefaultPhone
+import com.zyke.message.presentation.phone.incall.DefaultPhoneViewModel
 import com.zyke.message.presentation.theme.Spacing
 import com.zyke.message.presentation.phone.incall.DefaultPhoneContract.Intent as PageIntent
 
-/** The page's body for Settings: nothing until the activity has provided the view model. Settings draws it in its own card style. */
+/**
+ * The page's body for Settings, drawn in Settings' own card style. Its view model needs only domain ports that the Application installed
+ * (`AppDialerRole`, `AppInCall`), so it is made here, in the activity's store, and no container is involved.
+ */
 @Composable
 fun DefaultPhoneContent() {
-    val viewModel = LocalDefaultPhone.current
-    if (viewModel != null) DefaultPhoneRoute(viewModel) { state, onIntent -> DefaultPhoneSettingsPage(state, onIntent) }
+    val activity = generateSequence(LocalContext.current) { (it as? ContextWrapper)?.baseContext }
+        .filterIsInstance<ComponentActivity>().firstOrNull()
+    if (activity == null) return
+    val viewModel = remember(activity) {
+        ViewModelProvider(
+            activity, DefaultPhoneViewModel.Factory(AppDialerRole, AppInCall.repository, AppDemo.active)
+        )[DefaultPhoneViewModel::class.java]
+    }
+    DefaultPhoneRoute(viewModel) { state, onIntent -> DefaultPhoneSettingsPage(state, onIntent) }
 }
 
 /**

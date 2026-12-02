@@ -102,3 +102,14 @@ object NoDialerRole : DialerRole {
     override fun isAvailable(): Boolean = false
     override fun callAlertsAllowed(): Boolean = true
 }
+
+/** The installed [DialerRole]; [NoDialerRole] until the `Application` installs the adapter. Read by the Default phone app page. */
+object AppDialerRole : DialerRole {
+    @Volatile private var installed: DialerRole = NoDialerRole
+
+    fun install(role: DialerRole) { installed = role }
+
+    override fun isDefault(): Boolean = installed.isDefault()
+    override fun isAvailable(): Boolean = installed.isAvailable()
+    override fun callAlertsAllowed(): Boolean = installed.callAlertsAllowed()
+}

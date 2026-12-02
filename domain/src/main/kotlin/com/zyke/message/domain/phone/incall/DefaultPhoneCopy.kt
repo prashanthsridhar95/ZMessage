@@ -27,10 +27,12 @@ object DefaultPhoneCopy {
     const val BEFORE = "Before you choose"
     const val LOSE_TITLE = "What you may give up"
     const val CHANGED_TITLE = "What changed"
-    const val IS_BODY = "Zyke Phone shows the incoming, dialling and ongoing call screens and the call notifications. Emergency calls always work."
+    const val IS_BODY =
+        "Zyke Phone shows the incoming, dialling and ongoing call screens and the call notifications. Emergency calls always work."
     const val ALERTS_OFF_TITLE = "Call alerts are off"
     const val ALERTS_OFF_BODY =
-        "Android is not letting Zyke Phone post notifications, and an incoming call shows over the lock screen through one. Allow them so you do not miss a call."
+        "Android is not letting Zyke Phone post notifications, and an incoming call shows over the lock screen through one. " +
+            "Allow them so you do not miss a call."
     const val ALERTS_BUTTON = "Open notification settings"
     const val CALL_IN_PROGRESS = "A call is in progress. Try the test again when it has ended."
     const val HUB_SUMMARY = "Choose Zyke Phone for your calls, or keep your current app"

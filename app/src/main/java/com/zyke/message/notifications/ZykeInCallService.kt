@@ -29,11 +29,13 @@ class ZykeInCallService : InCallService() {
 
     override fun onCreate() {
         super.onCreate()
-        CallGuard.run("create") {
-            val bridge = TelecomCallBridge.of(this)
-            notifier = InCallNotifier(this)
-            bridge.attach(this)
-            scope.launch { bridge.snapshot.collect { snapshot -> CallGuard.run("update") { changed(snapshot) } } }
+        // Three independent steps: a failure in one (a notification channel, say) must never keep the calls from reaching the screen.
+        CallGuard.run("attach") { TelecomCallBridge.of(this).attach(this) }
+        CallGuard.run("notifier") { notifier = InCallNotifier(this) }
+        CallGuard.run("watch") {
+            // A coroutine that throws would end the process: every snapshot is handled inside the guard.
+            val calls = TelecomCallBridge.of(this).snapshot
+            scope.launch { calls.collect { snapshot -> CallGuard.run("update") { changed(snapshot) } } }
         }
     }
 
@@ -68,7 +70,7 @@ class ZykeInCallService : InCallService() {
         val plan = InCallLaunchRules.plan(snapshot)
         if (plan != lastPlan) {
             lastPlan = plan
-            notifier?.update(plan)
+            CallGuard.run("notify") { notifier?.update(plan) }
         }
         if (InCallLaunchRules.opensForOutgoing(before, snapshot)) openScreen()
     }

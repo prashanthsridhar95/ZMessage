@@ -169,8 +169,8 @@ object SettingsIndex {
         // Default phone app
         e(
             "phone.default", "Default phone app", "Let Zyke Phone show your calls, or keep your phone app",
-            SettingsGroupId.SUITE, SettingsPageId.DEFAULT_PHONE, "phone", "dialer", "call screen", "in-call", "calls", "role", "google phone",
-            "incoming", "answer", "default", "switch back", "emergency", hiddenInDemo = true
+            SettingsGroupId.SUITE, SettingsPageId.DEFAULT_PHONE, "phone", "dialer", "call screen", "in-call", "calls", "role",
+            "google phone", "incoming", "answer", "default", "switch back", "emergency", hiddenInDemo = true
         ),
         e(
             "phone.default.test", "Test the call screen", "Shows a made-up incoming call; nothing is dialled",

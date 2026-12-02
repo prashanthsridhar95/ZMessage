@@ -26,6 +26,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.domain.suite.SuiteApps
 import com.zyke.message.domain.suite.SuiteLink
+import com.zyke.message.domain.phone.incall.AppDialerRole
 import com.zyke.message.domain.phone.incall.AppInCall
 import com.zyke.message.presentation.dialer.WhatsAppLauncher
 import com.zyke.message.presentation.phone.incall.DefaultPhoneOverlay
@@ -71,7 +72,7 @@ class PhoneActivity : SuiteAppActivity(SuiteApps.PHONE) {
 
     /** The Default phone app page: its own view model, over the tabs only while it is open (the role is asked for from there, on a tap). */
     private val defaultPhone: DefaultPhoneViewModel by viewModels {
-        DefaultPhoneViewModel.Factory(container.dialerRole, AppInCall.repository, container.demo)
+        DefaultPhoneViewModel.Factory(AppDialerRole, AppInCall.repository, container.demo)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
