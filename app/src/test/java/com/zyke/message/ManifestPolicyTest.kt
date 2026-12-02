@@ -52,7 +52,8 @@ class ManifestPolicyTest {
                 "android.permission.WRITE_CALENDAR", // Zyke Calendar: add, change and delete events; asked at the first save,
                 "android.permission.CALL_PHONE", // Zyke Phone: place the call at the first tap on Call; without it the dial pad opens
                 "android.permission.READ_CALL_LOG", // Zyke Phone: recents and the history of a number; asked on the first open of Recents, after an explanation
-                "android.permission.WRITE_CALL_LOG" // Zyke Phone: delete or clear calls on the person's command; asked at the first delete
+                "android.permission.WRITE_CALL_LOG", // Zyke Phone: delete or clear calls on the person's command; asked at the first delete
+                "android.permission.USE_FULL_SCREEN_INTENT" // Zyke Phone as the default phone app (opt-in): the incoming call over the lock screen
             ),
             permissions
         )
@@ -255,7 +256,8 @@ class ManifestPolicyTest {
                 ".notifications.WeeklyReceiver", ".notifications.QuickAddWidget", ".notifications.MarketCloseReceiver",
                 ".notifications.CodeShareStatusReceiver", ".notifications.FlightAlarmReceiver", ".notifications.TrainAlarmReceiver",
                 ".notifications.BalanceRefreshReceiver", ".notifications.SmsDeliverReceiver", ".notifications.MmsDeliverReceiver",
-                ".notifications.MessageActionReceiver", ".notifications.SmsStatusReceiver", ".notifications.WhatsAppDialerWidget"
+                ".notifications.MessageActionReceiver", ".notifications.SmsStatusReceiver", ".notifications.WhatsAppDialerWidget",
+                ".notifications.InCallActionReceiver"
             ),
             receivers.names("name").toSet()
         )
@@ -282,7 +284,7 @@ class ManifestPolicyTest {
         }
 
         val services = manifest.getElementsByTagName("service")
-        assertEquals(7, services.length)
+        assertEquals(8, services.length) // the eighth is Zyke Phone's call service (InCallPolicyTest pins it)
         // The scheduled backup job: only the system's job scheduler can start it.
         val backupJob = (0 until services.length).map { services.item(it) as Element }
             .single { it.getAttributeNS(android, "name") == ".data.backup.BackupJobService" }

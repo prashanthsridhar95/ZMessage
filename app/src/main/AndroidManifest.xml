@@ -48,6 +48,9 @@
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
     <uses-permission android:name="android.permission.WRITE_CALL_LOG" />
+    <!-- Zyke Phone as the default phone app (opt-in, docs/SUITE.md): the incoming call's full-screen notification over the lock screen. A normal
+         permission; Android 14 may ask the person to allow it, and without it the call shows as a heads-up notification instead. -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-feature android:name="android.hardware.location" android:required="false" />
 
     <!-- Package visibility (Android 11 and later) for the "Chat on WhatsApp" widget, which opens the chat of a number the person
@@ -445,6 +448,22 @@
             </intent-filter>
         </service>
 
+        <!-- Zyke Phone's call service (docs/SUITE.md, phase 2). Exported because the system must bind it, and BIND_INCALL_SERVICE (held by the system
+             only) keeps every other app out. The system binds it only while Zyke Phone is the default phone app (the dialer role, an opt-in on the
+             Default phone app page); IN_CALL_SERVICE_UI says it draws the call screen itself. It takes calls from the phone's telecom service and
+             nothing from any app. -->
+        <service
+            android:name=".notifications.ZykeInCallService"
+            android:exported="true"
+            android:permission="android.permission.BIND_INCALL_SERVICE">
+            <meta-data
+                android:name="android.telecom.IN_CALL_SERVICE_UI"
+                android:value="true" />
+            <intent-filter>
+                <action android:name="android.telecom.InCallService" />
+            </intent-filter>
+        </service>
+
         <!-- Optional: reads incoming chat (RCS) messages from the messaging app's notifications, once the user allows it in system settings. -->
         <service
             android:name=".data.sms.RcsNotificationListener"
@@ -527,6 +546,10 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/whatsapp_dialer_widget_info" />
         </receiver>
+        <!-- The Decline and Hang up buttons of the call notifications; reachable only through Zyke's own PendingIntents. -->
+        <receiver
+            android:name=".notifications.InCallActionReceiver"
+            android:exported="false" />
         <receiver
             android:name=".notifications.DigestReceiver"
             android:exported="false" />

@@ -65,3 +65,14 @@ class InCallLaunchRulesTest {
         assertTrue(InCallLaunchRules.newCalls(InCallSnapshot(), snap(member)).isEmpty())
     }
 }
+
+class InCallIntentsTest {
+    @Test fun theWordsAreOurOwnAndDistinct() {
+        val words = listOf(
+            InCallIntents.ACTION_DECLINE, InCallIntents.ACTION_HANG_UP, InCallIntents.EXTRA_CALL_ID,
+            InCallIntents.EXTRA_ANSWER, InCallIntents.EXTRA_DEMO
+        )
+        assertEquals(words.size, words.toSet().size)
+        assertTrue(words.all { it.startsWith("com.zyke.message.incall.") })
+    }
+}

@@ -37,3 +37,18 @@ object InCallLaunchRules {
         }
     }
 }
+
+/** The words of the intents between the call service, the call notifications and the in-call screen. Private to this app: nothing outside sends them. */
+object InCallIntents {
+    private const val PREFIX = "com.zyke.message.incall."
+
+    const val ACTION_DECLINE = PREFIX + "DECLINE"
+    const val ACTION_HANG_UP = PREFIX + "HANG_UP"
+    const val EXTRA_CALL_ID = PREFIX + "CALL_ID"
+
+    /** On the screen's intent: answer this call as soon as the screen is up (the notification's Answer button). */
+    const val EXTRA_ANSWER = PREFIX + "ANSWER"
+
+    /** On the screen's intent: run the made-up call of "Test the call screen"; it touches no call. */
+    const val EXTRA_DEMO = PREFIX + "DEMO"
+}

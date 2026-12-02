@@ -1,0 +1,85 @@
+package com.zyke.message.notifications
+
+import android.content.Intent
+import android.telecom.Call
+import android.telecom.CallAudioState
+import android.telecom.InCallService
+import com.zyke.message.data.phone.incall.CallGuard
+import com.zyke.message.data.phone.incall.TelecomCallBridge
+import com.zyke.message.domain.phone.incall.InCallLaunchRules
+import com.zyke.message.domain.phone.incall.InCallNotificationPlan
+import com.zyke.message.domain.phone.incall.InCallSnapshot
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+
+/**
+ * The phone's call service for Zyke Phone, bound by the system only while Zyke Phone is the default phone app (the manifest keeps every
+ * other app out with BIND_INCALL_SERVICE). It does three things: hands each call and the sound to the [TelecomCallBridge], posts the call
+ * notifications from the domain's plan, and opens the in-call screen when a call starts going out. Every callback runs inside [CallGuard]: a
+ * bug here must never take down the call service (a crashing default dialer breaks calls). It logs only counts, never a number or a name.
+ */
+class ZykeInCallService : InCallService() {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var notifier: InCallNotifier? = null
+    private var last = InCallSnapshot()
+    private var lastPlan = InCallNotificationPlan()
+
+    override fun onCreate() {
+        super.onCreate()
+        CallGuard.run("create") {
+            val bridge = TelecomCallBridge.of(this)
+            notifier = InCallNotifier(this)
+            bridge.attach(this)
+            scope.launch { bridge.snapshot.collect { snapshot -> CallGuard.run("update") { changed(snapshot) } } }
+        }
+    }
+
+    override fun onCallAdded(call: Call) {
+        super.onCallAdded(call)
+        CallGuard.run("added") { TelecomCallBridge.of(this).added(call) }
+    }
+
+    override fun onCallRemoved(call: Call) {
+        super.onCallRemoved(call)
+        CallGuard.run("removed") { TelecomCallBridge.of(this).removed(call) }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onCallAudioStateChanged(audioState: CallAudioState?) {
+        super.onCallAudioStateChanged(audioState)
+        CallGuard.run("audio") { TelecomCallBridge.of(this).audioChanged(audioState) }
+    }
+
+    override fun onDestroy() {
+        CallGuard.run("destroy") {
+            notifier?.cancelAll()
+            scope.cancel()
+            TelecomCallBridge.of(this).detach()
+        }
+        super.onDestroy()
+    }
+
+    private fun changed(snapshot: InCallSnapshot) {
+        val before = last
+        last = snapshot
+        val plan = InCallLaunchRules.plan(snapshot)
+        if (plan != lastPlan) {
+            lastPlan = plan
+            notifier?.update(plan)
+        }
+        if (InCallLaunchRules.opensForOutgoing(before, snapshot)) openScreen()
+    }
+
+    /** Brings the in-call screen forward for a call that is going out; an incoming call comes with its full-screen notification instead. */
+    private fun openScreen() {
+        val intent = Intent().setClassName(this, IN_CALL_ACTIVITY).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        CallGuard.run("open-screen") { startActivity(intent) }
+    }
+
+    private companion object {
+        const val IN_CALL_ACTIVITY = "com.zyke.message.presentation.phone.incall.InCallActivity"
+    }
+}

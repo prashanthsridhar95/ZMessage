@@ -9,7 +9,7 @@ import org.junit.Test
 import org.w3c.dom.Element
 
 /**
- * Zyke Phone (docs/SUITE.md, section 4): not the default dialer, a call only ever starts from a tap, the call log is changed only on
+ * Zyke Phone (docs/SUITE.md, section 4): becoming the default phone app is an opt-in of its own (InCallPolicyTest), a call only ever starts from a tap, the call log is changed only on
  * command, the one exported door takes a number and nothing else, nothing is touched in Demo mode, and nothing about a call is kept.
  */
 class PhonePolicyTest {
@@ -23,15 +23,19 @@ class PhonePolicyTest {
     private fun names(parent: Element, tag: String, attr: String): List<String> =
         parent.getElementsByTagName(tag).let { list -> (0 until list.length).map { (list.item(it) as Element).getAttributeNS(android, attr) } }
 
-    private val phoneCode: String get() = Sources.presentation("phone").code + Sources.data("phone").code + Sources.domain("phone").code
+    /** Phase 1's code: Zyke Phone's screens, port adapters and rules, apart from the opt-in in-call code under `incall` (InCallPolicyTest). */
+    private val phoneCode: String get() = (Sources.presentation("phone").files + Sources.data("phone").files + Sources.domain("phone").files)
+        .filterNot { "/incall/" in it.path }.joinToString("\n") { it.code }
 
     @Test
-    fun itIsNotTheDefaultDialerAndNeverHandlesACall() {
-        val forbidden = Regex("""InCallService|CallScreeningService|ROLE_DIALER|RoleManager|READ_PHONE_STATE|ANSWER_PHONE_CALLS|MANAGE_OWN_CALLS|acceptRingingCall|endCall|BLOCKED_NUMBERS""")
-        assertFalse(forbidden.containsMatchIn(phoneCode))
+    fun itNeverScreensCallsOrBlocksNumbersAndTheCallServiceIsAnOptInOfItsOwn() {
+        val forbidden = Regex("""CallScreeningService|READ_PHONE_STATE|ANSWER_PHONE_CALLS|MANAGE_OWN_CALLS|acceptRingingCall|endCall|BLOCKED_NUMBERS""")
+        assertFalse(forbidden.containsMatchIn(Sources.allMain().code))
         val permissions = elements("uses-permission").map { it.getAttributeNS(android, "name") }
         assertFalse("android.permission.READ_PHONE_STATE" in permissions || "android.permission.ANSWER_PHONE_CALLS" in permissions)
-        assertTrue(elements("service").none { "InCall" in it.getAttributeNS(android, "name") })
+        // Phase 1's screens and adapters never touch the call service or the role: that is the opt-in code, in the incall packages.
+        assertFalse(Regex("""InCallService|ROLE_DIALER|RoleManager""").containsMatchIn(phoneCode))
+        assertEquals(1, elements("service").count { "InCall" in it.getAttributeNS(android, "name") })
     }
 
     @Test
@@ -87,7 +91,7 @@ class PhonePolicyTest {
     fun demoModeShowsMadeUpCallsAndTouchesNothing() {
         val module = Sources.declaring("class PhoneModule").code
         assertTrue("DemoCallLog(" in module && "NoPhoneSystem" in module && "NoCallPlacer" in module)
-        assertEquals(3, Regex("""if \(demo\)""").findAll(module).count())
+        assertEquals(4, Regex("""if \(demo\)""").findAll(module).count()) // the log, the system, the placer and the dialer role
         val screen = Sources.presentation("phone").text
         assertTrue("Demo data: made-up calls and people, nothing from your phone" in screen)
     }
@@ -109,7 +113,7 @@ class PhonePolicyTest {
     fun nothingAboutACallIsStoredOrLogged() {
         val prefs = Sources.declaring("class PhonePrefs").code
         assertEquals(setOf("asked_permissions", "missed_seen_up_to"), Regex("""const val KEY_\w+ = "([^"]+)"""").findAll(prefs).map { it.groupValues[1] }.toSet())
-        assertFalse(Regex("""AppLog|Log\.[dwei]\(|Toast""").containsMatchIn(Sources.presentation("phone").files.filter { it.name != "PhoneActivity.kt" }.joinToString("\n") { it.code } + Sources.data("phone").code))
+        assertFalse(Regex("""AppLog|Log\.[dwei]\(|Toast""").containsMatchIn((Sources.presentation("phone").files.filter { it.name != "PhoneActivity.kt" } + Sources.data("phone").files).filterNot { "/incall/" in it.path }.joinToString("\n") { it.code }))
         val phone = Sources.presentation("phone")
         assertTrue("the clipboard text is read only in the number row, on the Paste tap", phone.code.count { false } == 0 &&
             Regex("""clipboard\.getText\(\)""").findAll(phone.code).count() == 1 && "clipboard.getText()" in phone.declaring("fun DigitsRow").text)

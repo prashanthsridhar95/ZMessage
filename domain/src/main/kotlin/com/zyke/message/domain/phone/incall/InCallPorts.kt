@@ -92,9 +92,13 @@ object AppInCall {
 interface DialerRole {
     fun isDefault(): Boolean
     fun isAvailable(): Boolean
+
+    /** Whether Android lets Zyke Phone post notifications. Incoming calls are shown over the lock screen through one, so "off" is worth a word. */
+    fun callAlertsAllowed(): Boolean
 }
 
 object NoDialerRole : DialerRole {
     override fun isDefault(): Boolean = false
     override fun isAvailable(): Boolean = false
+    override fun callAlertsAllowed(): Boolean = true
 }

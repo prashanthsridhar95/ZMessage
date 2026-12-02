@@ -121,6 +121,7 @@ class DemoInCallTest {
         NoCallController.chooseAccount("x", "0")
         assertTrue(NoInCallRepository.snapshot.value.calls.isEmpty())
         assertFalse(NoDialerRole.isDefault() || NoDialerRole.isAvailable())
+        assertTrue(NoDialerRole.callAlertsAllowed())
         AppInCall.install(demo, demo)
         assertTrue(AppInCall.repository === demo && AppInCall.controller === demo)
         AppInCall.install(NoInCallRepository, NoCallController)
