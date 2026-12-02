@@ -178,16 +178,16 @@ object SettingsIndex {
             SettingsGroupId.SUITE, SettingsPageId.DEFAULT_PHONE, "test", "demo call", "preview", "call screen", "try", "phone"
         ),
         e(
-            "phone.recording", "Call recording", "Record a call with your microphone, where it is kept and for how long",
+            "phone.recording", "Call recording", "Record with your microphone; where and how long",
             SettingsGroupId.SUITE, SettingsPageId.CALL_RECORDING, "record", "recording", "recorder", "call", "phone", "microphone", "mic",
             "voice", "audio", "consent", "law", "legal"
         ),
         e(
-            "phone.recording.auto", "Record calls automatically", "Off, unknown numbers, everyone or only numbers you chose",
+            "phone.recording.auto", "Record calls automatically", "Off, unknown numbers, everyone or chosen ones",
             SettingsGroupId.SUITE, SettingsPageId.CALL_RECORDING, "automatic", "auto record", "unknown numbers", "everyone", "selected"
         ),
         e(
-            "phone.recording.keep", "Delete old recordings", "Keep call recordings until you delete them, or 7, 30 or 90 days",
+            "phone.recording.keep", "Delete old recordings", "Keep until deleted, or 7, 30 or 90 days",
             SettingsGroupId.SUITE, SettingsPageId.CALL_RECORDING, "retention", "auto delete", "days", "storage", "keep"
         ),
         e(
