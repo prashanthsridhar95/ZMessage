@@ -168,7 +168,7 @@ object SettingsIndex {
         e("sms.default.lock", "Show message text on lock screen", "Off: the lock screen says only that a message arrived", SettingsGroupId.MESSAGES, SettingsPageId.DEFAULT_SMS, "lock screen", "notification", "private", "preview", "hide", "sms", hiddenInDemo = true),
         // Default phone app
         e(
-            "phone.default", "Default phone app", "Let Zyke Phone show your incoming and ongoing calls, or keep your current phone app",
+            "phone.default", "Default phone app", "Let Zyke Phone show your calls, or keep your phone app",
             SettingsGroupId.SUITE, SettingsPageId.DEFAULT_PHONE, "phone", "dialer", "call screen", "in-call", "calls", "role", "google phone",
             "incoming", "answer", "default", "switch back", "emergency", hiddenInDemo = true
         ),
