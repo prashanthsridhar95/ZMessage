@@ -166,7 +166,7 @@ class ContactsViewModelsTest {
         val vm = ContactsHomeViewModel(deps())
         vm.onIntent(ContactsHomeContract.Intent.Started)
         advanceUntilIdle()
-        val asha = vm.state.value.contacts.first { it.displayName == "Asha Rao" }
+        val asha = vm.state.value.contacts.first { it.id == 1L }
         vm.onIntent(ContactsHomeContract.Intent.CallSwiped(asha))
         vm.onIntent(ContactsHomeContract.Intent.MessageSwiped(asha))
         assertEquals(listOf(SuiteLink.Dial("+919876500001"), SuiteLink.Message("+919876500001")), navigator.links)
