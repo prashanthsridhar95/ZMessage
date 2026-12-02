@@ -118,6 +118,9 @@ object CalendarContract {
         data object PagedForward : Intent
         data object PagedBack : Intent
         data object TodayTapped : Intent
+
+        /** The month pager came to rest on [month]. */
+        data class MonthSettled(val month: java.time.YearMonth) : Intent
         data class DayTapped(val date: LocalDate) : Intent
         data object AgendaReachedEnd : Intent
         data class Refreshed(val today: LocalDate) : Intent

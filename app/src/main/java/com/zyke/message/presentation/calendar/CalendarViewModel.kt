@@ -92,7 +92,7 @@ class CalendarViewModel(
             is Intent.PermissionsChecked, Intent.ReadAllowed, Intent.WriteAllowed, Intent.ClosedWriteExplain, Intent.AppSettingsTapped ->
                 permissions(intent)
             is Intent.ViewChosen, Intent.PagedForward, Intent.PagedBack, Intent.TodayTapped, is Intent.DayTapped,
-            Intent.AgendaReachedEnd, Intent.AgendaReachedStart, is Intent.Refreshed -> navigate(intent)
+            Intent.AgendaReachedEnd, Intent.AgendaReachedStart, is Intent.Refreshed, is Intent.MonthSettled -> navigate(intent)
             is Intent.EventTapped, Intent.DetailClosed, Intent.EditTapped, is Intent.NewEventTapped, is Intent.NewEventAt,
             is Intent.NewEventRange,
             is Intent.Edit, Intent.SaveTapped, Intent.EditorClosed -> editing(intent)
@@ -218,6 +218,13 @@ class CalendarViewModel(
                 copy(anchor = next, selected = next)
             }
             Intent.TodayTapped -> reduce { copy(anchor = today, selected = today) }
+            is Intent.MonthSettled -> reduce {
+                if (YearMonth.from(anchor) == intent.month) this
+                else {
+                    val day = selected.dayOfMonth.coerceAtMost(intent.month.lengthOfMonth())
+                    copy(anchor = intent.month.atDay(day), selected = intent.month.atDay(day))
+                }
+            }
             is Intent.DayTapped -> reduce {
                 val sameMonth = YearMonth.from(intent.date) == YearMonth.from(anchor)
                 copy(selected = intent.date, anchor = if (view == ViewMode.MONTH && !sameMonth) intent.date else anchor)

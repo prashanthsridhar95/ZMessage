@@ -39,6 +39,7 @@ import com.zyke.message.presentation.suite.SuiteFab
 import com.zyke.message.presentation.suite.SuiteGlyphButton
 import com.zyke.message.presentation.suite.SuiteIcons
 import com.zyke.message.presentation.suite.SuiteMetrics
+import com.zyke.message.presentation.suite.SuiteTabSwap
 import com.zyke.message.presentation.suite.SuiteTheme
 import com.zyke.message.presentation.suite.SuiteTopBar
 import com.zyke.message.presentation.suite.SuiteType
@@ -80,11 +81,13 @@ internal fun CalendarScreen(state: State, onIntent: (Intent) -> Unit, modifier: 
                     )
                 }
                 Box(Modifier.weight(1f).nestedScroll(scrollWatch).padding(bottom = if (month) 0.dp else suiteBottomInset())) {
-                    when (state.view) {
-                        ViewMode.MONTH -> MonthView(state, onIntent)
-                        ViewMode.WEEK -> TimeGridView(state, CalendarGrid.weekDays(state.anchor, state.firstDay), onIntent)
-                        ViewMode.DAY -> TimeGridView(state, listOf(state.anchor), onIntent)
-                        ViewMode.AGENDA -> AgendaView(state, onIntent)
+                    SuiteTabSwap(state.view, { it.ordinal }, Modifier.fillMaxSize()) { view ->
+                        when (view) {
+                            ViewMode.MONTH -> MonthView(state, onIntent)
+                            ViewMode.WEEK -> TimeGridView(state, CalendarGrid.weekDays(state.anchor, state.firstDay), onIntent)
+                            ViewMode.DAY -> TimeGridView(state, listOf(state.anchor), onIntent)
+                            ViewMode.AGENDA -> AgendaView(state, onIntent)
+                        }
                     }
                 }
             }

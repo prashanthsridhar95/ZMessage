@@ -52,15 +52,15 @@ internal fun daySpoken(date: LocalDate, today: LocalDate, events: Int, bills: In
 }
 
 /** What the row of an event says under its title: the time, then the place. */
-internal fun eventCaption(event: DeviceEvent, zone: ZoneId): String =
-    listOfNotNull(EventFormat.timeRange(event, zone), event.location?.takeIf { it.isNotBlank() }).joinToString(", ")
+internal fun eventCaption(event: DeviceEvent, zone: ZoneId, h24: Boolean = false): String =
+    listOfNotNull(EventFormat.timeRange(event, zone, h24 = h24), event.location?.takeIf { it.isNotBlank() }).joinToString(", ")
 
 /** One event as a row: its colour as a tick, the title, the time and place; the whole row opens the event. Used where rows stand alone (search). */
 @Composable
 internal fun EventRow(event: DeviceEvent, color: Color, zone: ZoneId, onClick: () -> Unit, modifier: Modifier = Modifier,
     dateLine: String? = null) {
     val colors = SuiteTheme.colors
-    val caption = listOfNotNull(dateLine, eventCaption(event, zone)).joinToString(", ")
+    val caption = listOfNotNull(dateLine, eventCaption(event, zone, LocalH24.current)).joinToString(", ")
     Row(
         modifier.fillMaxWidth().clip(AppShapes.card).background(colors.tray)
             .tappable(onClick, onClickLabel = "Open ${event.title.ifBlank { "event" }}")
