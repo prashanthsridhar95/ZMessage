@@ -160,7 +160,8 @@ private fun DigitsRow(state: State, typed: Boolean, pasteable: Boolean, onIntent
             }
             if (typed) {
                 val scale = LocalDensity.current.fontScale
-                val size = (maxWidth.value / (state.pad.display.length.coerceAtLeast(1) * CHAR_EM * scale)).coerceIn(MIN_DIGITS_SP, DIGITS_SP)
+                val chars = state.pad.display.length.coerceAtLeast(1)
+                val size = (maxWidth.value / (chars * CHAR_EM * scale)).coerceIn(MIN_DIGITS_SP, DIGITS_SP)
                 SuiteTicker(state.pad.display, live, SuiteType.number.copy(fontSize = size.sp), colors.ink)
             } else {
                 Text("Enter number", live, color = colors.muted, style = SuiteType.body.copy(fontSize = PLACEHOLDER_SP.sp), maxLines = 1)

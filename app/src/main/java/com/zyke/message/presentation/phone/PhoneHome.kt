@@ -128,7 +128,9 @@ private fun LazyListScope.homeSections(state: State, gate: EnterGate, onIntent: 
     }
     if (state.frequent.isNotEmpty()) {
         item(key = "frequent") {
-            SuiteTray(gutter.suiteEnter(gate, 2), title = "Often called") { PhoneRowsIn(state.frequent) { row -> FrequentRow(row, onIntent) } }
+            SuiteTray(gutter.suiteEnter(gate, 2), title = "Often called") {
+                PhoneRowsIn(state.frequent) { row -> FrequentRow(row, onIntent) }
+            }
         }
     }
     if (!state.access.canReadLog) item(key = "log") { LogNudge(gutter.suiteEnter(gate, 3), onIntent) }
@@ -152,8 +154,9 @@ private fun CallBackRow(callBack: CallBack, state: State, onIntent: (Intent) -> 
     val name = contact?.displayName ?: callBack.name ?: callBack.number
     val time = timeText(callBack.newestMillis)
     val times = if (callBack.missed > 1) "${callBack.missed} missed" else "Missed"
+    val spoken = (if (callBack.missed > 1) "$times calls" else "$times call") + " from $name, $time"
     val spec = RowSpec(
-        title = name, subtitle = "$times · $time", spoken = (if (callBack.missed > 1) "$times calls" else "$times call") + " from $name, $time", avatarName = contact?.displayName ?: callBack.name,
+        title = name, subtitle = "$times · $time", spoken = spoken, avatarName = contact?.displayName ?: callBack.name,
         contact = contact, clickLabel = "Call back $name", longClickLabel = "More actions", missed = true,
         subtitleIcon = callGlyph(CallType.MISSED)
     )
@@ -175,11 +178,12 @@ private fun CallBackRow(callBack: CallBack, state: State, onIntent: (Intent) -> 
 private fun LogNudge(modifier: Modifier, onIntent: (Intent) -> Unit) {
     SuiteTray(modifier, title = "Recent calls") {
         Text(
-            "Allow the call log to see who you missed and who you call most.", Modifier.padding(horizontal = Spacing.xl, vertical = Spacing.md),
-            style = SuiteType.body, color = SuiteTheme.colors.muted
+            "Allow the call log to see who you missed and who you call most.",
+            Modifier.padding(horizontal = Spacing.xl, vertical = Spacing.md), style = SuiteType.body, color = SuiteTheme.colors.muted
         )
         SuiteActionButton(
-            "Set up", { onIntent(Intent.SelectTab(Tab.HISTORY)) }, Modifier.padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.md),
+            "Set up", { onIntent(Intent.SelectTab(Tab.HISTORY)) },
+            Modifier.padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.md),
             style = SuiteActionStyle.Secondary
         )
     }
@@ -190,7 +194,10 @@ private fun LogNudge(modifier: Modifier, onIntent: (Intent) -> Unit) {
 private fun FavouriteGrid(favourites: List<ContactSummary>, modifier: Modifier, onIntent: (Intent) -> Unit) {
     val columns = if (LocalResponsive.current.stackRows) NARROW_COLUMNS else WIDE_COLUMNS
     Column(modifier.padding(horizontal = SuiteMetrics.gutter), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        Text("Favourites", Modifier.padding(start = Spacing.sm), style = SuiteType.overline, color = SuiteTheme.colors.accentInk, maxLines = 1)
+        Text(
+            "Favourites", Modifier.padding(start = Spacing.sm), style = SuiteType.overline, color = SuiteTheme.colors.accentInk,
+            maxLines = 1
+        )
         favourites.chunked(columns).forEach { chunk ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 chunk.forEach { contact -> FavouriteTile(contact, Modifier.weight(1f), onIntent) }
