@@ -48,6 +48,7 @@ import kotlinx.coroutines.launch
  * has ended stays for [InCallRules.ENDED_LINGER_MS] ([InCallLinger]) and then the screen closes. In the demo ([demo]) the repository and the
  * controller are the made-up [com.zyke.message.domain.phone.incall.DemoInCall] and the contacts are not asked.
  */
+@Suppress("TooManyFunctions")
 class InCallViewModel(
     private val repository: InCallRepository,
     private val controller: CallController,

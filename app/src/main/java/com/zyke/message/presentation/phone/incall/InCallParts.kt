@@ -110,8 +110,8 @@ private fun CallControlGrid(state: State, call: CallInfo, onIntent: (Intent) -> 
                     description = if (audio.muted) "Unmute the microphone" else "Mute the microphone"
                 )
                 CallControl(
-                    "Keypad", SuiteIcons.Keypad, { onIntent(Intent.OpenPanel(Panel.KEYPAD)) }, Modifier.weight(1f), enabled = actions.keypad,
-                    description = "Open the keypad"
+                    "Keypad", SuiteIcons.Keypad, { onIntent(Intent.OpenPanel(Panel.KEYPAD)) }, Modifier.weight(1f),
+                    enabled = actions.keypad, description = "Open the keypad"
                 )
                 CallControl(
                     AudioRoutes.label(audio.route), routeIcon(audio.route),

@@ -77,7 +77,9 @@ private fun ReturnBar(call: CallInfo, now: Long, onOpen: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         SuiteIcon(R.drawable.ic_phone_call_24, tint = colors.onAccent)
-        Text(RETURN_LABEL, Modifier.weight(1f), style = SuiteType.label, fontWeight = FontWeight.Bold, color = colors.onAccent, maxLines = 1)
+        Text(
+            RETURN_LABEL, Modifier.weight(1f), style = SuiteType.label, fontWeight = FontWeight.Bold, color = colors.onAccent, maxLines = 1
+        )
         Text(timer, style = SuiteType.label, color = colors.onAccent, maxLines = 1)
     }
 }
