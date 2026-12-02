@@ -29,7 +29,7 @@ class SuiteCalendarPolicyTest {
     @Test
     fun theTimeGridsCreateMoveAndStretchByDraggingAndUseTheSuiteColours() {
         val grid = calendar.body("fun Grid")
-        assertTrue("a long press and a drag on empty time makes an event in quarter hours", "createByDragging(" in grid && "Intent.NewEventRange(" in calendar.body("fun onCreate"))
+        assertTrue("a long press and a drag on empty time makes an event in quarter hours", "createByDragging(" in grid && "Intent.NewEventRange(" in Sources.declaring("fun TimeGridView").code)
         assertTrue("two fingers change the hour height", "pinchToZoom(" in grid && "Intent.HourHeightChanged(" in grid)
         assertTrue("a long press moves a block and its bottom edge stretches it", "detectDragGesturesAfterLongPress" in Sources.declaring("fun EventBlock").code && "detectVerticalDragGestures" in calendar.body("fun ResizeHandle"))
         assertTrue("a change is written as one rescheduling intent", "Intent.EventRescheduled(" in calendar.body("fun commitDrag"))

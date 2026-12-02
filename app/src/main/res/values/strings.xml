@@ -24,6 +24,11 @@
     <string name="report_failed">Couldn\'t prepare the report</string>
     <string name="widget_description">What is due and what is on today, from your messages</string>
     <string name="widget_title">Your day</string>
+    <string name="calendar_widget_title">Zyke Calendar agenda</string>
+    <string name="calendar_widget_description">Your next events from the phone's calendars; tap to open the day</string>
+    <string name="calendar_widget_needs_access">Open Zyke Calendar once and allow it to read your calendars to see your events here.</string>
+    <string name="calendar_widget_nothing">Nothing coming up. Enjoy the free time.</string>
+    <string name="calendar_widget_demo">Demo mode: no real events are shown on the home screen.</string>
     <string name="widget_empty_title">All clear</string>
     <string name="widget_empty_detail">Nothing due or on today</string>
     <string name="widget_needs_access_title">Allow SMS access</string>

@@ -253,14 +253,14 @@ def calendar_month(W, H, t):
     head = 28 + 70 + 28
     grid_h = H - head - panel - 80
     rh = grid_h / 5
-    maxe = 2 if rh >= 62 else 1
+    maxe = 3 if rh >= 96 else (2 if rh >= 62 else 1)
     out = ""
     for d, inm, i in cells:
         es = ev.get(d, []) if (inm or d in (29, 30) and not inm and i < 2) else ev.get(d, []) if False else (ev.get(d, []) if inm else ([] if i >= 33 else ev.get(d, [])))
         if not inm and i >= 33 and d == 1: es = [("New Year", "gold")]
         today = inm and d == 1
-        lines = "".join('<div class="el" style="--c:%s">%s</div>' % (evc(dark, k), html.escape(n)) for n, k in es[:maxe])
-        more = '<div class="more">+%d</div>' % (len(es) - maxe) if len(es) > maxe else ""
+        lines = "".join('<div class="el" style="--c:%s">%s</div>' % (evc(dark, k), html.escape(n)) for n, k in (es[:maxe] if len(es) <= maxe else es[:maxe - 1]))
+        more = '<div class="more">+%d more</div>' % (len(es) - maxe + 1) if len(es) > maxe else ""
         out += ('<div class="cell%s%s%s"><span class="dn%s">%s</span>%s%s</div>' %
                 (" out" if not inm else "", " has" if es else "", " sel" if today else "", " today" if today else "", d, lines, more))
     wk = "".join("<i>%s</i>" % c for c in "SMTWTFS")
@@ -288,6 +288,8 @@ def calendar_week(W, H, t):
                 (34 + col * colw + 1, colw - 2, (start - 8) * hh, dur * hh - 2, evc(dark, k), html.escape(title)))
     blks = (block(2, 9.5, 0.75, "Standup", "work") + block(2, 12, 0.5, "Bill", "bill") + block(3, 10, 1.5, "Dentist", "work") + block(5, 14, 2, "Offsite", "work") + block(1, 11, 1, "Gym", "home") +
             block(4, 9, 1, "Review", "work"))
+    ghost = '<div class="blk ghost" style="left:%.1fpx;width:%.1fpx;top:%.1fpx;height:%.1fpx"><b>New event</b><small>1:15 - 2:30 PM</small></div>' % (34 + 4 * colw + 1, colw - 2, (13.25 - 8) * hh, 1.25 * hh)
+    blks += ghost
     now = '<div class="now" style="top:%.1fpx"></div>' % ((10.4 - 8) * hh)
     top = topbar("29 Nov – 5 Dec", "2026 · week 49", ["ic_search_24", "ic_tune_24"])
     body = ('<div class="wdays">%s</div><div class="allday"><small>All day</small><div class="chip">Priya\'s birthday</div></div>'
@@ -316,6 +318,27 @@ def calendar_agenda(W, H, t):
             day(4, "FRI", [("All day", "Rent due", "Bills", "bill"), ("16:00", "Review", "Work", "work")]) +
             day(5, "SAT", [("All day", "Priya's birthday", "Contacts", "fun")]))
     return status() + '<div class="col scroll nopad">' + topbar("Agenda", "Next 30 days", ["ic_search_24", "ic_tune_24"]) + '<div class="pad20">%s</div></div>' % body + cal_bar(3)
+
+def calendar_detail(W, H, t):
+    dark = t["dark"]
+    body = ('<div class="pad20"><div class="hero" style="--c:%s"><i></i><div><h2>Design review</h2><div class="when">Wed 2 Dec, 3:00 - 4:00 PM</div><small>Repeats every week on Wednesday</small></div></div>'
+            '<div class="btnbig">Join Google Meet</div>'
+            + tray("Going?", '<div class="chips"><span class="chip on">Yes</span><span class="chip">Maybe</span><span class="chip">No</span></div>')
+            + tray("Location", '<b>Room 4, Bengaluru</b><div class="chips"><span class="chip on">%s Open in maps</span><span class="chip">Copy</span></div>' % ic("ic_place_24", 16))
+            + tray("Reminders", '<div class="chips"><span class="chip on">10 minutes before</span><span class="chip">+ 30 minutes</span><span class="chip">+ 1 hour</span></div>')
+            + tray("Guests", '<b>3 guests: 2 yes, 1 no reply</b><small>Asha Rao, organiser</small><small>Dev Patel</small>')
+            + '<div class="chips"><span class="chip">Share</span><span class="chip">Duplicate</span></div></div>' % ())
+    return status() + '<div class="col scroll nopad">' + topbar("Event", None, ["ic_more_vert_24"]) + body + '</div>'
+
+def calendar_form(W, H, t):
+    body = ('<div class="pad20"><div class="field"><small>Quick add</small><b>Lunch tomorrow 1pm at Cafe</b></div>'
+            '<div class="chips"><span class="chip on">Wed 2 Dec</span><span class="chip on">1:00 PM</span><span class="chip on">at Cafe</span></div>'
+            '<div class="field big"><small>Title</small><b>Lunch</b></div>'
+            + tray("When", '<div class="row2"><span>All-day</span><span class="sw"></span></div><div class="row2"><span>Starts</span><b>Wed 2 Dec, 1:00 PM</b></div><div class="row2"><span>Ends</span><b>Wed 2 Dec, 2:00 PM</b></div>')
+            + tray("Repeat and reminders", '<div class="row2"><span>Repeat</span><b>Does not repeat</b></div><div class="row2"><span>Reminder</span><b>30 minutes before</b></div>')
+            + tray("More", '<div class="chips"><span class="chip on">Busy</span><span class="chip">Free</span></div><div class="swatches"><i style="--c:#D50000"></i><i style="--c:#F6BF26"></i><i style="--c:#33B679"></i><i style="--c:#039BE5"></i><i style="--c:#8E24AA"></i></div>')
+            + '</div>')
+    return status() + '<div class="col scroll nopad">' + topbar("New event", None, []) + body + '</div><div class="savebar"><div class="btnbig">Save</div></div>'
 
 # ---- page ----------------------------------------------------------------------------------------
 CSS = """
@@ -415,7 +438,7 @@ body{background:#8c867b;font-family:PJ,sans-serif;display:flex;gap:28px;padding:
 .cell:nth-child(7n){border-right:0}.cell.has{background:var(--wash)}.cell.sel{background:var(--wash2)}
 .dn{display:inline-flex;width:24px;height:24px;align-items:center;justify-content:center;font:600 12px PJ}.cell.out .dn{opacity:.45}
 .dn.today{background:var(--acc);color:var(--on);-webkit-mask:%(m)s center/100%% 100%%;font-weight:800}
-.el{font:600 9px/12px PJ;margin-top:2px;padding-left:4px;border-left:3px solid var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:1px}
+.el{font:600 9px/13px PJ;margin-top:2px;padding-left:4px;border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 26%%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:3px}
 .more{font:700 9px PJ;color:var(--muted);margin-top:2px;padding-left:4px}
 .panel{position:absolute;left:0;right:0;bottom:80px;background:var(--tray);border-radius:28px 28px 0 0;padding:14px 20px;z-index:2}
 .panel:before{content:"";display:block;width:36px;height:4px;border-radius:2px;background:var(--hair);margin:-6px auto 10px}
@@ -428,7 +451,13 @@ body{background:#8c867b;font-family:PJ,sans-serif;display:flex;gap:28px;padding:
 .allday{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--hair);margin-top:4px}.allday small{width:34px;font:600 9px PJ;color:var(--muted)}.allday .chip{height:26px;font-size:11px;padding:0 10px}
 .tg{position:relative;margin-top:0}
 .hl{position:absolute;left:0;right:0;border-top:1px solid var(--hair)}.hl small{position:absolute;top:-7px;left:0;background:var(--paper);font:600 9px PJ;color:var(--muted);padding-right:3px}
-.blk{position:absolute;background:color-mix(in srgb,var(--c) 22%%,var(--paper));border-left:3px solid var(--c);border-radius:6px;padding:2px 4px;overflow:hidden}.blk b{font:700 9px PJ}.blk.wide{left:40px;right:0;padding:6px 10px;border-radius:12px}.blk.wide b{font-size:13px;display:block}.blk.wide small{font:500 11px PJ;color:var(--muted)}
+.blk{position:absolute;background:color-mix(in srgb,var(--c) 22%%,var(--paper));border-left:3px solid var(--c);border-radius:6px;padding:2px 4px;overflow:hidden}.blk b{font:700 9px PJ}.hero{display:flex;text-align:left;align-items:stretch;gap:12px;background:var(--wash);border-radius:20px;padding:16px;margin-bottom:12px}.hero i{display:block;flex:none;width:6px;min-height:40px;border-radius:3px;background:var(--c)}.hero h2{font:800 20px PJ}.when{font:600 13px PJ;color:var(--acci);margin-top:4px}.hero small{font:500 11px PJ;color:var(--muted)}
+.ph small{display:block}.chips .chip{display:inline-flex}.btnbig{background:var(--acc);color:var(--on);border-radius:999px;text-align:center;font:700 15px PJ;padding:15px;margin:0 0 12px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.chip{display:inline-flex;gap:4px;align-items:center;background:var(--wash2);border-radius:999px;padding:7px 12px;font:600 12px PJ}.chip.on{background:var(--acc);color:var(--on)}
+.field{background:var(--tray);border-radius:16px;padding:10px 14px;margin:10px 0}.field small{display:block;font:600 10px PJ;color:var(--muted)}.field b{font:700 15px PJ}.field.big b{font-size:22px}
+.row2{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--hair);font:500 13px PJ}.row2 b{font:700 13px PJ}.sw{width:38px;height:22px;border-radius:11px;background:var(--hair)}
+.swatches{display:flex;gap:10px;margin-top:12px}.swatches i{width:28px;height:28px;border-radius:50%%;background:var(--c)}.savebar{position:absolute;left:0;right:0;bottom:0;padding:12px 20px;background:var(--paper)}
+.blk.ghost{background:color-mix(in srgb,var(--acc) 40%%,var(--paper));border:1.5px solid var(--acc);border-left-width:1.5px}.blk.ghost small{display:block;font:600 8px PJ}.blk.wide{left:40px;right:0;padding:6px 10px;border-radius:12px}.blk.wide b{font-size:13px;display:block}.blk.wide small{font:500 11px PJ;color:var(--muted)}
 .now{position:absolute;left:30px;right:0;border-top:2px solid var(--acc)}.now:before{content:"";position:absolute;left:-4px;top:-5px;width:8px;height:8px;border-radius:4px;background:var(--acc)}
 .ag{display:flex;gap:10px;align-items:flex-start;margin-bottom:6px}.ag .tray{flex:1;margin:0}.dbadge{width:50px;height:58px;background:var(--tray);display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none}.dbadge b{font:800 20px PJ}.dbadge small{font:700 9px PJ;color:var(--muted);letter-spacing:1px}.dbadge.today{background:var(--acc);color:var(--on)}.dbadge.today small{color:var(--on)}
 """
@@ -446,6 +475,8 @@ SCREENS = {
     "calendar-week": calendar_week,
     "calendar-day": calendar_day,
     "calendar-agenda": calendar_agenda,
+    "calendar-detail": calendar_detail,
+    "calendar-form": calendar_form,
 }
 APP = {"phone": "phone", "contacts": "contacts", "calendar": "calendar"}
 

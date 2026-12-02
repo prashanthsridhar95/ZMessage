@@ -18,7 +18,8 @@ object WidgetAgenda {
      * A time on a later day carries the weekday ("Thu 10:00").
      */
     fun rows(
-        events: List<DeviceEvent>, now: Instant, zone: ZoneId, max: Int = DEFAULT_ROWS, h24: Boolean = false, locale: Locale = Locale.getDefault()
+        events: List<DeviceEvent>, now: Instant, zone: ZoneId, max: Int = DEFAULT_ROWS, h24: Boolean = false,
+        locale: Locale = Locale.getDefault()
     ): List<WidgetRow> {
         val today = now.atZone(zone).toLocalDate()
         val nowMillis = now.toEpochMilli()

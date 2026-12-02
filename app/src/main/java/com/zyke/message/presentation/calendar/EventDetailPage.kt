@@ -157,7 +157,8 @@ private fun ReminderLines(event: DeviceEvent, canChange: Boolean, onIntent: (Int
             val label = EventFormat.reminder(reminder.minutesBefore)
             if (canChange) {
                 SuiteChip(
-                    label, true, { onIntent(Intent.ReminderRemovedFromEvent(reminder.minutesBefore)) }, description = "Remove reminder: $label"
+                    label, true, { onIntent(Intent.ReminderRemovedFromEvent(reminder.minutesBefore)) },
+                    description = "Remove reminder: $label"
                 )
             } else {
                 Text(label, style = SuiteType.body)
