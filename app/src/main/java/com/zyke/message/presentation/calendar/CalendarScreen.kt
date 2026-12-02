@@ -81,7 +81,7 @@ internal fun CalendarScreen(state: State, onIntent: (Intent) -> Unit, modifier: 
                     )
                 }
                 Box(Modifier.weight(1f).nestedScroll(scrollWatch).padding(bottom = if (month) 0.dp else suiteBottomInset())) {
-                    SuiteTabSwap(state.view, { it.ordinal }, Modifier.fillMaxSize()) { view ->
+                    SuiteTabSwap(state.view, { it.ordinal }, Modifier.fillMaxSize(), keepAlive = 2) { view ->
                         when (view) {
                             ViewMode.MONTH -> MonthView(state, onIntent)
                             ViewMode.WEEK -> TimeGridView(state, CalendarGrid.weekDays(state.anchor, state.firstDay), onIntent)

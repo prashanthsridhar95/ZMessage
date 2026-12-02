@@ -1,30 +1,24 @@
 package com.zyke.message.presentation.phone
 
-import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.zyke.message.domain.contacts.ContactPhotoSource
 import com.zyke.message.domain.contacts.NoContactPhotos
 import com.zyke.message.presentation.suite.SuiteAvatar
+import com.zyke.message.presentation.suite.rememberSuitePhoto
 import com.zyke.message.presentation.theme.IconSize
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /** Where contact pictures come from (the container's source; none in Demo mode). Provided by the activity. */
 internal val LocalPhonePhotos = staticCompositionLocalOf<ContactPhotoSource> { NoContactPhotos }
@@ -43,12 +37,7 @@ internal fun PhoneIcon(icon: Int, modifier: Modifier = Modifier, tint: Color = M
  */
 @Composable
 internal fun PhoneAvatar(name: String?, contactId: Long?, hasPhoto: Boolean, modifier: Modifier = Modifier, size: Dp = 44.dp) {
-    val photos = LocalPhonePhotos.current
-    val photo by produceState<ImageBitmap?>(null, contactId, hasPhoto) {
-        value = if (contactId == null || !hasPhoto) null else withContext(Dispatchers.IO) {
-            photos.photo(contactId, true)?.let { bytes -> BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }
-        }
-    }
+    val photo = rememberSuitePhoto(LocalPhonePhotos.current, contactId, hasPhoto, size)
     SuiteAvatar(name, modifier, size, photo)
 }
 

@@ -30,6 +30,7 @@ import com.zyke.message.presentation.contacts.ContactsHomeContract.Tab
 import com.zyke.message.presentation.suite.SuiteFab
 import com.zyke.message.presentation.suite.SuiteGlyphButton
 import com.zyke.message.presentation.suite.SuiteIcons
+import com.zyke.message.presentation.suite.SuiteTabSwap
 import com.zyke.message.presentation.suite.SuiteTheme
 import com.zyke.message.presentation.suite.SuiteTopBar
 import com.zyke.message.presentation.suite.aboveBar
@@ -57,6 +58,9 @@ fun ContactsHomeScreen(state: State, onIntent: (Intent) -> Unit, modifier: Modif
     }
 }
 
+/** The page number of an open group, after the three tabs. */
+private const val GROUP_PAGE = 3
+
 @Composable
 private fun HomeBody(state: State, onIntent: (Intent) -> Unit) {
     val contactsList = rememberLazyListState()
@@ -75,11 +79,13 @@ private fun HomeBody(state: State, onIntent: (Intent) -> Unit) {
     val count = remember(state.contacts, state.filter) { state.visible.size }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            when {
-                group != null -> GroupMembers(group, state.groupMembers, open, membersList)
-                state.tab == Tab.CONTACTS -> ContactsTab(state, onIntent, contactsList)
-                state.tab == Tab.FAVOURITES -> FavouritesTab(state.byFilter(state.favourites), open, favouritesList)
-                else -> GroupsTab(state.groups, { onIntent(Intent.GroupOpened(it)) }, groupsList)
+            SuiteTabSwap(if (group != null) GROUP_PAGE else state.tab.ordinal, { it }, Modifier.fillMaxSize()) { page ->
+                when (page) {
+                    GROUP_PAGE -> if (group != null) GroupMembers(group, state.groupMembers, open, membersList)
+                    Tab.CONTACTS.ordinal -> ContactsTab(state, onIntent, contactsList)
+                    Tab.FAVOURITES.ordinal -> FavouritesTab(state.byFilter(state.favourites), open, favouritesList)
+                    else -> GroupsTab(state.groups, { onIntent(Intent.GroupOpened(it)) }, groupsList)
+                }
             }
             HomeHeader(state, group, count, collapse, onIntent)
             if (state.tab == Tab.CONTACTS && group == null && !state.searching) {

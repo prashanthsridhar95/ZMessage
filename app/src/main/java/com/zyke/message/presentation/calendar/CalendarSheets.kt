@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import com.zyke.message.presentation.common.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,7 +50,7 @@ import com.zyke.message.domain.calendar.EventScope
 @Composable
 internal fun CalendarsSheet(state: State, onIntent: (Intent) -> Unit) {
     val close = { onIntent(Intent.SheetClosed) }
-    val byAccount = state.calendars.groupBy { it.accountName to it.accountType }
+    val byAccount = remember(state.calendars) { state.calendars.groupBy { it.accountName to it.accountType } }
     AdaptiveSheet(title = "Calendars", onDismiss = close) {
         Column(
             Modifier.fillMaxWidth().padding(horizontal = Spacing.xl), verticalArrangement = Arrangement.spacedBy(SuiteMetrics.blockGap)

@@ -51,8 +51,8 @@ fun EnterGate.rememberIsEntering(index: Int): Boolean {
 }
 
 /**
- * Fades an item in while it rises [Motion.ENTER_RISE_DP] dp, each a little after the one before (see MotionMath: 40 ms
- * apart, only the first eight, over in about half a second). Only on the first showing of the screen (see [EnterGate]);
+ * Fades an item in while it rises [Motion.ENTER_RISE_DP] dp, each a little after the one before (see MotionMath: 30 ms
+ * apart, only the first eight, over in about 400 ms). Only on the first showing of the screen (see [EnterGate]);
  * after that, for items beyond the eighth and when motion is reduced, it returns the modifier unchanged and nothing is
  * allocated. The progress is read inside graphicsLayer, so a frame redraws the item and does not recompose it.
  */

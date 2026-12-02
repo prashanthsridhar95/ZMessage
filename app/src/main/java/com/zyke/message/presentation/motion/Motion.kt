@@ -24,23 +24,23 @@ import com.zyke.message.presentation.common.rememberReduceMotion
  *
  * Every animation in the app asks [rememberMotion] for its spec. It returns instant specs (and no-op transitions) when
  * the person turned system animations off or lite mode is on (see rememberReduceMotion), so there is one switch and
- * nothing can forget it. Raw `tween(` / `spring(` outside this package is caught by MotionPolicyTest.
+ * nothing can forget it. The timing scale: micro 90 to 120 ms (INSTANT_MS, QUICK_MS), standard 180 to 200 ms (TAB_MS, STANDARD_MS), emphasized 300 ms. Raw `tween(` / `spring(` outside this package is caught by MotionPolicyTest.
  */
 object Motion {
     /** A touch acknowledged. */
     const val INSTANT_MS = 90
 
     /** Small state changes: a switch, a press release, an icon fill, an item leaving. */
-    const val QUICK_MS = 160
+    const val QUICK_MS = 120
 
     /** The default: an item entering, a card expanding, a page or sheet moving. */
-    const val STANDARD_MS = 240
+    const val STANDARD_MS = 200
 
     /** Bigger arrivals: a bar growing to its value, a hero figure settling. */
-    const val EMPHASIZED_MS = 360
+    const val EMPHASIZED_MS = 300
 
     /** Switching tab: a short shared-axis slide. */
-    const val TAB_MS = 200
+    const val TAB_MS = 180
 
     /** A money figure counting to its new value. */
     const val COUNT_MS = 400

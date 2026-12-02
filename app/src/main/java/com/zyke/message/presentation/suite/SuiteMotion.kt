@@ -29,7 +29,6 @@ import androidx.compose.ui.unit.dp
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.motion.EnterGate
 import com.zyke.message.presentation.motion.Motion
-import com.zyke.message.presentation.motion.SlideSwap
 import com.zyke.message.presentation.motion.enterOnce
 import com.zyke.message.presentation.motion.pressFeedback
 import com.zyke.message.presentation.motion.rememberEnterGate
@@ -43,14 +42,13 @@ import com.zyke.message.presentation.motion.rememberMotion
 
 private const val TICKER_RISE_DP = 10
 private const val POP_FROM = 1.25f
-private const val TAB_SLIDE_DP = 16f
 
 /** The gate of one screen's staggered entrance: the first showing only, kept across rotation and tab changes. Pair with [suiteEnter]. */
 @Composable
 fun rememberSuiteEntrance(): EnterGate = rememberEnterGate()
 
 /**
- * A list item's one-shot entrance: it fades in while it rises 12 dp, each a little after the one before (40 ms apart, only the first eight).
+ * A list item's one-shot entrance: it fades in while it rises 12 dp, each a little after the one before (30 ms apart, only the first eight).
  * Never replays on scroll, recomposition or when the person comes back to the tab; unchanged when motion is reduced.
  */
 @Composable
@@ -60,19 +58,6 @@ fun Modifier.suiteEnter(gate: EnterGate, index: Int): Modifier = enterOnce(gate,
 @Composable
 fun Modifier.suitePress(source: InteractionSource, scale: Float = Motion.PRESSED_SCALE): Modifier =
     pressFeedback(source, pressedScale = scale, pressedAlpha = 1f)
-
-/**
- * Changes between the places of an app (Home, Dialer, History): a short shared-axis slide that follows the order of [order] (the new place
- * arrives from the right when its number is higher), with a fade, 200 ms. A fade through when the two are not neighbours is not needed:
- * the travel is only 16 dp, so a jump from the first to the third reads the same. Instant when motion is reduced.
- */
-@Composable
-fun <S> SuiteTabSwap(targetState: S, order: (S) -> Int, modifier: Modifier = Modifier, content: @Composable (S) -> Unit) {
-    SlideSwap(
-        targetState, { from, to -> order(to).compareTo(order(from)) }, modifier,
-        maxSlideDp = TAB_SLIDE_DP, label = "suite-tab", content = content
-    )
-}
 
 /**
  * A panel that opens and closes with a soft spring (it grows from its top edge while fading in, and closes quicker): the keypad panel, a

@@ -9,12 +9,12 @@ import java.math.RoundingMode
  */
 object MotionMath {
     /** The gap between one item starting to enter and the next. */
-    const val STAGGER_STEP_MS = 40
+    const val STAGGER_STEP_MS = 30
 
     /** Only this many items (from the top) are staggered; the rest simply appear, so a long list never makes anyone wait. */
     const val STAGGER_CAP = 8
 
-    /** The longest any item waits, so the whole entrance is over within about half a second. */
+    /** The longest any item waits (210 ms), so the whole entrance is over in about 400 ms. */
     const val STAGGER_MAX_DELAY_MS = STAGGER_STEP_MS * (STAGGER_CAP - 1)
 
     /** Whether the item at [index] takes part in the staggered entrance at all. */

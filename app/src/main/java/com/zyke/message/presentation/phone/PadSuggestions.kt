@@ -37,6 +37,9 @@ internal data class PadSuggestion(
 internal object PadSuggestions {
     private const val LIMIT = 30
 
+    /** Calls taken before the people and repeated numbers are removed, so the list still fills. */
+    private const val CALL_HEADROOM = 3
+
     fun of(state: State): List<PadSuggestion> {
         val digits = state.pad.digits.filter { it.isDigit() }
         val typed = digits.isNotEmpty()
@@ -46,12 +49,14 @@ internal object PadSuggestions {
             contact.primaryNumber?.let { PadSuggestion(it, contact.displayName, contact, top) }
         }
         val often = if (typed) emptyList() else state.frequent.map { PadSuggestion(it.number, it.name, it.contact, top) }
-        val calls = state.recents.days.flatMap { it.groups }
+        // A sequence stops at the first screenful of matches, so typing on a log of thousands of calls does not walk all of them.
+        val calls = state.recents.days.asSequence().flatMap { it.groups.asSequence() }
             .filter { group -> group.callable && (!typed || group.number.filter { it.isDigit() }.contains(digits)) }
             .map { group ->
                 val contact = SuiteLinks.numberKey(group.number)?.let { state.recents.contacts[it] }
                 PadSuggestion(group.number, contact?.displayName ?: group.name, contact, past, group.entries, group.latest.dateMillis)
             }
+            .take(LIMIT * CALL_HEADROOM).toList()
         return once(people + often + calls).take(LIMIT)
     }
 

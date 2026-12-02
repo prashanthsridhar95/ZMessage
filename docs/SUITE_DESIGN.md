@@ -97,7 +97,8 @@ Everything goes through the Motion funnel (`rememberMotion`: `tween`, `snappy`, 
 - A press dips the control (`pressFeedback`, 0.96) and a key shows a thin accent ring; release springs back (snappy).
 - The bottom bar's selected item fills its glyph in over the outline (`Motion.STANDARD_MS`), as in Zyke Message.
 - The large title shrinks with the scroll position, read while drawing (no recomposition).
-- A page or sheet moves 240 ms; a list item enters once (`enterOnce`); the month does not animate cell by cell.
+- The timing scale (`Motion`): micro 90 to 120 ms (a press, a tick, an item leaving), standard 180 to 200 ms (a tab change, a page, an item entering), emphasized 300 ms (a hero settling). A press dips to 0.96 in a quick spring. Every animation can be interrupted; nothing waits for another to finish.
+- A page or sheet moves 200 ms; a list item enters once (`enterOnce`); the month does not animate cell by cell.
 - A tap on a key, chip or primary button ticks; a long press buzzes; a destructive confirm uses the firmer buzz (`rememberHaptics`).
 
 ### 7a. The shared motion kit (`presentation/suite/SuiteMotion.kt`)
@@ -107,9 +108,9 @@ the entrance plays once.
 
 | Symbol | What it does |
 |---|---|
-| `rememberSuiteEntrance()` and `Modifier.suiteEnter(gate, index)` | the staggered one-shot list entrance (`enterOnce`): fade and a 12 dp rise, 40 ms apart, only the first eight, never again on scroll or when the person returns to the tab |
+| `rememberSuiteEntrance()` and `Modifier.suiteEnter(gate, index)` | the staggered one-shot list entrance (`enterOnce`): fade and a 12 dp rise, 30 ms apart, only the first eight, never again on scroll or when the person returns to the tab |
 | `Modifier.suitePress(source, scale)` | the press dip (0.96) of a key, row or button; pass the click's interaction source |
-| `SuiteTabSwap(targetState, order) { }` | the shared-axis slide (16 dp, 200 ms, with a fade) between the places of an app; the direction follows `order` |
+| `SuiteTabSwap(targetState, order, keepAlive) { }` (`SuiteTabs.kt`) | the tab host: a place that was shown stays composed (the last three, two for Calendar), so a change back is a 180 ms fade with a 12 dp shared-axis shift and no rebuild; the old place fades in 90 ms, is inert and hidden from a screen reader meanwhile; only opacity and a small shift animate, never the size of the content |
 | `SuiteExpand(visible) { }` | a panel that grows from its top edge with a soft spring and closes faster: the keypad panel, a row's actions |
 | `Modifier.suitePop(trigger)` | a small pop (25 % to 100 %) when `trigger` changes: a badge whose count went up; nothing on the first showing |
 | `SuiteTicker(text, style, color)` | text whose new or changed characters rise 10 dp into place: the dialled number; nothing on the first showing |

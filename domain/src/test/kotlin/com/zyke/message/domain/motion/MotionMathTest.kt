@@ -10,8 +10,8 @@ class MotionMathTest {
     @Test
     fun theFirstItemDoesNotWaitAndEachNextOneWaitsALittleLonger() {
         assertEquals(0, MotionMath.staggerDelayMs(0))
-        assertEquals(40, MotionMath.staggerDelayMs(1))
-        assertEquals(120, MotionMath.staggerDelayMs(3))
+        assertEquals(30, MotionMath.staggerDelayMs(1))
+        assertEquals(90, MotionMath.staggerDelayMs(3))
     }
 
     @Test
