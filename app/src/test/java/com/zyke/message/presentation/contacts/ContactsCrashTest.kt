@@ -91,7 +91,7 @@ class ContactsCrashTest {
         val log = object : CallLogRepository by NoCallLogRepository {
             override fun observeHistory(number: String): Flow<List<CallLogEntry>> = flow { throw SecurityException("READ_CALL_LOG") }
         }
-        val texts = MessagePreviewSource { flow<List<MessagePreview>> { throw RuntimeException("inbox") } }
+        val texts = MessagePreviewSource { flow<List<MessagePreview>> { throw UnsupportedOperationException("inbox") } }
         val vm = ContactDetailViewModel(deps(callLog = log, texts = texts))
         vm.onIntent(ContactDetailContract.Intent.Started(ContactRef.Id(1)))
         advanceUntilIdle()
@@ -103,8 +103,8 @@ class ContactsCrashTest {
     @Test fun aProviderThatThrowsIsAContactThatIsGoneNotACrash() = runTest {
         val broken = object : ContactsRepository by good {
             override fun observeContacts(): Flow<List<ContactSummary>> = flow { throw SecurityException("READ_CONTACTS") }
-            override suspend fun get(id: Long): Contact? = throw IllegalStateException("provider")
-            override suspend fun getByLookupKey(lookupKey: String): Contact? = throw IllegalStateException("provider")
+            override suspend fun get(id: Long): Contact? = error("provider")
+            override suspend fun getByLookupKey(lookupKey: String): Contact? = error("provider")
         }
         val vm = ContactDetailViewModel(deps(repository = broken))
         vm.onIntent(ContactDetailContract.Intent.Started(ContactRef.LookupKey("stale")))
@@ -122,9 +122,9 @@ class ContactsCrashTest {
     @Test fun theHomeSurvivesProvidersThatThrow() = runTest {
         val broken = object : ContactsRepository by good {
             override fun observeContacts(): Flow<List<ContactSummary>> = flow { throw SecurityException("READ_CONTACTS") }
-            override fun observeFavourites(): Flow<List<ContactSummary>> = flow { throw RuntimeException("db") }
-            override suspend fun groups() = throw RuntimeException("db")
-            override suspend fun search(query: String, limit: Int): List<ContactSummary> = throw RuntimeException("db")
+            override fun observeFavourites(): Flow<List<ContactSummary>> = flow { throw UnsupportedOperationException("db") }
+            override suspend fun groups() = throw UnsupportedOperationException("db")
+            override suspend fun search(query: String, limit: Int): List<ContactSummary> = throw UnsupportedOperationException("db")
         }
         val vm = ContactsHomeViewModel(deps(repository = broken))
         vm.onIntent(ContactsHomeContract.Intent.Started)

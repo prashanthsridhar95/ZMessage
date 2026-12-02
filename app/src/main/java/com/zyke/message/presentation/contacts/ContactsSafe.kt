@@ -38,6 +38,7 @@ internal fun ViewModel.launchSafely(block: suspend CoroutineScope.() -> Unit): J
 }
 
 /** The answer of [block], or [fallback] when it throws (cancellation aside). */
+@Suppress("TooGenericExceptionCaught") // a provider may throw anything; none of it may reach the main thread
 internal suspend fun <T> attempt(fallback: T, block: suspend () -> T): T = try {
     block()
 } catch (error: CancellationException) {
