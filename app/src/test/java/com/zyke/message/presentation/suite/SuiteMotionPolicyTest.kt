@@ -17,7 +17,7 @@ class SuiteMotionPolicyTest {
     fun theKitUsesTheFunnelAndNeverLoops() {
         assertFalse("no raw spec", Regex("""(?<![\w.])(tween|spring|snap|keyframes)\s*[(<]""").containsMatchIn(code))
         assertFalse("no loop", Regex("""rememberInfiniteTransition|infiniteRepeatable|RepeatMode""").containsMatchIn(code))
-        assertTrue("every helper asks the funnel", code.split("@Composable").drop(1).all { "rememberMotion()" in it || "SlideSwap(" in it ||
+        assertTrue("every helper asks the funnel", Regex("(?m)^@Composable").split(code).drop(1).all { "rememberMotion()" in it || "SlideSwap(" in it ||
             "enterOnce(" in it || "pressFeedback(" in it || "rememberEnterGate()" in it || "TickerChar(" in it })
     }
 

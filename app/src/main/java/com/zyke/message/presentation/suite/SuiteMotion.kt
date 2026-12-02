@@ -69,7 +69,8 @@ fun Modifier.suitePress(source: InteractionSource, scale: Float = Motion.PRESSED
 @Composable
 fun <S> SuiteTabSwap(targetState: S, order: (S) -> Int, modifier: Modifier = Modifier, content: @Composable (S) -> Unit) {
     SlideSwap(
-        targetState, { from, to -> order(to).compareTo(order(from)) }, modifier, maxSlideDp = TAB_SLIDE_DP, label = "suite-tab", content = content
+        targetState, { from, to -> order(to).compareTo(order(from)) }, modifier,
+        maxSlideDp = TAB_SLIDE_DP, label = "suite-tab", content = content
     )
 }
 
