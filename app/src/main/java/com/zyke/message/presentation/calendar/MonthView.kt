@@ -88,6 +88,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import com.zyke.message.presentation.motion.rememberHaptics
+import androidx.compose.ui.graphics.CompositingStrategy
 
 private val NumberSize = 24.dp
 private val NumberArea = 28.dp
@@ -154,6 +155,7 @@ internal fun MonthView(state: State, onIntent: (Intent) -> Unit, modifier: Modif
                 Modifier.weight(share).graphicsLayer {
                     translationX = -pager.currentPageOffsetFraction * parallax
                     alpha = 1f - kotlin.math.abs(pager.currentPageOffsetFraction) * 0.5f
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
                 }
             ) { PanelHandle(share, total, resize) { dragging = it } }
         }
