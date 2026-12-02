@@ -199,6 +199,10 @@ Every mock shows light and dark at 360 dp and 320 dp (left to right: 360 light, 
 
 ![calendar-agenda](design/suite/calendar-agenda.png)
 
+![calendar-detail](design/suite/calendar-detail.png)
+
+![calendar-form](design/suite/calendar-form.png)
+
 
 ### Phone
 
@@ -292,11 +296,8 @@ Birthdays and events are not on Home either: the Contacts port gives no dates an
 
 ### Calendar
 
-- **Month** (`calendar-month.png`): a two-line title (the month large, the year in accent under it) with Today (a pebble with today's date), Search and Calendars at the end; weekday capitals; a **grid that takes all the height above the agenda panel**
-  (rows by weight; a day shows its number, up to two event lines with the event colour as a left tick, and "+N"; days with events have a faint wash, today is the accent pebble, the selected day a strong wash); the swipe turns the month.
-  Under it the **agenda panel** (a rounded-top tray above the bar): the selected day, "Today", the count, an Add chip, then that day's events (time, colour tick, title, calendar) and bills from Zyke Message; empty is `SuiteEmptyState(Calendar)` in a smaller size.
-  The bottom bar switches the view: Month, Week, Day, Agenda.
-- **Week** (`calendar-week.png`): title with the range and the week number; weekday letters with date pebbles (today accent); an all-day row; the hour grid with event blocks (wash of the event colour, left tick) and the now line; FAB.
+- **Month** (`calendar-month.png`): a two-line title (the month large, the year in accent under it) with Today (a pebble with today's date), Search and Calendars at the end; weekday capitals; a **horizontal pager of month grids** (spring, parallax on the day panel) taking all the height above the panel; each day cell is the date and **tinted chips** (a wash of the event's colour with a tick, up to as many as fit, then "+N more"; compact density shrinks them); a long press on a day makes an event. The **day panel** (a rounded-top tray) snaps to peek, half or full by its handle and lists the selected day (time, colour tick, title, calendar), bills, renewals and trips from Zyke Message; empty is one calm line.
+- **Week** (`calendar-week.png`): title with the range and the week number; weekday letters with date pebbles (today accent); an all-day row that opens; the hour grid with event blocks (wash of the event colour, left tick, as much text as the height allows), the now line, pinch to zoom the hours, **long press and drag on empty time for a ghost block in 15 minute steps** (shown in the mock), long press to move, bottom edge to stretch; FAB.
 - **Day** (`calendar-day.png`): title "Tue 1 Dec"; all-day chips; the hour grid with wide event blocks (title, calendar); the now line; FAB.
 - **Agenda** (`calendar-agenda.png`): each day a date pebble badge (today in accent) beside a tray of that day's events; FAB.
 
