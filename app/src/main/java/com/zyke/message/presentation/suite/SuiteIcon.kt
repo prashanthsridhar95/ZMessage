@@ -58,6 +58,11 @@ object SuiteIcons {
     val Event = R.drawable.baseline_event_24
     val Link = R.drawable.ic_contacts_link_24
     val Notes = R.drawable.ic_contacts_notes_24
+    val Share = R.drawable.ic_share_24
+    val Copy = R.drawable.baseline_content_copy_24
+    val Directions = R.drawable.ic_contacts_directions_24
+    val Delete = R.drawable.ic_delete_24
+    val Check = R.drawable.baseline_check_24
 }
 
 /**

@@ -24,7 +24,7 @@ internal class Modules(context: Context, demo: Boolean) {
     val ai = AiModule(context, demo, appScope) { settings.customCategories }
     val email = EmailModule(context, demo)
     val trips = TripsModule(context, demo)
-    val contacts = ContactsModule(context, demo)
+    val contacts = ContactsModule(context, demo) { messaging }
     val phone = PhoneModule(context, demo)
     val inbox = InboxModule(demo, appScope, messaging, settings, money, logos, email)
     val calendar = CalendarModule(context, demo, { inbox }, { settings }, { money })

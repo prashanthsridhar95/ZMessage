@@ -29,7 +29,8 @@ class ContactsActivity : SuiteAppActivity(SuiteApps.CONTACTS) {
             ContactsDeps(
                 repository = container.contacts, settings = container.contactsSettings, files = container.contactFiles,
                 navigator = AppSuiteNavigator, callLog = container.callLog,
-                permissions = ContactsPermissionStates(this, container.contactsSettings), demo = container.demo
+                permissions = ContactsPermissionStates(this, container.contactsSettings), demo = container.demo,
+                messagePreviews = container.messagePreviews, calendar = container.deviceCalendar
             )
         }
         ContactsApp(deps, link)
