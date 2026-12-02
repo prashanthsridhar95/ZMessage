@@ -17,7 +17,7 @@ class SuiteScreensPolicyTest {
         val phone = Sources.presentation("phone")
         val tab = phone.body("fun DialPadTab")
         assertTrue("the suggestions take what the panel leaves, by weight", "SuggestionList(" in tab && "Modifier.weight(1f)" in tab && "KeypadPanel(" in tab)
-        assertTrue("it starts open; hidden, a round Keypad button brings it back", "rememberSaveable { mutableStateOf(true) }" in tab && "SuiteFab(\n                \"Show the keypad\"" in tab.replace("\r", ""))
+        assertTrue("it starts open; hidden, a round Keypad button brings it back", "rememberSaveable { mutableStateOf(true) }" in tab && "SuiteFab(\"Show the keypad\"" in tab && "SuiteExpand(" in tab)
         val list = phone.body("fun SuggestionList")
         assertTrue("the number's actions are the first rows while typing, before the groups",
             list.indexOf("\"action-add\"") in 0 until list.indexOf("sections.forEach") && "Intent.SaveTyped" in list && "Intent.MessageTyped" in list &&
