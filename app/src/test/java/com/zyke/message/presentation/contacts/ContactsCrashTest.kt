@@ -65,7 +65,7 @@ class ContactsCrashTest {
     private fun deps(
         repository: ContactsRepository = good,
         callLog: CallLogRepository = NoCallLogRepository,
-        texts: MessagePreviewSource = MessagePreviewSource { throw SecurityException("no sms") },
+        texts: MessagePreviewSource = MessagePreviewSource { _, _ -> throw SecurityException("no sms") },
         calendar: CalendarRepository = NoCalendarRepository
     ) = ContactsDeps(
         repository, InMemoryContactsSettings(), NoFiles, Navigator, callLog,
@@ -91,7 +91,7 @@ class ContactsCrashTest {
         val log = object : CallLogRepository by NoCallLogRepository {
             override fun observeHistory(number: String): Flow<List<CallLogEntry>> = flow { throw SecurityException("READ_CALL_LOG") }
         }
-        val texts = MessagePreviewSource { flow<List<MessagePreview>> { throw UnsupportedOperationException("inbox") } }
+        val texts = MessagePreviewSource { _, _ -> flow<List<MessagePreview>> { throw UnsupportedOperationException("inbox") } }
         val vm = ContactDetailViewModel(deps(callLog = log, texts = texts))
         vm.onIntent(ContactDetailContract.Intent.Started(ContactRef.Id(1)))
         advanceUntilIdle()
