@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.collectLatest
 
 /**
  * A tappable card or row dips a little while it is held (a scale of [pressedScale] and a slightly lower opacity) and
- * springs back on release, so a tap is felt before anything else changes. Pass the same [source] the clickable uses:
+ * springs back on release (the dip takes 90 ms, the return is a quick spring), so a tap is felt before anything else changes. Pass the same [source] the clickable uses:
  * the ripple, the role and everything TalkBack hears stay exactly as they were, this only watches the presses.
  *
  * Nothing is recomposed while pressing: the value lives in an Animatable that is read inside graphicsLayer. Does nothing
@@ -30,7 +30,7 @@ fun Modifier.pressFeedback(
     LaunchedEffect(source, motion) {
         source.interactions.collectLatest { interaction ->
             when (interaction) {
-                is PressInteraction.Press -> dip.animateTo(1f, motion.snappy())
+                is PressInteraction.Press -> dip.animateTo(1f, motion.tween(Motion.INSTANT_MS))
                 is PressInteraction.Release, is PressInteraction.Cancel -> dip.animateTo(0f, motion.snappy())
             }
         }

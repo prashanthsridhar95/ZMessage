@@ -123,6 +123,7 @@ private fun Handle(onHide: () -> Unit) {
     val colors = SuiteTheme.colors
     val threshold = with(LocalDensity.current) { HIDE_DRAG.toPx() }
     var dragged by remember { mutableFloatStateOf(0f) }
+    val haptics = rememberHaptics()
     Box(
         Modifier.fillMaxWidth().height(HandleArea)
             .pointerInput(onHide) {
@@ -130,11 +131,12 @@ private fun Handle(onHide: () -> Unit) {
                     dragged += amount
                     if (dragged > threshold) {
                         dragged = 0f
+                        haptics.tick()
                         onHide()
                     }
                 }
             }
-            .tappable(onHide, onClickLabel = "Hide the keypad")
+            .tappable(onHide, onClickLabel = "Hide the keypad", tick = true)
             .clearAndSetSemantics { contentDescription = "Hide the keypad" },
         contentAlignment = Alignment.Center
     ) {
