@@ -5,7 +5,9 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import com.zyke.message.domain.contacts.Contact
+import com.zyke.message.domain.contacts.ContactEvents
 import com.zyke.message.domain.contacts.ContactRestore
+import com.zyke.message.domain.contacts.MessagePreviews
 import com.zyke.message.domain.contacts.VCards
 import com.zyke.message.domain.suite.ContactRef
 import com.zyke.message.domain.suite.PermissionState
@@ -31,6 +33,8 @@ class ContactDetailViewModel(private val deps: ContactsDeps) : MviViewModel<Stat
     private var ref: ContactRef? = null
     private var watching: Job? = null
     private var history: Job? = null
+    private var texts: Job? = null
+    private var textsFor: List<String> = emptyList()
 
     override fun handleIntent(intent: Intent) {
         when (intent) {
@@ -46,6 +50,10 @@ class ContactDetailViewModel(private val deps: ContactsDeps) : MviViewModel<Stat
             Intent.DeleteDismissed -> reduce { copy(confirmDelete = false) }
             Intent.DeleteConfirmed -> delete()
             Intent.AddAccountTapped -> openAccounts()
+            is Intent.CopyTapped -> emitEffect(Effect.Copy(intent.label, intent.text))
+            is Intent.AddressTapped -> emitEffect(Effect.OpenMap(intent.text))
+            is Intent.WebsiteTapped -> emitEffect(Effect.OpenWebsite(intent.url))
+            is Intent.EventTapped -> open(SuiteLinks.event(intent.id))
         }
     }
 
@@ -64,6 +72,8 @@ class ContactDetailViewModel(private val deps: ContactsDeps) : MviViewModel<Stat
             }
             reduce { copy(loading = false, contact = contact) }
             watchCalls(contact?.primaryNumber)
+            watchTexts(contact?.phones?.map { it.number }.orEmpty())
+            if (contact != null) loadEvents(contact)
         }
     }
 
@@ -76,6 +86,25 @@ class ContactDetailViewModel(private val deps: ContactsDeps) : MviViewModel<Stat
         history = deps.callLog.observeHistory(number)
             .onEach { list -> reduce { copy(recentCalls = list.take(RECENT_CALLS)) } }
             .launchIn(viewModelScope)
+    }
+
+    private fun watchTexts(numbers: List<String>) {
+        if (numbers == textsFor && texts?.isActive == true) return
+        textsFor = numbers
+        texts?.cancel()
+        if (numbers.isEmpty()) {
+            reduce { copy(messages = emptyList()) }
+            return
+        }
+        texts = deps.messagePreviews.observeRecent(numbers, MessagePreviews.DEFAULT_LIMIT)
+            .onEach { list -> reduce { copy(messages = list) } }
+            .launchIn(viewModelScope)
+    }
+
+    private suspend fun loadEvents(contact: Contact) {
+        val now = System.currentTimeMillis()
+        val found = deps.calendar.events(now, now + EVENT_WINDOW_MS)
+        reduce { copy(events = ContactEvents.related(found, contact, now)) }
     }
 
     private fun open(link: SuiteLink?, missing: String = ContactDetailContract.OPEN_FAILED) {
@@ -132,5 +161,6 @@ class ContactDetailViewModel(private val deps: ContactsDeps) : MviViewModel<Stat
 
     private companion object {
         const val RECENT_CALLS = 3
+        const val EVENT_WINDOW_MS = 90L * 24 * 60 * 60 * 1000
     }
 }

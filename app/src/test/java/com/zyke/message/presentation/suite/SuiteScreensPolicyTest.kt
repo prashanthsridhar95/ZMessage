@@ -57,35 +57,36 @@ class SuiteScreensPolicyTest {
     }
 
     @Test
-    fun theContactDetailHasItsOwnHeaderInTheLayoutAndNoClippedAvatar() {
+    fun theContactDetailScrollsItsHeroUnderAPinnedBarAndNoClippedAvatar() {
         val screen = Sources.declaring("fun ContactDetailScreen").code
         assertTrue("a full page with the animated way back", "AppFullPage(" in screen && "leave" in screen)
-        val header = Sources.presentation("contacts").body("fun ContactHeader")
-        assertTrue("the header owns the status bar inset", "statusBarsPadding()" in header)
-        val hero = Sources.presentation("contacts").body("fun Hero")
-        assertTrue("the avatar is inside a box whose height follows the scroll, not an offset", "clipToBounds()" in hero && "layout {" in hero && "ContactAvatar(" in hero)
+        val contacts = Sources.presentation("contacts")
+        val bar = contacts.body("fun DetailBar")
+        assertTrue("the bar owns the status bar inset and turns into the wash as the page scrolls", "statusBarsPadding()" in bar && "drawBehind" in bar)
+        val hero = contacts.body("fun DetailHero")
+        assertTrue("the hero is part of the scrolling content with the avatar in its layout", "statusBarsPadding()" in hero && "ContactAvatar(" in hero)
+        assertTrue("parallax is read while drawing", "graphicsLayer {" in hero && "scroll.value" in hero)
         assertFalse("no negative offsets or paddings on the avatar", Regex("""offset\(|y = -""").containsMatchIn(hero))
-        val page = Sources.presentation("contacts").body("fun DetailPage")
-        assertTrue("the content starts below the header, scrolling under it", "Spacer(Modifier.height(top" in page && "verticalScroll(scroll)" in page)
+        val page = contacts.body("fun DetailPage")
+        assertTrue("the hero and the content scroll as one column", "verticalScroll(scroll)" in page && "DetailHero(" in page)
     }
 
     @Test
-    fun eachNumberIsShownOnceWithThreeDistinctLabelledActions() {
+    fun eachNumberIsShownOnceWithDistinctLabelledActions() {
         val contacts = Sources.presentation("contacts")
         assertTrue("numbers are de-duplicated in the domain", "ContactPresentation.distinctPhones(" in contacts.body("fun NumbersTray"))
-        val block = contacts.body("fun PhoneBlock")
-        val chips = Regex("""SuiteActionChip\("(\w+)", SuiteIcons\.(\w+)""").findAll(block).map { it.groupValues[1] to it.groupValues[2] }.toList()
-        assertEquals(listOf("Call" to "Call", "SMS" to "Sms", "WhatsApp" to "Chat"), chips)
+        val row = contacts.body("fun NumberRow")
+        assertTrue("a tap calls and SMS and chat are two labelled glyph buttons", "CallTapped" in row && "SuiteIcons.Sms" in row && "SuiteIcons.Chat" in row)
         val sms = Sources.appText("src/main/res/drawable/ic_suite_sms_24.xml").substringAfter("pathData=\"").substringBefore("\"")
         val chat = Sources.appText("src/main/res/drawable/ic_suite_chat_call_24.xml").substringAfter("pathData=\"").substringBefore("\"")
         assertNotEquals("the SMS and the chat glyphs are different drawings", sms, chat)
-        assertTrue("the chat glyph is generic: a labelled button, not a trademark", "WhatsApp" in block && "logo" !in chat.lowercase())
+        assertTrue("the chat glyph is generic: a labelled button, not a trademark", "WhatsApp" in row && "logo" !in chat.lowercase())
     }
 
     @Test
-    fun otherAppsAccountsAreBehindADisclosure() {
+    fun otherAppsAccountsAreChipsAndNotARawList() {
         val row = Sources.presentation("contacts").body("fun SavedInRow")
-        assertTrue("ContactPresentation.savedIn(" in row && "rememberSaveable" in row && "if (open)" in row)
+        assertTrue("ContactPresentation.savedIn(" in row && "FlowRow(" in row && "Linked from" in row)
         assertFalse("the raw list of accounts is gone", "contact.accounts.map { it.title }" in Sources.presentation("contacts").code)
     }
 

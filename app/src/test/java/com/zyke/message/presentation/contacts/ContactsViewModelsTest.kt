@@ -9,7 +9,10 @@ import com.zyke.message.domain.contacts.ContactPhone
 import com.zyke.message.domain.contacts.ContactsRepository
 import com.zyke.message.domain.contacts.InMemoryContactsRepository
 import com.zyke.message.domain.contacts.InMemoryContactsSettings
+import com.zyke.message.domain.contacts.MessagePreview
+import com.zyke.message.domain.contacts.MessagePreviewSource
 import com.zyke.message.domain.contacts.NameOrder
+import com.zyke.message.domain.contacts.NoMessagePreviews
 import com.zyke.message.domain.phone.NoCallLogRepository
 import com.zyke.message.domain.suite.ContactRef
 import com.zyke.message.domain.suite.PermissionState
@@ -21,6 +24,7 @@ import com.zyke.message.domain.suite.SuitePermissionStates
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -67,9 +71,9 @@ class ContactsViewModelsTest {
     private var write = PermissionState.GRANTED
     private val settings = InMemoryContactsSettings()
 
-    private fun deps(demo: Boolean = false) = ContactsDeps(
+    private fun deps(demo: Boolean = false, texts: MessagePreviewSource = NoMessagePreviews) = ContactsDeps(
         repo, settings, files, navigator, NoCallLogRepository,
-        SuitePermissionStates { if (it.name == "READ_CONTACTS") read else write }, demo
+        SuitePermissionStates { if (it.name == "READ_CONTACTS") read else write }, demo, texts
     )
 
     @Before fun setUp() { Dispatchers.setMain(StandardTestDispatcher()) }
@@ -156,6 +160,22 @@ class ContactsViewModelsTest {
         vm.onIntent(ContactDetailContract.Intent.StarTapped)
         advanceUntilIdle()
         assertFalse(repo.get(1)?.starred ?: true)
+    }
+
+    @Test fun theDetailShowsTheLastTextsAndAsksToCopyAndOpen() = runTest {
+        val texts = MessagePreviewSource { numbers, _ ->
+            flowOf(listOf(MessagePreview(1, "Your bike is ready: " + numbers.size, 5, unread = true)))
+        }
+        val vm = ContactDetailViewModel(deps(texts = texts))
+        vm.onIntent(ContactDetailContract.Intent.Started(ContactRef.Id(1)))
+        advanceUntilIdle()
+        assertEquals(listOf("Your bike is ready: 1"), vm.state.value.messages.map { it.text })
+        vm.onIntent(ContactDetailContract.Intent.CopyTapped("Number", "+91 98765 00001"))
+        assertEquals(ContactDetailContract.Effect.Copy("Number", "+91 98765 00001"), vm.effects.first())
+        vm.onIntent(ContactDetailContract.Intent.AddressTapped("1 Main Road"))
+        assertEquals(ContactDetailContract.Effect.OpenMap("1 Main Road"), vm.effects.first())
+        vm.onIntent(ContactDetailContract.Intent.EventTapped(7))
+        assertEquals(SuiteLink.Event(7), navigator.links.last())
     }
 
     @Test fun deletingNeedsConfirmationAndOffersUndo() = runTest {

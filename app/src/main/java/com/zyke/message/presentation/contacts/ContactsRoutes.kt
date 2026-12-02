@@ -77,6 +77,12 @@ fun ContactDetailRoute(viewModel: ContactDetailViewModel, ref: ContactRef, nav: 
                 is ContactDetailContract.Effect.Edit -> nav.open(ContactsScreen.Editor(nextUid(), effect.id))
                 is ContactDetailContract.Effect.Share -> shareContact(context, effect.name, effect.vcard)
                 is ContactDetailContract.Effect.WriteEmail -> writeEmail(context, effect.address)
+                is ContactDetailContract.Effect.Copy -> {
+                    copyToClipboard(context, effect.label, effect.text)
+                    nav.say("${effect.label} copied")
+                }
+                is ContactDetailContract.Effect.OpenMap -> openMap(context, effect.query)
+                is ContactDetailContract.Effect.OpenWebsite -> openWebsite(context, effect.url)
                 is ContactDetailContract.Effect.NeedWrite -> askWrite(effect.then)
                 is ContactDetailContract.Effect.Deleted -> {
                     nav.back()

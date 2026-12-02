@@ -4,6 +4,7 @@ import com.zyke.message.domain.contacts.PartialDate
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ContactFormatTest {
@@ -36,5 +37,27 @@ class ContactFormatTest {
     @Test
     fun aDayThatDoesNotExistInTheMonthIsClamped() {
         assertEquals(29L, ContactFormat.daysUntilNext(PartialDate(4, 31), LocalDate.of(2026, 4, 1)))
+    }
+
+    @Test
+    fun aBirthdayWithAYearSaysHowOldThePersonTurns() {
+        assertEquals("turns 36", ContactFormat.turning(PartialDate(12, 13, 1990), today))
+        assertEquals("turns 37", ContactFormat.turning(PartialDate(11, 30, 1990), today))
+        assertNull(ContactFormat.turning(PartialDate(12, 13), today))
+    }
+
+    @Test
+    fun aTextIsStampedByHowLongAgoItCame() {
+        val zone = java.time.ZoneOffset.UTC
+        val now = java.time.LocalDateTime.of(2026, 12, 1, 18, 0).toInstant(zone).toEpochMilli()
+        fun at(day: Int) = java.time.LocalDateTime.of(2026, 12, day, 9, 41).toInstant(zone).toEpochMilli()
+        val us = java.util.Locale.US
+        assertTrue(ContactFormat.stamp(at(1), now, zone, us).startsWith("Today, 9:41"))
+        assertTrue(ContactFormat.stamp(java.time.LocalDateTime.of(2026, 11, 30, 9, 41).toInstant(zone).toEpochMilli(), now, zone, us)
+            .startsWith("Yesterday, 9:41"))
+        assertTrue(ContactFormat.stamp(java.time.LocalDateTime.of(2026, 11, 28, 9, 41).toInstant(zone).toEpochMilli(), now, zone, us)
+            .startsWith("Sat, 9:41"))
+        assertTrue(ContactFormat.stamp(java.time.LocalDateTime.of(2026, 10, 3, 9, 41).toInstant(zone).toEpochMilli(), now, zone, us)
+            .contains("2026"))
     }
 }

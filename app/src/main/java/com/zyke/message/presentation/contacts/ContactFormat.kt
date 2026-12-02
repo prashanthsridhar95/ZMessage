@@ -1,5 +1,6 @@
 package com.zyke.message.presentation.contacts
 
+import com.zyke.message.domain.calendar.DeviceEvent
 import com.zyke.message.domain.contacts.ContactEmail
 import com.zyke.message.domain.contacts.ContactEvent
 import com.zyke.message.domain.contacts.ContactPhone
@@ -7,11 +8,15 @@ import com.zyke.message.domain.contacts.EmailKind
 import com.zyke.message.domain.contacts.EventKind
 import com.zyke.message.domain.contacts.PartialDate
 import com.zyke.message.domain.contacts.PhoneKind
+import java.time.Instant
 import java.time.LocalDate
 import java.time.Month
 import java.time.YearMonth
-import java.time.temporal.ChronoUnit
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.time.format.TextStyle
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 /** The words the contact pages use for kinds and dates. */
@@ -63,5 +68,36 @@ internal object ContactFormat {
     fun date(date: PartialDate, locale: Locale = Locale.getDefault()): String {
         val month = Month.of(date.month).getDisplayName(TextStyle.FULL, locale)
         return date.year?.let { "${date.day} $month $it" } ?: "${date.day} $month"
+    }
+
+    /** "turns 34" for a birthday with a known year, counted at its next coming round; null when the year is not known. */
+    fun turning(date: PartialDate, today: LocalDate): String? {
+        val year = date.year ?: return null
+        val next = today.plusDays(daysUntilNext(date, today)).year
+        return (next - year).takeIf { it > 0 }?.let { "turns $it" }
+    }
+
+    /** When a text came: "Today, 9:41 am", "Yesterday, ...", a weekday within the week, else the date. */
+    fun stamp(millis: Long, now: Long, zone: ZoneId = ZoneId.systemDefault(), locale: Locale = Locale.getDefault()): String {
+        val moment = Instant.ofEpochMilli(millis).atZone(zone)
+        val days = ChronoUnit.DAYS.between(moment.toLocalDate(), Instant.ofEpochMilli(now).atZone(zone).toLocalDate())
+        val time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(moment)
+        return when {
+            days == 0L -> "Today, $time"
+            days == 1L -> "Yesterday, $time"
+            days in 2L..6L -> moment.dayOfWeek.getDisplayName(TextStyle.SHORT, locale) + ", " + time
+            else -> DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(moment)
+        }
+    }
+
+    /** "Fri 5 Dec, 11:00 am", or "Fri 5 Dec, all day". */
+    fun eventTime(event: DeviceEvent, zone: ZoneId = ZoneId.systemDefault(), locale: Locale = Locale.getDefault()): String {
+        val day = event.startDate(zone)
+        val label = day.dayOfWeek.getDisplayName(TextStyle.SHORT, locale) + " " + day.dayOfMonth + " " +
+            day.month.getDisplayName(TextStyle.SHORT, locale)
+        if (event.allDay) return "$label, all day"
+        val time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
+            .format(Instant.ofEpochMilli(event.startMillis).atZone(zone))
+        return "$label, $time"
     }
 }

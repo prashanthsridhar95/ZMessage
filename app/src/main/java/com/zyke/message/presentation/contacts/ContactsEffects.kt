@@ -2,6 +2,8 @@ package com.zyke.message.presentation.contacts
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -43,6 +45,23 @@ internal fun openAppSettings(context: Context) {
 /** Writes a message to [address] in the person's email app; nothing is sent until they send it there. */
 internal fun writeEmail(context: Context, address: String) {
     startQuietly(context, Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", address, null)))
+}
+
+/** Puts [text] on the clipboard, labelled [label] (the system shows its own confirmation on newer phones; the page says it too). */
+internal fun copyToClipboard(context: Context, label: String, text: String) {
+    val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
+    manager.setPrimaryClip(ClipData.newPlainText(label, text))
+}
+
+/** Shows [address] on the person's map app (a `geo:` search; nothing is sent until they choose a map). */
+internal fun openMap(context: Context, address: String) {
+    startQuietly(context, Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(address))))
+}
+
+/** Opens [url] in the browser; a bare address gets https. */
+internal fun openWebsite(context: Context, url: String) {
+    val full = if (url.contains("://")) url else "https://$url"
+    startQuietly(context, Intent(Intent.ACTION_VIEW, Uri.parse(full)))
 }
 
 /** Offers the contact's vCard text to the system share sheet. */

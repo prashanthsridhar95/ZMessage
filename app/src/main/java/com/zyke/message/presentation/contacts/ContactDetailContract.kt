@@ -1,7 +1,9 @@
 package com.zyke.message.presentation.contacts
 
+import com.zyke.message.domain.calendar.DeviceEvent
 import com.zyke.message.domain.contacts.Contact
 import com.zyke.message.domain.contacts.ContactDraft
+import com.zyke.message.domain.contacts.MessagePreview
 import com.zyke.message.domain.phone.CallLogEntry
 import com.zyke.message.domain.suite.ContactRef
 
@@ -11,6 +13,10 @@ object ContactDetailContract {
         val loading: Boolean = true,
         val contact: Contact? = null,
         val recentCalls: List<CallLogEntry> = emptyList(),
+        /** The last texts with this person's numbers, from Zyke Message's own inbox. */
+        val messages: List<MessagePreview> = emptyList(),
+        /** Upcoming calendar events that name this person. */
+        val events: List<DeviceEvent> = emptyList(),
         val confirmDelete: Boolean = false,
         val demo: Boolean = false
     ) {
@@ -30,12 +36,19 @@ object ContactDetailContract {
         data object DeleteConfirmed : Intent
         data object DeleteDismissed : Intent
         data object AddAccountTapped : Intent
+        data class CopyTapped(val label: String, val text: String) : Intent
+        data class AddressTapped(val text: String) : Intent
+        data class WebsiteTapped(val url: String) : Intent
+        data class EventTapped(val id: Long) : Intent
     }
 
     sealed interface Effect {
         data class Edit(val id: Long) : Effect
         data class Share(val name: String, val vcard: String) : Effect
         data class WriteEmail(val address: String) : Effect
+        data class Copy(val label: String, val text: String) : Effect
+        data class OpenMap(val query: String) : Effect
+        data class OpenWebsite(val url: String) : Effect
 
         /** The write permission is missing: ask, then send [then] again. */
         data class NeedWrite(val then: Intent) : Effect

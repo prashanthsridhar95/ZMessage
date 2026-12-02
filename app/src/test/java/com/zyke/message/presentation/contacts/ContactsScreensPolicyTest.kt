@@ -66,9 +66,30 @@ class ContactsScreensPolicyTest {
     @Test
     fun theDetailKeepsItsTraysForDatesCallsAndMessages() {
         val body = contacts.body("fun DetailBody")
-        listOf("QuickActions(", "NumbersTray(", "DatesTray(", "RecentCallsTray(", "MessagesTray(", "SavedInRow(", "DeleteRow(").forEach {
-            assertTrue("$it is on the detail page", it in body)
-        }
-        assertTrue("the hero grows with the text size so a large font cannot clip it", "fontScale" in contacts.body("fun DetailPage"))
+        listOf(
+            "QuickActions(", "NumbersTray(", "EmailsTray(", "AddressTray(", "DatesTray(", "AboutTray(", "MessagesTray(", "EventsTray(",
+            "RecentCallsTray(", "SavedInRow(", "DeleteRow("
+        ).forEach { assertTrue("$it is on the detail page", it in body) }
+        val page = contacts.body("fun DetailPage")
+        assertTrue("the hero grows with the text size so a large font cannot clip it", "fontScale" in page)
+        assertTrue("the hero scrolls with the page under a bar that stays", "DetailHero(" in page && "DetailBar(" in page)
+        assertTrue("the trays enter once, one after the other", "rememberSuiteEntrance()" in page && "suiteEnter(" in body)
+    }
+
+    @Test
+    fun theQuickActionsAreFiveEqualLabelledPebbles() {
+        val actions = contacts.body("fun QuickActions")
+        listOf("\"Call\"", "\"Message\"", "\"WhatsApp\"", "\"Email\"", "\"Share\"").forEach { assertTrue("$it is an action", it in actions) }
+        assertTrue("every cell has the same weight", actions.split("Modifier.weight(1f)").size == 2)
+        val one = contacts.body("fun QuickAction")
+        assertTrue("a pebble with a word under it, pressed with a tick", "PebbleShape" in one && "FitText(" in one && "tick = true" in one)
+    }
+
+    @Test
+    fun aRowKeepsOneIconColumnAndCopiesOnALongPress() {
+        val row = contacts.body("fun DetailRow")
+        assertTrue("the icon sits on its own 24 dp column", "IconSize.lg" in row && "IntrinsicSize.Min" in row)
+        assertTrue("a long press copies and says so", "rowTap(" in row && "\"Copy\"" in row)
+        assertTrue("SMS and WhatsApp are different glyphs on a number", "SuiteIcons.Sms" in contacts.body("fun NumberRow") && "SuiteIcons.Chat" in contacts.body("fun NumberRow"))
     }
 }
