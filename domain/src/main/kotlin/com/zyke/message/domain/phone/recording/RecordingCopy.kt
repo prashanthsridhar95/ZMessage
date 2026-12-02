@@ -23,7 +23,7 @@ object RecordingCopy {
     const val PERMISSION_TITLE = "Allow microphone"
     const val PERMISSION_BODY = "Only used when you record a call."
 
-    const val EMERGENCY_NOTE = "Emergency calls are not recorded."
+    const val EMERGENCY_NOTE = "Emergency calls are never recorded."
     const val NOTIFICATION_TITLE = "Recording call"
     const val NOTIFICATION_TEXT = "Using the microphone"
     const val ANNOUNCE_STARTED = "Recording started"

@@ -24,9 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -57,7 +55,7 @@ private val ThumbSize = 56.dp
 private val ThumbInset = 8.dp
 private const val FILL_ALPHA = 0.22f
 private const val BAND_SHARE = 0.4f
-private const val SHIMMER_ALPHA = 0.85f
+private const val SHIMMER_ALPHA = 0.55f
 private const val RESET_AFTER_MS = 1500L
 
 /**
@@ -75,30 +73,26 @@ internal fun SlideToAnswer(label: String, description: String, onAnswer: () -> U
     val offset = remember { Animatable(0f) }
     var zone by remember { mutableIntStateOf(0) }
     val shimmer = rememberShimmerSweep(true)
+    val bandColor = colors.paper.copy(alpha = SHIMMER_ALPHA)
     BoxWithConstraints(
         modifier.fillMaxWidth().height(TrackHeight).clip(CircleShape).background(colors.washStrong).drawBehind {
             val reach = offset.value + (ThumbSize + ThumbInset * 2).toPx()
             drawRect(colors.accent.copy(alpha = FILL_ALPHA), size = Size(reach, size.height))
+        }.drawWithContent {
+            drawContent()
+            val at = shimmer.value
+            if (at > ShimmerMotion.IDLE) {
+                val band = size.width * BAND_SHARE
+                val start = at * (size.width + band) - band
+                drawRect(Brush.horizontalGradient(listOf(Color.Transparent, bandColor, Color.Transparent), start, start + band))
+            }
         }
     ) {
         val reach = with(LocalDensity.current) { (maxWidth - ThumbSize - ThumbInset * 2).toPx() }.coerceAtLeast(1f)
-        val inkBand = colors.paper.copy(alpha = SHIMMER_ALPHA)
         Text(
             label,
             Modifier.align(Alignment.Center).padding(start = ThumbSize + ThumbInset * 2, end = ThumbInset).graphicsLayer {
                 alpha = SlideRules.labelAlpha(SlideRules.progress(offset.value, reach))
-                compositingStrategy = CompositingStrategy.Offscreen
-            }.drawWithContent {
-                drawContent()
-                val at = shimmer.value
-                if (at > ShimmerMotion.IDLE) {
-                    val band = size.width * BAND_SHARE
-                    val start = at * (size.width + band) - band
-                    drawRect(
-                        Brush.horizontalGradient(listOf(Color.Transparent, inkBand, Color.Transparent), start, start + band),
-                        blendMode = BlendMode.SrcAtop
-                    )
-                }
             },
             style = SuiteType.label, color = colors.accentInk, maxLines = 1
         )
