@@ -481,6 +481,12 @@
             </intent-filter>
         </service>
 
+        <!-- The Recordings screen of Zyke Phone: not exported, no filter; started by name from the Call recording settings page and from History. -->
+        <activity
+            android:name=".presentation.phone.recording.RecordingsActivity"
+            android:exported="false"
+            android:taskAffinity="com.zyke.message.recordings" />
+
         <!-- Keeps a call recording alive in the foreground (type microphone). Not exported; started only by the recorder after the person's consent
              and the microphone permission (RecordingPolicyTest). -->
         <service

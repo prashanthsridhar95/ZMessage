@@ -4,6 +4,7 @@ package com.zyke.message.domain.phone.recording
 object RecordingCopy {
     const val UNKNOWN = "Unknown"
     const val TITLE = "Call recording"
+    const val TITLE_SCREEN = "Recordings"
     const val RECORD = "Record"
     const val STOP = "Stop"
     const val RECORDING = "Recording"

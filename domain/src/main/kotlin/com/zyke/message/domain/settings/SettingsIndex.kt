@@ -43,7 +43,8 @@ enum class SettingsPageId(val title: String) {
     EMAIL("Email alerts"),
     DEFAULT_SMS("Default messaging app"),
     SUITE("Zyke suite"),
-    DEFAULT_PHONE("Default phone app")
+    DEFAULT_PHONE("Default phone app"),
+    CALL_RECORDING("Call recording")
 }
 
 /**
@@ -79,7 +80,7 @@ object SettingsLayout {
         SettingsGroupId.MONEY to listOf(SettingsPageId.MONEY, SettingsPageId.LIMITS, SettingsPageId.MARKETS),
         SettingsGroupId.ACCOUNTS to listOf(SettingsPageId.CARDS),
         SettingsGroupId.MESSAGES to listOf(SettingsPageId.MESSAGES, SettingsPageId.RULES, SettingsPageId.AI, SettingsPageId.EMAIL, SettingsPageId.DEFAULT_SMS),
-        SettingsGroupId.SUITE to listOf(SettingsPageId.SUITE, SettingsPageId.DEFAULT_PHONE),
+        SettingsGroupId.SUITE to listOf(SettingsPageId.SUITE, SettingsPageId.DEFAULT_PHONE, SettingsPageId.CALL_RECORDING),
         SettingsGroupId.TRAVEL to listOf(SettingsPageId.FLIGHTS),
         SettingsGroupId.BACKUP to listOf(SettingsPageId.ABOUT),
         SettingsGroupId.PRIVACY to listOf(SettingsPageId.PRIVACY, SettingsPageId.PLACES),
@@ -175,6 +176,23 @@ object SettingsIndex {
         e(
             "phone.default.test", "Test the call screen", "Shows a made-up incoming call; nothing is dialled",
             SettingsGroupId.SUITE, SettingsPageId.DEFAULT_PHONE, "test", "demo call", "preview", "call screen", "try", "phone"
+        ),
+        e(
+            "phone.recording", "Call recording", "Record a call with your microphone, where it is kept and for how long",
+            SettingsGroupId.SUITE, SettingsPageId.CALL_RECORDING, "record", "recording", "recorder", "call", "phone", "microphone", "mic",
+            "voice", "audio", "consent", "law", "legal"
+        ),
+        e(
+            "phone.recording.auto", "Record calls automatically", "Off, unknown numbers, everyone or only numbers you chose",
+            SettingsGroupId.SUITE, SettingsPageId.CALL_RECORDING, "automatic", "auto record", "unknown numbers", "everyone", "selected"
+        ),
+        e(
+            "phone.recording.keep", "Delete old recordings", "Keep call recordings until you delete them, or 7, 30 or 90 days",
+            SettingsGroupId.SUITE, SettingsPageId.CALL_RECORDING, "retention", "auto delete", "days", "storage", "keep"
+        ),
+        e(
+            "phone.recording.delete", "Delete all recordings", "Removes every call recording from this phone",
+            SettingsGroupId.SUITE, SettingsPageId.CALL_RECORDING, "erase", "remove", "clear", "privacy"
         ),
         // Zyke suite
         e(
