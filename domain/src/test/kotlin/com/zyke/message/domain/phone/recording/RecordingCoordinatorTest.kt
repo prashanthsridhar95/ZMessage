@@ -21,7 +21,7 @@ class RecordingCoordinatorTest {
 
     private fun coordinator(settings: RecordingSettings, mic: Boolean = true, contact: Boolean = false): Pair<RecordingCoordinator, DemoCallRecorder> {
         val recorder = DemoCallRecorder(repo) { clock }
-        val c = RecordingCoordinator(recorder, InMemoryRecordingSettings(settings), { mic }, { contact }, { clock })
+        val c = RecordingCoordinator(recorder, InMemoryRecordingSettings(settings), { mic }, repo, { contact }, { clock })
         return c to recorder
     }
 
@@ -64,13 +64,22 @@ class RecordingCoordinatorTest {
         assertNull(known.stop())
     }
 
+    @Test fun sweepDeletesWhatTheRetentionAllows() = runBlocking {
+        val old = CallRecording("o", "1", null, 0L, 1L, 1L, RecordingSource.YOUR_SIDE)
+        repo.add(old)
+        clock = 8 * 86_400_000L
+        val (c, _) = coordinator(agreed.copy(retention = RecordingRetention.DAYS_7))
+        assertEquals(1, c.sweep())
+        assertTrue(repo.observe().first().none { it.id == "o" })
+    }
+
     @Test fun theHolderStartsInertAndTakesWhatTheApplicationInstalls() {
         assertEquals(RecorderStatus.Idle, AppRecording.recorder.status.value)
         assertEquals(false, AppRecording.access.micGranted())
         val settings = InMemoryRecordingSettings()
-        AppRecording.install(NoCallRecorder, repo, settings, RecordingAccess { true })
+        AppRecording.install(NoCallRecorder, repo, settings, RecordingAccess { true }) { 0L }
         assertTrue(AppRecording.access.micGranted())
         assertTrue(AppRecording.settings === settings)
-        AppRecording.install(NoCallRecorder, NoRecordingsRepository, NoRecordingSettingsStore, NoRecordingAccess)
+        AppRecording.install(NoCallRecorder, NoRecordingsRepository, NoRecordingSettingsStore, NoRecordingAccess) { 0L }
     }
 }

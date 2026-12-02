@@ -1,5 +1,7 @@
 package com.zyke.message.domain.phone.recording
 
+import com.zyke.message.domain.contacts.AppContacts
+import com.zyke.message.domain.demo.AppDemo
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -86,7 +88,8 @@ object NoRecordingAccess : RecordingAccess {
 
 /**
  * The recording parts of the process in one holder, installed by the `Application` (like `AppInCall`) because the call service has no container.
- * Until then, and in Demo mode, everything is a null object or an in-memory pretend.
+ * Until then everything is a null object. In Demo mode ([AppDemo]) every part answers as a made-up, in-memory pretend (no microphone, no file),
+ * so a demo never reaches a real recording. The [coordinator] is the one door that starts a recording.
  */
 object AppRecording {
     @Volatile private var installedRecorder: CallRecorder = NoCallRecorder
@@ -97,15 +100,49 @@ object AppRecording {
 
     @Volatile private var installedAccess: RecordingAccess = NoRecordingAccess
 
-    val recorder: CallRecorder get() = installedRecorder
-    val recordings: RecordingsRepository get() = installedRecordings
-    val settings: RecordingSettingsStore get() = installedSettings
-    val access: RecordingAccess get() = installedAccess
+    @Volatile private var installedCoordinator: RecordingCoordinator = build(
+        NoCallRecorder, NoRecordingSettingsStore, NoRecordingAccess, NoRecordingsRepository
+    ) { 0L }
 
-    fun install(recorder: CallRecorder, recordings: RecordingsRepository, settings: RecordingSettingsStore, access: RecordingAccess) {
+    @Volatile private var clock: () -> Long = { 0L }
+
+    private val demoRecordings: InMemoryRecordings by lazy { InMemoryRecordings(DemoRecordings.sample(clock())) }
+    private val demoSettings: InMemoryRecordingSettings by lazy {
+        InMemoryRecordingSettings(RecordingSettings(consented = true, consentVersion = RecordingCopy.CONSENT_VERSION))
+    }
+    private val demoRecorder: DemoCallRecorder by lazy { DemoCallRecorder(demoRecordings) { clock() } }
+    private val demoCoordinator: RecordingCoordinator by lazy {
+        build(demoRecorder, demoSettings, RecordingAccess { true }, demoRecordings) { clock() }
+    }
+
+    val recorder: CallRecorder get() = if (AppDemo.active) demoRecorder else installedRecorder
+    val recordings: RecordingsRepository get() = if (AppDemo.active) demoRecordings else installedRecordings
+    val settings: RecordingSettingsStore get() = if (AppDemo.active) demoSettings else installedSettings
+    val access: RecordingAccess get() = if (AppDemo.active) RecordingAccess { true } else installedAccess
+    val coordinator: RecordingCoordinator get() = if (AppDemo.active) demoCoordinator else installedCoordinator
+
+    fun install(
+        recorder: CallRecorder,
+        recordings: RecordingsRepository,
+        settings: RecordingSettingsStore,
+        access: RecordingAccess,
+        now: () -> Long
+    ) {
+        clock = now
         installedRecorder = recorder
         installedRecordings = recordings
         installedSettings = settings
         installedAccess = access
+        installedCoordinator = build(recorder, settings, access, recordings, now)
     }
+
+    private fun build(
+        recorder: CallRecorder,
+        settings: RecordingSettingsStore,
+        access: RecordingAccess,
+        recordings: RecordingsRepository,
+        now: () -> Long
+    ) = RecordingCoordinator(
+        recorder, settings, access, recordings, { number -> AppContacts.findByNumber(number) != null }, now
+    )
 }

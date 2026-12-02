@@ -14,6 +14,7 @@ class RecordingCoordinator(
     private val recorder: CallRecorder,
     private val settings: RecordingSettingsStore,
     private val access: RecordingAccess,
+    private val recordings: RecordingsRepository,
     private val isContact: suspend (String) -> Boolean,
     private val now: () -> Long
 ) {
@@ -28,6 +29,9 @@ class RecordingCoordinator(
 
     /** The person tapped Stop (or the call ended). Returns the saved recording. */
     suspend fun stop(): CallRecording? = recorder.stop()
+
+    /** Deletes the recordings older than the person's retention allows. Called when a call ends and when the recordings are opened. */
+    suspend fun sweep(): Int = recordings.applyRetention(settings.settings.value.retention, now())
 
     /** Called with every new snapshot of the calls: stops the recording of a finished call, and starts one the automatic mode asks for. */
     suspend fun onSnapshot(snapshot: InCallSnapshot) {

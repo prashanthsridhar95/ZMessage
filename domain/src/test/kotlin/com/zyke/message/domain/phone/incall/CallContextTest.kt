@@ -4,7 +4,7 @@ import com.zyke.message.domain.contacts.Contact
 import com.zyke.message.domain.contacts.ContactAddress
 import com.zyke.message.domain.contacts.ContactPhone
 import com.zyke.message.domain.contacts.PhoneKind
-import com.zyke.message.domain.model.SmsMessage
+import com.zyke.message.domain.contacts.MessagePreview
 import com.zyke.message.domain.phone.CallLogEntry
 import com.zyke.message.domain.phone.CallType
 import org.junit.Assert.assertEquals
@@ -36,17 +36,16 @@ class CallContextTest {
         assertNull(CallContextRules.lastSpoke(listOf(entry(now - day, CallType.MISSED, 0L)), now, now))
     }
 
-    @Test fun relatedMessageMatchesNumbersNotNames() {
-        val inbox = listOf(
-            SmsMessage(1, "+91 98765 43210", "older", 10L, true),
-            SmsMessage(2, "+919876543210", "Your parcel   is on the way " + "x".repeat(80), 20L, true),
-            SmsMessage(3, "AX-HDFCBK", "debit", 30L, true)
+    @Test fun relatedMessageIsTheNewestPreviewShortened() {
+        val previews = listOf(
+            MessagePreview(1, "older", 10L, false),
+            MessagePreview(2, "Your parcel is on the way " + "x".repeat(80), 20L, true)
         )
-        val found = CallContextRules.relatedMessage(inbox, "09876543210")
+        val found = CallContextRules.relatedMessage(previews, "09876543210")
         assertEquals(20L, found?.date)
-        assertTrue(found!!.preview.endsWith("…"))
-        assertNull(CallContextRules.relatedMessage(inbox, ""))
-        assertNull(CallContextRules.relatedMessage(inbox, "5550100"))
+        assertTrue(found!!.preview.endsWith("\u2026"))
+        assertNull(CallContextRules.relatedMessage(previews, ""))
+        assertNull(CallContextRules.relatedMessage(emptyList(), "5550100"))
     }
 
     @Test fun contextFromAContact() {

@@ -22,7 +22,7 @@ object LegalText {
         "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_DATA_SYNC", "POST_PROMOTED_NOTIFICATIONS",
         "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION",
         "READ_CONTACTS", "WRITE_CONTACTS", "READ_CALENDAR", "WRITE_CALENDAR", "CALL_PHONE", "READ_CALL_LOG", "WRITE_CALL_LOG",
-        "USE_FULL_SCREEN_INTENT"
+        "USE_FULL_SCREEN_INTENT", "RECORD_AUDIO", "FOREGROUND_SERVICE_MICROPHONE"
     )
 
     const val HOST_GOOGLE = "www.google.com"
@@ -186,7 +186,8 @@ object LegalText {
                     "or clear your history, and Zyke changes nothing else in the call log. The call itself and its screen are " +
                     "your phone's own unless you choose Zyke Phone as your default phone app (Zyke Phone, Default phone app; " +
                     "you can switch back any time in Android settings): then Zyke Phone shows the incoming, dialling and " +
-                    "ongoing call screens and their buttons, and still never records, blocks, screens or listens to a call. " +
+                    "ongoing call screens and their buttons, and never blocks, screens or listens to a call (recording is a separate, opt-in " +
+                    "feature, described below). " +
                     "The call log is read when needed and kept in memory only: none of it is copied into Zyke's files, " +
                     "backups or logs, and none is sent anywhere. Google Play limits these permissions to default phone and " +
                     "messaging apps, so Zyke is meant to be installed directly, not from the Play Store."
@@ -195,8 +196,18 @@ object LegalText {
                 "USE_FULL_SCREEN_INTENT",
                 "Only if you choose Zyke Phone as your default phone app. It lets an incoming call open its screen over the lock " +
                     "screen, as a phone's own call screen does; while you are using the phone it shows as a notification at the top " +
-                    "instead. Nothing is sent anywhere, and Zyke never records a call. Android may ask you to allow it. Your phone's " +
-                    "emergency calls never depend on Zyke."
+                    "instead. Nothing is sent anywhere. Android may ask you to allow it. Your phone's emergency calls never depend on Zyke."
+            ),
+            LegalItem(
+                "RECORD_AUDIO and FOREGROUND_SERVICE_MICROPHONE",
+                "Only for \"Record call\" in Zyke Phone, and only if you choose Zyke Phone as your default phone app. Zyke never " +
+                    "records until you have read the explanation and agreed, and asks for the microphone only at that moment. A " +
+                    "recording uses your microphone: it hears you, and the other person only if the speaker is on (a few phones allow " +
+                    "more; each recording says \"Both sides\" or \"Your side\"). While it runs Android shows a notification, which the " +
+                    "second permission allows. Recordings are saved only in Zyke's private storage on this phone (not in backups, not " +
+                    "uploaded, deleted with Delete all my data, or automatically after the days you choose). Emergency calls are never " +
+                    "recorded. Recording laws differ by country and state: in many places you must tell the other person or get their " +
+                    "agreement, and you are responsible for recording lawfully."
             ),
             LegalItem("Notification access (a system setting, not a normal permission)", "If you allow it, the app reads incoming chat (RCS) notifications from your messaging app so those messages can be organised too: the sender and the text the notification shows, never a banner image or a button. Chat messages are not in the phone's message store, so this is the only way the app can see them. It is off until you allow it in the phone's settings and keeps up to 2000 messages on the phone.")
         )

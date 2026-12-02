@@ -53,7 +53,9 @@ class ManifestPolicyTest {
                 "android.permission.CALL_PHONE", // Zyke Phone: place the call at the first tap on Call; without it the dial pad opens
                 "android.permission.READ_CALL_LOG", // Zyke Phone: recents and the history of a number; asked on the first open of Recents, after an explanation
                 "android.permission.WRITE_CALL_LOG", // Zyke Phone: delete or clear calls on the person's command; asked at the first delete
-                "android.permission.USE_FULL_SCREEN_INTENT" // Zyke Phone as the default phone app (opt-in): the incoming call over the lock screen
+                "android.permission.USE_FULL_SCREEN_INTENT", // Zyke Phone as the default phone app (opt-in): the incoming call over the lock screen
+                "android.permission.RECORD_AUDIO", // Zyke Phone call recording (opt-in, asked just in time after an explanation): the microphone, only for a recording the person chose
+                "android.permission.FOREGROUND_SERVICE_MICROPHONE" // the same recording's foreground service (type microphone, with a visible notification)
             ),
             permissions
         )
@@ -284,7 +286,7 @@ class ManifestPolicyTest {
         }
 
         val services = manifest.getElementsByTagName("service")
-        assertEquals(8, services.length) // the eighth is Zyke Phone's call service (InCallPolicyTest pins it)
+        assertEquals(9, services.length) // the eighth is Zyke Phone's call service (InCallPolicyTest pins it), the ninth the call recording service (RecordingPolicyTest)
         // The scheduled backup job: only the system's job scheduler can start it.
         val backupJob = (0 until services.length).map { services.item(it) as Element }
             .single { it.getAttributeNS(android, "name") == ".data.backup.BackupJobService" }
@@ -343,7 +345,8 @@ class ManifestPolicyTest {
         val paths = Sources.appText("src/main/res/xml/file_paths.xml")
         assertTrue("""<cache-path name="reports" path="reports/" />""" in paths)
         assertTrue("""<cache-path name="shared_logs" path="shared_logs/" />""" in paths)
-        assertEquals(2, Regex("<cache-path ").findAll(paths).count())
+        assertTrue("""<cache-path name="shared_recordings" path="shared_recordings/" />""" in paths)
+        assertEquals(3, Regex("<cache-path ").findAll(paths).count())
         assertFalse("<external" in paths || "<files-path" in paths || "<root-path" in paths)
     }
 

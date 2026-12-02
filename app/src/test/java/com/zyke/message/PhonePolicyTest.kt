@@ -113,7 +113,7 @@ class PhonePolicyTest {
     fun nothingAboutACallIsStoredOrLogged() {
         val prefs = Sources.declaring("class PhonePrefs").code
         assertEquals(setOf("asked_permissions", "missed_seen_up_to"), Regex("""const val KEY_\w+ = "([^"]+)"""").findAll(prefs).map { it.groupValues[1] }.toSet())
-        assertFalse(Regex("""AppLog|Log\.[dwei]\(|Toast""").containsMatchIn((Sources.presentation("phone").files.filter { it.name != "PhoneActivity.kt" } + Sources.data("phone").files).filterNot { "/incall/" in it.path }.joinToString("\n") { it.code }))
+        assertFalse(Regex("""AppLog|Log\.[dwei]\(|Toast""").containsMatchIn((Sources.presentation("phone").files.filter { it.name != "PhoneActivity.kt" } + Sources.data("phone").files).filterNot { "/incall/" in it.path || "/recording/" in it.path }.joinToString("\n") { it.code }))
         val phone = Sources.presentation("phone")
         assertTrue("the clipboard text is read only in the number row, on the Paste tap", phone.code.count { false } == 0 &&
             Regex("""clipboard\.getText\(\)""").findAll(phone.code).count() == 1 && "clipboard.getText()" in phone.declaring("fun DigitsRow").text)

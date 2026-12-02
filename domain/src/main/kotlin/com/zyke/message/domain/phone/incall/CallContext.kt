@@ -1,8 +1,8 @@
 package com.zyke.message.domain.phone.incall
 
 import com.zyke.message.domain.contacts.Contact
+import com.zyke.message.domain.contacts.MessagePreview
 import com.zyke.message.domain.contacts.PhoneKind
-import com.zyke.message.domain.model.SmsMessage
 import com.zyke.message.domain.phone.CallLogEntry
 import com.zyke.message.domain.suite.SuiteLinks
 
@@ -35,7 +35,7 @@ object CallContextRules {
         contact: Contact?,
         number: String,
         history: List<CallLogEntry>,
-        inbox: List<SmsMessage>,
+        previews: List<MessagePreview>,
         callStartedAt: Long,
         now: Long
     ): CallContext = CallContext(
@@ -43,7 +43,7 @@ object CallContextRules {
         label = contact?.let { label(it, number) },
         location = contact?.addresses?.firstOrNull()?.formatted?.let { place(it) },
         lastSpoke = lastSpoke(history, callStartedAt, now),
-        related = relatedMessage(inbox, number)
+        related = relatedMessage(previews, number)
     )
 
     /** "Mobile", "Work" or the person's own label for [number] on [contact]; null when the contact does not list it. */
@@ -70,13 +70,12 @@ object CallContextRules {
         return "Last spoke ${ago(now - last.dateMillis)}"
     }
 
-    /** The newest message from [number] in [inbox] (a bank's name-like sender never matches a number). */
-    fun relatedMessage(inbox: List<SmsMessage>, number: String): RelatedMessage? {
-        if (number.isBlank()) return null
-        val found = inbox.filter { !it.isEmail && SuiteLinks.sameNumber(it.sender, number) }.maxByOrNull { it.date } ?: return null
-        val text = found.body.trim().replace(Regex("\\s+"), " ")
-        if (text.isEmpty()) return null
-        return RelatedMessage(found.sender, if (text.length > PREVIEW_MAX) text.take(PREVIEW_MAX).trimEnd() + "…" else text, found.date)
+    /** The newest of [previews] (what Zyke Message's own inbox holds for [number]) as the chip's text; null when there is none. */
+    fun relatedMessage(previews: List<MessagePreview>, number: String): RelatedMessage? {
+        val latest = previews.maxByOrNull { it.dateMillis } ?: return null
+        val text = latest.text.trim()
+        if (text.isEmpty() || number.isBlank()) return null
+        return RelatedMessage(number, if (text.length > PREVIEW_MAX) text.take(PREVIEW_MAX).trimEnd() + "\u2026" else text, latest.dateMillis)
     }
 
     /** `just now`, `5 minutes ago`, `yesterday`, `3 days ago`, `2 weeks ago`, `4 months ago`, `2 years ago`. */

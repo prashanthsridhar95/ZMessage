@@ -12,7 +12,7 @@ object DefaultPhoneCopy {
             "You can switch back any time in Android settings, Apps, Default apps, Phone app. Emergency calls always work."
     const val WHAT_YOU_LOSE =
         "Features that belong to the other phone app stop while Zyke Phone is the default: call screening, Call Assist and Hold for me, " +
-            "visual voicemail, spam protection, call recording and the Wi-Fi calling screens that live in Google Phone."
+            "visual voicemail, spam protection and the Wi-Fi calling screens that live in Google Phone. Zyke Phone has its own, more limited Record call: it uses your microphone and says so before it ever records."
     const val MAKE = "Make Zyke Phone my default"
     const val NOT_NOW = "Not now"
     const val TEST = "Test the call screen"

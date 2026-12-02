@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only the reports folder of the private cache can be shared, and only on request (see ReportSharing), and the log bundle (see LogShare). -->
+<!-- Only the reports folder of the private cache can be shared, and only on request (see ReportSharing), the log bundle (see LogShare) and one copy of a call recording the person chose to share (FileRecordingsRepository). -->
 <paths>
     <cache-path name="reports" path="reports/" />
     <cache-path name="shared_logs" path="shared_logs/" />
+    <cache-path name="shared_recordings" path="shared_recordings/" />
 </paths>

@@ -40,6 +40,16 @@ class ZykeMessagesApplication : Application() {
         val calls = com.zyke.message.data.phone.incall.TelecomCallBridge.of(this)
         com.zyke.message.domain.phone.incall.AppInCall.install(calls, calls)
         com.zyke.message.domain.phone.incall.AppDialerRole.install(com.zyke.message.data.phone.incall.DialerRoleAdapter(this))
+        // Call recording: private files, the microphone, a foreground service; Demo mode answers from memory (AppRecording).
+        val recordingStorage = com.zyke.message.data.phone.recording.RecordingStorage(this)
+        val recordings = com.zyke.message.data.phone.recording.FileRecordingsRepository(this, recordingStorage)
+        val microphone = com.zyke.message.data.phone.recording.MicrophoneAccess(this)
+        com.zyke.message.domain.phone.recording.AppRecording.install(
+            com.zyke.message.data.phone.recording.MediaCallRecorder(
+                this, recordingStorage, recordings, microphone, com.zyke.message.notifications.ServiceRecordingHost(this), System::currentTimeMillis
+            ),
+            recordings, com.zyke.message.data.phone.recording.RecordingPrefs(this), microphone, System::currentTimeMillis
+        )
         val contactSettings = com.zyke.message.data.contacts.ContactsSettingsStore(this)
         com.zyke.message.domain.contacts.AppContacts.install(com.zyke.message.data.contacts.ContactsProviderReader(this, contactSettings))
         com.zyke.message.domain.contacts.AppContactPhotos.install(com.zyke.message.data.contacts.ContactPhotoAdapter(this))

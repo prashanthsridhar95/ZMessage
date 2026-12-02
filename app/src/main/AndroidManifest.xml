@@ -51,6 +51,11 @@
     <!-- Zyke Phone as the default phone app (opt-in, docs/SUITE.md): the incoming call's full-screen notification over the lock screen. A normal
          permission; Android 14 may ask the person to allow it, and without it the call shows as a heads-up notification instead. -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <!-- Call recording (opt-in, off until the person has read the explainer and tapped Record or switched the automatic mode on): the microphone,
+         asked just in time with an explanation, and the foreground-service type that lets the recording go on with the screen off. Nothing is
+         uploaded; see PRIVACY.md and RecordingPolicyTest. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-feature android:name="android.hardware.location" android:required="false" />
 
     <!-- Package visibility (Android 11 and later) for the "Chat on WhatsApp" widget, which opens the chat of a number the person
@@ -475,6 +480,13 @@
                 <action android:name="android.telecom.InCallService" />
             </intent-filter>
         </service>
+
+        <!-- Keeps a call recording alive in the foreground (type microphone). Not exported; started only by the recorder after the person's consent
+             and the microphone permission (RecordingPolicyTest). -->
+        <service
+            android:name=".notifications.CallRecordingService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
 
         <!-- Optional: reads incoming chat (RCS) messages from the messaging app's notifications, once the user allows it in system settings. -->
         <service

@@ -65,7 +65,7 @@ class InCallPolicyTest {
         assertTrue("the dial door answers ACTION_DIAL with and without a tel: number", actions.all { it == listOf("android.intent.action.DIAL") })
         val permissions = elements("uses-permission").map { it.getAttributeNS(android, "name") }
         assertTrue("android.permission.USE_FULL_SCREEN_INTENT" in permissions)
-        val never = listOf("READ_PHONE_STATE", "MANAGE_OWN_CALLS", "ANSWER_PHONE_CALLS", "RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS", "WAKE_LOCK", "BLUETOOTH_CONNECT")
+        val never = listOf("READ_PHONE_STATE", "MANAGE_OWN_CALLS", "ANSWER_PHONE_CALLS", "MODIFY_AUDIO_SETTINGS", "WAKE_LOCK", "BLUETOOTH_CONNECT")
         never.forEach { assertFalse("$it is not needed and not asked", "android.permission.$it" in permissions) }
     }
 
@@ -95,7 +95,7 @@ class InCallPolicyTest {
         }
         assertFalse(Regex("""\bLog\.[dwive]\(|Toast|println\(|printStackTrace""").containsMatchIn(incallCode))
         assertFalse("no network and no file for a call", Regex("""java\.net|HttpURLConnection|OkHttp|openFileOutput|FileOutputStream|SharedPreferences|getSharedPreferences|ContentValues|\.insert\(""").containsMatchIn(incallCode))
-        assertFalse("no recording and no audio capture", Regex("""MediaRecorder|AudioRecord|CAPTURE_AUDIO|RECORD_AUDIO""").containsMatchIn(incallCode))
+        assertFalse("no audio capture in the call code: it lives in data/phone/recording (RecordingPolicyTest)", Regex("""MediaRecorder|AudioRecord|CAPTURE_AUDIO|RECORD_AUDIO""").containsMatchIn(incallCode))
         val prefs = Sources.declaring("class PhonePrefs").code
         assertFalse("PhonePrefs keeps no call", Regex("""call-|incall|InCall""").containsMatchIn(prefs))
     }

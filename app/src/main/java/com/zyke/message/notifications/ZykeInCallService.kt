@@ -9,6 +9,7 @@ import com.zyke.message.data.phone.incall.TelecomCallBridge
 import com.zyke.message.domain.phone.incall.InCallLaunchRules
 import com.zyke.message.domain.phone.incall.InCallNotificationPlan
 import com.zyke.message.domain.phone.incall.InCallSnapshot
+import com.zyke.message.domain.phone.recording.AppRecording
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -73,6 +74,20 @@ class ZykeInCallService : InCallService() {
             CallGuard.run("notify") { notifier?.update(plan) }
         }
         if (InCallLaunchRules.opensForOutgoing(before, snapshot)) openScreen()
+        CallGuard.run("recording") { recordingFollows(snapshot) }
+    }
+
+    /**
+     * The recording of a call is started by the automatic mode, and stopped when its call ends, by the one coordinator that checks the person's
+     * consent and the microphone permission first. With the mode off (the default) this does nothing. A failure never reaches the call.
+     */
+    private fun recordingFollows(snapshot: InCallSnapshot) {
+        scope.launch {
+            runCatching {
+                AppRecording.coordinator.onSnapshot(snapshot)
+                if (!snapshot.hasLive) AppRecording.coordinator.sweep()
+            }
+        }
     }
 
     /** Brings the in-call screen forward for a call that is going out; an incoming call comes with its full-screen notification instead. */
