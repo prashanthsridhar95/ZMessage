@@ -3,6 +3,7 @@ package com.zyke.message.presentation.phone
 import com.zyke.message.domain.contacts.ContactSummary
 import com.zyke.message.domain.dialer.DialNumber
 import com.zyke.message.domain.phone.CallLogEntry
+import com.zyke.message.domain.phone.PhoneT9
 import com.zyke.message.domain.suite.SuiteLinks
 import com.zyke.message.presentation.phone.PhoneContract.State
 
@@ -65,6 +66,9 @@ internal object PadSuggestions {
             newPerson && newNumber
         }
     }
+
+    /** The part of [name] the typed [digits] spell on the keypad (T9), to show it in bold; null when nothing is typed or it does not match. */
+    fun nameRange(name: String, digits: String): IntRange? = PhoneT9.typedDigits(digits)?.let { PhoneT9.matchRange(name, it) }
 
     /** The part of [number] (as written, spaces and all) that holds the typed [digits], to show it in bold; null when it does not. */
     fun matchRange(number: String, digits: String): IntRange? {

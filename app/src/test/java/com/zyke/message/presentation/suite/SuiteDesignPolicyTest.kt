@@ -107,7 +107,7 @@ class SuiteDesignPolicyTest {
     fun theLanguageIsDocumentedWithItsMocks() {
         val doc = Sources.text("docs/SUITE_DESIGN.md")
         val mocks = listOf(
-            "phone-keypad-empty", "phone-keypad-typed", "phone-recents", "phone-favourites", "contacts-list", "contacts-detail",
+            "phone-keypad-empty", "phone-keypad-typed", "phone-home", "phone-history", "contacts-list", "contacts-detail",
             "calendar-month", "calendar-week", "calendar-day", "calendar-agenda"
         )
         mocks.forEach { assertTrue("$it.png is not shown in docs/SUITE_DESIGN.md", "design/suite/$it.png" in doc) }

@@ -98,18 +98,18 @@ Time zones: an all-day event is stored in UTC midnights, so `DeviceEvent.startDa
 
 ### Phone, as built (phase 1)
 
-- **Screens** (`presentation/phone`): a bottom bar Keypad, Recents (missed-call badge), Favourites, Search. *Keypad*, like a phone's own dialer: light **suggestion rows** on top (Suggested: favourites and often-called numbers; Recents: recent calls; tap calls, long press has the actions, the end glyph opens the
+- **Screens** (`presentation/phone`): a bottom bar Home, Dialer, History (missed-call badge on History; see docs/SUITE_DESIGN.md for why). *Home*: a search field (contacts, calls, a typed number), Call back cards for missed calls, Favourites, Often called. *Dialer*, like a phone's own dialer: light **suggestion rows** on top (Suggested: favourites and often-called numbers; Recents: recent calls; tap calls, long press has the actions, the end glyph opens the
   contact), a compact **keypad panel** at the bottom (drag handle to hide it, the number row with backspace and, only when the clipboard holds text, Paste; pill keys, long press on 0 types a plus; a small **WhatsApp** and a
   big **Call**). While typing the list is Matching (T9 on names via `PhoneT9`, number matches via `ContactsReader.search`, recent calls with the digits, the digits in bold) under two action rows, Add to contacts and
   Send message. A call dials exactly what was typed (no country chip); WhatsApp adds the default country code (Zyke Message's setting, else SIM, network, locale) with `DialNumber`.
-  *Recents*: the call log grouped by day and by consecutive same-number same-outcome calls ("Asha (3)"), missed calls in the error tone **and** with their own icon and word, duration,
+  *History*: filter chips (All, Missed, Outgoing, Incoming), rows that open in place to their actions and swipe to call or message; the call log grouped by day and by consecutive same-number same-outcome calls ("Asha (3)"), missed calls in the error tone **and** with their own icon and word, duration,
   the number's kind label, contact name and picture through `AppContacts`; tap calls, long press opens the actions (Call, WhatsApp, Message, Open contact or Add to contacts, History, Copy,
-  Remove), the trailing "i" opens the history sheet (all calls, actions, Delete with Undo); search; Clear with a confirmation. *Favourites*: starred contacts, then the numbers called
-  most (`FrequentNumbers`). *Search*: contacts, recent calls, and the typed number itself.
+  Remove), Info opens the history sheet (all calls, actions, Delete with Undo); search; Clear with a confirmation. Home's Favourites are starred contacts, then the numbers called
+  most (`FrequentNumbers`); its Call back cards come from `CallBacks`.
 - **Calling**: `CallPlacerAdapter`: `TelecomManager.placeCall` with `CALL_PHONE`, else `ACTION_DIAL`. The first tap on Call without the permission shows an explanation sheet ("Allow" or "Not now");
   "Not now" is remembered (names only, never the answer) and the dial pad opens from then on. A phone without telephony gets no Call button.
-- **Permissions** just in time: `READ_CALL_LOG` on the Recents tab (explanation card with Continue, Not now, or Open settings when refused for good), `CALL_PHONE` at the first Call, `WRITE_CALL_LOG`
-  only at the first delete or clear. The badge clears without a write permission: the app records when Recents was last opened.
+- **Permissions** just in time: `READ_CALL_LOG` on the History tab (explanation card with Continue, Not now, or Open settings when refused for good), `CALL_PHONE` at the first Call, `WRITE_CALL_LOG`
+  only at the first delete or clear. The badge clears without a write permission: the app records when History was last opened.
 - **Door for other apps**: `PhoneDialActivity` (exported; only `ACTION_DIAL`, with or without `tel:`) validates the number with `SuiteLinks.dial` and opens `PhoneActivity` with it filled in. It never
   calls. Because Zyke Phone now answers `ACTION_DIAL`, the dial-pad fallback excludes its own component so a call can never loop back into it.
 - **Links**: Phone sends `Message` (Zyke Message compose), `NewContact`, `Contact` and `WhatsApp`; receives `Dial`. Zyke Message's message details offer Call and WhatsApp on a sender that is a number
@@ -121,7 +121,7 @@ Time zones: an all-day event is stored in UTC midnights, so `DeviceEvent.startDa
 
 ### Phone, phase 2 as built (default phone app, opt-in)
 
-**What the person sees.** Zyke Phone, "More" in the title bar of Recents or Favourites, or Settings, Zyke suite, Default phone app: the status, what changes, what may be given up (call screening, Call Assist and Hold for me, visual voicemail, spam protection, call recording, the Wi-Fi calling screens that belong to Google Phone), an equal pair "Make Zyke Phone my default" and "Not now", how to switch back (Android settings, Apps, Default apps, Phone app), a line that emergency calls always work, and "Test the call screen" (a made-up incoming call, labelled "Demo call: nothing is dialled", no telecom). The role dialog is shown only after the tap; the status is read again when the page comes back (`LifecycleEventEffect(ON_RESUME)`), never assumed; nothing nags and nothing is requested at start-up.
+**What the person sees.** Zyke Phone, "More" in the title bar of Home or History, or Settings, Zyke suite, Default phone app: the status, what changes, what may be given up (call screening, Call Assist and Hold for me, visual voicemail, spam protection, call recording, the Wi-Fi calling screens that belong to Google Phone), an equal pair "Make Zyke Phone my default" and "Not now", how to switch back (Android settings, Apps, Default apps, Phone app), a line that emergency calls always work, and "Test the call screen" (a made-up incoming call, labelled "Demo call: nothing is dialled", no telecom). The role dialog is shown only after the tap; the status is read again when the page comes back (`LifecycleEventEffect(ON_RESUME)`), never assumed; nothing nags and nothing is requested at start-up.
 
 **Pieces** (one rule each, all in the architecture standard's layers):
 

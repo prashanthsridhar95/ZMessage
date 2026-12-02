@@ -23,6 +23,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.zyke.message.presentation.motion.Motion
 import com.zyke.message.presentation.motion.rememberMotion
+import com.zyke.message.presentation.suite.suitePop
 
 /**
  * One place of an [AppBottomBar]: the label, the filled glyph shown while selected, the [outline] glyph shown otherwise (the same glyph when an
@@ -103,7 +104,8 @@ private fun AnimatedTabIcon(item: BottomBarItem, selected: Boolean) {
         }
     }
     if (item.badge > 0) {
-        BadgedBox(badge = { Badge { Text(if (item.badge > BADGE_MAX) "$BADGE_MAX+" else item.badge.toString()) } }) { icon() }
+        val count = if (item.badge > BADGE_MAX) "$BADGE_MAX+" else item.badge.toString()
+        BadgedBox(badge = { Badge(Modifier.suitePop(item.badge)) { Text(count) } }) { icon() }
     } else {
         icon()
     }

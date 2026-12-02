@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -20,7 +21,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -36,14 +39,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zyke.message.R
 import com.zyke.message.domain.dialer.DialNumber
 import com.zyke.message.presentation.common.ChromeScale
-import com.zyke.message.presentation.common.FitText
+import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.common.tappable
 import com.zyke.message.presentation.motion.Motion
 import com.zyke.message.presentation.motion.pressFeedback
@@ -56,10 +58,13 @@ import com.zyke.message.presentation.suite.SuiteActionStyle
 import com.zyke.message.presentation.suite.SuiteIcons
 import com.zyke.message.presentation.suite.SuiteKey
 import com.zyke.message.presentation.suite.SuiteMetrics
+import com.zyke.message.presentation.suite.SuiteTicker
 import com.zyke.message.presentation.suite.SuiteTheme
 import com.zyke.message.presentation.suite.SuiteType
+import com.zyke.message.presentation.suite.suitePop
 import com.zyke.message.presentation.theme.Radius
 import com.zyke.message.presentation.theme.Spacing
+import kotlinx.coroutines.delay
 
 private val KeyGap = Spacing.sm
 private val PanelSide = Spacing.md
@@ -69,10 +74,13 @@ private val HandleArea = 36.dp
 private val HandleWidth = 36.dp
 private val HandleBar = 4.dp
 private val HIDE_DRAG = 24.dp
-private val DisplayHeight = 52.dp
-private const val DIGITS_SP = 30
+private val DisplayHeight = 56.dp
+private val SideSlot = SuiteMetrics.target + Spacing.sm
+private const val DIGITS_SP = 34f
+private const val MIN_DIGITS_SP = 16f
+private const val CHAR_EM = 0.62f
 private const val PLACEHOLDER_SP = 18
-private const val SHRINK_TO = 0.5f
+private const val DIALING_MS = 1600L
 private const val HANDLE_ALPHA = 0.4f
 private const val DISABLED_ALPHA = 0.5f
 
@@ -134,27 +142,38 @@ private fun Handle(onHide: () -> Unit) {
     }
 }
 
-/** The number: Paste at the start (only when useful), the digits between, backspace at the end; always visible. */
+/**
+ * The number, centred in the panel whatever else is on the row: Paste (at the start, only when useful) and backspace (at the end) are
+ * overlays over equal reserved side slots, so the digits sit in the middle of the panel and never shift when backspace dims or Paste comes
+ * and goes. The digits tick in as they are typed ([SuiteTicker]) and shrink as the number grows so a long number still fits on one line.
+ */
 @Composable
 private fun DigitsRow(state: State, typed: Boolean, pasteable: Boolean, onIntent: (Intent) -> Unit) {
     val clipboard = LocalClipboardManager.current
     val colors = SuiteTheme.colors
     val spoken = remember(state.pad.display) { if (state.pad.display.isEmpty()) "Enter number" else DialNumber.spoken(state.pad.display) }
-    Row(Modifier.fillMaxWidth().heightIn(min = DisplayHeight), verticalAlignment = Alignment.CenterVertically) {
-        if (pasteable && !typed) {
-            // Whether to show this was decided from the clipboard's description; the text is read here, on this tap, and nowhere else.
-            SuiteActionButton("Paste", { onIntent(Intent.Paste(clipboard.getText()?.text.orEmpty())) }, style = SuiteActionStyle.Quiet)
-        }
-        FitText(
-            if (typed) state.pad.display else "Enter number",
-            Modifier.weight(1f).padding(horizontal = Spacing.xs).clearAndSetSemantics {
+    Box(Modifier.fillMaxWidth().heightIn(min = DisplayHeight), contentAlignment = Alignment.Center) {
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = SideSlot), contentAlignment = Alignment.Center) {
+            val live = Modifier.clearAndSetSemantics {
                 liveRegion = LiveRegionMode.Polite
                 contentDescription = spoken
-            },
-            style = if (typed) SuiteType.number.copy(fontSize = DIGITS_SP.sp) else SuiteType.body.copy(fontSize = PLACEHOLDER_SP.sp),
-            color = if (typed) colors.ink else colors.muted, textAlign = TextAlign.Center, minScale = SHRINK_TO
-        )
-        Backspace(typed, onIntent)
+            }
+            if (typed) {
+                val scale = LocalDensity.current.fontScale
+                val size = (maxWidth.value / (state.pad.display.length.coerceAtLeast(1) * CHAR_EM * scale)).coerceIn(MIN_DIGITS_SP, DIGITS_SP)
+                SuiteTicker(state.pad.display, live, SuiteType.number.copy(fontSize = size.sp), colors.ink)
+            } else {
+                Text("Enter number", live, color = colors.muted, style = SuiteType.body.copy(fontSize = PLACEHOLDER_SP.sp), maxLines = 1)
+            }
+        }
+        if (pasteable && !typed) {
+            // Whether to show this was decided from the clipboard's description; the text is read here, on this tap, and nowhere else.
+            SuiteActionButton(
+                "Paste", { onIntent(Intent.Paste(clipboard.getText()?.text.orEmpty())) }, Modifier.align(Alignment.CenterStart),
+                style = SuiteActionStyle.Quiet
+            )
+        }
+        Backspace(typed, Modifier.align(Alignment.CenterEnd), onIntent)
     }
 }
 
@@ -180,11 +199,11 @@ private fun KeyGrid(keyHeight: Dp, onIntent: (Intent) -> Unit) {
 /** Backspace; held, it clears the whole number. Dimmed and inert while there is nothing to delete. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Backspace(enabled: Boolean, onIntent: (Intent) -> Unit) {
+private fun Backspace(enabled: Boolean, modifier: Modifier, onIntent: (Intent) -> Unit) {
     val source = remember { MutableInteractionSource() }
     val haptics = rememberHaptics()
     Box(
-        Modifier
+        modifier
             .size(SuiteMetrics.target)
             .alpha(if (enabled) 1f else DISABLED_ALPHA)
             .pressFeedback(source, pressedScale = Motion.PRESSED_SCALE)
@@ -201,18 +220,29 @@ private fun Backspace(enabled: Boolean, onIntent: (Intent) -> Unit) {
     }
 }
 
-/** A small labelled WhatsApp pill and the big Call beside it: Call is the clear primary. */
+/**
+ * A small labelled WhatsApp pill and the big Call beside it: Call is the clear primary. Pressing Call morphs it for a moment: the label turns
+ * to "Calling" with a pop while the call is handed to the phone, then it is Call again.
+ */
 @Composable
 private fun CallRow(state: State, typed: Boolean, onIntent: (Intent) -> Unit) {
     val pad = state.pad
+    var dialing by remember { mutableStateOf(false) }
+    LaunchedEffect(dialing) {
+        if (dialing) {
+            delay(DIALING_MS)
+            dialing = false
+        }
+    }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(KeyGap), verticalAlignment = Alignment.CenterVertically) {
         SuiteActionChip(
             "WhatsApp", SuiteIcons.Chat, { if (pad.canSubmit) onIntent(Intent.WhatsAppTyped) },
             Modifier.alpha(if (pad.canSubmit) 1f else DISABLED_ALPHA), "Open WhatsApp chat with ${pad.display}"
         )
         SuiteActionButton(
-            "Call", { onIntent(Intent.CallTyped) }, Modifier.weight(1f).heightIn(min = CallHeight), SuiteIcons.Call,
-            SuiteActionStyle.Primary, typed && state.canCall, "Call ${pad.display}"
+            if (dialing) "Calling" else "Call", { dialing = true; onIntent(Intent.CallTyped) },
+            Modifier.weight(1f).heightIn(min = CallHeight).suitePop(dialing), SuiteIcons.Call,
+            SuiteActionStyle.Primary, typed && state.canCall, if (dialing) "Calling ${pad.display}" else "Call ${pad.display}"
         )
     }
 }

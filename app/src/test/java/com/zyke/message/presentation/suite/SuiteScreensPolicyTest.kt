@@ -24,7 +24,7 @@ class SuiteScreensPolicyTest {
                 "\"Send message\"" in list && "\"Add to contacts\"" in list)
         val panel = phone.body("fun KeypadPanel")
         assertTrue("a handle on the panel hides it, and nothing else does", "Handle(onHide)" in panel && "detectVerticalDragGestures" in phone.body("fun Handle"))
-        assertTrue("the number row is always there", "DigitsRow(" in panel && "FitText(" in phone.body("fun DigitsRow"))
+        assertTrue("the number row is always there", "DigitsRow(" in panel && "SuiteTicker(" in phone.body("fun DigitsRow"))
         assertTrue("Paste only while the clipboard holds text and nothing is typed", "pasteable && !typed" in phone.body("fun DigitsRow"))
         val files = phone.files.filter { it.name.startsWith("DialPad") || it.name.startsWith("Pad") }.joinToString("\n") { it.code }
         assertFalse("no scrolling row and no scrolling panel in the dialer", "horizontalScroll" in files || "verticalScroll" in files)
@@ -39,7 +39,7 @@ class SuiteScreensPolicyTest {
     fun phoneNavigationIsTheSharedBottomBarWithTheMissedCallBadge() {
         val screen = Sources.declaring("fun PhoneBar").code
         assertTrue("AppBottomBar(" in screen && "NavigationBar(" !in screen && "SuiteDock" !in screen)
-        assertTrue("the missed-call count is the Recents item's badge", "badge = if (spec.tab == Tab.RECENTS) state.recents.badge" in screen)
+        assertTrue("the missed-call count is the History item's badge", "badge = if (spec.tab == Tab.HISTORY) state.recents.badge" in screen)
     }
 
     @Test

@@ -17,11 +17,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.zyke.message.presentation.motion.itemMotion
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.phone.PhoneContract.Intent
 import com.zyke.message.presentation.phone.PhoneContract.State
 import com.zyke.message.presentation.suite.SuiteArt
 import com.zyke.message.presentation.suite.SuiteEmptyState
+import com.zyke.message.presentation.suite.SuiteExpand
 import com.zyke.message.presentation.suite.SuiteFab
 import com.zyke.message.presentation.suite.SuiteIcons
 import com.zyke.message.presentation.suite.SuiteLedger
@@ -51,12 +53,10 @@ internal fun DialPadTab(state: State, onIntent: (Intent) -> Unit) {
         val keyHeight = if (maxHeight < TallScreen) ShortKey else TallKey
         Column(Modifier.fillMaxSize()) {
             SuggestionList(rows, state.pad.digits, state.pad.digits.isNotEmpty(), open, onIntent, Modifier.weight(1f))
-            if (open) KeypadPanel(state, keyHeight, pasteable, { open = false }, onIntent)
+            SuiteExpand(open) { KeypadPanel(state, keyHeight, pasteable, { open = false }, onIntent) }
         }
-        if (!open) {
-            SuiteFab(
-                "Show the keypad", SuiteIcons.Keypad, { open = true }, Modifier.align(Alignment.BottomEnd).aboveBar(), expanded = false
-            )
+        SuiteExpand(!open, Modifier.align(Alignment.BottomEnd).aboveBar()) {
+            SuiteFab("Show the keypad", SuiteIcons.Keypad, { open = true }, expanded = false)
         }
     }
 }
@@ -80,8 +80,12 @@ private fun SuggestionList(
         )
     ) {
         if (typed) {
-            item(key = "action-add") { PadActionRow(SuiteIcons.AddPerson, "Add to contacts") { onIntent(Intent.SaveTyped) } }
-            item(key = "action-message") { PadActionRow(SuiteIcons.Sms, "Send message") { onIntent(Intent.MessageTyped) } }
+            item(key = "action-add") {
+                PadActionRow(SuiteIcons.AddPerson, "Add to contacts", Modifier.itemMotion()) { onIntent(Intent.SaveTyped) }
+            }
+            item(key = "action-message") {
+                PadActionRow(SuiteIcons.Sms, "Send message", Modifier.itemMotion()) { onIntent(Intent.MessageTyped) }
+            }
         }
         if (rows.isEmpty()) {
             item(key = "empty") {
@@ -100,8 +104,10 @@ private fun SuggestionList(
                 )
             }
             itemsIndexed(list, key = { _, row -> row.number }) { index, row ->
-                if (index > 0) SuiteLedger(Modifier.padding(end = Spacing.sm), inset = RowRuleInset)
-                SuggestionRow(row, digits, onIntent)
+                Column(Modifier.itemMotion()) {
+                    if (index > 0) SuiteLedger(Modifier.padding(end = Spacing.sm), inset = RowRuleInset)
+                    SuggestionRow(row, digits, onIntent)
+                }
             }
         }
     }

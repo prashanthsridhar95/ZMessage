@@ -63,7 +63,8 @@ internal fun SuggestionRow(row: PadSuggestion, digits: String, onIntent: (Intent
     val target = Target(row.number, row.name, row.contact, row.entries)
     val named = row.name != null
     val second = if (named) row.shown else row.lastCallMillis?.let { timeText(it) } ?: "Unknown"
-    val first = marked(row.title, if (named) "" else digits, colors.accentInk)
+    val first = if (named) markedAt(row.title, PadSuggestions.nameRange(row.title, digits), colors.accentInk)
+    else marked(row.title, digits, colors.accentInk)
     val line = marked(second, if (named) digits else "", colors.accentInk)
     Row(Modifier.fillMaxWidth().heightIn(min = RowHeight), verticalAlignment = Alignment.CenterVertically) {
         Row(
@@ -99,10 +100,10 @@ internal fun SuggestionRow(row: PadSuggestion, digits: String, onIntent: (Intent
 
 /** A full-width light row for an action on the typed number ("Add to contacts", "Send message"): a wash pebble with the glyph, and the label. */
 @Composable
-internal fun PadActionRow(icon: Int, label: String, onClick: () -> Unit) {
+internal fun PadActionRow(icon: Int, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val colors = SuiteTheme.colors
     Row(
-        Modifier.fillMaxWidth().heightIn(min = RowHeight).tappable(onClick, onClickLabel = label, tick = true)
+        modifier.fillMaxWidth().heightIn(min = RowHeight).tappable(onClick, onClickLabel = label, tick = true)
             .padding(start = Spacing.sm).clearAndSetSemantics { contentDescription = label },
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -114,9 +115,10 @@ internal fun PadActionRow(icon: Int, label: String, onClick: () -> Unit) {
 }
 
 /** [text] with the typed [digits] in bold and the accent where they sit in it; plain when there are none or they are not in it. */
-private fun marked(text: String, digits: String, ink: Color): AnnotatedString = buildAnnotatedString {
+private fun marked(text: String, digits: String, ink: Color): AnnotatedString = markedAt(text, PadSuggestions.matchRange(text, digits), ink)
+
+/** [text] with [range] in bold and the accent (the part a name's keypad spelling matched); plain when [range] is null. */
+private fun markedAt(text: String, range: IntRange?, ink: Color): AnnotatedString = buildAnnotatedString {
     append(text)
-    PadSuggestions.matchRange(text, digits)?.let { range ->
-        addStyle(SpanStyle(fontWeight = FontWeight.ExtraBold, color = ink), range.first, range.last + 1)
-    }
+    if (range != null) addStyle(SpanStyle(fontWeight = FontWeight.ExtraBold, color = ink), range.first, range.last + 1)
 }

@@ -1,7 +1,9 @@
 package com.zyke.message.presentation.phone
 
 import com.zyke.message.domain.contacts.ContactSummary
+import com.zyke.message.domain.phone.CallBacks
 import com.zyke.message.domain.phone.CallLogEntry
+import com.zyke.message.domain.phone.CallType
 import com.zyke.message.domain.phone.FrequentNumbers
 import com.zyke.message.domain.phone.RecentCalls
 import com.zyke.message.domain.suite.SuiteLinks
@@ -22,7 +24,8 @@ internal object PhoneState {
         val live = entries.filter { it.id !in state.pendingDelete }
         val names = names(contacts)
         val recents = state.recents
-        val days = RecentCalls.group(RecentCalls.filter(live, recents.query, names), now, zone, contactNames = names)
+        val shown = RecentCalls.filter(recents.filter.apply(live), recents.query, names)
+        val days = RecentCalls.group(shown, now, zone, contactNames = names)
         val search = searchCalls(live, state.searchQuery, names, now, zone)
         val favouriteKeys = state.favourites.mapNotNull { it.primaryNumber }.mapNotNull { SuiteLinks.numberKey(it) }.toSet()
         val frequent = FrequentNumbers.top(live).filter { SuiteLinks.numberKey(it.number) !in favouriteKeys }.map {
@@ -30,8 +33,12 @@ internal object PhoneState {
                 contacts[SuiteLinks.numberKey(it.number)])
         }
         return state.copy(
-            recents = recents.copy(loaded = true, days = days, badge = RecentCalls.missedBadge(live), contacts = contacts),
+            recents = recents.copy(
+                loaded = true, days = days, badge = RecentCalls.missedBadge(live), contacts = contacts,
+                missed = live.count { it.type == CallType.MISSED }, total = live.size
+            ),
             frequent = frequent,
+            callBacks = CallBacks.pending(live, state.dismissedCallBacks, now),
             searchCalls = search,
             dialog = refreshed(state.dialog, live, names)
         )

@@ -2,6 +2,7 @@ package com.zyke.message.presentation.phone
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,11 +25,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.zyke.message.R
-import com.zyke.message.domain.phone.CallType
+import com.zyke.message.domain.phone.CallFilter
 import com.zyke.message.domain.phone.DayLabel
 import com.zyke.message.domain.phone.RecentDay
 import com.zyke.message.domain.suite.SuiteLinks
 import com.zyke.message.presentation.common.LoadingState
+import com.zyke.message.presentation.motion.EnterGate
 import com.zyke.message.presentation.phone.PhoneContract.Intent
 import com.zyke.message.presentation.phone.PhoneContract.Recents
 import com.zyke.message.presentation.phone.PhoneContract.State
@@ -39,34 +42,19 @@ import com.zyke.message.presentation.suite.SuiteGlyphButton
 import com.zyke.message.presentation.suite.SuiteIcons
 import com.zyke.message.presentation.suite.SuiteMetrics
 import com.zyke.message.presentation.suite.SuiteTheme
+import com.zyke.message.presentation.suite.rememberSuiteEntrance
 import com.zyke.message.presentation.suite.suiteBottomInset
+import com.zyke.message.presentation.suite.suiteEnter
 import com.zyke.message.presentation.suite.suiteTopInset
 import com.zyke.message.presentation.theme.Spacing
-
-/** The Recents filter the chips choose: every call, or only the missed ones. */
-private enum class RecentsFilter { ALL, MISSED }
-
-private fun Recents.missedCount(): Int = days.sumOf { day -> day.groups.count { it.latest.type == CallType.MISSED } }
-
-private fun Recents.callCount(): Int = days.sumOf { day -> day.groups.sumOf { it.count } }
-
-private fun Recents.filtered(filter: RecentsFilter): List<RecentDay> =
-    if (filter == RecentsFilter.ALL) {
-        days
-    } else {
-        days.mapNotNull { day ->
-            day.groups.filter { it.latest.type == CallType.MISSED }.takeIf { it.isNotEmpty() }?.let { day.copy(groups = it) }
-        }
-    }
 
 private fun subtitleOf(recents: Recents, readable: Boolean): String = when {
     !readable -> "Allow the call log to see them"
     !recents.loaded -> "Loading your calls"
-    recents.empty -> "No calls yet"
+    recents.total == 0 -> "No calls yet"
     else -> {
-        val calls = recents.callCount()
-        val missed = recents.missedCount()
-        (if (calls == 1) "1 call" else "$calls calls") + if (missed > 0) ", $missed missed" else ""
+        val calls = recents.total
+        (if (calls == 1) "1 call" else "$calls calls") + if (recents.missed > 0) ", ${recents.missed} missed" else ""
     }
 }
 
@@ -76,31 +64,38 @@ private fun dayTitle(day: RecentDay): String = when (day.label) {
     DayLabel.DATE -> dateText(day.date)
 }
 
+private fun CallFilter.label(): String = when (this) {
+    CallFilter.ALL -> "All"
+    CallFilter.MISSED -> "Missed"
+    CallFilter.OUTGOING -> "Outgoing"
+    CallFilter.INCOMING -> "Incoming"
+}
+
 /**
- * The Recents tab: the call log grouped by day (a tray per day), a sticky All / Missed filter row, a search field and Clear in the title bar's
- * actions. The call log's permission explanation takes the page when it may not be read yet.
+ * The History tab: the call log grouped by day (a tray per day, entering once), a sticky row of filter chips (All, Missed, Outgoing, Incoming),
+ * a search field and Clear in the title bar's actions. A row opens in place to its actions (Call, WhatsApp, Message, Save, Info, Delete) and
+ * swipes to call or message. The call log's permission explanation takes the page when it may not be read yet.
  */
 @Composable
-internal fun RecentsTab(state: State, onIntent: (Intent) -> Unit) {
+internal fun HistoryTab(state: State, onIntent: (Intent) -> Unit) {
     val recents = state.recents
     val list = rememberLazyListState()
     var searching by rememberSaveable { mutableStateOf(false) }
-    var filter by rememberSaveable { mutableStateOf(RecentsFilter.ALL) }
     val readable = state.access.canReadLog
-    val canSearch = readable && (!recents.empty || recents.query.isNotEmpty())
+    val canSearch = readable && (recents.total > 0 || recents.query.isNotEmpty())
     PhoneFrame(
-        "Recents", subtitleOf(recents, readable), list,
+        "History", subtitleOf(recents, readable), list,
         actions = {
             if (canSearch) {
                 SuiteGlyphButton(
                     if (searching) R.drawable.baseline_close_24 else SuiteIcons.Search, if (searching) "Close search" else "Search calls",
                     {
-                        if (searching) onIntent(Intent.RecentsQuery(""))
+                        if (searching) onIntent(Intent.HistoryQuery(""))
                         searching = !searching
                     }
                 )
             }
-            if (readable && !recents.empty && recents.query.isEmpty()) {
+            if (readable && recents.total > 0 && recents.query.isEmpty()) {
                 SuiteGlyphButton(R.drawable.ic_delete_24, "Clear call history", { onIntent(Intent.AskClear) })
             }
             PhoneMenu(onIntent)
@@ -109,29 +104,23 @@ internal fun RecentsTab(state: State, onIntent: (Intent) -> Unit) {
         when {
             !readable -> CallLogGate(state, onIntent)
             !recents.loaded -> LoadingState(Modifier.padding(top = suiteTopInset(subtitle = true)), description = "Loading your calls")
-            recents.empty && recents.query.isEmpty() -> Box(Modifier.phoneStaticPage(), contentAlignment = Alignment.Center) {
+            recents.total == 0 && recents.query.isEmpty() -> Box(Modifier.phoneStaticPage(), contentAlignment = Alignment.Center) {
                 SuiteEmptyState(
                     "No calls yet", "Calls you make and get will appear here, newest first.", SuiteArt.Calls,
-                    actionLabel = "Open the keypad", onAction = { onIntent(Intent.SelectTab(Tab.KEYPAD)) }
+                    actionLabel = "Open the dialer", onAction = { onIntent(Intent.SelectTab(Tab.DIALER)) }
                 )
             }
-            else -> RecentsList(state, list, searching, filter, { filter = it }, onIntent)
+            else -> HistoryList(state, list, searching, onIntent)
         }
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun RecentsList(
-    state: State,
-    list: LazyListState,
-    searching: Boolean,
-    filter: RecentsFilter,
-    onFilter: (RecentsFilter) -> Unit,
-    onIntent: (Intent) -> Unit
-) {
+private fun HistoryList(state: State, list: LazyListState, searching: Boolean, onIntent: (Intent) -> Unit) {
     val recents = state.recents
-    val days = recents.filtered(filter)
+    val gate = rememberSuiteEntrance()
+    var expanded by rememberSaveable { mutableStateOf<Long?>(null) }
     LazyColumn(
         Modifier.fillMaxSize(), list,
         contentPadding = PaddingValues(top = phoneListTop(), bottom = suiteBottomInset()),
@@ -139,44 +128,66 @@ private fun RecentsList(
     ) {
         item(key = "travel") { Spacer(Modifier.height(phoneTitleTravel())) }
         stickyHeader(key = "filters") {
-            Column(
-                Modifier.fillMaxWidth().background(SuiteTheme.colors.paper).padding(horizontal = SuiteMetrics.gutter)
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    SuiteChip("All", filter == RecentsFilter.ALL, { onFilter(RecentsFilter.ALL) })
-                    val missed = recents.missedCount()
-                    SuiteChip(
-                        "Missed", filter == RecentsFilter.MISSED, { onFilter(RecentsFilter.MISSED) }, badge = missed,
-                        description = if (missed > 0) "Missed calls, $missed" else "Missed calls"
-                    )
-                }
+            Column(Modifier.fillMaxWidth().background(SuiteTheme.colors.paper).padding(horizontal = SuiteMetrics.gutter)) {
+                FilterChips(recents, onIntent)
                 if (searching) {
                     PhoneSearchField(
-                        recents.query, { onIntent(Intent.RecentsQuery(it)) }, "Search calls by name or number",
+                        recents.query, { onIntent(Intent.HistoryQuery(it)) }, "Search calls by name or number",
                         Modifier.padding(bottom = Spacing.sm), autoFocus = true
                     )
                 }
             }
         }
         if (state.demo) item(key = "demo") { DemoNote(Modifier.padding(horizontal = SuiteMetrics.gutter)) }
-        if (days.isEmpty()) item(key = "none") { NothingHere(recents.query, filter) }
-        days.forEach { day ->
-            item(key = "day-${day.date}") {
-                DayTray(dayTitle(day), day.groups) { group ->
-                    val contact = SuiteLinks.numberKey(group.number)?.let { recents.contacts[it] }
-                    CallRecentRow(group, group.entries.any { it.id in recents.highlighted }, contact, onIntent)
-                }
-            }
+        if (recents.days.isEmpty()) item(key = "none") { NothingHere(recents.query, recents.filter) }
+        recents.days.forEachIndexed { index, day ->
+            item(key = "day-${day.date}") { HistoryDay(state, day, index, gate, expanded, onIntent) { expanded = it } }
+        }
+    }
+}
+
+/** The chips: one choice of [CallFilter]; Missed shows how many there are. They scroll sideways rather than squeeze at 320 dp. */
+@Composable
+private fun FilterChips(recents: Recents, onIntent: (Intent) -> Unit) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        CallFilter.entries.forEach { filter ->
+            val missed = if (filter == CallFilter.MISSED) recents.missed else 0
+            SuiteChip(
+                filter.label(), recents.filter == filter, { onIntent(Intent.HistoryFilter(filter)) }, badge = missed,
+                description = if (missed > 0) "Missed calls, $missed" else "${filter.label()} calls"
+            )
         }
     }
 }
 
 @Composable
-private fun NothingHere(query: String, filter: RecentsFilter) {
+private fun HistoryDay(
+    state: State,
+    day: RecentDay,
+    index: Int,
+    gate: EnterGate,
+    expanded: Long?,
+    onIntent: (Intent) -> Unit,
+    onExpand: (Long?) -> Unit
+) {
+    val recents = state.recents
+    DayTray(dayTitle(day), day.groups, Modifier.suiteEnter(gate, index)) { group ->
+        val contact = SuiteLinks.numberKey(group.number)?.let { recents.contacts[it] }
+        HistoryRow(
+            group, group.entries.any { it.id in recents.highlighted }, contact, expanded == group.key, state.canCall,
+            { onExpand(if (expanded == group.key) null else group.key) }, onIntent
+        )
+    }
+}
+
+@Composable
+private fun NothingHere(query: String, filter: CallFilter) {
     when {
         query.isNotEmpty() -> SuiteEmptyState("Nothing matches", "Try a name, or part of a number.", SuiteArt.Search)
-        filter == RecentsFilter.MISSED ->
+        filter == CallFilter.MISSED ->
             SuiteEmptyState("No missed calls", "Calls you did not get to answer will be listed here.", SuiteArt.Calls)
+        filter == CallFilter.OUTGOING -> SuiteEmptyState("No outgoing calls", "Calls you make will be listed here.", SuiteArt.Calls)
+        filter == CallFilter.INCOMING -> SuiteEmptyState("No incoming calls", "Calls you answer will be listed here.", SuiteArt.Calls)
         else -> SuiteEmptyState("No calls yet", "Calls you make and get will appear here, newest first.", SuiteArt.Calls)
     }
 }

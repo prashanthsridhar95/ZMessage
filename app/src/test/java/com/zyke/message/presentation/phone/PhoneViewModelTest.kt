@@ -4,6 +4,7 @@ import com.zyke.message.domain.contacts.NoContactsRepository
 import com.zyke.message.domain.dialer.InMemoryDialerPreferences
 import com.zyke.message.domain.dialer.WhatsAppApp
 import com.zyke.message.domain.phone.CallCapability
+import com.zyke.message.domain.phone.CallFilter
 import com.zyke.message.domain.phone.CallLogEntry
 import com.zyke.message.domain.phone.CallLogRepository
 import com.zyke.message.domain.phone.CallPlacer
@@ -172,11 +173,42 @@ class PhoneViewModelTest {
 
     @Test fun openingRecentsKeepsNewMissedCallsHighlightedAndMarksThemSeen() {
         val rig = rig(entries = listOf(entry(1, "9876543210", CallType.MISSED, seen = false), entry(2, "1112223334", CallType.INCOMING)))
-        rig.vm.onIntent(Intent.SelectTab(Tab.RECENTS))
+        rig.vm.onIntent(Intent.SelectTab(Tab.HISTORY))
         assertEquals(setOf(1L), rig.vm.state.value.recents.highlighted)
         assertTrue(rig.log.seen)
-        rig.vm.onIntent(Intent.SelectTab(Tab.KEYPAD))
+        rig.vm.onIntent(Intent.SelectTab(Tab.DIALER))
         assertTrue(rig.vm.state.value.recents.highlighted.isEmpty())
+    }
+
+    @Test fun theAppOpensOnHomeAndALinkOrADialRequestOpensTheDialer() {
+        assertEquals(Tab.HOME, rig().vm.state.value.tab)
+        val rig = rig()
+        rig.vm.onIntent(Intent.Link(SuiteLink.Dial("9876543210")))
+        assertEquals(Tab.DIALER, rig.vm.state.value.tab)
+        assertEquals("9876543210", rig.vm.state.value.pad.digits)
+    }
+
+    @Test fun aFilterChoosesTheKindOfCallHistoryShows() {
+        val rig = rig(entries = listOf(entry(1, "9876543210", CallType.MISSED), entry(2, "1112223334", CallType.OUTGOING),
+            entry(3, "5556667778", CallType.INCOMING)))
+        assertEquals(3, rig.vm.state.value.recents.total)
+        assertEquals(1, rig.vm.state.value.recents.missed)
+        rig.vm.onIntent(Intent.HistoryFilter(CallFilter.OUTGOING))
+        assertEquals(listOf("1112223334"), rig.vm.state.value.recents.days.flatMap { it.groups }.map { it.number })
+        assertEquals(3, rig.vm.state.value.recents.total)
+        rig.vm.onIntent(Intent.HistoryFilter(CallFilter.ALL))
+        assertEquals(3, rig.vm.state.value.recents.days.flatMap { it.groups }.size)
+    }
+
+    @Test fun aMissedCallIsACallBackUntilDismissedOrRungBack() {
+        val rig = rig(entries = listOf(entry(1, "9876543210", CallType.MISSED, seen = false), entry(2, "1112223334", CallType.INCOMING)))
+        assertEquals(listOf("9876543210"), rig.vm.state.value.callBacks.map { it.number })
+        rig.vm.onIntent(Intent.DismissCallBack(1L))
+        assertTrue(rig.vm.state.value.callBacks.isEmpty())
+        val rungBack = rig(entries = listOf(entry(1, "9876543210", CallType.OUTGOING), entry(2, "9876543210", CallType.MISSED)))
+        assertTrue(rungBack.vm.state.value.callBacks.isEmpty())
+        val missedAgain = rig(entries = listOf(entry(1, "9876543210", CallType.MISSED), entry(2, "9876543210", CallType.OUTGOING)))
+        assertEquals(listOf("9876543210"), missedAgain.vm.state.value.callBacks.map { it.number })
     }
 
     @Test fun aDeleteHidesAtOnceAndRemovesForGoodOnlyAfterTheUndoChance() = runTest {

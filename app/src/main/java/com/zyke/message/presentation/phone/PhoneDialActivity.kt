@@ -20,7 +20,8 @@ class PhoneDialActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val open = SuiteIntents.intentFor(this, SuiteApps.PHONE, numberLink(intent))
-        if (open != null) startActivity(open)
+        // A dial request, with a number or without, is a request for the keypad: the app opens on its Dialer tab.
+        if (open != null) startActivity(open.putExtra(PhoneActivity.EXTRA_OPEN_DIALER, true))
         finish()
     }
 

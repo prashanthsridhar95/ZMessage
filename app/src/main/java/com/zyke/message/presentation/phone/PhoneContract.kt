@@ -2,6 +2,8 @@ package com.zyke.message.presentation.phone
 
 import com.zyke.message.domain.contacts.ContactSummary
 import com.zyke.message.domain.dialer.WhatsAppApp
+import com.zyke.message.domain.phone.CallBack
+import com.zyke.message.domain.phone.CallFilter
 import com.zyke.message.domain.phone.CallLogEntry
 import com.zyke.message.domain.phone.PhoneAccess
 import com.zyke.message.domain.phone.RecentDay
@@ -11,12 +13,12 @@ import com.zyke.message.domain.suite.SuitePermission
 import com.zyke.message.presentation.dialer.DialerContract
 
 /**
- * Zyke Phone: what its four tabs show, what the person can do and the one-shot things the screen is asked to carry out. Nothing here
+ * Zyke Phone: what its three tabs (Home, Dialer, History) show, what the person can do and the one-shot things the screen is asked to carry out. Nothing here
  * is stored or logged: the typed number lives in [State.pad] only while the app is open; names and numbers of calls come from the
  * phone's own providers each time.
  */
 object PhoneContract {
-    enum class Tab { KEYPAD, RECENTS, FAVOURITES, SEARCH }
+    enum class Tab { HOME, DIALER, HISTORY }
 
     /** A person or number shown in a menu or the history sheet. [entries] are its calls (empty for a contact without any). */
     data class Target(
@@ -28,13 +30,19 @@ object PhoneContract {
         val callable: Boolean get() = number.isNotBlank()
     }
 
-    /** One of the frequent numbers of the Favourites tab. */
+    /** One of the frequent numbers of Home. */
     data class Frequent(val number: String, val name: String?, val count: Int, val contact: ContactSummary?)
 
     data class Recents(
         val loaded: Boolean = false,
         val days: List<RecentDay> = emptyList(),
         val query: String = "",
+        /** Which kind of call History shows (the chips). */
+        val filter: CallFilter = CallFilter.ALL,
+        /** How many missed calls the whole log holds (the Missed chip's count), whatever the filter. */
+        val missed: Int = 0,
+        /** How many calls the whole log holds, whatever the filter. */
+        val total: Int = 0,
         /** Missed calls still to be looked at: the badge on the tab. */
         val badge: Int = 0,
         /** The missed calls that were new when the tab was opened, kept highlighted for this visit. */
@@ -64,7 +72,7 @@ object PhoneContract {
     }
 
     data class State(
-        val tab: Tab = Tab.KEYPAD,
+        val tab: Tab = Tab.HOME,
         val demo: Boolean = false,
         val access: PhoneAccess = PhoneAccess(),
         val pad: DialerContract.State,
@@ -72,6 +80,10 @@ object PhoneContract {
         val recents: Recents = Recents(),
         val favourites: List<ContactSummary> = emptyList(),
         val frequent: List<Frequent> = emptyList(),
+        /** Home's "Call back" cards: people who rang and were not answered, not yet rung back or put away. */
+        val callBacks: List<CallBack> = emptyList(),
+        /** Newest missed-call ids the person dismissed from the cards; kept for this visit only. */
+        val dismissedCallBacks: Set<Long> = emptySet(),
         val searchQuery: String = "",
         val searchContacts: List<ContactSummary> = emptyList(),
         val searchCalls: List<RecentGroup> = emptyList(),
@@ -130,7 +142,13 @@ object PhoneContract {
         data object CallWithoutPermission : Intent
         data object OpenAppSettings : Intent
 
-        data class RecentsQuery(val text: String) : Intent
+        data class HistoryQuery(val text: String) : Intent
+        data class HistoryFilter(val filter: CallFilter) : Intent
+
+        /** Put a "Call back" card away (the newest missed call's id). */
+        data class DismissCallBack(val newestId: Long) : Intent
+
+        /** Home's search field. */
         data class SearchQuery(val text: String) : Intent
         data class Delete(val ids: List<Long>) : Intent
         data class UndoDelete(val token: Int) : Intent

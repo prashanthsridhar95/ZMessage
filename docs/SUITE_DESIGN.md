@@ -173,9 +173,9 @@ Every mock shows light and dark at 360 dp and 320 dp (left to right: 360 light, 
 
 ![phone-keypad-typed](design/suite/phone-keypad-typed.png)
 
-![phone-recents](design/suite/phone-recents.png)
+![phone-home](design/suite/phone-home.png)
 
-![phone-favourites](design/suite/phone-favourites.png)
+![phone-history](design/suite/phone-history.png)
 
 ![contacts-list](design/suite/contacts-list.png)
 
@@ -218,11 +218,31 @@ Every mock shows light and dark at 360 dp and 320 dp (left to right: 360 light, 
 ![phone-keypad-clipboard](design/suite/phone-keypad-clipboard.png)
 
 ![phone-keypad-hidden](design/suite/phone-keypad-hidden.png)
-- **Recents** (`phone-recents.png`): large title with a subtitle; filter chips (All, Missed with a count, Outgoing); one tray per day (Today, Yesterday), rows of avatar, name (missed in danger with the missed glyph and the word),
-  direction glyph, kind, time, duration; a call button at the end of each row.
-- **Favourites** (`phone-favourites.png`): large title; a grid of tray tiles (big pebble avatar, first name, number kind), then "Often called" in a tray.
-- **Search** keeps the same title and uses a pebble-less pill field; results in trays.
-- Bottom bar: Keypad, Recents (a count badge while there are missed calls), Favourites, Search.
+- **Home** (`phone-home.png`), the people hub. Large collapsing "Phone" title with the count of people to call back; a **persistent pill search field** under it (pinned while the page scrolls) that searches
+  **contacts, call history and a typed number**; typing replaces the page below the field with trays of results (Contacts, Recent calls, Number), so there is no Search tab. Without a query: **Call back** (a tray: people
+  whose newest call in the log is a missed one in the last three days, in the danger tone with the glyph and the word, "3 missed" when they rang more than once; one tap on the row or the call glyph rings back, the cross puts
+  the card away for this visit; a later call from either side settles it by itself: `CallBacks`), **Favourites** (the starred people as a tile grid of big pebbles: one tap calls, long press has the actions),
+  **Often called** (a tray, with the favourites left out). Without the call-log permission a quiet tray explains and sends to History, which asks. Nothing starred and nothing called is `SuiteEmptyState(People)`.
+- **Dialer** (the keypad above): the landing tab when the app is opened for a `tel:` number or a bare dial request (`PhoneDialActivity`), otherwise Home.
+- **History** (`phone-history.png`): large title with "N calls, M missed"; a **sticky chip row** (All, Missed with its count, Outgoing, Incoming; it scrolls sideways at 320 dp instead of squeezing; a Recorded chip is reserved for the
+  recordings feature and is not drawn until its port exists); one tray per day (Today, Yesterday), entering once; rows of avatar, name (missed in danger with the missed glyph and the word), direction glyph, kind, time,
+  duration, a count chip for a run of calls, a call glyph at the end. **A tap opens the row in place** (`SuiteExpand`) to Call, WhatsApp, Message, Save (a number that is nobody's), Info (the number's history sheet) and
+  Delete (with Undo); long press keeps the menu. **Swipe right to call, left to message** (a tick at the line, the action's name behind the row; the row always springs back; the same actions are in the open row, which is what a
+  screen reader uses). The title bar has Search (an inline field), Clear history and More. Empty, per-filter empty, loading and permission states are full pages.
+- Bottom bar: **Home, Dialer, History** (a count badge on History while there are new missed calls; the badge pops when the count goes up).
+
+### Why Home, Dialer, History (the decision)
+
+The old bar had four places and two of them did the same job: Favourites and Search were both "find someone and ring them", and Search was an empty page until you typed. Google's Phone has the same split (Favourites, Recents,
+Contacts, Keypad) and a search that hides in the title. The three places here each have one job and one answer to "where do I go?":
+
+- **Home answers "who do I want to reach?"** with no typing: the people who rang and were not answered (the most urgent thing a phone knows), the people who matter (favourites) and the people you actually call (frequent). The
+  search field sits at the top of the same page, so finding someone is a tap and a word, and a typed number is a result like any other. A separate Search tab cost a tap and an empty screen for what is now the same screen.
+- **Dialer answers "I have a number in my head."** It stays a tab of its own, the one place where the keypad is the page, and it is the landing tab for anything that arrives with a number (a `tel:` link, a bare dial).
+- **History answers "what happened?"** with filters, search and per-call actions in place.
+
+Zyke-only context rows (for example "Bill due: tap to call your bank") are not on Home: they need the Messages data and a permission-free way to read a payee's number, which the Phone app does not have, so they are left for a later cross-app link.
+Birthdays and events are not on Home either: the Contacts port gives no dates and the Calendar port is another app's.
 
 - **Call screen** (phase 2, opt-in default phone app; `phone-incall-incoming.png`, `phone-incall-ongoing.png`, `phone-incall-audio.png`, `phone-incall-keypad.png`, `phone-incall-waiting.png`, generated by `mocks_incall.py`): no bottom bar, the whole screen is the call. One lead: a large **pebble avatar** (144 dp, 96 dp on a short phone), the name in `display`, the number under it in `body`, and the state in `number` in the accent ink (the running timer once answered; a plain "Emergency call" label above the avatar for the common emergency numbers, informational only). **Incoming:** Silence and Message as 64 dp wash pebbles, then the two **80 dp pebbles**, Decline (the error tone) and Answer (the accent; a tap or an upward swipe), and a quiet hint. **Ongoing and dialling:** a `SuiteTray` with the 3 by 2 control grid (a control that is on is the accent pebble, one the call cannot use is dimmed in place so nothing shifts), the held call as a tray row with Swap, and the wide End call pill (the error tone, 64 dp). **Panels** (keypad, sound output, quick replies, conference) rise from the bottom as paper trays over a scrim, with a Close; they scroll at large text. **Call waiting** is a tray at the top with Answer and Decline. A made-up call (Test the call screen) carries a "Demo call: nothing is dialled" badge. The screen scrolls below its fold at 320 dp and at large text, announces state changes through a polite live region (the timer is spoken as words and not announced every second), and every control carries a description that names the call it acts on. Colours are the suite's tokens, with Material's error pair for Decline and End call (a literal colour is never written).
 
@@ -280,7 +300,7 @@ Motion only through the funnel; detekt-clean (lines at most 140, no unused param
 
 | App | Screens left (after the reference ones) |
 |---|---|
-| Phone | Done in stage 2: Recents (large title, sticky All / Missed chips, a tray per day, danger-tone missed rows with glyph and word, count chips, call button, long-press menu, search, clear), Favourites (pebble tile grid, Often called tray), Search (pinned pill field, Contacts / Recent calls / Number trays), the call-log gate, history and actions sheets, explanation sheets, empty states; the keypad is the dialer layout (suggestions on top, compact keypad below). Left: the country picker (shared `CountryPickerSheet`) |
+| Phone | Done (overhaul): Home (search, Call back, Favourites, Often called), Dialer (centred ticking number, T9 highlight, spring panel), History (sticky chips, expanding and swiping rows, Undo), the call-log gate, history and actions sheets, explanation sheets, empty states. Left: the country picker (shared `CountryPickerSheet`), speed dial on a held digit, the Recorded chip |
 | Contacts | done (stage 2): list, search, Favourites, Groups, editor, duplicates, settings, permission gate, detail polish; mocks in `mocks_contacts.py` |
 | Calendar | Done in stage 2: Week, Day (long press makes an event), Agenda (date pebbles, tray per day), month (draggable day panel), event detail, event editor, search, settings, sheets, FAB collapse. Left: the permission gate (still `OnboardingHero`) |
 

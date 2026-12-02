@@ -105,6 +105,7 @@ def tray(title, body, cls=""):
     return '<div class="tray %s">%s%s</div>' % (cls, h, body)
 
 # ---- Phone ---------------------------------------------------------------------------------------
+TABS = [("ic_suite_person_24", "Home"), ("ic_dialpad_24", "Dialer"), ("ic_history_24", "History")]
 KEYS = [("1", ""), ("2", "ABC"), ("3", "DEF"), ("4", "GHI"), ("5", "JKL"), ("6", "MNO"), ("7", "PQRS"), ("8", "TUV"), ("9", "WXYZ"), ("*", ""), ("0", "+"), ("#", "")]
 
 def sugrow(name, number, hl="", sub=None):
@@ -143,35 +144,47 @@ def phone_keypad(W, H, typed, hidden=False, paste=False):
         panel = ""
         fab = '<div class="fab round">%s</div>' % ic("ic_dialpad_24", 24)
     return (status() + '<div class="col kp">%s%s</div>' % (inner, panel) + fab +
-            bar([("ic_dialpad_24", "Keypad"), ("ic_history_24", "Recents"), ("ic_star_24", "Favourites"), ("ic_search_24", "Search")], 0, badges={1: 2}))
+            bar(TABS, 1, badges={2: 2}))
 
 def row(av, title, cap, trail="", miss=False, dir_icon=None):
     d = ic(dir_icon, 14) if dir_icon else ""
     return ('<div class="row">%s<div class="rt"><b%s>%s</b><small>%s%s</small></div>%s</div>' %
             (av, ' class="miss"' if miss else "", title, d, cap, trail))
 
-def phone_recents(W, H):
+def phone_history(W, H):
     call = '<div class="ib acc">%s</div>' % ic("ic_contacts_call_24", 22)
+    def act(icon, label):
+        return '<div class="chip wash">%s%s</div>' % (ic(icon, 16), label)
+    opened = ('<div class="acts4">%s%s%s%s%s</div>' % (act("ic_contacts_call_24", "Call"), act("ic_suite_chat_call_24", "WhatsApp"), act("ic_suite_sms_24", "Message"),
+                                                      act("ic_history_24", "Info"), act("ic_delete_24", "Delete")))
+    swiped = ('<div class="swp"><div class="rev">%s Call</div>%s</div>' %
+              (ic("ic_contacts_call_24", 22), row(avatar("Aadidev Garage", 44), "Aadidev Garage (3)", " Mobile · 8:15 am", call, miss=True, dir_icon="ic_phone_missed_24")))
     today = "".join([
-        row(avatar("Asha Rao", 44), "Asha Rao", " Mobile · 9:41 am · 2 min", call, dir_icon="ic_phone_received_24"),
-        row(avatar("Aadidev Garage", 44), "Aadidev Garage (3)", " Mobile · 8:15 am", call, miss=True, dir_icon="ic_phone_missed_24"),
+        row(avatar("Asha Rao", 44), "Asha Rao", " Mobile · 9:41 am · 2 min", call, dir_icon="ic_phone_received_24") + opened,
+        swiped,
         row(avatar("+91 90036 13030", 44), "+91 90036 13030", " Unknown · 7:02 am · 48 s", call, dir_icon="ic_phone_made_24")])
     yday = "".join([
         row(avatar("Meera Nair", 44), "Meera Nair", " Work · 6:20 pm · 12 min", call, dir_icon="ic_phone_made_24"),
         row(avatar("Dev Patel", 44), "Dev Patel", " Mobile · 1:05 pm", call, dir_icon="ic_phone_received_24")])
-    chips = '<div class="chips">%s%s%s</div>' % (chip("All", True), chip("Missed", badge="2"), chip("Outgoing"))
-    body = (topbar("Recents", "5 calls this week", ["ic_search_24", "ic_more_vert_24"]) + chips +
+    chips = '<div class="chips fit">%s%s%s%s</div>' % (chip("All", True), chip("Missed", badge="2"), chip("Outgoing"), chip("Incoming"))
+    body = (topbar("History", "14 calls, 2 missed", ["ic_search_24", "ic_delete_24", "ic_more_vert_24"]) + chips +
             '<div class="dayh">Today</div>' + tray("", today) + '<div class="dayh">Yesterday</div>' + tray("", yday))
-    return status() + '<div class="col scroll">%s</div>' % body + bar([("ic_dialpad_24", "Keypad"), ("ic_history_24", "Recents"), ("ic_star_24", "Favourites"), ("ic_search_24", "Search")], 1, badges={1: 2})
+    return status() + '<div class="col scroll">%s</div>' % body + bar(TABS, 2, badges={2: 2})
 
-def phone_favs(W, H):
-    cols = 3
+def phone_home(W, H):
+    call = '<div class="ib acc">%s</div>' % ic("ic_contacts_call_24", 22)
+    close = '<div class="ib mu">%s</div>' % ic("baseline_close_24", 20)
+    back = "".join([
+        row(avatar("Aadidev Garage", 44), "Aadidev Garage", " 3 missed · 8:15 am", call + close, miss=True, dir_icon="ic_phone_missed_24"),
+        row(avatar("Kiran Rao", 44), "Kiran Rao", " Missed · Yesterday", call + close, miss=True, dir_icon="ic_phone_missed_24")])
     tiles = "".join('<div class="ft">%s<b>%s</b><small>%s</small></div>' % (avatar(n, 72 if W >= 360 else 64), n, c) for n, c in
                     [("Amma", "Mobile"), ("Dev", "Mobile"), ("Meera", "Work"), ("Garage", "Mobile"), ("Vik", "Home"), ("Priya", "Mobile")])
-    freq = "".join([row(avatar("Kiran Rao", 44), "Kiran Rao", " 12 calls this month", '<div class="ib acc">%s</div>' % ic("ic_contacts_call_24", 22)),
-                    row(avatar("Office Desk", 44), "Office Desk", " 9 calls this month", '<div class="ib acc">%s</div>' % ic("ic_contacts_call_24", 22))])
-    body = topbar("Favourites", "Starred people, one tap away", ["ic_search_24"]) + '<div class="grid3">%s</div>' % tiles + '<div class="dayh">Often called</div>' + tray("", freq)
-    return status() + '<div class="col scroll">%s</div>' % body + bar([("ic_dialpad_24", "Keypad"), ("ic_history_24", "Recents"), ("ic_star_24", "Favourites"), ("ic_search_24", "Search")], 2)
+    freq = "".join([row(avatar("Kiran Rao", 44), "Kiran Rao", " 12 calls", call), row(avatar("Office Desk", 44), "Office Desk", " 9 calls", call)])
+    body = (topbar("Phone", "2 to call back", ["ic_suite_person_24", "ic_more_vert_24"]) +
+            '<div class="search">%s Search people or calls</div>' % ic("ic_search_24", 22) +
+            tray("Call back", back) + '<div class="dayh">Favourites</div><div class="grid3">%s</div>' % tiles +
+            tray("Often called", freq))
+    return status() + '<div class="col scroll">%s</div>' % body + bar(TABS, 0, badges={2: 2})
 
 # ---- Contacts ------------------------------------------------------------------------------------
 NAMES = [("A", [("Aadidev Garage", "+91 90036 13030", True), ("Aamir Wani Srinagar", "+91 96224 49004", False), ("Abhijay Jayaram", "+91 95005 54408", False), ("Abrar Kashmir Driver", "+91 70062 90431", False)]),
@@ -345,10 +358,10 @@ body{background:#8c867b;font-family:PJ,sans-serif;display:flex;gap:28px;padding:
 .ar .ab{width:44px;height:44px;border-radius:22px;background:var(--wash2);color:var(--acci);display:flex;align-items:center;justify-content:center;margin-left:4px;flex:none}.ar b{font-weight:600}
 .fab.round{width:56px;height:56px;padding:0;justify-content:center;border-radius:28px}
 .kact{display:flex;gap:8px;justify-content:center}.kact .chip{background:var(--wash2)}
-.kdisp{display:flex;align-items:center;gap:6px;min-height:52px}
+.kdisp{position:relative;display:flex;align-items:center;justify-content:center;padding:0 52px;min-height:56px}.kdisp .ib{position:absolute;right:0;top:4px}
 .cc{display:flex;align-items:center;height:36px;padding:0 8px 0 10px;border-radius:18px;background:var(--wash);font:700 13px PJ;gap:2px;flex:none}
-.knum{flex:1;text-align:center;white-space:nowrap;font:600 30px PJ;font-variant-numeric:tabular-nums;min-width:0}.knum.hint{font:500 18px PJ;color:var(--muted)}
-.paste{font:700 13px PJ;color:var(--acci);padding:0 6px;flex:none}
+.knum{text-align:center;white-space:nowrap;font:600 34px PJ;font-variant-numeric:tabular-nums;min-width:0}.knum.hint{font:500 18px PJ;color:var(--muted)}
+.paste{position:absolute;left:0;top:14px;font:700 13px PJ;color:var(--acci);padding:0 6px}
 .kgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .kk{height:56px;border-radius:28px;background:var(--wash2);display:flex;flex-direction:column;align-items:center;justify-content:center}
 .kk b{font:600 24px/1 PJ;font-variant-numeric:tabular-nums}.kk small{font:700 11px PJ;letter-spacing:1.5px;color:var(--muted);height:12px;margin-top:2px}
@@ -380,6 +393,9 @@ body{background:#8c867b;font-family:PJ,sans-serif;display:flex;gap:28px;padding:
 .ft{display:flex;flex-direction:column;align-items:center;background:var(--tray);border-radius:24px;padding:14px 4px 12px;gap:2px}.ft b{font:700 13px PJ;margin-top:6px}.ft small{font:500 11px PJ;color:var(--muted)}
 .me{display:flex;align-items:center;gap:12px;background:var(--wash);border-radius:24px;padding:10px 16px;margin:2px 0 4px}
 .me .rt b{font-weight:700}
+.chips.fit{overflow:hidden}.chip.wash{background:var(--wash2);color:var(--acci);height:40px;padding:0 12px}
+.acts4{display:flex;flex-wrap:wrap;gap:4px;padding:0 8px 8px 72px}
+.swp{position:relative;overflow:hidden;border-top:1px solid var(--hair)}.swp .rev{position:absolute;left:0;top:0;bottom:0;right:0;background:var(--wash2);color:var(--acci);display:flex;align-items:center;gap:8px;padding-left:20px;font:700 13px PJ}.swp .row{position:relative;background:var(--tray);transform:translateX(104px);margin-left:0}
 .search{height:48px;display:flex;align-items:center;gap:10px;padding:0 16px;background:var(--tray);border-radius:24px;color:var(--muted);font:500 14px PJ;margin:0 0 10px}
 .letter{padding:10px 0 6px}.letter span{display:inline-flex;width:28px;height:28px;background:var(--wash2);color:var(--acci);font:800 13px PJ;align-items:center;justify-content:center}
 .rail{position:absolute;right:3px;top:150px;display:flex;flex-direction:column;gap:3px;z-index:3}.rail i{font:700 9px PJ;font-style:normal;color:var(--acci);width:14px;text-align:center}
@@ -422,8 +438,8 @@ SCREENS = {
     "phone-keypad-typed": lambda W, H, t: phone_keypad(W, H, True),
     "phone-keypad-hidden": lambda W, H, t: phone_keypad(W, H, False, True),
     "phone-keypad-clipboard": lambda W, H, t: phone_keypad(W, H, False, False, True),
-    "phone-recents": lambda W, H, t: phone_recents(W, H),
-    "phone-favourites": lambda W, H, t: phone_favs(W, H),
+    "phone-home": lambda W, H, t: phone_home(W, H),
+    "phone-history": lambda W, H, t: phone_history(W, H),
     "contacts-list": lambda W, H, t: contacts_list(W, H),
     "contacts-detail": lambda W, H, t: contact_detail(W, H),
     "calendar-month": calendar_month,

@@ -149,32 +149,39 @@ internal fun <T> PhoneRowsIn(items: List<T>, row: @Composable (T) -> Unit) {
     }
 }
 
-/** One day of Recents: a tray titled with the day, a row for each run of calls. */
+/** One day of History: a tray titled with the day, a row for each run of calls. */
 @Composable
-internal fun DayTray(title: String, groups: List<RecentGroup>, row: @Composable (RecentGroup) -> Unit) {
-    SuiteTray(Modifier.padding(horizontal = SuiteMetrics.gutter), title = title) { PhoneRowsIn(groups, row) }
+internal fun DayTray(title: String, groups: List<RecentGroup>, modifier: Modifier = Modifier, row: @Composable (RecentGroup) -> Unit) {
+    SuiteTray(modifier.padding(horizontal = SuiteMetrics.gutter), title = title) { PhoneRowsIn(groups, row) }
 }
 
-/** One recents row for [group]. Missed calls are in the danger tone, with their own glyph and the word, so colour is never the only signal. */
-@Composable
-internal fun CallRecentRow(group: RecentGroup, highlighted: Boolean, contact: ContactSummary?, onIntent: (Intent) -> Unit) {
+/**
+ * What a row says about a run of calls. Missed calls are in the danger tone, with their own glyph and the word, so colour is never the only
+ * signal. [clickLabel] is what a tap does, spoken.
+ */
+internal fun callRowSpec(group: RecentGroup, highlighted: Boolean, contact: ContactSummary?, clickLabel: String): RowSpec {
     val latest = group.latest
     val time = timeText(latest.dateMillis)
     val parts = listOfNotNull(
         CallFormat.typeLabel(latest.type), time, CallFormat.duration(latest.durationSeconds).takeIf { latest.connected },
         latest.numberLabel
     )
-    val name = RecentCalls.title(group)
-    val target = Target(group.number, group.name, contact, group.entries)
-    val spec = RowSpec(
-        title = name, subtitle = parts.joinToString(" · "),
+    return RowSpec(
+        title = RecentCalls.title(group), subtitle = parts.joinToString(" · "),
         spoken = (if (highlighted) "New. " else "") + CallFormat.spoken(group, time),
-        avatarName = group.name, contact = contact,
-        clickLabel = "Call history of $name", longClickLabel = "More actions",
+        avatarName = group.name, contact = contact, clickLabel = clickLabel, longClickLabel = "More actions",
         missed = latest.type == CallType.MISSED, subtitleIcon = callGlyph(latest.type), emphasised = highlighted, count = group.count
     )
+}
+
+/** One call row for [group] in a list of results: a tap opens its history, long press the actions, the glyph at the end calls. */
+@Composable
+internal fun CallRecentRow(group: RecentGroup, highlighted: Boolean, contact: ContactSummary?, onIntent: (Intent) -> Unit) {
+    val name = RecentCalls.title(group)
+    val target = Target(group.number, group.name, contact, group.entries)
     PhonePersonRow(
-        spec, onClick = { onIntent(Intent.History(target)) }, onLongClick = { onIntent(Intent.Menu(target)) },
+        callRowSpec(group, highlighted, contact, "Call history of $name"),
+        onClick = { onIntent(Intent.History(target)) }, onLongClick = { onIntent(Intent.Menu(target)) },
         trailing = if (group.callable) ({ PhoneCallButton(name) { onIntent(Intent.Call(group.number)) } }) else null
     )
 }

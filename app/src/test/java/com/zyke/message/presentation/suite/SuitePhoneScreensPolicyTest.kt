@@ -24,40 +24,65 @@ class SuitePhoneScreensPolicyTest {
     }
 
     @Test
-    fun everyTabButTheKeypadWearsTheLargeCollapsingTitle() {
+    fun everyTabButTheDialerWearsTheLargeCollapsingTitle() {
         val frame = set.declaring("fun PhoneFrame").code
         assertTrue("SuiteTopBar(" in frame && "rememberSuiteCollapse(" in frame)
-        for (tab in listOf("fun RecentsTab", "fun FavouritesTab", "fun SearchTab")) {
+        for (tab in listOf("fun HomeTab", "fun HistoryTab")) {
             assertTrue("$tab uses the frame", "PhoneFrame(" in set.declaring(tab).code)
         }
     }
 
     @Test
-    fun recentsHasDayTraysAStickyFilterRowAndMissedInTheDangerToneWithAGlyphAndTheWord() {
-        val recents = set.declaring("fun RecentsList").code
-        assertTrue("stickyHeader(" in recents && "SuiteChip(\"All\"" in recents && "SuiteChip(" in recents && "\"Missed\"" in recents)
-        assertTrue("a tray per day", "DayTray(" in recents && "SuiteTray(" in set.declaring("fun DayTray").code)
+    fun thereAreThreeTabsAndNoSearchTab() {
+        val contract = set.files.single { it.name == "PhoneContract.kt" }.code
+        assertTrue("Home, Dialer and History", "enum class Tab { HOME, DIALER, HISTORY }" in contract)
+        assertFalse("the Search tab is gone: Home's field replaces it", Regex("""SearchTab|FavouritesTab|RecentsTab|Tab\.SEARCH|Tab\.FAVOURITES""").containsMatchIn(phone))
+        val screen = set.declaring("fun PhoneScreen").code
+        assertTrue("the tabs slide into each other", "SuiteTabSwap(" in screen && "HomeTab(" in screen && "HistoryTab(" in screen)
+    }
+
+    @Test
+    fun historyHasDayTraysAStickyFilterRowAndMissedInTheDangerToneWithAGlyphAndTheWord() {
+        val history = set.declaring("fun HistoryList").code
+        assertTrue("stickyHeader(" in history && "FilterChips(" in history && "suiteEnter(" in set.declaring("fun HistoryDay").code)
+        val chips = set.declaring("fun FilterChips").code
+        assertTrue("one chip per filter, Missed with its count", "CallFilter.entries" in chips && "SuiteChip(" in chips && "badge = missed" in chips)
+        assertTrue("a tray per day", "DayTray(" in set.declaring("fun HistoryDay").code && "SuiteTray(" in set.declaring("fun DayTray").code)
         val row = set.declaring("fun PhonePersonRow").code
         assertTrue("missed rows use the danger tone", "colors.danger" in row && "spec.missed" in row)
         assertTrue("with its own glyph and the word", "ic_phone_missed_24" in phone && "CallFormat.typeLabel(latest.type)" in phone)
         assertTrue("a call button at the end of the row", "PhoneCallButton(" in set.declaring("fun CallRecentRow").code)
         assertTrue("long press opens the menu", "Intent.Menu(target)" in set.declaring("fun CallRecentRow").code)
-        assertTrue("search and clear are in the title bar", "Intent.AskClear" in set.declaring("fun RecentsTab").code)
+        assertTrue("clear is in the title bar", "Intent.AskClear" in set.declaring("fun HistoryTab").code)
     }
 
     @Test
-    fun favouritesIsAPebbleGridWithAFrequentList() {
-        val screen = set.declaring("fun FavouritesTab").code
-        assertTrue("FavouriteGrid(" in screen && "\"Often called\"" in screen && "SuiteEmptyState(" in screen)
+    fun aHistoryRowOpensInPlaceAndSwipesToCallOrMessage() {
+        val row = set.declaring("fun HistoryRow").code
+        assertTrue("it opens in place", "SuiteExpand(expanded)" in row && "RowActions(" in row && "SwipeToContact(" in row)
+        val actions = set.declaring("fun RowActions").code
+        for (action in listOf("\"Call\"", "\"WhatsApp\"", "\"Message\"", "\"Save\"", "\"Info\"", "\"Delete\"")) {
+            assertTrue("$action is an action of an open row", action in actions)
+        }
+        val swipe = set.declaring("fun SwipeToContact").code
+        assertTrue("the swipe ticks at its line and always springs back", "haptics.tick()" in swipe && "confirmValueChange" in swipe)
+        assertTrue("delete keeps its Undo", "Intent.Delete(group.ids)" in actions)
+    }
+
+    @Test
+    fun homeIsThePeopleHubWithItsOwnSearchCallBacksAndFavourites() {
+        val home = set.files.single { it.name == "PhoneHome.kt" }.code
+        assertTrue("the field is pinned and searches in place", "stickyHeader(" in home && "PhoneSearchField(" in home && "searchResults(" in home)
+        assertTrue("Call back with one tap and a dismiss", "\"Call back\"" in home && "Intent.DismissCallBack(" in home && "Intent.Call(callBack.number)" in home)
+        assertTrue("favourites and often called", "FavouriteGrid(" in home && "\"Often called\"" in home && "SuiteEmptyState(" in home)
         val tile = set.declaring("fun FavouriteTile").code
         assertTrue("PhoneAvatar(" in tile && "Intent.Call(number)" in tile)
     }
 
     @Test
-    fun searchGroupsResultsInTraysAndFillsTheHeight() {
-        val search = set.files.single { it.name == "PhoneSearch.kt" }.code
+    fun homeSearchGroupsResultsInTrays() {
+        val search = set.files.single { it.name == "PhoneHomeSearch.kt" }.code
         for (title in listOf("\"Contacts\"", "\"Recent calls\"", "\"Number\"")) assertTrue("tray $title", "title = $title" in search)
-        assertTrue("the field is pinned", "stickyHeader(" in search && "PhoneSearchField(" in search)
     }
 
     @Test

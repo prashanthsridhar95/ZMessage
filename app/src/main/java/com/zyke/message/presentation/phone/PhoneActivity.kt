@@ -38,7 +38,7 @@ import kotlinx.coroutines.launch
 import com.zyke.message.presentation.phone.PhoneContract.Intent as PhoneIntent
 
 /**
- * Zyke Phone: dial pad with a WhatsApp option, recents, favourites and search. Not exported, with a task of its own; its icon is the
+ * Zyke Phone: Home (people, call backs, search), the dialer with a WhatsApp option, and History. Not exported, with a task of its own; its icon is the
  * `PhoneLauncher` alias and `PhoneDialActivity` brings in `tel:` links. The default phone app only if the person chose it on the Default phone app page: otherwise
  * a call is placed through the phone's own call screen (docs/SUITE.md, section 4). This class only wires the ports in and carries out what the view model asks (a permission
  * dialog, a WhatsApp chat, the settings page, a message with Undo).
@@ -66,7 +66,8 @@ class PhoneActivity : SuiteAppActivity(SuiteApps.PHONE) {
             ),
             link = com.zyke.message.presentation.suite.SuiteIntents.linkOf(intent),
             simIso = simCountry(),
-            localeIso = Locale.getDefault().country
+            localeIso = Locale.getDefault().country,
+            startOnDialer = intent.getBooleanExtra(EXTRA_OPEN_DIALER, false)
         )
     }
 
@@ -80,6 +81,11 @@ class PhoneActivity : SuiteAppActivity(SuiteApps.PHONE) {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.effects.collect { handle(it) } }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_OPEN_DIALER, false)) viewModel.onIntent(PhoneIntent.SelectTab(PhoneContract.Tab.DIALER))
     }
 
     @Composable
@@ -134,4 +140,9 @@ class PhoneActivity : SuiteAppActivity(SuiteApps.PHONE) {
         val telephony = getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
         telephony?.simCountryIso?.takeIf { it.isNotBlank() } ?: telephony?.networkCountryIso?.takeIf { it.isNotBlank() }
     }.getOrNull()
+
+    companion object {
+        /** Set by [PhoneDialActivity] for a bare dial request: land on the Dialer tab instead of Home. */
+        internal const val EXTRA_OPEN_DIALER = "com.zyke.message.phone.OPEN_DIALER"
+    }
 }

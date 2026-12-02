@@ -36,8 +36,8 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 
 /**
- * The state holder of Zyke Phone: the dial pad with its contact suggestions, Recents from the call log, Favourites, Search and the
- * history of a number. It holds no Android type: the call log, the contacts, the call placer and the navigator are domain ports, the
+ * The state holder of Zyke Phone: Home (favourites, call-backs, search), the dial pad with its contact suggestions, History from the call
+ * log and the history of a number. It holds no Android type: the call log, the contacts, the call placer and the navigator are domain ports, the
  * system's own answers (installed WhatsApp apps, "should I explain") come in as lambdas. Deleting is two-step: the calls are hidden at
  * once and removed from the phone's log only when the Undo chance is over. Nothing about a number or a call is logged or stored.
  */
@@ -49,9 +49,10 @@ class PhoneViewModel(
     simIso: String?,
     localeIso: String?,
     private val clock: () -> Long = System::currentTimeMillis,
-    private val zone: () -> ZoneId = { ZoneId.systemDefault() }
+    private val zone: () -> ZoneId = { ZoneId.systemDefault() },
+    startOnDialer: Boolean = false
 ) : MviViewModel<State, Intent, Effect>(
-    initialState(deps, initialLink, simIso, localeIso)
+    initialState(deps, initialLink, simIso, localeIso, startOnDialer)
 ) {
     private val actions = PhoneActions(deps, { currentState() }, { reduce(it) }, { emitEffect(it) })
     private var entries: List<CallLogEntry> = emptyList()
@@ -98,7 +99,9 @@ class PhoneViewModel(
             is Intent.AllowRequested -> actions.allow(intent.permission)
             Intent.CallWithoutPermission -> actions.callWithoutPermission()
             Intent.OpenAppSettings -> emitEffect(Effect.OpenAppSettings)
-            is Intent.RecentsQuery -> { reduce { copy(recents = recents.copy(query = intent.text)) }; rebuild() }
+            is Intent.HistoryQuery -> { reduce { copy(recents = recents.copy(query = intent.text)) }; rebuild() }
+            is Intent.HistoryFilter -> { reduce { copy(recents = recents.copy(filter = intent.filter)) }; rebuild() }
+            is Intent.DismissCallBack -> { reduce { copy(dismissedCallBacks = dismissedCallBacks + intent.newestId) }; rebuild() }
             is Intent.SearchQuery -> search(intent.text)
             is Intent.Delete -> actions.withWriteAccess { delete(intent.ids) }
             is Intent.UndoDelete -> undo(intent.token)
@@ -131,7 +134,7 @@ class PhoneViewModel(
 
     private fun openLink(link: SuiteLink) {
         if (link is SuiteLink.Dial) {
-            reduce { copy(tab = Tab.KEYPAD) }
+            reduce { copy(tab = Tab.DIALER) }
             pad { pasted(link.number) }
         }
     }
@@ -157,11 +160,11 @@ class PhoneViewModel(
     // ---- recents
 
     private fun selectTab(tab: Tab) {
-        reduce { copy(tab = tab, recents = if (tab == Tab.RECENTS) recents else recents.copy(highlighted = emptySet())) }
-        if (tab == Tab.RECENTS) seen()
+        reduce { copy(tab = tab, recents = if (tab == Tab.HISTORY) recents else recents.copy(highlighted = emptySet())) }
+        if (tab == Tab.HISTORY) seen()
     }
 
-    /** Opening Recents: the new missed calls stay highlighted for this visit, and are marked as seen for the badge. */
+    /** Opening History: the new missed calls stay highlighted for this visit, and are marked as seen for the badge. */
     private fun seen() {
         val newOnes = entries.filter { it.newMissed }.map { it.id }.toSet()
         if (newOnes.isEmpty() && currentState().recents.badge == 0) return
@@ -181,7 +184,7 @@ class PhoneViewModel(
                 entries = list
                 resolveNames(list)
                 rebuild()
-                if (currentState().tab == Tab.RECENTS && list.any { it.newMissed }) seen()
+                if (currentState().tab == Tab.HISTORY && list.any { it.newMissed }) seen()
             }
         }
     }
@@ -280,11 +283,12 @@ class PhoneViewModel(
         private val deps: PhoneDependencies,
         private val link: SuiteLink?,
         private val simIso: String?,
-        private val localeIso: String?
+        private val localeIso: String?,
+        private val startOnDialer: Boolean = false
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T =
-            PhoneViewModel(callLog, contacts, deps, link, simIso, localeIso) as T
+            PhoneViewModel(callLog, contacts, deps, link, simIso, localeIso, startOnDialer = startOnDialer) as T
     }
 
     private companion object {
@@ -294,11 +298,12 @@ class PhoneViewModel(
         const val SEARCH_LIMIT = 20
         const val SEARCH_DELAY_MS = 150L
 
-        fun initialState(deps: PhoneDependencies, link: SuiteLink?, simIso: String?, localeIso: String?): State {
+        fun initialState(deps: PhoneDependencies, link: SuiteLink?, simIso: String?, localeIso: String?, startOnDialer: Boolean): State {
             val country = CallingCodes.byIso(deps.preferences.countryIso()) ?: CallingCodes.defaultFor(simIso, localeIso)
             val pad = DialerContract.State(country = country)
             val typed = (link as? SuiteLink.Dial)?.let { pad.pasted(it.number) } ?: pad
             return State(
+                tab = if (startOnDialer || link is SuiteLink.Dial) Tab.DIALER else Tab.HOME,
                 demo = deps.demo, pad = typed, contactsReady = SuiteApps.CONTACTS.ready,
                 canCall = deps.placer.capability() != CallCapability.NONE
             )
