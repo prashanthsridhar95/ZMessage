@@ -110,7 +110,7 @@ private fun DetailBody(contact: Contact, state: State, onIntent: (Intent) -> Uni
     AboutTray(contact, onIntent, Modifier.suiteEnter(gate, 7))
     MessagesTray(contact, state.messages, now, { contact.primaryNumber?.let { onIntent(Intent.MessageTapped(it)) } })
     EventsTray(state.events, { onIntent(Intent.EventTapped(it)) })
-    RecentCallsTray(contact, state.recentCalls, now) { onIntent(Intent.CallTapped(it)) }
+    RecentCallsTray(contact, state.recentCalls, now, { onIntent(Intent.CallTapped(it)) })
     SavedInRow(contact, { onIntent(Intent.AddAccountTapped) })
     DeleteRow(contact.displayName.ifEmpty { "this contact" }) { onIntent(Intent.DeleteTapped) }
 }
