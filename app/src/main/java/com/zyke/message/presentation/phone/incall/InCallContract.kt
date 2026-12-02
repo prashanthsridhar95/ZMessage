@@ -2,15 +2,18 @@ package com.zyke.message.presentation.phone.incall
 
 import com.zyke.message.domain.phone.incall.CallActions
 import com.zyke.message.domain.phone.incall.CallAudioRoute
+import com.zyke.message.domain.phone.incall.CallContext
 import com.zyke.message.domain.phone.incall.CallInfo
 import com.zyke.message.domain.phone.incall.CallPhase
 import com.zyke.message.domain.phone.incall.InCallRules
 import com.zyke.message.domain.phone.incall.InCallSnapshot
+import com.zyke.message.domain.phone.recording.RecorderStatus
+import com.zyke.message.domain.phone.recording.RecordingSettings
 
 /** The in-call screen (docs/SUITE.md, phase 2): incoming, dialling, ongoing and ended calls, the controls and the panels over them. */
 object InCallContract {
     /** What is open over the call: nothing, the keypad, the list of sound outputs, the quick replies, or the members of a conference. */
-    enum class Panel { NONE, KEYPAD, AUDIO, REPLIES, CONFERENCE }
+    enum class Panel { NONE, KEYPAD, AUDIO, REPLIES, CONFERENCE, RECORD_SETUP }
 
     /** The person behind a call's number, found in the contacts (never kept anywhere but in this screen's state). */
     data class Person(val name: String, val contactId: Long, val hasPhoto: Boolean)
@@ -26,8 +29,21 @@ object InCallContract {
         /** The people found for the calls, by call id. */
         val people: Map<String, Person> = emptyMap(),
         /** The first answer from the phone has arrived (before it the screen shows nothing). */
-        val loaded: Boolean = false
+        val loaded: Boolean = false,
+        /** What is known about each call's other person beyond the name, by call id (kept in this screen's state only). */
+        val contexts: Map<String, CallContext> = emptyMap(),
+        val recorder: RecorderStatus = RecorderStatus.Idle,
+        val recordSettings: RecordingSettings = RecordingSettings(),
+        /** A recording was made during the call now shown (for the line "Recording saved" once it has ended). */
+        val recordedThisCall: Boolean = false,
+        /** Why a recording could not start, in words, until the next tap. */
+        val recordNotice: String? = null
     ) {
+        fun contextOf(call: CallInfo): CallContext = contexts[call.id] ?: CallContext()
+
+        /** True while the microphone is open or about to be. */
+        val recording: Boolean get() = recorder is RecorderStatus.Recording || recorder is RecorderStatus.Starting
+
         /** The call in front, with the name from the contacts when there is one. */
         val primary: CallInfo? get() = snapshot.primary?.let { named(it) }
 
@@ -72,11 +88,27 @@ object InCallContract {
         data object ToggleSpeaker : Intent
         data class ChooseAccount(val callId: String, val accountId: String) : Intent
         data object Close : Intent
+
+        /** The Record control: starts, or stops, a recording of the call in front. Opens the explanation first when consent or the microphone is missing. */
+        data object ToggleRecord : Intent
+
+        /** "I understand, allow recording": the one-time yes. The microphone permission follows when it is missing. */
+        data object AcceptRecording : Intent
+        data class MicrophoneAnswered(val granted: Boolean) : Intent
+        data class AlwaysRecord(val number: String) : Intent
+        data class CallBack(val number: String) : Intent
+        data class MessageNumber(val number: String) : Intent
+        data class SaveContact(val number: String) : Intent
+        data class OpenThread(val address: String) : Intent
     }
 
     sealed interface Effect {
         /** Close the screen: the last call is over and its ending has been shown. */
         data object Finish : Effect
+
+        /** Ask Android for the microphone (the system dialog), after the explanation sheet. */
+        data object RequestMicrophone : Effect
+        data class OpenThread(val address: String) : Effect
     }
 }
 
@@ -87,4 +119,5 @@ internal fun InCallContract.State.panelStillValid(): Boolean = when (panel) {
     InCallContract.Panel.AUDIO -> actions.audio
     InCallContract.Panel.REPLIES -> actions.declineWithMessage
     InCallContract.Panel.CONFERENCE -> actions.manage
+    InCallContract.Panel.RECORD_SETUP -> actions.keypad
 }

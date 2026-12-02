@@ -1,7 +1,6 @@
 package com.zyke.message.presentation.phone.incall
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,8 +18,10 @@ import com.zyke.message.R
 import com.zyke.message.domain.phone.incall.AudioRoutes
 import com.zyke.message.domain.phone.incall.CallAudioRoute
 import com.zyke.message.domain.phone.incall.CallInfo
+import com.zyke.message.domain.phone.incall.CallLine
 import com.zyke.message.domain.phone.incall.CallState
 import com.zyke.message.domain.phone.incall.CallText
+import com.zyke.message.domain.phone.recording.RecordingCopy
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.common.tappable
 import com.zyke.message.presentation.phone.incall.InCallContract.Intent
@@ -37,14 +38,14 @@ import com.zyke.message.presentation.suite.SuiteTray
 import com.zyke.message.presentation.suite.SuiteType
 import com.zyke.message.presentation.theme.Spacing
 
-/** The controls of a ringing call: Silence and Message above, the big Decline and Answer (a tap, or a swipe up) below. */
+/** The controls of a ringing call: Silence and Message above, the swipe-to-answer track, and a big Decline below it. */
 @Composable
 internal fun IncomingControls(state: State, call: CallInfo, onIntent: (Intent) -> Unit) {
     val colors = SuiteTheme.colors
     val actions = state.actions
     val who = CallText.title(call)
     Column(
-        Modifier.fillMaxWidth().padding(top = Spacing.xxl),
+        Modifier.fillMaxWidth().padding(top = Spacing.xl),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.xl)
     ) {
@@ -62,21 +63,12 @@ internal fun IncomingControls(state: State, call: CallInfo, onIntent: (Intent) -
                 )
             }
         }
-        ControlRow {
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                CallPebbleButton(
-                    "Decline", R.drawable.ic_incall_end_24, MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError,
-                    { onIntent(Intent.Decline(call.id)) }, description = "Decline the call from $who"
-                )
-            }
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                CallPebbleButton(
-                    "Answer", R.drawable.ic_phone_call_24, colors.accent, colors.onAccent, { onIntent(Intent.Answer(call.id)) },
-                    description = "Answer the call from $who", swipeUp = { onIntent(Intent.Answer(call.id)) }
-                )
-            }
-        }
-        Text("Tap, or swipe up, to answer", style = SuiteType.caption, color = colors.muted, textAlign = TextAlign.Center)
+        SwipeToAnswer("Swipe to answer", "Answer the call from $who", { onIntent(Intent.Answer(call.id)) })
+        CallPebbleButton(
+            "Decline", R.drawable.ic_incall_end_24, MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError,
+            { onIntent(Intent.Decline(call.id)) }, description = "Decline the call from $who"
+        )
+        Text("Drag the green button to the end to answer", style = SuiteType.caption, color = colors.muted, textAlign = TextAlign.Center)
     }
 }
 
@@ -132,6 +124,9 @@ private fun CallControlGrid(state: State, call: CallInfo, onIntent: (Intent) -> 
                     description = if (holding) "Resume the call" else "Put the call on hold"
                 )
                 CallControl("Add call", SuiteIcons.Add, { onIntent(Intent.AddCall) }, Modifier.weight(1f), enabled = actions.addCall)
+                RecordControl(state, call, actions.keypad, onIntent, Modifier.weight(1f))
+            }
+            ControlRow {
                 when (third) {
                     ThirdControl.MANAGE -> CallControl(
                         "Manage", SuiteIcons.People, { onIntent(Intent.OpenPanel(Panel.CONFERENCE)) }, Modifier.weight(1f),
@@ -145,9 +140,28 @@ private fun CallControlGrid(state: State, call: CallInfo, onIntent: (Intent) -> 
                         "Contacts", SuiteIcons.People, { onIntent(Intent.OpenContacts) }, Modifier.weight(1f)
                     )
                 }
+                CallControl(
+                    "Swap", R.drawable.ic_incall_swap_24, { onIntent(Intent.Swap) }, Modifier.weight(1f), enabled = actions.swap,
+                    description = "Swap to the other call"
+                )
+                CallControl(
+                    "Message", R.drawable.baseline_message_24, { onIntent(Intent.MessageNumber(call.number)) }, Modifier.weight(1f),
+                    enabled = call.number.isNotBlank(), description = "Send ${CallText.title(call)} a message"
+                )
             }
         }
     }
+}
+
+/** Record: off it says Record, on it is the red pebble that says Stop. Dimmed (never hidden) while the call cannot be recorded. */
+@Composable
+private fun RecordControl(state: State, call: CallInfo, usable: Boolean, onIntent: (Intent) -> Unit, modifier: Modifier) {
+    val on = state.recording
+    CallControl(
+        if (on) RecordingCopy.STOP else RecordingCopy.RECORD, if (on) R.drawable.ic_incall_stop_24 else R.drawable.ic_incall_record_24,
+        { onIntent(Intent.ToggleRecord) }, modifier, on = on, enabled = (usable && call.state == CallState.Active) || on, alert = true,
+        description = if (on) RecordingCopy.CONTROL_ON_HINT else RecordingCopy.CONTROL_OFF_HINT
+    )
 }
 
 /** What the sixth control of the grid is: the conference list, merging two calls, or (with nothing else to do) the contacts. */
@@ -235,12 +249,43 @@ private fun AccountChoices(call: CallInfo, onIntent: (Intent) -> Unit) {
     }
 }
 
-/** What stays under a call that has ended: a quiet Close (the screen closes by itself in a moment). */
+/**
+ * What stays under a call that has ended: how long it lasted, a saved recording, and the next steps (Call back, Message, Save contact for a
+ * number that is nobody's, and Always record this number after a recording). A quiet Close; the screen closes by itself after a while.
+ */
 @Composable
-internal fun EndedControls(onIntent: (Intent) -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(top = Spacing.xl), horizontalAlignment = Alignment.CenterHorizontally) {
+internal fun EndedControls(state: State, call: CallInfo, onIntent: (Intent) -> Unit) {
+    val colors = SuiteTheme.colors
+    val known = state.personOf(call) != null
+    val number = call.number.trim()
+    Column(
+        Modifier.fillMaxWidth().padding(top = Spacing.xl), horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.md)
+    ) {
+        CallLine.duration(call)?.let { Text("Talked for $it", style = SuiteType.body, color = colors.muted, textAlign = TextAlign.Center) }
+        if (state.recordedThisCall && !state.recording) {
+            Text(RecordingCopy.SAVED_SNACK, style = SuiteType.label, color = colors.accentInk, textAlign = TextAlign.Center)
+        }
+        if (number.isNotEmpty()) {
+            SuiteActionPair(
+                SuiteAction("Call back", { onIntent(Intent.CallBack(number)) }, description = "Call ${CallText.title(call)} back"),
+                SuiteAction("Message", { onIntent(Intent.MessageNumber(number)) }, description = "Send ${CallText.title(call)} a message")
+            )
+            if (!known) {
+                SuiteActionButton(
+                    "Save contact", { onIntent(Intent.SaveContact(number)) }, Modifier.fillMaxWidth(), style = SuiteActionStyle.Secondary,
+                    icon = SuiteIcons.AddPerson, description = "Save $number as a contact"
+                )
+            }
+            if (state.recordedThisCall && !state.recording) {
+                SuiteActionButton(
+                    RecordingCopy.ALWAYS_RECORD, { onIntent(Intent.AlwaysRecord(number)) }, Modifier.fillMaxWidth(),
+                    style = SuiteActionStyle.Quiet, description = "Record every call with $number from now on"
+                )
+            }
+        }
         SuiteActionButton(
-            "Close", { onIntent(Intent.Close) }, Modifier.fillMaxWidth(), style = SuiteActionStyle.Secondary,
+            "Close", { onIntent(Intent.Close) }, Modifier.fillMaxWidth(), style = SuiteActionStyle.Quiet,
             description = "Close the call screen"
         )
     }

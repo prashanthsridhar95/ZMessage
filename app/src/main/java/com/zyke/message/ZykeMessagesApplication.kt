@@ -50,6 +50,9 @@ class ZykeMessagesApplication : Application() {
             ),
             recordings, com.zyke.message.data.phone.recording.RecordingPrefs(this), microphone, System::currentTimeMillis
         )
+        com.zyke.message.domain.phone.incall.AppCallContextSources.install(
+            com.zyke.message.data.phone.CallContextAdapter({ container.callLog }, { container.messagePreviews })
+        )
         val contactSettings = com.zyke.message.data.contacts.ContactsSettingsStore(this)
         com.zyke.message.domain.contacts.AppContacts.install(com.zyke.message.data.contacts.ContactsProviderReader(this, contactSettings))
         com.zyke.message.domain.contacts.AppContactPhotos.install(com.zyke.message.data.contacts.ContactPhotoAdapter(this))

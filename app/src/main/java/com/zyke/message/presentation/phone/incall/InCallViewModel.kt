@@ -5,6 +5,19 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import com.zyke.message.domain.contacts.ContactsReader
+import com.zyke.message.domain.phone.incall.CallContext
+import com.zyke.message.domain.phone.incall.CallContextSources
+import com.zyke.message.domain.phone.incall.CallContextRules
+import com.zyke.message.domain.phone.incall.NoCallContextSources
+import com.zyke.message.domain.phone.incall.RelatedMessage
+import com.zyke.message.domain.phone.recording.AutoRecordMode
+import com.zyke.message.domain.phone.recording.RecordDecision
+import com.zyke.message.domain.phone.recording.RecordFailure
+import com.zyke.message.domain.phone.recording.RecorderStatus
+import com.zyke.message.domain.phone.recording.RecordingCopy
+import com.zyke.message.domain.phone.recording.RecordingRules
+import com.zyke.message.domain.suite.SuiteLink
+import com.zyke.message.domain.suite.SuiteLinks
 import com.zyke.message.domain.phone.incall.AudioRoutes
 import com.zyke.message.domain.phone.incall.CallController
 import com.zyke.message.domain.phone.incall.CallInfo
@@ -41,14 +54,27 @@ class InCallViewModel(
     private val demo: Boolean,
     private val clock: () -> Long,
     private val lingerMs: Long = InCallRules.ENDED_LINGER_MS,
-    private val toneMs: Long = DTMF_TONE_MS
+    private val toneMs: Long = DTMF_TONE_MS,
+    private val recording: RecordingParts = RecordingParts.none(),
+    private val sources: CallContextSources = NoCallContextSources,
+    private val summaryMs: Long = lingerMs
 ) : MviViewModel<State, Intent, Effect>(State(demo = demo)) {
     private var live = InCallSnapshot()
     private var closing: Job? = null
+    private val asked = HashSet<String>()
 
     init {
         apply(repository.snapshot.value)
         viewModelScope.launch { repository.snapshot.collect { apply(it) } }
+        viewModelScope.launch { recording.recorder.status.collect { onRecorder(it) } }
+        viewModelScope.launch { recording.settings.settings.collect { value -> reduce { copy(recordSettings = value) } } }
+    }
+
+    private fun onRecorder(status: RecorderStatus) {
+        val failed = (status as? RecorderStatus.Failed)?.reason?.message
+        reduce {
+            copy(recorder = status, recordedThisCall = recordedThisCall || status is RecorderStatus.Recording, recordNotice = failed ?: recordNotice)
+        }
     }
 
     private fun apply(next: InCallSnapshot) {
@@ -57,6 +83,8 @@ class InCallViewModel(
         val shown = InCallLinger.merge(currentState().snapshot, next, at)
         reduce { copy(snapshot = shown, now = at, loaded = true).settled() }
         resolvePeople(shown)
+        // The call service follows the calls for a real recording; the demo has no service, so the screen does it.
+        if (demo) viewModelScope.launch { recording.coordinator.onSnapshot(shown) }
         when {
             shown.calls.isEmpty() -> emitEffect(Effect.Finish)
             shown.hasLive -> closing?.cancel()
@@ -67,7 +95,7 @@ class InCallViewModel(
     private fun scheduleClose() {
         closing?.cancel()
         closing = viewModelScope.launch {
-            delay(lingerMs)
+            delay(if (currentState().snapshot.primary?.connectedAt?.let { it > 0L } == true) summaryMs else lingerMs)
             if (!live.hasLive) emitEffect(Effect.Finish)
         }
     }
@@ -75,12 +103,19 @@ class InCallViewModel(
     private fun State.settled(): State = if (panelStillValid()) this else copy(panel = Panel.NONE, typed = "")
 
     private fun resolvePeople(shown: InCallSnapshot) {
-        if (demo) return
-        shown.topLevel.filter { it.isLive && it.number.isNotBlank() && it.id !in currentState().people }.forEach { call ->
+        shown.topLevel.filter { it.isLive && it.number.isNotBlank() && asked.add(it.id) }.forEach { call ->
+            if (demo) {
+                reduce { copy(contexts = contexts + (call.id to DEMO_CONTEXT)) }
+                return@forEach
+            }
             viewModelScope.launch {
-                runCatching { contacts.findByNumber(call.number) }.getOrNull()?.let { found ->
-                    reduce { copy(people = people + (call.id to Person(found.displayName, found.id, found.hasPhoto))) }
-                }
+                val found = runCatching { contacts.findByNumber(call.number) }.getOrNull()
+                if (found != null) reduce { copy(people = people + (call.id to Person(found.displayName, found.id, found.hasPhoto))) }
+                val full = found?.let { runCatching { contacts.get(it.id) }.getOrNull() }
+                val history = runCatching { sources.history(call.number) }.getOrDefault(emptyList())
+                val texts = runCatching { sources.latestText(call.number) }.getOrDefault(emptyList())
+                val context = CallContextRules.of(full, call.number, history, texts, call.startedAt, clock())
+                if (!context.isEmpty) reduce { copy(contexts = contexts + (call.id to context)) }
             }
         }
     }
@@ -96,8 +131,54 @@ class InCallViewModel(
             is Intent.OpenPanel -> reduce { if (copy(panel = intent.panel).panelStillValid()) copy(panel = intent.panel) else this }
             Intent.ClosePanel -> reduce { copy(panel = Panel.NONE, typed = "") }
             is Intent.End -> controller.hangUp(intent.callId)
+            else -> handleMore(intent)
+        }
+    }
+
+    private fun handleMore(intent: Intent) {
+        when (intent) {
+            Intent.ToggleRecord -> toggleRecord()
+            Intent.AcceptRecording -> acceptRecording()
+            is Intent.MicrophoneAnswered -> if (intent.granted) startRecording() else reduce {
+                copy(panel = Panel.NONE, recordNotice = RecordFailure.NO_PERMISSION.message)
+            }
+            is Intent.AlwaysRecord -> alwaysRecord(intent.number)
+            is Intent.CallBack -> SuiteLinks.dial(intent.number)?.let { navigator.open(it) }
+            is Intent.MessageNumber -> SuiteLinks.message(intent.number)?.let { navigator.open(it) }
+            is Intent.SaveContact -> navigator.open(SuiteLink.NewContact(number = intent.number))
+            is Intent.OpenThread -> emitEffect(Effect.OpenThread(intent.address))
             else -> handleControl(intent)
         }
+    }
+
+    private fun toggleRecord() {
+        val front = currentState().snapshot.primary ?: return
+        if (currentState().recording) {
+            viewModelScope.launch { recording.coordinator.stop() }
+            return
+        }
+        reduce { copy(recordNotice = null) }
+        when (recording.coordinator.start(front)) {
+            RecordDecision.ALLOWED -> Unit
+            RecordDecision.NEEDS_CONSENT, RecordDecision.NEEDS_PERMISSION -> reduce { copy(panel = Panel.RECORD_SETUP) }
+            RecordDecision.EMERGENCY -> reduce { copy(recordNotice = RecordingCopy.EMERGENCY_NOTE) }
+            RecordDecision.NOT_TALKING -> Unit
+        }
+    }
+
+    private fun acceptRecording() {
+        recording.settings.update { it.copy(consented = true, consentVersion = RecordingCopy.CONSENT_VERSION) }
+        if (recording.access.micGranted()) startRecording() else emitEffect(Effect.RequestMicrophone)
+    }
+
+    private fun startRecording() {
+        reduce { copy(panel = Panel.NONE) }
+        currentState().snapshot.primary?.let { recording.coordinator.start(it) }
+    }
+
+    private fun alwaysRecord(number: String) {
+        val key = RecordingRules.key(number)
+        if (key.isNotEmpty()) recording.settings.update { it.copy(autoMode = AutoRecordMode.SELECTED, selected = it.selected + key) }
     }
 
     private fun handleControl(intent: Intent) {
@@ -155,14 +236,25 @@ class InCallViewModel(
         private val contacts: ContactsReader,
         private val navigator: SuiteNavigator,
         private val demo: Boolean,
-        private val clock: () -> Long
+        private val clock: () -> Long,
+        private val recording: RecordingParts = RecordingParts.none(),
+        private val sources: CallContextSources = NoCallContextSources
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T =
-            InCallViewModel(repository, controller, contacts, navigator, demo, clock) as T
+        override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T = InCallViewModel(
+            repository, controller, contacts, navigator, demo, clock, recording = recording, sources = sources,
+            summaryMs = SUMMARY_MS
+        ) as T
     }
 
     private companion object {
         const val DTMF_TONE_MS = 150L
+
+        /** An answered call keeps its summary (duration, Call back, Message) this long, unless the person closes it. */
+        const val SUMMARY_MS = 8_000L
+        val DEMO_CONTEXT = CallContext(
+            organisation = "Demo Studio", label = "Mobile", lastSpoke = "Last spoke 2 days ago",
+            related = RelatedMessage("demo", "Running late, see you at 6?", 0L)
+        )
     }
 }

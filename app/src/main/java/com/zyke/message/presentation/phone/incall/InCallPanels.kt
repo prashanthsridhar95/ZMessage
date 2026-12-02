@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -31,12 +32,17 @@ import com.zyke.message.domain.phone.incall.CallInfo
 import com.zyke.message.domain.phone.incall.CallText
 import com.zyke.message.domain.phone.incall.Dtmf
 import com.zyke.message.domain.phone.incall.QuickReplies
+import com.zyke.message.domain.phone.recording.RecordingCopy
+import com.zyke.message.domain.phone.recording.RecordingRules
 import com.zyke.message.presentation.common.Text
+import com.zyke.message.presentation.motion.rememberProgressReveal
 import com.zyke.message.presentation.common.tappable
 import com.zyke.message.presentation.phone.incall.InCallContract.Intent
 import com.zyke.message.presentation.phone.incall.InCallContract.Panel
 import com.zyke.message.presentation.phone.incall.InCallContract.State
+import com.zyke.message.presentation.suite.SuiteAction
 import com.zyke.message.presentation.suite.SuiteActionButton
+import com.zyke.message.presentation.suite.SuiteActionPair
 import com.zyke.message.presentation.suite.SuiteActionStyle
 import com.zyke.message.presentation.suite.SuiteIcon
 import com.zyke.message.presentation.suite.SuiteKey
@@ -50,6 +56,7 @@ private const val SCRIM_ALPHA = 0.4f
 private const val VISIBLE_KEYS = 14
 private val PanelMaxHeight = 600.dp
 private val KeyHeight = 56.dp
+private val PanelRise = 48.dp
 
 /** The panel the person opened over the call, if any: keypad, sound outputs, quick replies, conference members. */
 @Composable
@@ -60,6 +67,7 @@ internal fun CallPanels(state: State, call: CallInfo, onIntent: (Intent) -> Unit
         Panel.AUDIO -> CallAudioPanel(state, onIntent)
         Panel.REPLIES -> CallRepliesPanel(call, onIntent)
         Panel.CONFERENCE -> CallConferencePanel(state, call, onIntent)
+        Panel.RECORD_SETUP -> CallRecordSetupPanel(state, onIntent)
     }
 }
 
@@ -67,13 +75,17 @@ internal fun CallPanels(state: State, call: CallInfo, onIntent: (Intent) -> Unit
 @Composable
 private fun CallPanelFrame(title: String, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val colors = SuiteTheme.colors
+    val rise = rememberProgressReveal(1f)
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         Box(
             Modifier.fillMaxSize().background(colors.ink.copy(alpha = SCRIM_ALPHA))
                 .tappable(onClose, onClickLabel = "Close $title")
         )
         Column(
-            Modifier.widthIn(max = CallContentWidth).fillMaxWidth().clip(RoundedCornerShape(topStart = Radius.card, topEnd = Radius.card))
+            Modifier.widthIn(max = CallContentWidth).fillMaxWidth().graphicsLayer {
+                translationY = (1f - rise.value) * PanelRise.toPx()
+                alpha = rise.value
+            }.clip(RoundedCornerShape(topStart = Radius.card, topEnd = Radius.card))
                 .background(colors.paper).navigationBarsPadding()
                 .heightIn(max = PanelMaxHeight).verticalScroll(rememberScrollState())
                 .padding(horizontal = SuiteMetrics.gutter, vertical = Spacing.lg),
@@ -174,5 +186,27 @@ private fun CallConferencePanel(state: State, call: CallInfo, onIntent: (Intent)
                 }
             }
         }
+    }
+}
+
+/**
+ * The one-time explanation before anything is recorded: what a recording captures (your microphone, the other person only on speaker), the
+ * law, where the file stays and that emergency calls are never recorded. "I understand" is the yes; it is then followed by Android's own
+ * microphone dialog when the permission is missing. Nothing is recorded before it.
+ */
+@Composable
+private fun CallRecordSetupPanel(state: State, onIntent: (Intent) -> Unit) {
+    val colors = SuiteTheme.colors
+    val agreed = RecordingRules.consentGiven(state.recordSettings)
+    CallPanelFrame(RecordingCopy.EXPLAINER_TITLE, { onIntent(Intent.ClosePanel) }) {
+        Text(RecordingCopy.EXPLAINER, style = SuiteType.title, maxLines = 4)
+        Text(RecordingCopy.LIMITS, style = SuiteType.body, color = colors.muted, maxLines = 8)
+        Text(RecordingCopy.LAW, style = SuiteType.body, maxLines = 8)
+        Text(RecordingCopy.PRIVACY, style = SuiteType.caption, color = colors.muted, maxLines = 6)
+        if (agreed) Text(RecordingCopy.PERMISSION_BODY, style = SuiteType.caption, color = colors.muted, maxLines = 4)
+        SuiteActionPair(
+            SuiteAction(if (agreed) "Allow the microphone" else RecordingCopy.AGREE, { onIntent(Intent.AcceptRecording) }),
+            SuiteAction(RecordingCopy.NOT_NOW, { onIntent(Intent.ClosePanel) })
+        )
     }
 }

@@ -121,3 +121,30 @@ object CallLine {
         return CallTimer.spoken(seconds)
     }
 }
+
+/**
+ * What the call screen may look up about a number besides the contact: the earlier calls (the call log) and the latest text (Zyke Message's own
+ * inbox, so no new permission). Installed by the `Application` as [AppCallContextSources]; the answers are used for the screen only and kept nowhere.
+ */
+interface CallContextSources {
+    /** The calls with [number], newest first (empty without the call-log permission). */
+    suspend fun history(number: String): List<CallLogEntry>
+
+    /** The newest text from [number] (at most one), empty when there is none. */
+    suspend fun latestText(number: String): List<MessagePreview>
+}
+
+object NoCallContextSources : CallContextSources {
+    override suspend fun history(number: String): List<CallLogEntry> = emptyList()
+    override suspend fun latestText(number: String): List<MessagePreview> = emptyList()
+}
+
+/** The installed [CallContextSources]; [NoCallContextSources] until the `Application` installs one (and in tests and the made-up call). */
+object AppCallContextSources : CallContextSources {
+    @Volatile private var installed: CallContextSources = NoCallContextSources
+
+    fun install(sources: CallContextSources) { installed = sources }
+
+    override suspend fun history(number: String): List<CallLogEntry> = installed.history(number)
+    override suspend fun latestText(number: String): List<MessagePreview> = installed.latestText(number)
+}

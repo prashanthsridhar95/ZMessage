@@ -14,15 +14,19 @@ import com.zyke.message.domain.contacts.AppContactPhotos
 import com.zyke.message.domain.contacts.AppContacts
 import com.zyke.message.domain.contacts.NoContactPhotos
 import com.zyke.message.domain.contacts.NoContactsRepository
+import com.zyke.message.domain.phone.incall.AppCallContextSources
 import com.zyke.message.domain.phone.incall.AppInCall
 import com.zyke.message.domain.phone.incall.DemoInCall
 import com.zyke.message.domain.phone.incall.DemoScenario
+import com.zyke.message.domain.messaging.MessageLinks
 import com.zyke.message.domain.phone.incall.InCallIntents
 import com.zyke.message.domain.suite.AppSuiteNavigator
 import com.zyke.message.domain.suite.NoSuiteNavigator
 import com.zyke.message.domain.suite.SuiteApps
 import com.zyke.message.domain.suite.SuiteLink
+import com.zyke.message.presentation.MainActivity
 import com.zyke.message.presentation.phone.LocalPhonePhotos
+import com.zyke.message.presentation.phone.recording.registerMicrophoneRequest
 import com.zyke.message.presentation.suite.SuiteAppActivity
 import kotlinx.coroutines.launch
 import com.zyke.message.presentation.phone.incall.InCallContract.Effect
@@ -38,13 +42,21 @@ import com.zyke.message.presentation.phone.incall.InCallContract.Intent as CallI
 class InCallActivity : SuiteAppActivity(SuiteApps.PHONE) {
     private val demoMode: Boolean by lazy { intent.getBooleanExtra(InCallIntents.EXTRA_DEMO, false) }
 
+    private val requestMicrophone = registerMicrophoneRequest(this) { granted ->
+        viewModel.onIntent(CallIntent.MicrophoneAnswered(granted))
+    }
+
     private val viewModel: InCallViewModel by viewModels {
         if (demoMode) {
             val demo = DemoInCall(System::currentTimeMillis).also { it.start(DemoScenario.INCOMING) }
-            InCallViewModel.Factory(demo, demo, NoContactsRepository, NoSuiteNavigator, true, System::currentTimeMillis)
+            InCallViewModel.Factory(
+                demo, demo, NoContactsRepository, NoSuiteNavigator, true, System::currentTimeMillis,
+                recording = RecordingParts.demo(System::currentTimeMillis)
+            )
         } else {
             InCallViewModel.Factory(
-                AppInCall.repository, AppInCall.controller, AppContacts, AppSuiteNavigator, false, System::currentTimeMillis
+                AppInCall.repository, AppInCall.controller, AppContacts, AppSuiteNavigator, false, System::currentTimeMillis,
+                recording = RecordingParts.real(), sources = AppCallContextSources
             )
         }
     }
@@ -57,6 +69,8 @@ class InCallActivity : SuiteAppActivity(SuiteApps.PHONE) {
                 viewModel.effects.collect { effect ->
                     when (effect) {
                         Effect.Finish -> finishAndRemoveTask()
+                        Effect.RequestMicrophone -> requestMicrophone()
+                        is Effect.OpenThread -> openThread(effect.address)
                     }
                 }
             }
@@ -73,6 +87,13 @@ class InCallActivity : SuiteAppActivity(SuiteApps.PHONE) {
         }
         super.onNewIntent(intent)
         answerIfAsked(intent)
+    }
+
+    /** Opens Zyke Message on the conversation with [address] (the same extra a message notification carries). */
+    private fun openThread(address: String) {
+        val open = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            .putExtra(MessageLinks.EXTRA_THREAD_ADDRESS, address)
+        runCatching { startActivity(open) }
     }
 
     private fun answerIfAsked(from: Intent) {
