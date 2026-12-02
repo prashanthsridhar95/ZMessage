@@ -46,7 +46,8 @@ class ZykeMessagesApplication : Application() {
         val microphone = com.zyke.message.data.phone.recording.MicrophoneAccess(this)
         com.zyke.message.domain.phone.recording.AppRecording.install(
             com.zyke.message.data.phone.recording.MediaCallRecorder(
-                this, recordingStorage, recordings, microphone, com.zyke.message.notifications.ServiceRecordingHost(this), System::currentTimeMillis
+                this, recordingStorage, recordings, microphone, com.zyke.message.notifications.ServiceRecordingHost(this),
+                System::currentTimeMillis
             ),
             recordings, com.zyke.message.data.phone.recording.RecordingPrefs(this), microphone, System::currentTimeMillis
         )
