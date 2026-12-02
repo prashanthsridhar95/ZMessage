@@ -49,6 +49,8 @@ import com.zyke.message.presentation.demo.DemoBanner
 import com.zyke.message.presentation.suite.SuiteActionButton
 import com.zyke.message.presentation.suite.SuiteActionStyle
 import com.zyke.message.presentation.suite.SuiteArt
+import com.zyke.message.presentation.suite.rememberSuiteEntrance
+import com.zyke.message.presentation.suite.suiteEnter
 import com.zyke.message.presentation.suite.SuiteChip
 import com.zyke.message.presentation.suite.SuiteEmptyState
 import com.zyke.message.presentation.suite.SuiteIcons
@@ -87,6 +89,9 @@ internal fun ContactsTab(state: State, onIntent: (Intent) -> Unit, list: LazyLis
     val open: (ContactSummary) -> Unit = { onIntent(Intent.ContactTapped(it)) }
     val showFavourites = !searching && favourites.isNotEmpty()
     val head = (if (state.demo) 1 else 0) + 1 + (if (!searching && kinds.isNotEmpty()) 1 else 0) + (if (showFavourites) 1 else 0)
+    val gate = rememberSuiteEntrance()
+    val call: (ContactSummary) -> Unit = { onIntent(Intent.CallSwiped(it)) }
+    val message: (ContactSummary) -> Unit = { onIntent(Intent.MessageSwiped(it)) }
     val bottom = if (searching) Spacing.xxl + navigationBar() else SuiteMetrics.fabClearance
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
@@ -97,22 +102,26 @@ internal fun ContactsTab(state: State, onIntent: (Intent) -> Unit, list: LazyLis
         ) {
             if (state.demo) item(key = "demo", contentType = "demo") { DemoBanner(Modifier.padding(bottom = Spacing.md).clip(CircleShape)) }
             item(key = "search", contentType = "search") {
-                ContactSearchField(state.query, { onIntent(Intent.QueryChanged(it)) }, Modifier.padding(bottom = Spacing.md))
+                ContactSearchField(
+                    state.query, { onIntent(Intent.QueryChanged(it)) }, Modifier.suiteEnter(gate, 0).padding(bottom = Spacing.md)
+                )
             }
             if (!searching && kinds.isNotEmpty()) {
                 item(key = "accounts", contentType = "accounts") {
-                    AccountSwitcher(kinds, state.filter) { onIntent(Intent.FilterSelected(it)) }
+                    AccountSwitcher(kinds, state.filter, Modifier.suiteEnter(gate, 1)) { onIntent(Intent.FilterSelected(it)) }
                 }
             }
-            if (showFavourites) item(key = "favourites", contentType = "favourites") { FavouritesStrip(favourites, open) }
+            if (showFavourites) {
+                item(key = "favourites", contentType = "favourites") { FavouritesStrip(favourites, open, Modifier.suiteEnter(gate, 2)) }
+            }
             when {
-                searching -> searchResults(split.first, split.second, onIntent)
+                searching -> searchResults(split.first, split.second, state.query, onIntent)
                 !state.loaded -> Unit
                 visible.isEmpty() -> item(key = "empty", contentType = "empty") {
                     EmptyContacts(state.filter != null, { onIntent(Intent.AddTapped) }, { onIntent(Intent.AddAccountTapped) })
                 }
                 sections != null -> {
-                    contactSections(sections, open)
+                    contactSections(sections, open, gate, call, message)
                     item(key = "sync", contentType = "sync") { SyncHint { onIntent(Intent.AddAccountTapped) } }
                 }
             }
@@ -132,9 +141,9 @@ private fun navigationBar(): Dp = WindowInsets.navigationBars.asPaddingValues().
 
 /** The account switcher: "All accounts" and one chip per kind of account the contacts live in (Google, this phone, SIM, other apps). */
 @Composable
-private fun AccountSwitcher(kinds: List<AccountKind>, filter: AccountKind?, onPick: (AccountKind?) -> Unit) {
+private fun AccountSwitcher(kinds: List<AccountKind>, filter: AccountKind?, modifier: Modifier, onPick: (AccountKind?) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = Spacing.xs),
+        modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = Spacing.xs),
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
     ) {
         SuiteChip(
@@ -149,8 +158,8 @@ private fun AccountSwitcher(kinds: List<AccountKind>, filter: AccountKind?, onPi
 
 /** The favourites as a strip of pebbles with first names, above the A to Z; one tap opens the person. */
 @Composable
-private fun FavouritesStrip(people: List<ContactSummary>, onOpen: (ContactSummary) -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(bottom = Spacing.sm)) {
+private fun FavouritesStrip(people: List<ContactSummary>, onOpen: (ContactSummary) -> Unit, modifier: Modifier) {
+    Column(modifier.fillMaxWidth().padding(bottom = Spacing.sm)) {
         Text(
             "FAVOURITES", Modifier.heading().padding(vertical = Spacing.sm), style = SuiteType.overline,
             color = SuiteTheme.colors.accentInk, maxLines = 1
@@ -174,7 +183,12 @@ private fun FavouritesStrip(people: List<ContactSummary>, onOpen: (ContactSummar
 }
 
 /** The results of a search in two groups, favourites first, each a stack of rows like a tray; nothing found is a calm page of its own. */
-private fun LazyListScope.searchResults(favourites: List<ContactSummary>, others: List<ContactSummary>, onIntent: (Intent) -> Unit) {
+private fun LazyListScope.searchResults(
+    favourites: List<ContactSummary>,
+    others: List<ContactSummary>,
+    query: String,
+    onIntent: (Intent) -> Unit
+) {
     if (favourites.isEmpty() && others.isEmpty()) {
         item(key = "none", contentType = "empty") {
             Box(Modifier.fillParentMaxHeight(EMPTY_SHARE), contentAlignment = Alignment.Center) {
@@ -183,11 +197,17 @@ private fun LazyListScope.searchResults(favourites: List<ContactSummary>, others
         }
         return
     }
-    resultGroup("f", "Favourites", favourites) { onIntent(Intent.ContactTapped(it)) }
-    resultGroup("c", "Contacts", others) { onIntent(Intent.ContactTapped(it)) }
+    resultGroup("f", "Favourites", favourites, query) { onIntent(Intent.ContactTapped(it)) }
+    resultGroup("c", "Contacts", others, query) { onIntent(Intent.ContactTapped(it)) }
 }
 
-private fun LazyListScope.resultGroup(prefix: String, title: String, people: List<ContactSummary>, onOpen: (ContactSummary) -> Unit) {
+private fun LazyListScope.resultGroup(
+    prefix: String,
+    title: String,
+    people: List<ContactSummary>,
+    query: String,
+    onOpen: (ContactSummary) -> Unit
+) {
     if (people.isEmpty()) return
     item(key = "$prefix-title", contentType = "group") {
         Text(
@@ -196,7 +216,7 @@ private fun LazyListScope.resultGroup(prefix: String, title: String, people: Lis
         )
     }
     itemsIndexed(people, key = { _, person -> "$prefix${person.id}" }, contentType = { _, _ -> "contact" }) { index, person ->
-        ContactRow(person, { onOpen(person) }, shape = stackShape(index, people.size), divider = index > 0)
+        ContactRow(person, { onOpen(person) }, shape = stackShape(index, people.size), divider = index > 0, highlight = query)
     }
     item(key = "$prefix-gap", contentType = "gap") { Spacer(Modifier.size(Spacing.sm)) }
 }

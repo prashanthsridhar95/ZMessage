@@ -53,6 +53,8 @@ object ContactsHomeContract {
         data class RestoreTapped(val draft: ContactDraft) : Intent
         data class ContactTapped(val contact: ContactSummary) : Intent
         data object AddTapped : Intent
+        data class CallSwiped(val contact: ContactSummary) : Intent
+        data class MessageSwiped(val contact: ContactSummary) : Intent
         data object AddAccountTapped : Intent
         data object DuplicatesTapped : Intent
         data object SettingsTapped : Intent

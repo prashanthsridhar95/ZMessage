@@ -162,6 +162,16 @@ class ContactsViewModelsTest {
         assertFalse(repo.get(1)?.starred ?: true)
     }
 
+    @Test fun swipingARowCallsOrMessagesItsPrimaryNumber() = runTest {
+        val vm = ContactsHomeViewModel(deps())
+        vm.onIntent(ContactsHomeContract.Intent.Started)
+        advanceUntilIdle()
+        val asha = vm.state.value.contacts.first { it.displayName == "Asha Rao" }
+        vm.onIntent(ContactsHomeContract.Intent.CallSwiped(asha))
+        vm.onIntent(ContactsHomeContract.Intent.MessageSwiped(asha))
+        assertEquals(listOf(SuiteLink.Dial("+919876500001"), SuiteLink.Message("+919876500001")), navigator.links)
+    }
+
     @Test fun theDetailShowsTheLastTextsAndAsksToCopyAndOpen() = runTest {
         val texts = MessagePreviewSource { numbers, _ ->
             flowOf(listOf(MessagePreview(1, "Your bike is ready: " + numbers.size, 5, unread = true)))
