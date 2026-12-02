@@ -24,7 +24,7 @@ when tapped. "Open in maps" and the Call and WhatsApp links are standard intents
 bills, auto-debits and regular payments Zyke Message already shows on its own calendar, read only and held in memory; with Hide amounts on no amount is drawn, and "Add to calendar" for a bill
 writes only its name and due date, never an amount, because the calendar may sync it to the person's Google account. Other apps can open an event or a day, or start a new event, through one
 exported door (`CalendarIntentActivity`, the standard VIEW, INSERT and EDIT calendar intents) that reads a few extras, validates and bounds them, and passes a link to the private calendar
-screen. Demo mode shows made-up events held in memory, labelled Demo, and touches no provider.
+screen. Demo mode shows made-up events held in memory, labelled Demo, and touches no provider. The agenda widget (`CalendarAgendaWidget`) reads the next events from the provider only while the home screen redraws it, keeps nothing and shows nothing in Demo mode; event titles are on the home screen once the person adds the widget. Moving, answering and changing reminders are writes to the provider like any other and need the same permission. Sharing an event writes one .ics file to the app's private cache folder, offered to the app the person picks, only on tap. The Trips layer reads the flights and trains Zyke Message already holds, read only, in memory.
 
 ## Zyke Phone
 

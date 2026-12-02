@@ -369,6 +369,36 @@ Shipped (the Calendar agent's work, `presentation/calendar`, `domain/calendar`, 
 - **Not built / known gaps.** This-only and this-and-following *edits* of a series; attendee editing and invitations; event colours and conference links; widgets; Day and Event links
   from a notification; Zyke Message's own events and reminders are not on the overlay (only bills, auto-debits and regular payments); no settings-search entries for Calendar yet.
 
+### Calendar overhaul (suite review, "not above noob standards")
+
+What changed, and what was decided not to be built (so nobody wonders):
+
+- **Month.** A pager (3600 months, a spring from the funnel when Today or a day in another month is chosen) instead of a hard cut; tinted chips per event (calendar or event colour,
+  `MonthCellPlan` decides how many fit and writes "+N more"); the week-number option and the today pebble stay; the day panel parallaxes with the page and **settles on peek, half or full**
+  (`PanelStops`, a spring) when the handle is let go; a **long press on a day** makes an event there. The three months around the chosen one are read (`CalendarGrid.loadRange`) so a swipe shows filled pages.
+- **Week, 3-day style and Day** (`TimeGridView`, `TimeGridBlocks`, `TimeGridGestures`, math in `TimeGridMath`). Two fingers change the hour height (36 to 150 dp, remembered); the grid opens scrolled to just before now;
+  **long press and drag on empty time** makes a block in 15 minute steps with a live ghost and the time written on it; **long press an event** to move it (across days too); **drag its bottom edge** to stretch it. Every
+  change is one `Intent.EventRescheduled`, written through `CalendarRepository.move` with Undo in the snackbar. Repeating events and read-only calendars are not dragged (open them to edit). The all-day row opens with "+N more".
+  Blocks say as much as their height allows (title; title and time; title, time and place). The now line grows in once.
+- **Agenda.** Sticky month headers, endless in both directions (the list reads 30 more days at either end; `AgendaReachedStart`), Today scrolls to the day.
+- **Event page.** One **Join** button for a Meet, Zoom, Teams, Webex or Jitsi link in the place or notes (`Conferencing`, https only); **Going? Yes, Maybe, No** writes the answer to the guest list
+  (`CalendarRepository.setSelfStatus`, only when the person is a guest); reminders are chips you tap to remove or add; Copy and Open in maps; **Share** (an .ics file through the system share sheet,
+  `IcsExport`, the app's existing FileProvider cache folder) and **Duplicate**.
+- **Form.** The words understood become chips ("Lunch tomorrow 1pm at Cafe" fills the title, day, time and place; a capitalised place after "at" or "in" is the location, `QuickAdd`); busy or free,
+  visibility, an event colour (eleven that Google Calendar also offers), guests for a new event (invited by the account's sync adapter when saved).
+- **Layers from Zyke Message** (Calendars sheet, each off by default): Bills and payments, **Subscriptions and EMIs** (the plan's regular payments) and **Trips** (flights and trains from `MessagesTripsPlan` over the
+  trip stores; read only; tapping opens a sheet with Open Zyke Message, since there is no trip link yet). Hide amounts is respected.
+- **Settings.** New event length, density (compact chips), 12 or 24 hour clock (`ClockChoice`), plus the existing week start, default calendar and reminder.
+- **Widget.** `CalendarAgendaWidget`: the next four events; tap opens today in Zyke Calendar; nothing in Demo mode; reads the provider only while it redraws.
+- **Motion.** Shared-axis view switch (`SuiteTabSwap`), the month spring and parallax, the day sheet spring, press-scale on event blocks, the drag ghost (tone and outline, no shadow), tick haptics at the start of a drag,
+  chips that open with `SuiteExpand`, the now line's one-shot growth. All instant under reduce motion.
+- **Decided not to build.** *Event notifications from Zyke Calendar* (an `EVENT_REMINDER` receiver): when Google Calendar is installed it already alarms for the same reminders, so a second receiver would
+  double every notification; it is left to the calendar app that owns the alarms. *Birthdays from Contacts*: the contacts port gives no dates without a new permission in Calendar (and Google's own Birthdays
+  calendar is already a calendar in the sheet). *Goals and tasks*: out of scope. *Attachments*, *conferencing add*: out of scope.
+- **Unverified on a device.** Gesture conflicts (long-press drag against the vertical scroll and the sideways swipe, pinch against scroll) were reasoned about, not tried; the provider's behaviour when moving an event of a Google
+  calendar, answering an invitation by writing the guest row, and writing an event colour (Google maps colours to its palette keys) is as documented, not observed; the time grid with hundreds of events per day uses
+  `EventLayout` per visible day only but has not been measured; the widget on real launchers.
+
 ## 14. Progress: Zyke Contacts
 
 Shipped (`SuiteApps.CONTACTS.ready = true`, `READ_CONTACTS` and `WRITE_CONTACTS` in the manifest, `LegalText`, `docs/PRIVACY.md`).
