@@ -259,7 +259,7 @@ class ManifestPolicyTest {
                 ".notifications.CodeShareStatusReceiver", ".notifications.FlightAlarmReceiver", ".notifications.TrainAlarmReceiver",
                 ".notifications.BalanceRefreshReceiver", ".notifications.SmsDeliverReceiver", ".notifications.MmsDeliverReceiver",
                 ".notifications.MessageActionReceiver", ".notifications.SmsStatusReceiver", ".notifications.WhatsAppDialerWidget",
-                ".notifications.InCallActionReceiver"
+                ".notifications.InCallActionReceiver", ".notifications.CalendarAgendaWidget"
             ),
             receivers.names("name").toSet()
         )

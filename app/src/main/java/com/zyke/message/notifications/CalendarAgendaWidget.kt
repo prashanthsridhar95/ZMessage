@@ -15,9 +15,7 @@ import com.zyke.message.data.calendar.CalendarPreferencesAdapter
 import com.zyke.message.domain.calendar.CalendarFilter
 import com.zyke.message.domain.calendar.WidgetAgenda
 import com.zyke.message.domain.calendar.WidgetRow
-import com.zyke.message.domain.suite.SuiteApps
 import com.zyke.message.domain.suite.SuiteLink
-import com.zyke.message.presentation.suite.SuiteIntents
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
@@ -34,7 +32,8 @@ class CalendarAgendaWidget : AppWidgetProvider() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {
-                val views = runCatching { views(context) }.getOrElse { RemoteViews(context.packageName, R.layout.widget_calendar_agenda) }
+                val plain = RemoteViews(context.packageName, R.layout.widget_calendar_agenda)
+                val views = runCatching { views(context) }.getOrElse { plain }
                 appWidgetIds.forEach { manager.updateAppWidget(it, views) }
             } finally {
                 pending.finish()
@@ -48,7 +47,8 @@ class CalendarAgendaWidget : AppWidgetProvider() {
         val now = Instant.now()
         views.setTextViewText(R.id.cal_heading, WidgetAgenda.heading(now, zone))
         val demo = com.zyke.message.data.demo.DemoMode.active
-        val canRead = !demo && ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
+        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
+        val canRead = !demo && granted
         val rows = if (canRead) upcoming(context, now, zone) else emptyList()
         CAL_ROWS.forEachIndexed { index, ids ->
             val row = rows.getOrNull(index)
@@ -65,13 +65,11 @@ class CalendarAgendaWidget : AppWidgetProvider() {
             else -> R.string.calendar_widget_nothing
         }
         views.setTextViewText(R.id.cal_empty, context.getString(words))
-        val open = SuiteIntents.intentFor(context, SuiteApps.CALENDAR, SuiteLink.Day(java.time.LocalDate.now(zone)))
-        if (open != null) {
-            views.setOnClickPendingIntent(
-                R.id.cal_root,
-                PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            )
-        }
+        val open = AppLaunch.calendar(context, SuiteLink.Day(java.time.LocalDate.now(zone)))
+        views.setOnClickPendingIntent(
+            R.id.cal_root,
+            PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        )
         return views
     }
 

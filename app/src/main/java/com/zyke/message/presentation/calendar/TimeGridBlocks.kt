@@ -86,7 +86,7 @@ internal fun EventBlock(
     val color = calendarColor(state.colorOf(event))
     val h24 = LocalH24.current
     val real = spanInDay(event, day, state.zone)
-    val editable = real != null && !event.repeats && state.calendarOf(event)?.writable == true
+    val editable = real.takeIf { !event.repeats && state.calendarOf(event)?.writable == true }
     val span = TimeGridMath.drawn(MinuteSpan(placed.startMinute, placed.endMinute))
     val height = (hourDp * span.duration / MINUTES_PER_HOUR).dp
     val width = dayWidth / placed.columns
@@ -100,11 +100,11 @@ internal fun EventBlock(
             .clip(RoundedCornerShape(6.dp)).background(color.copy(alpha = WASH_ALPHA))
             .clickable(interactionSource = source, indication = null, role = Role.Button) { onIntent(Intent.EventTapped(event)) }
             .semantics { contentDescription = spoken }
-            .then(if (editable && real != null) Modifier.moveByLongPress(event, real, drag) else Modifier)
+            .then(if (editable != null) Modifier.moveByLongPress(event, editable, drag) else Modifier)
     ) {
         Box(Modifier.width(TickWidth).fillMaxSize().background(color))
         BlockText(event, height, state.zone, Modifier.padding(start = TickWidth + 4.dp, end = 3.dp, top = 2.dp))
-        if (editable && real != null && height >= MinResizeHeight) ResizeHandle(event, real, drag, Modifier.align(Alignment.BottomCenter))
+        if (editable != null && height >= MinResizeHeight) ResizeHandle(event, editable, drag, Modifier.align(Alignment.BottomCenter))
     }
 }
 

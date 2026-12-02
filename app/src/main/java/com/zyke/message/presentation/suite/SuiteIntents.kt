@@ -16,8 +16,8 @@ import com.zyke.message.presentation.phone.PhoneActivity
  * app's own code can send one; the check on the way in is for a bug, not for an attacker. Nothing here logs or stores a link.
  */
 object SuiteIntents {
-    private const val KIND = "com.zyke.message.suite.KIND"
-    private const val PREFIX = "com.zyke.message.suite.EXTRA_"
+    private const val KIND = SuiteLinks.INTENT_KIND
+    private const val PREFIX = SuiteLinks.INTENT_PREFIX
 
     /** The activity of [app], or null for Messages (its screen is `MainActivity`, reached by its own links). */
     fun activityOf(app: SuiteApps): Class<out Activity>? = when (app) {

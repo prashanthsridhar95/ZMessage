@@ -22,6 +22,10 @@ data class SenderActions(
  * pure function; invalid input gives null, never an exception, because it comes from texts and from other apps' intents.
  */
 object SuiteLinks {
+    /** The intent extra that names the kind of link, and the prefix of the extras that carry its fields (one wire format for every sender). */
+    const val INTENT_KIND = "com.zyke.message.suite.KIND"
+    const val INTENT_PREFIX = "com.zyke.message.suite.EXTRA_"
+
     const val MIN_DIAL_DIGITS = 3
     const val MAX_TITLE = 200
     const val MAX_NOTE = 2000
