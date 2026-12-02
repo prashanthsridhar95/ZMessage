@@ -82,7 +82,7 @@ private fun CenteredEmpty(title: String, body: String) {
 @Composable
 internal fun FavouritesTab(favourites: List<ContactSummary>, onOpen: (ContactSummary) -> Unit, list: LazyListState) {
     if (favourites.isEmpty()) {
-        CenteredEmpty("No favourites yet", "Star a contact and it appears here, one tap away.")
+        CenteredEmpty("No favourites yet", "Star a contact to keep them one tap away.")
         return
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -122,7 +122,7 @@ private fun FavouriteTile(person: ContactSummary, onClick: () -> Unit, modifier:
 @Composable
 internal fun GroupsTab(groups: List<ContactGroup>, onOpen: (ContactGroup) -> Unit, list: LazyListState) {
     if (groups.isEmpty()) {
-        CenteredEmpty("No groups yet", "The labels from your Google Contacts show up here once your account has synced.")
+        CenteredEmpty("No groups yet", "Your Google labels show here after your account syncs.")
         return
     }
     LazyColumn(Modifier.fillMaxSize(), list, contentPadding = tabPadding()) {

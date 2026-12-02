@@ -49,4 +49,4 @@ internal fun CalendarPermissionPage(permission: PermissionState, onIntent: (Inte
     )
 }
 
-private const val BLOCKED_PROMISE = "Calendar access is turned off for Zyke. Allow it in the phone's settings to see your events."
+private const val BLOCKED_PROMISE = "Calendar access is off. Turn it on in Settings to see your events."

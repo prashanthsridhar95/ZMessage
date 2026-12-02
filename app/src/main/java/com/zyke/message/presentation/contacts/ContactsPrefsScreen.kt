@@ -105,7 +105,7 @@ private fun DefaultAccount(state: State, onIntent: (Intent) -> Unit) {
 @Composable
 private fun VCardTray(busy: Boolean, onIntent: (Intent) -> Unit) {
     SuiteTray(title = "vCard file") {
-        Note("Move contacts in or out with a .vcf file. You pick the file; Zyke needs no access to your storage.")
+        Note("Import or export a .vcf file. You choose the file; no storage access needed.")
         SuiteActionPair(
             SuiteAction("Import", { onIntent(Intent.ImportTapped) }, enabled = !busy),
             SuiteAction("Export", { onIntent(Intent.ExportTapped) }, enabled = !busy),

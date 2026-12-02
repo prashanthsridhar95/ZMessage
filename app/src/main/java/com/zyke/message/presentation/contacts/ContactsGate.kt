@@ -77,4 +77,4 @@ private fun Bullet(line: String) {
     }
 }
 
-private const val BLOCKED_BODY = "Allow contacts for Zyke in your phone's settings to see the people on this phone."
+private const val BLOCKED_BODY = "Turn on Contacts for Zyke in Settings to see your people."

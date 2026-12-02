@@ -39,7 +39,7 @@ internal fun LazyListScope.searchResults(state: State, query: String, onIntent: 
     }
     if (number == null && state.searchContacts.isEmpty() && state.searchCalls.isEmpty()) {
         item(key = "none") {
-            SuiteEmptyState("Nothing matches", "No contact or call matches \"$query\". Type a whole number to call it.", SuiteArt.Search)
+            SuiteEmptyState("Nothing matches", "No match for \"$query\". Type a full number to call it.", SuiteArt.Search)
         }
     }
 }

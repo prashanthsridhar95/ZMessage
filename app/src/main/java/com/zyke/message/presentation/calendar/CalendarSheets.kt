@@ -80,7 +80,7 @@ internal fun CalendarsSheet(state: State, onIntent: (Intent) -> Unit) {
                 )
                 SuiteLedger(Modifier.padding(horizontal = Spacing.xl))
                 LayerRow(
-                    "Trips", "Flights and trains found in your messages or added by hand. Tap one to open Zyke Message.",
+                    "Trips", "Flights and trains from your messages or added by hand. Tap one to open it.",
                     settings.showTrips, Intent.TripsToggled, onIntent
                 )
             }
@@ -155,8 +155,8 @@ internal fun WriteExplainSheet(onIntent: (Intent) -> Unit) {
         Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.xl).padding(bottom = Spacing.lg),
             verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
             Text(
-                "To add, change or delete an event, Zyke Calendar needs permission to write to the calendars on this phone. " +
-                    "Google syncs what is written, in its own time.",
+                "Allow Zyke Calendar to add and change events in the calendars on this phone. " +
+                    "Google syncs them on its own schedule.",
                 style = MaterialTheme.typography.bodyLarge
             )
             copy?.let { Text(it.privacy, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary) }
@@ -177,9 +177,8 @@ internal fun PlanItemSheet(item: OverlayItem, today: java.time.LocalDate, onInte
             Text(EventFormat.dayLabel(item.date, today) + ", " + item.subtitle, style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.SemiBold)
             Text(
-                "This comes from the plan ahead in Zyke Message and cannot be changed here. " +
-                    "Add it to your calendar to get a reminder on your other devices; " +
-                    "no amount is put in the event.",
+                "This comes from Zyke Message, so it can't be changed here. " +
+                    "Add it to your calendar for a reminder; no amount is saved in the event.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary
             )
             SuiteActionPair(
@@ -202,7 +201,7 @@ internal fun TripItemSheet(item: TripItem, today: java.time.LocalDate, onIntent:
             )
             Text(item.subtitle, style = MaterialTheme.typography.bodyMedium)
             Text(
-                "This trip comes from Zyke Message and cannot be changed here. Open Zyke Message for the live status and the alarm.",
+                "This trip comes from Zyke Message. Open it there for live status and the alarm.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary
             )
             SuiteActionPair(

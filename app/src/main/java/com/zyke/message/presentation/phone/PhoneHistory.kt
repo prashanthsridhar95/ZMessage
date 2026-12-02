@@ -106,7 +106,7 @@ internal fun HistoryTab(state: State, onIntent: (Intent) -> Unit) {
             !recents.loaded -> LoadingState(Modifier.padding(top = suiteTopInset(subtitle = true)), description = "Loading your calls")
             recents.total == 0 && recents.query.isEmpty() -> Box(Modifier.phoneStaticPage(), contentAlignment = Alignment.Center) {
                 SuiteEmptyState(
-                    "No calls yet", "Calls you make and get will appear here, newest first.", SuiteArt.Calls,
+                    "No calls yet", "Your calls show here, newest first.", SuiteArt.Calls,
                     actionLabel = "Open the dialer", onAction = { onIntent(Intent.SelectTab(Tab.DIALER)) }
                 )
             }
@@ -185,9 +185,9 @@ private fun NothingHere(query: String, filter: CallFilter) {
     when {
         query.isNotEmpty() -> SuiteEmptyState("Nothing matches", "Try a name, or part of a number.", SuiteArt.Search)
         filter == CallFilter.MISSED ->
-            SuiteEmptyState("No missed calls", "Calls you did not get to answer will be listed here.", SuiteArt.Calls)
-        filter == CallFilter.OUTGOING -> SuiteEmptyState("No outgoing calls", "Calls you make will be listed here.", SuiteArt.Calls)
-        filter == CallFilter.INCOMING -> SuiteEmptyState("No incoming calls", "Calls you answer will be listed here.", SuiteArt.Calls)
+            SuiteEmptyState("No missed calls", "Missed calls show here.", SuiteArt.Calls)
+        filter == CallFilter.OUTGOING -> SuiteEmptyState("No outgoing calls", "Calls you make show here.", SuiteArt.Calls)
+        filter == CallFilter.INCOMING -> SuiteEmptyState("No incoming calls", "Calls you answer show here.", SuiteArt.Calls)
         else -> SuiteEmptyState("No calls yet", "Calls you make and get will appear here, newest first.", SuiteArt.Calls)
     }
 }

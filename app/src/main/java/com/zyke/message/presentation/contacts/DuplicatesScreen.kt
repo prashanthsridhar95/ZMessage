@@ -56,7 +56,7 @@ fun DuplicatesScreen(state: State, onIntent: (Intent) -> Unit, onBack: () -> Uni
                 }
                 state.groups.isEmpty() -> item(key = "none") {
                     SuiteEmptyState(
-                        "No duplicates found", "Contacts with the same number, email or name show up here so you can join them.",
+                        "No duplicates found", "Contacts that share a number, email or name show here to merge.",
                         SuiteArt.People, Modifier.padding(top = Spacing.xxl)
                     )
                 }

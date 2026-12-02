@@ -90,7 +90,7 @@ private fun SuggestionList(
         if (rows.isEmpty()) {
             item(key = "empty") {
                 if (typed) {
-                    SuiteEmptyState("No match", "No contact or recent call has this number. Call it or save it.", SuiteArt.Search)
+                    SuiteEmptyState("No match", "Not in your contacts or recents. Call it or save it.", SuiteArt.Search)
                 } else {
                     SuiteEmptyState("Nothing to suggest yet", "Your favourites and recent calls show here.", SuiteArt.Dial)
                 }

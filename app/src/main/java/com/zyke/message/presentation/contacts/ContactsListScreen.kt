@@ -227,7 +227,7 @@ internal fun EmptyContacts(filtered: Boolean, onAdd: () -> Unit, onAddAccount: (
         SuiteEmptyState(
             if (filtered) "Nothing in this account" else "No contacts here yet",
             if (filtered) "Choose All accounts to see everyone, or add someone here."
-            else "Add a contact, or add your Google account in your phone's settings to bring yours over.",
+            else "Add a contact, or add your Google account in Settings to bring yours over.",
             SuiteArt.People, actionLabel = "Add a contact", onAction = onAdd
         )
         SuiteActionButton("Add a Google account", onAddAccount, style = SuiteActionStyle.Quiet)
@@ -239,7 +239,7 @@ internal fun EmptyContacts(filtered: Boolean, onAdd: () -> Unit, onAddAccount: (
 internal fun SyncHint(onAddAccount: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(vertical = Spacing.lg), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
-            "Your Google contacts sync through your phone's accounts.", style = SuiteType.caption, color = SuiteTheme.colors.muted,
+            "Google contacts sync through your phone's accounts.", style = SuiteType.caption, color = SuiteTheme.colors.muted,
             textAlign = TextAlign.Center, maxLines = 3
         )
         SuiteActionButton("Add a Google account", onAddAccount, style = SuiteActionStyle.Quiet)

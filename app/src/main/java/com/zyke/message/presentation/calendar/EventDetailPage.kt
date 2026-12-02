@@ -70,7 +70,7 @@ internal fun EventDetailPage(state: State, detail: Detail, onIntent: (Intent) ->
     ) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SuiteMetrics.blockGap)) {
             DetailHeader(state, detail)
-            if (!canChange) Muted("This calendar is read only, so the event cannot be changed here.")
+            if (!canChange) Muted("Read-only calendar: this event can't be changed here.")
             detail.conference?.let { link ->
                 SuiteActionButton(
                     "Join ${link.provider}", { onIntent(Intent.JoinTapped) }, Modifier.fillMaxWidth(),
@@ -232,7 +232,7 @@ private fun CalendarLines(detail: Detail, onIntent: (Intent) -> Unit) {
     Text(calendar.name, style = SuiteType.title)
     val account = calendar.accountName
     Muted(if (calendar.isGoogle) "Google account, $account" else "On this phone, ${account.ifBlank { "device" }}")
-    if (calendar.isGoogle) Muted("Google syncs changes in its own time; Zyke only writes to the phone's calendar.")
+    if (calendar.isGoogle) Muted("Google syncs changes on its own schedule.")
     if (!calendar.writable) Muted("Read only")
     SuiteActionChip(
         "Account settings", SuiteIcons.Tune, { onIntent(Intent.AddAccountTapped) }, description = "Open account settings"

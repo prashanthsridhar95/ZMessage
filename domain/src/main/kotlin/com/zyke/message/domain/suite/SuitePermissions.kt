@@ -104,7 +104,7 @@ data class PermissionExplanation(val title: String, val body: String, val bullet
 
 /** The designed explanation text per app. Plain language, no jargon, and the same promise on every screen: it stays on the phone. */
 object SuitePermissionCopy {
-    const val PRIVACY_LINE = "Everything stays on this phone. Zyke has no server and sends nothing anywhere."
+    const val PRIVACY_LINE = "Everything stays on this phone. Zyke sends nothing anywhere."
     const val GRANT_LABEL = "Continue"
     const val NOT_NOW_LABEL = "Not now"
     const val SETTINGS_LABEL = "Open settings"
@@ -122,13 +122,13 @@ object SuitePermissionCopy {
         )
         SuiteApps.CONTACTS -> PermissionExplanation(
             "Your contacts",
-            "Zyke Contacts shows the people already on your phone, including those from your Google account.",
+            "Zyke Contacts shows the people already on your phone, Google included.",
             listOf("Read: your contacts, groups and photos", "Write: save or change a contact, in the account you choose"),
             PRIVACY_LINE
         )
         SuiteApps.CALENDAR -> PermissionExplanation(
             "Your calendars",
-            "Zyke Calendar shows the events of the calendars already on your phone, including your Google calendars.",
+            "Zyke Calendar shows the events already on your phone, Google included.",
             listOf("Read: your events and reminders", "Write: add or change an event, in the calendar you choose"),
             PRIVACY_LINE
         )

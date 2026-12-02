@@ -110,7 +110,7 @@ internal fun CalendarSettingsPage(state: State, onIntent: (Intent) -> Unit) {
             }
             Text(
                 "Times are shown in this phone's time zone (${EventFormat.offsetLabel(state.zone, System.currentTimeMillis())}). " +
-                    "Google syncs your events in its own time; if sync is off in the phone's account settings, changes stay on this phone.",
+                    "Google syncs on its own schedule. With sync off, changes stay on this phone.",
                 style = SuiteType.caption, color = SuiteTheme.colors.muted
             )
             SuiteActionButton(

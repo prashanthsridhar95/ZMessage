@@ -56,14 +56,14 @@ internal fun PhoneDialogs(state: State, onIntent: (Intent) -> Unit) {
             val blocked = state.access.writeLog == PermissionState.PERMANENTLY_DENIED
             ExplainSheet(
                 "Change your call log",
-                "To remove calls, Zyke Phone needs permission to change the call log. It removes only what you choose.",
+                "Allow Zyke Phone to change the call log so it can delete calls.",
                 if (blocked) "Open settings" else "Allow", "Not now", close,
                 onAllow = { onIntent(if (blocked) Intent.OpenAppSettings else Intent.AllowRequested(SuitePermission.WRITE_CALL_LOG)) },
                 onLater = close
             )
         }
         Dialog.ConfirmClear -> ConfirmDialog(
-            "Clear call history?", "Every call is removed from this phone's call log. This cannot be undone.", "Clear history",
+            "Clear call history?", "This removes every call from the call log. It can't be undone.", "Clear history",
             onConfirm = { onIntent(Intent.ConfirmClear) }, onDismiss = close
         )
         is Dialog.Menu -> MenuSheet(dialog.target, state, onIntent, close)

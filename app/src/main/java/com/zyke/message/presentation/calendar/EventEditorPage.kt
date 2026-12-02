@@ -89,7 +89,7 @@ internal fun EventEditorPage(state: State, form: EditorState, onIntent: (Intent)
             val own = state.calendars.firstOrNull { it.id == form.calendarId }?.let { calendarColor(it.colorArgb) }
             MoreOptions(form, own ?: SuiteTheme.colors.accent, edit)
             if (form.inSeries) Note("This event repeats. Changes apply to all events in the series.")
-            if (form.failed) Note("Could not save. Check that the calendar still exists, then try again.", error = true)
+            if (form.failed) Note("Couldn't save. Check the calendar still exists, then try again.", error = true)
         }
     }
     if (askDiscard) {
@@ -218,7 +218,7 @@ private fun CalendarSection(state: State, form: EditorState, edit: (EditorIntent
     val writable = state.writable
     if (writable.isEmpty()) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            Note("No calendar on this phone can take new events. Add a Google account to get one.", error = true)
+            Note("No calendar can take new events. Add a Google account.", error = true)
             SuiteActionButton(
                 "Add a Google account", { onIntent(Intent.AddAccountTapped) }, Modifier.fillMaxWidth(), style = SuiteActionStyle.Secondary
             )

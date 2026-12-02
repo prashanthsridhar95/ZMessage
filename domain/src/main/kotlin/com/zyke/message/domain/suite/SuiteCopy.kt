@@ -4,12 +4,10 @@ package com.zyke.message.domain.suite
 object SuiteCopy {
     const val INTRO_TITLE = "One install, four apps"
     const val INTRO_BODY =
-        "Zyke Message, Phone, Contacts and Calendar come in one app. Each has its own icon that you can show or hide. " +
-            "Everything stays on this phone."
+        "Message, Phone, Contacts and Calendar come in one app. Show or hide each icon. Everything stays on this phone."
     const val ACCOUNTS_TITLE = "Google and other accounts"
     const val ACCOUNTS_BODY =
-        "Contacts and Calendar read the accounts already on this phone, Google included, and Google syncs your changes. " +
-            "Zyke has no sign-in and no network code of its own."
+        "Contacts and Calendar use the accounts already on this phone, and Google syncs your changes. Zyke has no sign-in and no network code."
     const val ACCOUNTS_BUTTON = "Open phone account settings"
     const val HIDE_NOTE = "Hiding an icon does not remove the app: links from Messages still open it."
     const val DEMO_NOTE = "Icons are not changed in Demo mode."

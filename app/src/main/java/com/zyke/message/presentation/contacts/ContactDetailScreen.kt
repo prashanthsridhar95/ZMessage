@@ -57,7 +57,7 @@ fun ContactDetailScreen(state: State, onIntent: (Intent) -> Unit, onBack: () -> 
     if (state.confirmDelete && contact != null) {
         ConfirmDialog(
             title = "Delete ${contact.displayName.ifEmpty { "this contact" }}?",
-            body = "It is removed from this phone and from the account it is saved in. You can undo this right after.",
+            body = "Removed from this phone and its account. You can undo right after.",
             confirmLabel = "Delete", onConfirm = { onIntent(Intent.DeleteConfirmed) }, onDismiss = { onIntent(Intent.DeleteDismissed) }
         )
     }
