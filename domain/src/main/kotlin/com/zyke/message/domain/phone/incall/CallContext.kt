@@ -75,7 +75,8 @@ object CallContextRules {
         val latest = previews.maxByOrNull { it.dateMillis } ?: return null
         val text = latest.text.trim()
         if (text.isEmpty() || number.isBlank()) return null
-        return RelatedMessage(number, if (text.length > PREVIEW_MAX) text.take(PREVIEW_MAX).trimEnd() + "\u2026" else text, latest.dateMillis)
+        return RelatedMessage(number,
+            if (text.length > PREVIEW_MAX) text.take(PREVIEW_MAX).trimEnd() + "\u2026" else text, latest.dateMillis)
     }
 
     /** `just now`, `5 minutes ago`, `yesterday`, `3 days ago`, `2 weeks ago`, `4 months ago`, `2 years ago`. */

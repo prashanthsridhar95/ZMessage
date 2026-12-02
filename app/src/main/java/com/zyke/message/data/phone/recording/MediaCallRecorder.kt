@@ -106,7 +106,7 @@ class MediaCallRecorder(
         id = recordingId
         val file = storage.audio(recordingId)
         for ((audioSource, label) in SOURCES) {
-            val made = runCatching { configured(audioSource, file.absolutePath) }.getOrNull()?.let { media ->
+            val made = configured(audioSource, file.absolutePath)?.let { media ->
                 if (runCatching { media.start() }.isSuccess) media else null.also { runCatching { media.release() } }
             }
             if (made != null) {
@@ -119,9 +119,9 @@ class MediaCallRecorder(
     }
 
     @Suppress("DEPRECATION")
-    private fun configured(audioSource: Int, path: String): MediaRecorder {
+    private fun configured(audioSource: Int, path: String): MediaRecorder? {
         val media = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) MediaRecorder(app) else MediaRecorder()
-        try {
+        val prepared = runCatching {
             media.setAudioSource(audioSource)
             media.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
             media.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
@@ -130,11 +130,9 @@ class MediaCallRecorder(
             media.setAudioEncodingBitRate(BIT_RATE)
             media.setOutputFile(path)
             media.prepare()
-        } catch (failure: Exception) {
-            runCatching { media.release() }
-            throw failure
-        }
-        return media
+        }.isSuccess
+        if (!prepared) runCatching { media.release() }
+        return media.takeIf { prepared }
     }
 
     override suspend fun stop(): CallRecording? {

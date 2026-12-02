@@ -186,8 +186,8 @@ object LegalText {
                     "or clear your history, and Zyke changes nothing else in the call log. The call itself and its screen are " +
                     "your phone's own unless you choose Zyke Phone as your default phone app (Zyke Phone, Default phone app; " +
                     "you can switch back any time in Android settings): then Zyke Phone shows the incoming, dialling and " +
-                    "ongoing call screens and their buttons, and never blocks, screens or listens to a call (recording is a separate, opt-in " +
-                    "feature, described below). " +
+                    "ongoing call screens and their buttons, and never blocks, screens or listens to a call (recording is a separate, " +
+                    "opt-in feature, described below). " +
                     "The call log is read when needed and kept in memory only: none of it is copied into Zyke's files, " +
                     "backups or logs, and none is sent anywhere. Google Play limits these permissions to default phone and " +
                     "messaging apps, so Zyke is meant to be installed directly, not from the Play Store."

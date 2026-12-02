@@ -39,7 +39,9 @@ class RecordingSettingsViewModel(
         when (intent) {
             Intent.Agree -> settings.update { it.copy(consented = true, consentVersion = RecordingCopy.CONSENT_VERSION) }
             Intent.Withdraw -> settings.update { it.copy(consented = false, consentVersion = 0, autoMode = AutoRecordMode.OFF) }
-            is Intent.SetAuto -> if (currentState().consented || intent.mode == AutoRecordMode.OFF) settings.update { it.copy(autoMode = intent.mode) }
+            is Intent.SetAuto -> if (currentState().consented || intent.mode == AutoRecordMode.OFF) {
+                settings.update { it.copy(autoMode = intent.mode) }
+            }
             is Intent.SetRetention -> {
                 settings.update { it.copy(retention = intent.retention) }
                 viewModelScope.launch { coordinator.sweep() }

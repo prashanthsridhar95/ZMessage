@@ -100,7 +100,8 @@ private fun CallBody(state: State, call: CallInfo, onIntent: (Intent) -> Unit) {
                 SuiteExpand(state.waiting != null) { state.waiting?.let { WaitingBanner(it, onIntent) } }
                 CallHeader(state, call, avatar, onIntent)
             }
-            CrossfadeContent(InCallRules.phase(call).takeIf { it == CallPhase.INCOMING || it == CallPhase.ENDED } ?: CallPhase.ONGOING) { phase ->
+            val shown = InCallRules.phase(call).takeIf { it == CallPhase.INCOMING || it == CallPhase.ENDED } ?: CallPhase.ONGOING
+            CrossfadeContent(shown) { phase ->
                 when (phase) {
                     CallPhase.INCOMING -> IncomingControls(state, call, onIntent)
                     CallPhase.ENDED -> EndedControls(state, call, onIntent)

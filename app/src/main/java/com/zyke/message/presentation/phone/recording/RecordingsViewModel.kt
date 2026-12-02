@@ -40,7 +40,8 @@ class RecordingsViewModel(
         viewModelScope.launch {
             runCatching { coordinator.sweep() }
             recordings.observe().collect { all ->
-                val only = currentState().number?.let { key -> all.filter { RecordingRules.key(it.number) == RecordingRules.key(key) } } ?: all
+                val key = currentState().number?.let(RecordingRules::key)
+                val only = if (key == null) all else all.filter { RecordingRules.key(it.number) == key }
                 reduce { copy(recordings = only, loaded = true) }
             }
         }

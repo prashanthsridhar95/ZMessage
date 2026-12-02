@@ -135,7 +135,8 @@ fun RecordingsRoute(viewModel: RecordingsViewModel, onBack: () -> Unit) {
 
 /** The Recordings screen, stateless: a large title, a search field, the list, and a playback bar that rises when one is opened. */
 @Composable
-fun RecordingsScreen(state: State, onIntent: (Intent) -> Unit, snackbar: SnackbarHostState, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun RecordingsScreen(state: State, onIntent: (Intent) -> Unit, snackbar: SnackbarHostState,
+    onBack: () -> Unit, modifier: Modifier = Modifier) {
     val colors = SuiteTheme.colors
     val list = rememberLazyListState()
     val gate = rememberSuiteEntrance()
@@ -155,7 +156,8 @@ fun RecordingsScreen(state: State, onIntent: (Intent) -> Unit, snackbar: Snackba
                 )
             }
             item(key = "summary") {
-                Text(summaryLine(state), Modifier.padding(bottom = Spacing.md), style = SuiteType.caption, color = colors.muted, maxLines = 2)
+                Text(summaryLine(state), Modifier.padding(bottom = Spacing.md), style = SuiteType.caption,
+                    color = colors.muted, maxLines = 2)
             }
             if (state.loaded && state.shown.isEmpty()) {
                 item(key = "empty") {
@@ -197,7 +199,8 @@ private fun summaryLine(state: State): String {
 private fun RecordingRow(recording: CallRecording, selected: Boolean, onClick: () -> Unit) {
     val colors = SuiteTheme.colors
     Row(
-        Modifier.fillMaxWidth().heightIn(min = SuiteMetrics.tallRow).tappable(onClick, onClickLabel = "Play ${recording.displayTitle}", tick = true)
+        Modifier.fillMaxWidth().heightIn(min = SuiteMetrics.tallRow).tappable(onClick,
+            onClickLabel = "Play ${recording.displayTitle}", tick = true)
             .padding(vertical = Spacing.sm),
         horizontalArrangement = Arrangement.spacedBy(Spacing.md), verticalAlignment = Alignment.CenterVertically
     ) {
@@ -208,7 +211,9 @@ private fun RecordingRow(recording: CallRecording, selected: Boolean, onClick: (
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                "${whenText(recording.startedAt)} · ${RecordingRules.length(recording.durationMs)} · ${RecordingRules.size(recording.sizeBytes)}",
+                listOf(
+                    whenText(recording.startedAt), RecordingRules.length(recording.durationMs), RecordingRules.size(recording.sizeBytes)
+                ).joinToString(" \u00B7 "),
                 style = SuiteType.caption, color = colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
         }
@@ -227,7 +232,8 @@ private fun SourceBadge(source: RecordingSource) {
 }
 
 private fun whenText(millis: Long): String =
-    Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT))
+    Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault())
+        .format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT))
 
 /** The bar at the bottom: the title, a seek bar, the time, play or pause, the speed, and what can be done with the file. */
 @Composable
@@ -270,9 +276,11 @@ private fun PlayerBar(state: State, recording: CallRecording, onIntent: (Intent)
             )
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            SuiteActionChip("Rename", SuiteIcons.Edit, { onIntent(Intent.StartRename(recording.id)) }, description = "Rename this recording")
+            SuiteActionChip("Rename", SuiteIcons.Edit, { onIntent(Intent.StartRename(recording.id)) },
+                description = "Rename this recording")
             SuiteActionChip("Share", SuiteIcons.Share, { onIntent(Intent.Share(recording.id)) }, description = "Share this recording")
-            SuiteActionChip("Save copy", SuiteIcons.Link, { onIntent(Intent.AskExport(recording.id)) }, description = "Save a copy of this recording")
+            SuiteActionChip("Save copy", SuiteIcons.Link, { onIntent(Intent.AskExport(recording.id)) },
+                description = "Save a copy of this recording")
             SuiteActionChip("Delete", SuiteIcons.Delete, { onIntent(Intent.Delete(recording.id)) }, description = "Delete this recording")
         }
     }
@@ -305,7 +313,8 @@ private fun SeekBar(id: String, fraction: Float, durationMs: Long, onSeek: (Floa
             val x = i * (bar + gap)
             val played = i.toFloat() / count < fraction
             drawRoundRect(
-                if (played) colors.accent else colors.washStrong, Offset(x, (size.height - high) / 2f), Size(bar, high), CornerRadius(bar / 2f)
+                if (played) colors.accent else colors.washStrong, Offset(x, (size.height - high) / 2f),
+                    Size(bar, high), CornerRadius(bar / 2f)
             )
         }
     }

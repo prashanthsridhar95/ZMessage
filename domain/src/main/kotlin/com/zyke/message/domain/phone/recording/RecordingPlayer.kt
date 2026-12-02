@@ -62,5 +62,8 @@ object PlaybackSpeeds {
     }
 
     /** `1x`, `1.5x`, `0.75x`. */
-    fun label(speed: Float): String = (if (speed == speed.toInt().toFloat()) speed.toInt().toString() else speed.toString().trimEnd('0')) + "x"
+    fun label(speed: Float): String {
+        val whole = speed == speed.toInt().toFloat()
+        return (if (whole) speed.toInt().toString() else speed.toString().trimEnd('0')) + "x"
+    }
 }

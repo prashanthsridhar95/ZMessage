@@ -55,7 +55,8 @@ private const val DISABLED_ALPHA = 0.4f
  */
 @Composable
 fun RecordingSettingsContent() {
-    val activity = generateSequence(LocalContext.current) { (it as? ContextWrapper)?.baseContext }.filterIsInstance<ComponentActivity>().firstOrNull()
+    val activity = generateSequence(LocalContext.current) { (it as? ContextWrapper)?.baseContext }
+        .filterIsInstance<ComponentActivity>().firstOrNull()
     if (activity == null) return
     val viewModel = remember(activity) {
         ViewModelProvider(
@@ -85,7 +86,8 @@ fun RecordingSettingsPage(state: State, onIntent: (Intent) -> Unit, onAllowMicro
                 Text(RecordingCopy.LAW, style = SuiteType.body)
                 Text(RecordingCopy.PRIVACY, style = SuiteType.caption, color = colors.muted)
                 if (state.consented) {
-                    SuiteActionButton("Withdraw my agreement", { onIntent(Intent.Withdraw) }, Modifier.fillMaxWidth(), style = SuiteActionStyle.Quiet)
+                    SuiteActionButton("Withdraw my agreement", { onIntent(Intent.Withdraw) },
+                        Modifier.fillMaxWidth(), style = SuiteActionStyle.Quiet)
                 } else {
                     SuiteActionButton(RecordingCopy.AGREE, { onIntent(Intent.Agree) }, Modifier.fillMaxWidth())
                 }
@@ -99,7 +101,8 @@ fun RecordingSettingsPage(state: State, onIntent: (Intent) -> Unit, onAllowMicro
                 }
             }
             if (!state.consented) {
-                Text("Read and accept the notes above first.", Modifier.padding(Spacing.xl), style = SuiteType.caption, color = colors.muted)
+                Text("Read and accept the notes above first.", Modifier.padding(Spacing.xl),
+                    style = SuiteType.caption, color = colors.muted)
             }
         }
         if (state.settings.autoMode == AutoRecordMode.SELECTED || state.settings.selected.isNotEmpty()) {
@@ -128,7 +131,8 @@ fun RecordingSettingsPage(state: State, onIntent: (Intent) -> Unit, onAllowMicro
                     style = SuiteType.body
                 )
                 if (!state.micGranted && state.consented) {
-                    SuiteActionButton(RecordingCopy.PERMISSION_TITLE, onAllowMicrophone, Modifier.fillMaxWidth(), style = SuiteActionStyle.Secondary)
+                    SuiteActionButton(RecordingCopy.PERMISSION_TITLE, onAllowMicrophone,
+                        Modifier.fillMaxWidth(), style = SuiteActionStyle.Secondary)
                 }
             }
         }
@@ -142,7 +146,8 @@ fun RecordingSettingsPage(state: State, onIntent: (Intent) -> Unit, onAllowMicro
             Column(Modifier.padding(horizontal = Spacing.xl, vertical = Spacing.md), Arrangement.spacedBy(Spacing.md)) {
                 val noun = if (state.count == 1) "recording" else "recordings"
                 Text("${state.count} $noun · ${RecordingRules.size(state.bytes)}", style = SuiteType.title)
-                Text("Kept only in Zyke's private storage on this phone. Not in any backup, never uploaded.", style = SuiteType.caption, color = colors.muted)
+                Text("Kept only in Zyke's private storage on this phone. Not in any backup, never uploaded.",
+                    style = SuiteType.caption, color = colors.muted)
                 if (state.demo) Text(RecordingCopy.DEMO_NOTE, style = SuiteType.caption, color = colors.muted)
                 SuiteActionPair(
                     SuiteAction("Open recordings", { openRecordings(context) }),

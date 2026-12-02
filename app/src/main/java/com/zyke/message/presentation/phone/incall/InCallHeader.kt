@@ -76,7 +76,8 @@ internal fun CallHeader(state: State, call: CallInfo, avatar: Dp, onIntent: (Int
         }
         RingedAvatar(ringing = call.state == CallState.Ringing || call.state == CallState.Dialing, size = avatar) {
             PhoneAvatar(
-                call.displayName, person?.contactId, person?.hasPhoto == true, Modifier.graphicsLayer { alpha = reveal.value }, size = avatar
+                call.displayName, person?.contactId, person?.hasPhoto == true,
+                    Modifier.graphicsLayer { alpha = reveal.value }, size = avatar
             )
         }
         Text(

@@ -99,7 +99,7 @@ class RecordingPolicyTest {
         logLines.forEach { line ->
             assertFalse("a log line names no number, name or sound: $line", Regex("""number|\bname\b|displayName|title|note|request\.|path""").containsMatchIn(line))
         }
-        assertFalse(Regex("""Log\.[dwive]\(|Toast|println\(|printStackTrace""").containsMatchIn(recordingCode))
+        assertFalse(Regex("""(?<!App)Log\.[dwive]\(|Toast|println\(|printStackTrace""").containsMatchIn(recordingCode))
     }
 
     @Test

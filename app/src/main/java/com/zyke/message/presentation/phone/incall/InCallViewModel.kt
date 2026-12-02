@@ -73,7 +73,8 @@ class InCallViewModel(
     private fun onRecorder(status: RecorderStatus) {
         val failed = (status as? RecorderStatus.Failed)?.reason?.message
         reduce {
-            copy(recorder = status, recordedThisCall = recordedThisCall || status is RecorderStatus.Recording, recordNotice = failed ?: recordNotice)
+            copy(recorder = status,
+                recordedThisCall = recordedThisCall || status is RecorderStatus.Recording, recordNotice = failed ?: recordNotice)
         }
     }
 

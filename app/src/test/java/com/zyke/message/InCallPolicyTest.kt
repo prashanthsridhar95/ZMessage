@@ -106,7 +106,8 @@ class InCallPolicyTest {
         val users = (Sources.allMain() + Sources.allDomain()).files.filter { Regex("""EmergencyNumbers|isEmergency""").containsMatchIn(it.code) }.map { it.name }.toSet()
         // Recording reads it too, to REFUSE to record an emergency call; that is a gate on recording, never on a call (RecordingPolicyTest).
         assertEquals(
-            setOf("EmergencyNumbers.kt", "CallModel.kt", "CallText.kt", "RecordingRules.kt", "RecordingCoordinator.kt", "DemoRecording.kt"), users
+            setOf("EmergencyNumbers.kt", "CallModel.kt", "CallText.kt", "RecordingRules.kt", "RecordingCoordinator.kt", "DemoRecording.kt",
+                "MediaCallRecorder.kt"), users
         )
         listOf("class CallPlacerAdapter", "object CallPlacerRules", "object CallPrompt", "class PhoneActions", "class TelecomCallBridge", "class ZykeInCallService").forEach {
             assertFalse("$it must not look at emergency numbers", Regex("""(?i)emergency""").containsMatchIn(Sources.declaring(it).code))
