@@ -326,7 +326,7 @@ private fun GroupContent(
         SettingsGroup.EMAIL -> com.zyke.message.presentation.email.EmailSettingsContent()
         SettingsGroup.DEFAULT_SMS -> com.zyke.message.presentation.messaging.DefaultSmsContent()
         SettingsGroup.SUITE -> com.zyke.message.presentation.suite.SuiteSettingsContent()
-        SettingsGroup.DEFAULT_PHONE -> com.zyke.message.presentation.phone.incall.DefaultPhoneContent()
+        SettingsGroup.DEFAULT_PHONE -> com.zyke.message.presentation.suite.DefaultPhoneContent()
         SettingsGroup.FLIGHTS -> {
             com.zyke.message.presentation.flights.FlightSettingsSection()
             com.zyke.message.presentation.trains.TrainSettingsSection()

@@ -103,7 +103,7 @@ class InCallPolicyTest {
     @Test
     fun noEmergencyNumberIsEverGatedRedirectedOrChanged() {
         // The label is the only use of the list: the domain's call text and the call model, and nothing that places or answers a call.
-        val users = Sources.allMain().files.filter { Regex("""EmergencyNumbers|isEmergency""").containsMatchIn(it.code) }.map { it.name }.toSet()
+        val users = (Sources.allMain() + Sources.allDomain()).files.filter { Regex("""EmergencyNumbers|isEmergency""").containsMatchIn(it.code) }.map { it.name }.toSet()
         assertEquals(setOf("EmergencyNumbers.kt", "CallModel.kt", "CallText.kt"), users)
         listOf("class CallPlacerAdapter", "object CallPlacerRules", "object CallPrompt", "class PhoneActions", "class TelecomCallBridge", "class ZykeInCallService").forEach {
             assertFalse("$it must not look at emergency numbers", Regex("""(?i)emergency""").containsMatchIn(Sources.declaring(it).code))
@@ -143,7 +143,8 @@ class InCallPolicyTest {
         assertEquals(1, Regex("""if \(demoMode\) \{""").findAll(activity).count())
         val page = Sources.declaring("class DefaultPhoneViewModel").code
         assertTrue("a real call refuses the test", "calls.snapshot.value.hasLive" in page)
-        val screens = Sources.presentation("phone").files.filter { "/incall/" in it.path }.joinToString("\n") { it.code }
+        // DefaultPhoneRequest alone names TelecomManager, for the change-default-dialer screen before Android 10.
+        val screens = Sources.presentation("phone").files.filter { "/incall/" in it.path && it.name != "DefaultPhoneRequest.kt" }.joinToString("\n") { it.code }
         assertFalse("no screen of the call UI reads the phone's call service or the container", Regex("""TelecomCallBridge|InCallService|android\.telecom|AppContainer|\.container\b""").containsMatchIn(screens))
     }
 
@@ -160,7 +161,7 @@ class InCallPolicyTest {
     @Test
     fun theOptInPageIsInPhonesMenuAndInSettingsWithSearchEntriesAndNeverNags() {
         val route = Sources.declaring("fun SettingsRoute").text
-        assertTrue("SettingsGroup.DEFAULT_PHONE -> com.zyke.message.presentation.phone.incall.DefaultPhoneContent()" in route)
+        assertTrue("SettingsGroup.DEFAULT_PHONE -> com.zyke.message.presentation.suite.DefaultPhoneContent()" in route)
         assertTrue(SettingsIndex.all.count { it.page == SettingsPageId.DEFAULT_PHONE } >= 2)
         val menu = Sources.declaring("fun PhoneMenu").code
         assertTrue("Intent.OpenDefaultPhone" in menu && "DropdownMenu(" in menu)
@@ -173,6 +174,6 @@ class InCallPolicyTest {
         assertEquals("Test the call screen", DefaultPhoneCopy.TEST)
         assertTrue("Emergency calls always work" in DefaultPhoneCopy.WHAT_CHANGES && "Phone app" in DefaultPhoneCopy.SWITCH_BACK)
         assertTrue("the explanation comes before the buttons", page.indexOf("DefaultPhoneCopy.WHAT_CHANGES") < page.indexOf("DefaultPhoneCopy.MAKE"))
-        assertTrue("the two buttons are one equal pair", "ResponsiveRow" in page && "Modifier.cell()" in page)
+        assertTrue("the two buttons are one equal pair", "SuiteActionPair(" in page)
     }
 }

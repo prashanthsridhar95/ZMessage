@@ -130,7 +130,8 @@ class SmsDefaultPolicyTest {
 
     @Test fun theRoleIsOnlyRequestedByTheButton() {
         val requesters = kotlinFiles().filter { f -> Regex("""createRequestRoleIntent|ACTION_CHANGE_DEFAULT""").containsMatchIn(codeText(f)) }.map { it.name }
-        assertEquals(listOf(Sources.declaring("object DefaultSmsRequest").name), requesters)
+        // The phone app role (Zyke Phone, phase 2) has its own request object with the same rule (InCallPolicyTest).
+        assertEquals(setOf(Sources.declaring("object DefaultSmsRequest").name, Sources.declaring("object DefaultPhoneRequest").name), requesters.toSet())
     }
 
     @Test fun theDefaultAppIsNeverRequestedWithoutATap_andNeverNagged() {
