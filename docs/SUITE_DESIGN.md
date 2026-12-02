@@ -181,6 +181,8 @@ Every mock shows light and dark at 360 dp and 320 dp (left to right: 360 light, 
 
 ![contacts-detail](design/suite/contacts-detail.png)
 
+![contacts-detail-scrolled](design/suite/contacts-detail-scrolled.png)
+
 ![contacts-search](design/suite/contacts-search.png)
 
 ![contacts-favourites](design/suite/contacts-favourites.png)
@@ -273,12 +275,19 @@ Birthdays and events are not on Home either: the Contacts port gives no dates an
 - **Duplicates** (`contacts-duplicates.png`): per group a merge card: the reason as the tray title, **Before** (the cards as they are), **After** (one contact, every number and email kept) and the bold pair Join and Keep separate.
 - **Settings**: trays of chips (sort by, show names as, where new contacts are saved), the sync note with the way to add a Google account, and Import and Export as an equal pair.
 - **Permission gate**: `SuiteEmptyState(People)`, a tray of what the app reads and writes, one bold button and the privacy line; centred when it fits, scrolls when it does not.
-- **Detail** (`contacts-detail.png`): a wash header with Back, Star, Edit and More (Share, Delete in danger), the **avatar fully inside the header** (never clipped: the header is part of the layout, not an offset, and it grows with the
-  text size), the name (`headline`) and organisation; the bold pair Call and WhatsApp; a **Phone** tray with each number once (`ContactPresentation.distinctPhones`: numbers that normalise to the same digits are one number, the primary flag
-  is kept), its kind, and three labelled actions with different glyphs: Call, SMS, WhatsApp; **Email**; **Dates** (birthday and other dates, "in 12 days" when within a month: `ContactFormat.untilNext`); **About** (organisation,
-  address, websites, notes); **Recent calls** (from the call log when its permission is granted: kind, when, how long, a call-back button; missed in danger); **Messages** (the way to the conversation in Zyke Message: the contacts
-  app has no port to the message store, so there is no preview); and a one-line **Saved in** row that shows the Google or phone account and a "+3 apps" disclosure: the raw names of WhatsApp, 3CX, Meet and the like are behind it
-  (`ContactPresentation.savedIn`). Delete is a quiet danger text at the very end.
+- **Detail** (`contacts-detail.png`, `contacts-detail-scrolled.png`; the overhaul): the **hero scrolls with the page** (a wash block under the status bar with a 112 dp pebble photo or initials, the name in `headline`, the organisation) and
+  moves with parallax (the photo goes at 0.45 of the scroll speed, shrinks by a third and fades; the text trails it) under a **pinned 56 dp bar** (Back, the name fading in, a star that pops when toggled, Edit, More with Share and
+  Delete) that is clear over the hero and turns into the hero's wash with a hairline once it is gone. The hero's range grows with the text size, so a large font never clips the name. Then **five equal pebble quick actions** with
+  words under them (Call in the accent, Message, WhatsApp, Email, Share; one that cannot work, like Email with no address, stays in place dimmed and says why; 56 dp pebbles, 48 dp at 320 dp; each press dips and ticks). Then trays on
+  **one icon column**: 20 dp gutters, a 24 dp icon column, words from 64 dp, rows 64 dp (56 without a caption), ledger lines inset to the words, the icon shown on the first row of a same-kind list only. **Phone**: each number once
+  (`ContactPresentation.distinctPhones`), the kind and "Default", tap to call, **long press to copy** (with a confirmation snackbar), and two glyph buttons at the end, SMS (square bubble with dots) and WhatsApp (round bubble with a
+  handset), never the same glyph. **Email**, **Address** (tap or the directions glyph opens the map, long press copies), **Dates** (the date, "Birthday, turns 34", and a pill "in 12 days" within a month), **About** (websites open in
+  the browser, notes), **Messages** (the last three texts with this person's numbers from Zyke Message's own inbox through `MessagePreviewSource`, an unread dot, "Open conversation"; a Zyke-only extra that needs no new permission),
+  **Reminders and events** (upcoming events of the phone's calendar that name the person, `ContactEvents.related`; a tap opens the event), **Recent calls** (call log, missed in danger, a call-back glyph) and **Saved in** (account chips,
+  "Linked from 2 accounts", the sync note and the way to add a Google account). Delete is a quiet danger text at the end and asks first; Undo follows. The trays enter once, staggered (`suiteEnter`). Not built: relationships (the
+  contacts reader does not read them), a video-call action and a per-contact ringtone (no suitable system intent).
+- **List additions**: the alphabet rail shows a **floating letter bubble beside the finger** and ticks per letter; search matches are **highlighted** in the name and the number; rows **swipe** (right calls, left messages; the row
+  springs back, a tick fires and the action opens the dialer or the composer); the search pill, chips, favourites strip and the first rows enter once, staggered. The editor and Duplicates enter the same way.
 
 ### Calendar
 

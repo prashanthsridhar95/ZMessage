@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,6 +30,8 @@ import com.zyke.message.presentation.suite.SuiteIcons
 import com.zyke.message.presentation.suite.SuiteLedger
 import com.zyke.message.presentation.suite.SuiteMetrics
 import com.zyke.message.presentation.suite.SuiteTheme
+import com.zyke.message.presentation.suite.rememberSuiteEntrance
+import com.zyke.message.presentation.suite.suiteEnter
 import com.zyke.message.presentation.suite.SuiteTray
 import com.zyke.message.presentation.suite.SuiteType
 import com.zyke.message.presentation.theme.Spacing
@@ -42,6 +44,7 @@ private val MergedBadge = 44.dp
  */
 @Composable
 fun DuplicatesScreen(state: State, onIntent: (Intent) -> Unit, onBack: () -> Unit) {
+    val gate = rememberSuiteEntrance()
     AppFullPage(title = "Find duplicates", onBack = onBack) { leave ->
         SuiteSubPage("Find duplicates", subtitle(state), leave) {
             when {
@@ -57,7 +60,9 @@ fun DuplicatesScreen(state: State, onIntent: (Intent) -> Unit, onBack: () -> Uni
                         SuiteArt.People, Modifier.padding(top = Spacing.xxl)
                     )
                 }
-                else -> items(state.groups, key = { group -> groupKey(group) }) { group -> MergeCard(group, state.merging, onIntent) }
+                else -> itemsIndexed(state.groups, key = { _, group -> groupKey(group) }) { index, group ->
+                    Box(Modifier.suiteEnter(gate, index)) { MergeCard(group, state.merging, onIntent) }
+                }
             }
         }
     }

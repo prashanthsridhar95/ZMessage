@@ -39,6 +39,8 @@ import com.zyke.message.presentation.suite.SuiteLedger
 import com.zyke.message.presentation.suite.SuiteMetrics
 import com.zyke.message.presentation.suite.SuiteTheme
 import com.zyke.message.presentation.suite.SuiteTopBar
+import com.zyke.message.presentation.suite.rememberSuiteEntrance
+import com.zyke.message.presentation.suite.suiteEnter
 import com.zyke.message.presentation.suite.SuiteTray
 import com.zyke.message.presentation.suite.SuiteType
 import com.zyke.message.presentation.suite.rememberSuiteCollapse
@@ -74,18 +76,19 @@ fun ContactEditorScreen(state: State, onIntent: (Intent) -> Unit) {
 @Composable
 private fun BoxScope.EditorPage(title: String, state: State, onIntent: (Intent) -> Unit, close: () -> Unit) {
     val scroll = rememberScrollState()
+    val gate = rememberSuiteEntrance()
     Column(Modifier.fillMaxSize().background(SuiteTheme.colors.paper)) {
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).padding(horizontal = SuiteMetrics.gutter),
             verticalArrangement = Arrangement.spacedBy(SuiteMetrics.blockGap)
         ) {
             Spacer(Modifier.height(suiteTopInset() - SuiteMetrics.blockGap))
-            PhotoTray(state, onIntent)
-            NameTray(state, onIntent)
-            PhoneFields(state.phones, onIntent)
-            EmailFields(state.emails, onIntent)
-            MoreTray(state, onIntent)
-            if (!state.editing) AccountTray(state, onIntent)
+            Box(Modifier.suiteEnter(gate, 0)) { PhotoTray(state, onIntent) }
+            Box(Modifier.suiteEnter(gate, 1)) { NameTray(state, onIntent) }
+            Box(Modifier.suiteEnter(gate, 2)) { PhoneFields(state.phones, onIntent) }
+            Box(Modifier.suiteEnter(gate, 3)) { EmailFields(state.emails, onIntent) }
+            Box(Modifier.suiteEnter(gate, 4)) { MoreTray(state, onIntent) }
+            if (!state.editing) Box(Modifier.suiteEnter(gate, 5)) { AccountTray(state, onIntent) }
             Spacer(Modifier.height(Spacing.md))
         }
         ActionBar(state, onIntent, close)

@@ -9,7 +9,7 @@ It has no network code, no Google sign-in, no API key and no `GET_ACCOUNTS` perm
 held in memory only; photos are decoded for the screen and cached in memory for the session. Import and export of a `.vcf` file use the system file picker, so no storage permission
 is involved: Zyke reads or writes only the one file the person picked, and only after they pick it. Sharing a contact hands its vCard text to the system share sheet. Calls, messages and
 WhatsApp are links the person taps; nothing starts by itself. Demo mode shows made-up people held in memory and touches no provider. Deleting a contact can be undone right away: Zyke keeps the
-deleted contact's fields in memory for that one snackbar only.
+deleted contact's fields in memory for that one snackbar only. A contact's page also shows the last three texts with that person's numbers, read from Zyke Message's own inbox (the same one Messages shows; no new permission, held in memory, never copied or sent), and, only when the Calendar permission was already granted in Zyke Calendar, the upcoming events whose title, notes or guests name the person. Copying a number, email or address puts it on the clipboard only when the person long-presses it; an address opens the person's map app and a website the browser only when tapped.
 
 ## Zyke Calendar
 
