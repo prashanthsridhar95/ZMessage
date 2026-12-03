@@ -26,7 +26,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.zyke.message.R
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.suite.SuiteGlyphButton
@@ -38,21 +37,20 @@ import com.zyke.message.presentation.suite.SuiteTopBar
 import com.zyke.message.presentation.suite.SuiteType
 import com.zyke.message.presentation.suite.rememberSuiteCollapse
 import com.zyke.message.presentation.suite.suiteBottomInset
+import com.zyke.message.presentation.suite.suiteCollapsedInset
 import com.zyke.message.presentation.suite.suiteTopInset
 import com.zyke.message.presentation.theme.Spacing
 
-/** What the large title gives back when it has collapsed (the 92 dp bar with a subtitle shrinks to 56 dp). */
-private val TitleTravel = 36.dp
-
 /**
  * The top padding of a list that scrolls under the title bar and has a sticky row of its own: the collapsed bar. The list starts with a
- * [TitleTravel] spacer, so at rest it looks like the expanded bar and, scrolled, the sticky row pins right under the small title.
+ * [phoneTitleTravel] spacer, so at rest it sits under the expanded bar and, scrolled, the sticky row pins right under the small title.
  */
 @Composable
-internal fun phoneListTop(): Dp = suiteTopInset(subtitle = true) - TitleTravel
+internal fun phoneListTop(): Dp = suiteCollapsedInset()
 
-/** The height of the spacer a list starts with, to stand where the expanded bar ends. */
-internal fun phoneTitleTravel(): Dp = TitleTravel
+/** The spacer at the top of such a list: what the large title gives back when it folds away, and the gap above the first card. */
+@Composable
+internal fun phoneTitleTravel(): Dp = suiteTopInset(subtitle = true) - suiteCollapsedInset()
 
 /**
  * The frame every Phone tab but the keypad shares: the content fills the screen and the suite's large title (with its [subtitle]) floats

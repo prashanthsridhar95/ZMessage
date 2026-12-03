@@ -36,8 +36,12 @@ import com.zyke.message.presentation.common.heading
 import com.zyke.message.presentation.theme.Spacing
 
 private val CollapsedHeight = 56.dp
-private val TitleBlockHeight = 56.dp
-private val TitleBlockWithSubtitle = 76.dp
+private val TitleBlockHeight = 52.dp
+private val TitleBlockWithSubtitle = 72.dp
+private val HairlineHeight = 1.dp
+
+/** The room between the bar and the first card under it, so a card's top edge is never hidden under the bar. */
+private val ContentGap = Spacing.md
 private const val HAIRLINE_FROM = 0.8f
 private const val SMALL_TITLE_FROM = 0.6f
 
@@ -52,8 +56,14 @@ private fun expandedHeight(subtitle: Boolean): Dp = CollapsedHeight + if (subtit
  * the scrolling column) with this; the bar floats over the content and shrinks as the content scrolls, so nothing jumps.
  */
 @Composable
-fun suiteTopInset(subtitle: Boolean = false): Dp =
-    TopInsets.asPaddingValues().calculateTopPadding() + expandedHeight(subtitle)
+fun suiteTopInset(subtitle: Boolean = false): Dp = suiteCollapsedInset() + suiteTitleTravel(subtitle) + ContentGap
+
+/** The status bar and the collapsed (small-title) bar with its hairline: where a sticky row pins once the large title has folded away. */
+@Composable
+fun suiteCollapsedInset(): Dp = TopInsets.asPaddingValues().calculateTopPadding() + CollapsedHeight + HairlineHeight
+
+/** How much the bar shrinks as the page scrolls: the height of the large title (and its subtitle). */
+fun suiteTitleTravel(subtitle: Boolean = false): Dp = expandedHeight(subtitle) - CollapsedHeight
 
 /** How collapsed the bar is (0 expanded, 1 small) for a page that scrolls with [state]; read only while laying out and drawing. */
 @Composable
@@ -118,7 +128,7 @@ fun SuiteTopBar(
             }
         }
         Box(
-            Modifier.fillMaxWidth().height(1.dp).graphicsLayer {
+            Modifier.fillMaxWidth().height(HairlineHeight).graphicsLayer {
                 alpha = ((collapse() - HAIRLINE_FROM) / (1f - HAIRLINE_FROM)).coerceIn(0f, 1f)
             }.background(colors.hairline)
         )
