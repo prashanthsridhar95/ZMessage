@@ -39,7 +39,11 @@ object SuiteTheme {
     /** The tokens of the current suite app and mode. */
     val colors: SuiteColors
         @Composable @ReadOnlyComposable
-        get() = LocalSuiteColors.current ?: SuitePalette.colors(SuiteApps.MESSAGES, isDarkScheme(), LocalTrueBlack.current)
+        get() = LocalSuiteColors.current
+            // Messages: its own paper and ink, in the accent Messages is drawn in (the phone's colours, or the one chosen in Appearance).
+            ?: SuitePalette.accentFrom(
+                SuitePalette.colors(SuiteApps.MESSAGES, isDarkScheme(), LocalTrueBlack.current), MaterialTheme.colorScheme
+            )
 }
 
 /** Provides the suite tokens, the matching Material scheme, the ink as the content colour and the paper behind the first frame. */
@@ -47,7 +51,17 @@ object SuiteTheme {
 fun SuiteTheme(app: SuiteApps, accent: AppAccent? = null, content: @Composable () -> Unit) {
     val dark = isDarkScheme()
     val black = LocalTrueBlack.current
-    val colors = remember(app, dark, black, accent) { SuitePalette.colors(app, dark, black, accent) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    // No choice (or "System colours") follows the phone's wallpaper colours where the phone has them (Android 12+), else the app's own.
+    val system = (accent == null || accent.isSystem) && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
+    val colors = remember(app, dark, black, accent, system) {
+        val base = SuitePalette.colors(app, dark, black, accent)
+        if (system && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            SuitePalette.fromScheme(base, systemScheme(context, dark), dark, black)
+        } else {
+            base
+        }
+    }
     val base = MaterialTheme.colorScheme
     val scheme = remember(base, colors) { base.withSuite(colors) }
     val view = LocalView.current
@@ -58,6 +72,11 @@ fun SuiteTheme(app: SuiteApps, accent: AppAccent? = null, content: @Composable (
         CompositionLocalProvider(LocalSuiteColors provides colors, LocalContentColor provides colors.ink, content = content)
     }
 }
+
+/** The phone's Material You scheme (Android 12 and later only). */
+@androidx.annotation.RequiresApi(android.os.Build.VERSION_CODES.S)
+internal fun systemScheme(context: android.content.Context, dark: Boolean): ColorScheme =
+    if (dark) androidx.compose.material3.dynamicDarkColorScheme(context) else androidx.compose.material3.dynamicLightColorScheme(context)
 
 private fun ColorScheme.withSuite(c: SuiteColors): ColorScheme = copy(
     primary = c.accent,

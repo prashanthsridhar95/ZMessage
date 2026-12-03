@@ -58,7 +58,7 @@ internal fun PhoneSettingsOverlay(onIntent: (Intent) -> Unit, onBack: () -> Unit
                 SettingsRow("Recorded calls", "Listen to, share or delete your recordings") { openRecordings(context) }
             }
             com.zyke.message.presentation.suite.SuiteColourTray()
-            SuiteTray(title = "Call recording") { RecordingSettingsContent() }
+            RecordingSettingsContent()
             SuiteTray(title = "Call history") {
                 SettingsRow("Clear call history", "Removes every call from this phone's log") { onIntent(Intent.AskClear) }
             }

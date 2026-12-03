@@ -124,15 +124,16 @@ class SettingsRepositoryImpl(context: Context) : SettingsRepository {
 
     override fun setAppAccent(app: com.zyke.message.domain.suite.SuiteApps, accent: com.zyke.message.domain.model.AppAccent) {
         val edit = prefs.edit()
-        if (accent.isAppDefault) {
+        if (accent.isSystem) {
             edit.remove(APP_ACCENT_PREFIX + app.id).remove(APP_CUSTOM_PREFIX + app.id)
         } else {
-            edit.putString(APP_ACCENT_PREFIX + app.id, accent.accent.name)
+            val stored = if (accent.own) com.zyke.message.domain.model.AppAccent.OWN_STORED else accent.accent.name
+            edit.putString(APP_ACCENT_PREFIX + app.id, stored)
             accent.custom?.let { edit.putString(APP_CUSTOM_PREFIX + app.id, com.zyke.message.domain.model.ColorMath.formatHex(it)) }
         }
         edit.apply()
         val map = _settings.value.appAccents.toMutableMap()
-        if (accent.isAppDefault) map.remove(app) else map[app] = accent
+        if (accent.isSystem) map.remove(app) else map[app] = accent
         _settings.value = _settings.value.copy(appAccents = map)
     }
 
@@ -183,9 +184,12 @@ private fun readAppAccents(
 ): Map<com.zyke.message.domain.suite.SuiteApps, com.zyke.message.domain.model.AppAccent> =
     com.zyke.message.domain.suite.SuiteApps.entries.mapNotNull { app ->
         val stored = prefs.getString(APP_ACCENT_PREFIX + app.id, null) ?: return@mapNotNull null
+        if (stored == com.zyke.message.domain.model.AppAccent.OWN_STORED) {
+            return@mapNotNull app to com.zyke.message.domain.model.AppAccent.OWN
+        }
         val accent = com.zyke.message.domain.model.AppAccent(
             com.zyke.message.domain.model.AccentColor.fromStored(stored),
             com.zyke.message.domain.model.ColorMath.parseHex(prefs.getString(APP_CUSTOM_PREFIX + app.id, null))
         )
-        if (accent.isAppDefault) null else app to accent
+        if (accent.isSystem) null else app to accent
     }.toMap()

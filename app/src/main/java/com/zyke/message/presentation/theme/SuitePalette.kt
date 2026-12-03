@@ -63,9 +63,49 @@ object SuitePalette {
             else -> Mode.LIGHT
         }
         val base = table.getValue(Key(app, mode))
-        if (accent == null || accent.isAppDefault) return base
+        if (accent == null || accent.isSystem || accent.own) return base
         return tinted(base, accent, dark || black, black)
     }
+
+    /**
+     * The suite tokens from a Material colour scheme: the phone's own colours (Material You, `dynamicLightColorScheme` and friends) or
+     * Messages' theme. Fill, washes, trays, paper and ink all come from the scheme, so the app looks like the rest of the phone; the dock
+     * stays dark in every mode (the inverse surface in light, the highest container in dark) and true black keeps a black page.
+     */
+    fun fromScheme(base: SuiteColors, s: androidx.compose.material3.ColorScheme, dark: Boolean, black: Boolean): SuiteColors = SuiteColors(
+        accent = s.primary,
+        onAccent = s.onPrimary,
+        accentInk = s.primary,
+        wash = s.secondaryContainer,
+        washStrong = s.primaryContainer,
+        paper = if (black) Color.Black else s.surface,
+        ink = s.onSurface,
+        muted = s.onSurfaceVariant,
+        tray = if (black) lerp(Color.Black, s.surfaceContainer, BLACK_TRAY) else s.surfaceContainer,
+        hairline = s.outlineVariant,
+        key = s.surfaceContainerHigh,
+        keyTop = s.surfaceContainerHighest,
+        dock = if (dark) s.surfaceContainerHighest else s.inverseSurface,
+        dockInk = if (dark) s.onSurface else s.inverseOnSurface,
+        dockAccent = if (dark) s.primary else s.inversePrimary,
+        dockOnAccent = if (dark) s.onPrimary else s.onPrimaryContainer,
+        danger = base.danger
+    )
+
+    /** [base] with only its accent family taken from [s]: Messages' suite parts follow Messages' accent, on Messages' own paper. */
+    fun accentFrom(base: SuiteColors, s: androidx.compose.material3.ColorScheme): SuiteColors = base.copy(
+        accent = s.primary,
+        onAccent = s.onPrimary,
+        accentInk = s.primary,
+        wash = lerp(base.paper, s.primary, ACCENT_WASH),
+        washStrong = lerp(base.paper, s.primary, ACCENT_WASH_STRONG)
+    )
+
+    private const val ACCENT_WASH = 0.12f
+    private const val ACCENT_WASH_STRONG = 0.22f
+
+    /** How far a tray rises from the black page in true black. */
+    private const val BLACK_TRAY = 0.55f
 
     private fun tinted(base: SuiteColors, choice: AppAccent, dark: Boolean, black: Boolean): SuiteColors {
         val seed = choice.custom

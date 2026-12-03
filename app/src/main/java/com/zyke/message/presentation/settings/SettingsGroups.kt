@@ -194,9 +194,11 @@ internal fun AppearanceGroup(state: State, onIntent: (Intent) -> Unit) {
             onSelect = { onIntent(Intent.SetAccent(it)) },
             modifier = Modifier.padding(top = Spacing.sm),
             customAccent = customSeed,
-            onCustom = { picking = true }
+            onCustom = { picking = true },
+            defaultSwatch = phoneColours(),
+            defaultLabel = "Your phone's colours"
         )
-        LearnMore("Default uses your phone's wallpaper colours where it has them. The ring is your own colour.")
+        LearnMore("The first follows your wallpaper colours (Material You), like the rest of your phone. The ring is your own colour.")
         val demoOn = com.zyke.message.domain.demo.AppDemo.active
         if (!demoOn) Caption("APP ICON", Modifier.padding(top = Spacing.lg))
         val context = LocalContext.current
@@ -302,4 +304,13 @@ internal fun AboutGroup(
         TextButton(onClick = { onOpenGroup(SettingsGroup.LEGAL) }) { Text("Privacy and terms") }
         TextButton(onClick = { onOpenGroup(SettingsGroup.LICENCES) }) { Text("Open-source licences") }
     }
+}
+
+/** The phone's own accent (Material You) for the first colour swatch, where the phone has one (Android 12 and later). */
+@Composable
+private fun phoneColours(): Pair<androidx.compose.ui.graphics.Color, androidx.compose.ui.graphics.Color>? {
+    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) return null
+    val dark = com.zyke.message.presentation.theme.isDarkScheme()
+    val scheme = com.zyke.message.presentation.suite.systemScheme(LocalContext.current, dark)
+    return scheme.primary to scheme.onPrimary
 }

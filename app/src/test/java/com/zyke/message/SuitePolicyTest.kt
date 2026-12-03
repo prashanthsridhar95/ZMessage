@@ -51,7 +51,19 @@ class SuitePolicyTest {
             assertEquals("android.intent.action.MAIN", (filter.getElementsByTagName("action").item(0) as Element).attr("name"))
             assertEquals("android.intent.category.LAUNCHER", (filter.getElementsByTagName("category").item(0) as Element).attr("name"))
         }
-        assertEquals("only the colour aliases and the three suite aliases", 8 + 3, aliases.size)
+        // Each suite app has one more alias per other icon colour, all off in the manifest, with that colour's icon and the same target.
+        for (app in newApps) {
+            com.zyke.message.domain.suite.SuiteIconColours.choices.filter { it != com.zyke.message.domain.model.AppIconChoice.DEFAULT }.forEach { choice ->
+                val name = com.zyke.message.domain.suite.SuiteIconColours.aliasName(app, choice).orEmpty()
+                val alias = aliases.getValue(name)
+                assertEquals(name, "false", alias.attr("enabled"))
+                assertEquals(name, activityName(app), alias.attr("targetActivity"))
+                assertEquals(name, "@mipmap/ic_launcher_${app.id}_${choice.id}", alias.attr("icon"))
+                assertTrue(name, Sources.appFile("src/main/res/mipmap-anydpi-v26/ic_launcher_${app.id}_${choice.id}.xml").exists())
+            }
+        }
+        val colours = com.zyke.message.domain.suite.SuiteIconColours.choices.size
+        assertEquals("the Messages colour aliases and every colour of the three suite apps", colours + 3 * colours, aliases.size)
     }
 
     @Test

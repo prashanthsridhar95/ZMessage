@@ -64,6 +64,29 @@ interface SuiteIcons {
 
     /** Puts each icon in the state it should have (a finished app that was never touched is shown). Cheap when nothing changes. */
     fun reconcile()
+
+    /** The colour of [app]'s launcher icon ([AppIconChoice.DEFAULT] is the app's own). */
+    fun colour(app: SuiteApps): com.zyke.message.domain.model.AppIconChoice = com.zyke.message.domain.model.AppIconChoice.DEFAULT
+
+    /** Recolours [app]'s launcher icon (a hidden icon takes the colour when it is shown again). False when it cannot be changed. */
+    fun setColour(app: SuiteApps, choice: com.zyke.message.domain.model.AppIconChoice): Boolean = false
+}
+
+/** The launcher aliases behind a suite app's icon colours: the app's own alias for the default, one alias per other colour. */
+object SuiteIconColours {
+    /** The colours a suite app's icon can take (Messages has its own list in Appearance). */
+    val choices: List<com.zyke.message.domain.model.AppIconChoice> get() = com.zyke.message.domain.model.AppIconChoice.entries
+
+    /** The alias that shows [app]'s icon in [choice], or null for Messages (its icon colours are [com.zyke.message.domain.model.AppIconChoice.aliasName]). */
+    fun aliasName(app: SuiteApps, choice: com.zyke.message.domain.model.AppIconChoice): String? {
+        val own = app.aliasName ?: return null
+        if (choice == com.zyke.message.domain.model.AppIconChoice.DEFAULT) return own
+        val name = app.name.lowercase().replaceFirstChar { it.uppercase() }
+        return "com.zyke.message.${name}Icon${choice.id.replaceFirstChar { it.uppercase() }}"
+    }
+
+    /** Every alias of [app], the default first. */
+    fun aliases(app: SuiteApps): List<String> = choices.mapNotNull { aliasName(app, it) }
 }
 
 /** Every icon is where it was: previews and tests. */
@@ -82,6 +105,8 @@ object AppSuiteIcons : SuiteIcons {
     override fun state(app: SuiteApps): SuiteIconState = installed.state(app)
     override fun setShown(app: SuiteApps, shown: Boolean): Boolean = installed.setShown(app, shown)
     override fun reconcile() = installed.reconcile()
+    override fun colour(app: SuiteApps): com.zyke.message.domain.model.AppIconChoice = installed.colour(app)
+    override fun setColour(app: SuiteApps, choice: com.zyke.message.domain.model.AppIconChoice): Boolean = installed.setColour(app, choice)
 }
 
 /** The pure rules behind [SuiteIcons]. A hidden icon is an explicit DISABLED; a never-touched, finished app is shown. */

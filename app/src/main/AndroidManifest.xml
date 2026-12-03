@@ -343,6 +343,106 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+        <!-- Phone's icon in another colour (Settings, App icon in Phone's settings): one alias per colour, all off until chosen; the
+             chosen one takes the place of .PhoneLauncher. -->
+        <activity-alias
+            android:name=".PhoneIconBlue"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_phone_blue"
+            android:roundIcon="@mipmap/ic_launcher_phone_blue_round"
+            android:label="@string/suite_phone_label"
+            android:targetActivity=".presentation.phone.PhoneActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".PhoneIconGreen"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_phone_green"
+            android:roundIcon="@mipmap/ic_launcher_phone_green_round"
+            android:label="@string/suite_phone_label"
+            android:targetActivity=".presentation.phone.PhoneActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".PhoneIconOrange"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_phone_orange"
+            android:roundIcon="@mipmap/ic_launcher_phone_orange_round"
+            android:label="@string/suite_phone_label"
+            android:targetActivity=".presentation.phone.PhoneActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".PhoneIconRose"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_phone_rose"
+            android:roundIcon="@mipmap/ic_launcher_phone_rose_round"
+            android:label="@string/suite_phone_label"
+            android:targetActivity=".presentation.phone.PhoneActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".PhoneIconTeal"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_phone_teal"
+            android:roundIcon="@mipmap/ic_launcher_phone_teal_round"
+            android:label="@string/suite_phone_label"
+            android:targetActivity=".presentation.phone.PhoneActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".PhoneIconPurple"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_phone_purple"
+            android:roundIcon="@mipmap/ic_launcher_phone_purple_round"
+            android:label="@string/suite_phone_label"
+            android:targetActivity=".presentation.phone.PhoneActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".PhoneIconMono"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_phone_mono"
+            android:roundIcon="@mipmap/ic_launcher_phone_mono_round"
+            android:label="@string/suite_phone_label"
+            android:targetActivity=".presentation.phone.PhoneActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- Zyke Contacts (docs/SUITE.md): the app's own screen, in a task of its own so it is its own app in Recents. Not exported and no
              filter: nothing but this app's code starts it, by class name, with a validated link (SuiteIntents). It stays enabled whatever its
@@ -364,6 +464,106 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_contacts"
             android:roundIcon="@mipmap/ic_launcher_contacts_round"
+            android:label="@string/suite_contacts_label"
+            android:targetActivity=".presentation.contacts.ContactsActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <!-- Contacts's icon in another colour (Settings, App icon in Contacts's settings): one alias per colour, all off until chosen; the
+             chosen one takes the place of .ContactsLauncher. -->
+        <activity-alias
+            android:name=".ContactsIconBlue"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_contacts_blue"
+            android:roundIcon="@mipmap/ic_launcher_contacts_blue_round"
+            android:label="@string/suite_contacts_label"
+            android:targetActivity=".presentation.contacts.ContactsActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".ContactsIconGreen"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_contacts_green"
+            android:roundIcon="@mipmap/ic_launcher_contacts_green_round"
+            android:label="@string/suite_contacts_label"
+            android:targetActivity=".presentation.contacts.ContactsActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".ContactsIconOrange"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_contacts_orange"
+            android:roundIcon="@mipmap/ic_launcher_contacts_orange_round"
+            android:label="@string/suite_contacts_label"
+            android:targetActivity=".presentation.contacts.ContactsActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".ContactsIconRose"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_contacts_rose"
+            android:roundIcon="@mipmap/ic_launcher_contacts_rose_round"
+            android:label="@string/suite_contacts_label"
+            android:targetActivity=".presentation.contacts.ContactsActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".ContactsIconTeal"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_contacts_teal"
+            android:roundIcon="@mipmap/ic_launcher_contacts_teal_round"
+            android:label="@string/suite_contacts_label"
+            android:targetActivity=".presentation.contacts.ContactsActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".ContactsIconPurple"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_contacts_purple"
+            android:roundIcon="@mipmap/ic_launcher_contacts_purple_round"
+            android:label="@string/suite_contacts_label"
+            android:targetActivity=".presentation.contacts.ContactsActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".ContactsIconMono"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_contacts_mono"
+            android:roundIcon="@mipmap/ic_launcher_contacts_mono_round"
             android:label="@string/suite_contacts_label"
             android:targetActivity=".presentation.contacts.ContactsActivity">
             <intent-filter>
@@ -424,6 +624,106 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_calendar"
             android:roundIcon="@mipmap/ic_launcher_calendar_round"
+            android:label="@string/suite_calendar_label"
+            android:targetActivity=".presentation.calendar.CalendarActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <!-- Calendar's icon in another colour (Settings, App icon in Calendar's settings): one alias per colour, all off until chosen; the
+             chosen one takes the place of .CalendarLauncher. -->
+        <activity-alias
+            android:name=".CalendarIconBlue"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_calendar_blue"
+            android:roundIcon="@mipmap/ic_launcher_calendar_blue_round"
+            android:label="@string/suite_calendar_label"
+            android:targetActivity=".presentation.calendar.CalendarActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".CalendarIconGreen"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_calendar_green"
+            android:roundIcon="@mipmap/ic_launcher_calendar_green_round"
+            android:label="@string/suite_calendar_label"
+            android:targetActivity=".presentation.calendar.CalendarActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".CalendarIconOrange"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_calendar_orange"
+            android:roundIcon="@mipmap/ic_launcher_calendar_orange_round"
+            android:label="@string/suite_calendar_label"
+            android:targetActivity=".presentation.calendar.CalendarActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".CalendarIconRose"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_calendar_rose"
+            android:roundIcon="@mipmap/ic_launcher_calendar_rose_round"
+            android:label="@string/suite_calendar_label"
+            android:targetActivity=".presentation.calendar.CalendarActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".CalendarIconTeal"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_calendar_teal"
+            android:roundIcon="@mipmap/ic_launcher_calendar_teal_round"
+            android:label="@string/suite_calendar_label"
+            android:targetActivity=".presentation.calendar.CalendarActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".CalendarIconPurple"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_calendar_purple"
+            android:roundIcon="@mipmap/ic_launcher_calendar_purple_round"
+            android:label="@string/suite_calendar_label"
+            android:targetActivity=".presentation.calendar.CalendarActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".CalendarIconMono"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_calendar_mono"
+            android:roundIcon="@mipmap/ic_launcher_calendar_mono_round"
             android:label="@string/suite_calendar_label"
             android:targetActivity=".presentation.calendar.CalendarActivity">
             <intent-filter>

@@ -41,14 +41,25 @@ data class AppSettings(
     /** A light tick on switches, choices and confirmations (a firmer one for destructive confirmations). On unless turned off. */
     val hapticFeedback: Boolean = true,
     /**
-     * The colour each of Phone, Contacts and Calendar is drawn in, chosen in that app's settings. An app missing here keeps its own icon
-     * colour (Phone green, Contacts violet, Calendar amber). Messages uses [accent] and [customAccent] as before.
+     * The colour each of Phone, Contacts and Calendar is drawn in, chosen in that app's settings. An app missing here follows the phone's
+     * own colours (Material You, Android 12 and later; before that, the app's icon colour). Messages uses [accent] and [customAccent].
      */
     val appAccents: Map<com.zyke.message.domain.suite.SuiteApps, AppAccent> = emptyMap()
 )
 
-/** One suite app's chosen colour: a fixed [accent], or [AccentColor.CUSTOM] with its seed [custom] (0xFFRRGGBB). */
-data class AppAccent(val accent: AccentColor, val custom: Long? = null) {
-    /** True when the app is drawn in its own colour: nothing chosen, or a custom choice without a colour. */
-    val isAppDefault: Boolean get() = accent == AccentColor.DEFAULT || accent == AccentColor.CUSTOM && custom == null
+/**
+ * One suite app's chosen colour: the phone's own colours ([SYSTEM], Material You), the app's icon colour ([OWN]), a fixed [accent], or
+ * [AccentColor.CUSTOM] with its seed [custom] (0xFFRRGGBB).
+ */
+data class AppAccent(val accent: AccentColor, val custom: Long? = null, val own: Boolean = false) {
+    /** Follows the phone's wallpaper colours: nothing chosen, or a custom choice without a colour. */
+    val isSystem: Boolean get() = !own && (accent == AccentColor.DEFAULT || accent == AccentColor.CUSTOM && custom == null)
+
+    companion object {
+        val SYSTEM = AppAccent(AccentColor.DEFAULT)
+        val OWN = AppAccent(AccentColor.DEFAULT, own = true)
+
+        /** How [OWN] is saved. */
+        const val OWN_STORED = "OWN"
+    }
 }

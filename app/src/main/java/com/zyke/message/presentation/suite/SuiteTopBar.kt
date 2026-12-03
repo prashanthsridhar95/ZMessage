@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -19,7 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -32,13 +32,12 @@ import com.zyke.message.presentation.common.heading
 import com.zyke.message.presentation.theme.Spacing
 
 private val CollapsedHeight = 56.dp
-private val ExpandedHeight = 72.dp
-private val ExpandedWithSubtitle = 92.dp
-private val Lift = 8.dp
-private const val COLLAPSED_SCALE = 0.62f
+private val TitleBlockHeight = 56.dp
+private val TitleBlockWithSubtitle = 76.dp
 private const val HAIRLINE_FROM = 0.8f
+private const val SMALL_TITLE_FROM = 0.6f
 
-private fun expandedHeight(subtitle: Boolean): Dp = if (subtitle) ExpandedWithSubtitle else ExpandedHeight
+private fun expandedHeight(subtitle: Boolean): Dp = CollapsedHeight + if (subtitle) TitleBlockWithSubtitle else TitleBlockHeight
 
 /**
  * How much room the content must leave at its top for a [SuiteTopBar]: the status bar and the expanded bar. Pad the list (or the top of
@@ -65,11 +64,11 @@ fun rememberSuiteCollapse(state: LazyListState, subtitle: Boolean = false): () -
 }
 
 /**
- * The large collapsing title of the suite. Expanded it is a 32 sp bold title (with an optional quiet [subtitle] under it) at the
- * start of the bar and the [actions] at the end; scrolled, it shrinks into a 56 dp bar with a smaller title, the subtitle fades away and
- * a hairline appears. [collapse] is read only while laying out and drawing (see [rememberSuiteCollapse]), so scrolling recomposes
- * nothing. With [onBack] a labelled Back button leads the bar. The title shrinks to fit a narrow phone, never wraps, and is a heading
- * for screen readers. The bar adds the status bar inset itself.
+ * The large collapsing title of the suite, laid out as a Material large top app bar. A 56 dp row holds the Back button (with [onBack]),
+ * a small title and the [actions], all centred on one line; under it the large 32 sp title (with an optional quiet [subtitle]) starts
+ * at the page gutter, never beside the Back button. Scrolled, the large title folds away, the small title fades in and a hairline
+ * appears. [collapse] is read only while laying out and drawing (see [rememberSuiteCollapse]), so scrolling recomposes nothing. The
+ * titles shrink to fit a narrow phone, never wrap, and the large one is a heading for screen readers. The bar adds the status bar inset.
  */
 @Composable
 fun SuiteTopBar(
@@ -81,25 +80,34 @@ fun SuiteTopBar(
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     val colors = SuiteTheme.colors
-    val expanded = expandedHeight(subtitle != null)
+    val block = if (subtitle != null) TitleBlockWithSubtitle else TitleBlockHeight
     Column(modifier.fillMaxWidth().background(colors.paper).statusBarsPadding()) {
-        Row(
-            Modifier.fillMaxWidth().layout { measurable, constraints ->
-                val high = lerp(expanded.roundToPx(), CollapsedHeight.roundToPx(), collapse().coerceIn(0f, 1f))
-                val placeable = measurable.measure(constraints.copy(minHeight = high, maxHeight = high))
-                layout(placeable.width, high) { placeable.placeRelative(0, 0) }
-            },
-            verticalAlignment = Alignment.Top
-        ) {
+        Row(Modifier.fillMaxWidth().height(CollapsedHeight), verticalAlignment = Alignment.CenterVertically) {
             if (onBack != null) SuiteGlyphButton(SuiteIcons.Back, "Back", onBack, Modifier.padding(start = Spacing.xs))
+            FitText(
+                title,
+                Modifier.weight(1f)
+                    .padding(start = if (onBack == null) SuiteMetrics.gutter else Spacing.xs, end = Spacing.sm)
+                    .graphicsLayer { alpha = ((collapse() - SMALL_TITLE_FROM) / (1f - SMALL_TITLE_FROM)).coerceIn(0f, 1f) },
+                style = SuiteType.title,
+                minScale = 0.8f
+            )
+            Row(Modifier.padding(end = Spacing.xs), verticalAlignment = Alignment.CenterVertically, content = actions)
+        }
+        Box(
+            Modifier.fillMaxWidth().clipToBounds().layout { measurable, constraints ->
+                val high = lerp(block.roundToPx(), 0, collapse().coerceIn(0f, 1f))
+                val placeable = measurable.measure(constraints.copy(minHeight = block.roundToPx(), maxHeight = block.roundToPx()))
+                layout(placeable.width, high) { placeable.placeRelative(0, high - placeable.height) }
+            }
+        ) {
             Box(
-                Modifier.weight(1f).fillMaxHeight()
-                    .padding(start = if (onBack == null) SuiteMetrics.gutter else Spacing.xs, bottom = Spacing.sm),
+                Modifier.fillMaxSize().padding(start = SuiteMetrics.gutter, end = SuiteMetrics.gutter, bottom = Spacing.sm)
+                    .graphicsLayer { alpha = 1f - collapse().coerceIn(0f, 1f) },
                 contentAlignment = Alignment.BottomStart
             ) {
-                TitleBlock(title, subtitle, collapse)
+                TitleBlock(title, subtitle)
             }
-            Row(Modifier.padding(end = Spacing.xs), verticalAlignment = Alignment.CenterVertically, content = actions)
         }
         Box(
             Modifier.fillMaxWidth().height(1.dp).graphicsLayer {
@@ -110,33 +118,9 @@ fun SuiteTopBar(
 }
 
 @Composable
-private fun TitleBlock(title: String, subtitle: String?, collapse: () -> Float) {
-    val lift = with(LocalDensity.current) { Lift.toPx() }
+private fun TitleBlock(title: String, subtitle: String?) {
     Column {
-        FitText(
-            title,
-            Modifier.heading().graphicsLayer {
-                val c = collapse().coerceIn(0f, 1f)
-                val scale = lerp(1f, COLLAPSED_SCALE, c)
-                scaleX = scale
-                scaleY = scale
-                translationY = -lift * c
-                transformOrigin = TransformOrigin(0f, 1f)
-            },
-            style = SuiteType.display,
-            minScale = COLLAPSED_SCALE
-        )
-        if (subtitle != null) {
-            Text(
-                subtitle,
-                Modifier.layout { measurable, constraints ->
-                    val c = collapse().coerceIn(0f, 1f)
-                    val placeable = measurable.measure(constraints)
-                    val high = (placeable.height * (1f - c)).toInt()
-                    layout(placeable.width, high) { placeable.placeRelative(0, 0) }
-                }.graphicsLayer { alpha = 1f - collapse().coerceIn(0f, 1f) },
-                style = SuiteType.caption, color = SuiteTheme.colors.muted, maxLines = 1
-            )
-        }
+        FitText(title, Modifier.heading(), style = SuiteType.display, minScale = 0.62f)
+        if (subtitle != null) Text(subtitle, style = SuiteType.caption, color = SuiteTheme.colors.muted, maxLines = 1)
     }
 }

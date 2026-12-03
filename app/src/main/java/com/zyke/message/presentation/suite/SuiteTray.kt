@@ -9,10 +9,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.zyke.message.presentation.common.LocalInCard
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.common.heading
 import com.zyke.message.presentation.theme.AppShapes
@@ -30,8 +32,10 @@ private val Hairline = 1.dp
 fun SuiteTray(modifier: Modifier = Modifier, title: String? = null, content: @Composable ColumnScope.() -> Unit) {
     val colors = SuiteTheme.colors
     val shape = AppShapes.card
+    val nested = LocalInCard.current
     Column(
-        modifier.fillMaxWidth().clip(shape).background(colors.tray)
+        if (nested) modifier.fillMaxWidth()
+        else modifier.fillMaxWidth().clip(shape).background(colors.tray)
             .then(if (LocalTrueBlack.current) Modifier.border(Hairline, colors.hairline, shape) else Modifier)
     ) {
         if (title != null) {
@@ -41,7 +45,9 @@ fun SuiteTray(modifier: Modifier = Modifier, title: String? = null, content: @Co
             )
             SuiteLedger()
         }
-        Column(Modifier.padding(vertical = Spacing.xs), content = content)
+        CompositionLocalProvider(LocalInCard provides true) {
+            Column(Modifier.padding(vertical = Spacing.xs), content = content)
+        }
     }
 }
 

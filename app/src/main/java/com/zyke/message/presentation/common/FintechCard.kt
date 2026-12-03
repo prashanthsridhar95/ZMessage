@@ -13,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
@@ -24,6 +25,9 @@ import com.zyke.message.presentation.theme.Radius
 import com.zyke.message.presentation.theme.Spacing
 import com.zyke.message.presentation.theme.Tonal
 import com.zyke.message.presentation.theme.tonalFill
+
+/** True inside a card or tray: a quiet card there is drawn flat, as a section of the outer card, never a card in a card. */
+val LocalInCard = staticCompositionLocalOf { false }
 
 /**
  * The surface everything on the money screens sits on: a soft, rounded panel with room inside. A card with an [onClick]
@@ -42,9 +46,18 @@ fun FintechCard(
     val shape = if (level == Tonal.Hero) AppShapes.hero else AppShapes.card
     val corner = if (level == Tonal.Hero) Radius.hero else Radius.card
     val trueBlack = LocalTrueBlack.current
+    if (LocalInCard.current && level == Tonal.Quiet && !movingOutline) {
+        Column(
+            modifier.fillMaxWidth()
+                .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+                .padding(vertical = Spacing.sm),
+            content = content
+        )
+        return
+    }
     // Rows inside let their touch ripple run out to the card's edges, across its side padding.
     val source = remember { MutableInteractionSource() }
-    CompositionLocalProvider(LocalContentInset provides Spacing.xl) {
+    CompositionLocalProvider(LocalContentInset provides Spacing.xl, LocalInCard provides true) {
         Column(
             modifier
                 .then(if (onClick != null) Modifier.pressFeedback(source) else Modifier)

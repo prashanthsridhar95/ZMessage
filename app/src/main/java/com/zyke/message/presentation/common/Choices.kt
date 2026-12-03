@@ -41,12 +41,14 @@ data class Choice<T>(val value: T, val title: String, val description: String? =
 fun <T> ChoiceCards(choices: List<Choice<T>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
     val motion = rememberMotion()
     val tick = rememberTick()
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+    // Inside a card the choices are plain rows (the check shows the choice), never cards in a card.
+    val flat = LocalInCard.current
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(if (flat) 0.dp else Spacing.sm)) {
         choices.forEach { choice ->
             val chosen = choice.value == selected
             val shape = AppShapes.control
-            val idle = tonalFill(Tonal.Quiet)
-            val on = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
+            val idle = if (flat) androidx.compose.ui.graphics.Color.Transparent else tonalFill(Tonal.Quiet)
+            val on = if (flat) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
             val fill by animateColorAsState(if (chosen) on else idle, motion.tween(Motion.QUICK_MS), label = "choice")
             Row(
                 Modifier
@@ -54,9 +56,13 @@ fun <T> ChoiceCards(choices: List<Choice<T>>, selected: T, onSelect: (T) -> Unit
                     .heightIn(min = 56.dp)
                     .clip(shape)
                     .drawBehind { drawRect(fill) }
-                    .border(if (chosen) 2.dp else 0.dp, if (chosen) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent, shape)
+                    .border(
+                        if (chosen && !flat) 2.dp else 0.dp,
+                        if (chosen && !flat) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent,
+                        shape
+                    )
                     .selectable(selected = chosen, role = Role.RadioButton, onClick = { if (!chosen) tick(); onSelect(choice.value) })
-                    .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                    .padding(horizontal = if (flat) 0.dp else Spacing.lg, vertical = Spacing.md),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {
