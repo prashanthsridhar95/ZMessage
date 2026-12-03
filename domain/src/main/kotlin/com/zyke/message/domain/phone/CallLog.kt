@@ -23,7 +23,7 @@ data class CallLogEntry(
     val seen: Boolean = true,
     /** The label the provider cached for the number's type ("Mobile", "Work"), when it has one. */
     val numberLabel: String? = null,
-    /** The app the call went through ("com.whatsapp" for a WhatsApp call); null for a call on the phone network. */
+    /** The package of the app the call went through (WhatsApp, Meet); null for a call on the phone network. */
     val viaPackage: String? = null,
     /** That app's name as the phone knows it ("WhatsApp"); null for a call on the phone network. */
     val viaApp: String? = null
