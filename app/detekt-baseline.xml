@@ -1819,6 +1819,7 @@
     <ID>TooManyFunctions:BackupHubService.kt$BackupHubService : BackupService</ID>
     <ID>TooManyFunctions:CodeSharingRepositoryImpl.kt$CodeSharingRepositoryImpl : CodeSharingRepository</ID>
     <ID>TooManyFunctions:DevLog.kt$DevLog</ID>
+    <ID>TooManyFunctions:SettingsRepositoryImpl.kt$SettingsRepositoryImpl : SettingsRepository</ID>
     <ID>TooManyFunctions:FlightTrackingControl.kt$FlightTrackingControl : TripTrackingControl</ID>
     <ID>TooManyFunctions:ImageStore.kt$ImageStore : SenderPictures</ID>
     <ID>TooManyFunctions:TourController.kt$TourController</ID>
