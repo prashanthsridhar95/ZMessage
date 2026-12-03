@@ -15,6 +15,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -49,7 +51,8 @@ fun SuiteChip(
     val colors = SuiteTheme.colors
     val source = remember { MutableInteractionSource() }
     val haptics = rememberHaptics()
-    val ink = if (selected) colors.accentInk else colors.ink
+    val fill = if (selected) colors.washStrong else colors.tray
+    val ink = readableOn(fill, if (selected) colors.accentInk else colors.ink)
     Box(
         modifier.heightIn(min = SuiteMetrics.target)
             .pressFeedback(source, pressedScale = Motion.PRESSED_SCALE, pressedAlpha = 1f)
@@ -61,7 +64,7 @@ fun SuiteChip(
         contentAlignment = Alignment.Center
     ) {
         Row(
-            Modifier.heightIn(min = ChipHeight).clip(CircleShape).background(if (selected) colors.washStrong else colors.tray)
+            Modifier.heightIn(min = ChipHeight).clip(CircleShape).background(fill)
                 .padding(horizontal = Spacing.lg),
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             verticalAlignment = Alignment.CenterVertically
@@ -103,3 +106,18 @@ fun SuiteActionChip(label: String, icon: Int, onClick: () -> Unit, modifier: Mod
         }
     }
 }
+
+/** [preferred] when it reads on [fill] (4.5:1, WCAG AA), else black or white, whichever reads better: no palette gives pale on pale. */
+internal fun readableOn(fill: Color, preferred: Color): Color {
+    fun contrast(a: Color, b: Color): Float {
+        val (hi, lo) = listOf(a.luminance(), b.luminance()).sortedDescending()
+        return (hi + CONTRAST_OFFSET) / (lo + CONTRAST_OFFSET)
+    }
+    if (contrast(preferred, fill) >= READABLE) return preferred
+    val black = Color.Black
+    val white = Color.White
+    return if (contrast(black, fill) >= contrast(white, fill)) black else white
+}
+
+private const val READABLE = 4.5f
+private const val CONTRAST_OFFSET = 0.05f
