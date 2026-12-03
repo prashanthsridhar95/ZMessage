@@ -24,6 +24,20 @@ import com.zyke.message.presentation.phone.incall.InCallContract
 import com.zyke.message.presentation.phone.incall.InCallScreen
 import com.zyke.message.presentation.suite.SuiteTheme
 import com.zyke.message.presentation.theme.ZykeAppTheme
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.remember
+import com.zyke.message.domain.contacts.ContactSummary
+import com.zyke.message.domain.contacts.DemoContacts
+import com.zyke.message.domain.dialer.CallingCodes
+import com.zyke.message.domain.phone.DemoCallLog
+import com.zyke.message.presentation.contacts.ContactsHomeContract
+import com.zyke.message.presentation.contacts.ContactsHomeScreen
+import com.zyke.message.presentation.dialer.DialerContract
+import com.zyke.message.presentation.phone.PhoneContract
+import com.zyke.message.presentation.phone.PhoneScreen
+import com.zyke.message.presentation.phone.PhoneSettingsOverlay
+import com.zyke.message.presentation.phone.PhoneState
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -85,6 +99,33 @@ class ScreenRenders {
     @Test fun calendarAgendaLight() = shoot("calendar_agenda_light", SuiteApps.CALENDAR) {
         CalendarScreen(calendar(ViewMode.AGENDA), {})
     }
+
+    // ---- Phone and Contacts, for the top bars and the trays
+
+    @Test fun phoneHomeLight() = shoot("phone_home_light", SuiteApps.PHONE) { phone(PhoneContract.Tab.HOME) }
+    @Test fun phoneHistoryLight() = shoot("phone_history_light", SuiteApps.PHONE) { phone(PhoneContract.Tab.HISTORY) }
+    @Test fun phoneHistoryDark() = shoot("phone_history_dark", SuiteApps.PHONE, night = true) { phone(PhoneContract.Tab.HISTORY) }
+    @Test fun phoneDialerLight() = shoot("phone_dialer_light", SuiteApps.PHONE) { phone(PhoneContract.Tab.DIALER) }
+    @Test fun phoneSettingsLight() = shoot("phone_settings_light", SuiteApps.PHONE) { PhoneSettingsOverlay({}, {}) }
+    @Test fun contactsHomeLight() = shoot("contacts_home_light", SuiteApps.CONTACTS) {
+        ContactsHomeScreen(ContactsHomeContract.State(permission = PermissionState.GRANTED, loaded = true, contacts = demoContacts()), {})
+    }
+    @Test fun contactsHomeDark() = shoot("contacts_home_dark", SuiteApps.CONTACTS, night = true) {
+        ContactsHomeScreen(ContactsHomeContract.State(permission = PermissionState.GRANTED, loaded = true, contacts = demoContacts()), {})
+    }
+
+    @Composable
+    private fun phone(tab: PhoneContract.Tab) {
+        val contacts = demoContacts()
+        val log = runBlocking { DemoCallLog(NOW).observeRecents(40).first() }
+        val base = PhoneContract.State(
+            tab = tab, pad = DialerContract.State(country = CallingCodes.byIso("IN")!!), favourites = contacts.take(4),
+            access = com.zyke.message.domain.phone.PhoneAccess(callLog = PermissionState.GRANTED, call = PermissionState.GRANTED)
+        )
+        PhoneScreen(PhoneState.withLog(base, log, emptyMap(), NOW, ZONE), remember { SnackbarHostState() }, {})
+    }
+
+    private fun demoContacts(): List<ContactSummary> = runBlocking { DemoContacts.repository().observeContacts().first() }
 
     private fun shoot(name: String, app: SuiteApps, night: Boolean = false, content: @Composable () -> Unit) {
         compose.setContent {
