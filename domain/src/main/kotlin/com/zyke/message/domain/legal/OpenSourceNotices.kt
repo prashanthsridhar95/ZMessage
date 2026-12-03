@@ -57,7 +57,10 @@ object OpenSourceNotices {
             "androidx.test.ext:junit", "androidx.test.espresso:espresso-core", "androidx.compose.ui:ui-test-manifest", "androidx.compose.ui:ui-test-junit4"
         )),
         Notice("kotlinx-coroutines-test", "Tests of background work", APACHE, "https://github.com/Kotlin/kotlinx.coroutines", NoticeKind.BUILD, listOf("org.jetbrains.kotlinx:kotlinx-coroutines-test")),
-        Notice("Robolectric", "Draws the screens on the build machine for design review (tests only)", "MIT License", "https://robolectric.org", NoticeKind.BUILD, listOf("org.robolectric:robolectric")),
+        Notice(
+            "Robolectric", "Draws the screens on the build machine for design review (tests only)", "MIT License", "https://robolectric.org",
+            NoticeKind.BUILD, listOf("org.robolectric:robolectric")
+        ),
         Notice("Roborazzi", "Saves those drawn screens as pictures (tests only)", APACHE, "https://github.com/takahirom/roborazzi", NoticeKind.BUILD, listOf(
             "io.github.takahirom.roborazzi:roborazzi", "io.github.takahirom.roborazzi:roborazzi-compose"
         )),

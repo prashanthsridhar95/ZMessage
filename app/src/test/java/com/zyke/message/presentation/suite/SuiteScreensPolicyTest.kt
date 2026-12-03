@@ -53,7 +53,8 @@ class SuiteScreensPolicyTest {
         assertTrue("the swipe keeps its screen reader alternative", "CustomAccessibilityAction(\"Next month\")" in calendar)
         val screen = Sources.declaring("fun CalendarScreen").code
         assertTrue("the shared bottom bar switches the view", "CalendarBar(" in screen && "AppBottomBar(" in Sources.declaring("fun CalendarBar").code && "ViewMode.entries" in screen && "PillSwitch" !in screen)
-        assertTrue("the large title is the suite's", "SuiteTopBar(" in screen)
+        assertTrue("one compact header row: the period, then today, search and calendars", "fun Header" in screen && "TodayButton(" in screen)
+        assertFalse("no large collapsing title over the grid", "SuiteTopBar(" in screen)
     }
 
     @Test
