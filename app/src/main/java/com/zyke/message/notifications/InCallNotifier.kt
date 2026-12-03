@@ -21,7 +21,8 @@ import com.zyke.message.domain.phone.incall.InCallNotificationText
  * is a high-importance notification with Answer and Decline and a full-screen intent that opens the in-call screen when the phone is locked
  * (Android shows it as a heads-up while the phone is in use); an ongoing call has Hang up and a running timer. Both use the call style from
  * Android 12 and a plain one before, or when Android refuses the call style for a notification that is neither a foreground service nor a
- * full-screen one. A notification is posted only for a call the phone reports, and never carries more than the name and the state.
+ * full-screen one. A notification is posted only for a call the phone reports, and never carries more than the name and the state. The
+ * ringing one is not marked ongoing, so it is bridged to a paired watch (Wear OS) like Google's.
  */
 internal class InCallNotifier(context: Context) {
     private val app: Context = context.applicationContext ?: context
@@ -74,9 +75,12 @@ internal class InCallNotifier(context: Context) {
         val open = screen(REQ_OPEN_INCOMING, call, answer = false)
         val answer = screen(REQ_ANSWER, call, answer = true)
         val decline = action(REQ_DECLINE, InCallIntents.ACTION_DECLINE, call)
-        val builder = base(CHANNEL_INCOMING, text.title, text.text, open)
+        // Not "ongoing": a paired watch does not get ongoing notifications from the phone, and the ringing call must reach it (Answer and
+        // Decline included). It still cannot be lost: it is replaced on every change and removed only when the call stops ringing.
+        val builder = base(CHANNEL_INCOMING, text.title, text.text, open, ongoing = false)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setOnlyAlertOnce(true)
+            .setLocalOnly(false)
         if (canUseFullScreen()) builder.setFullScreenIntent(open, true)
         val style = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             NotificationCompat.CallStyle.forIncomingCall(person(call), decline, answer)
@@ -107,14 +111,14 @@ internal class InCallNotifier(context: Context) {
         return finish(builder, style)
     }
 
-    private fun base(channel: String, title: String, text: String, open: PendingIntent) =
+    private fun base(channel: String, title: String, text: String, open: PendingIntent, ongoing: Boolean = true) =
         NotificationCompat.Builder(app, channel)
             .setSmallIcon(R.drawable.ic_phone_call_24)
             .setContentTitle(title)
             .setContentText(text)
             .setContentIntent(open)
             .setCategory(NotificationCompat.CATEGORY_CALL)
-            .setOngoing(true)
+            .setOngoing(ongoing)
             .setAutoCancel(false)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
 

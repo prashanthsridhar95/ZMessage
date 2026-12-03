@@ -22,7 +22,11 @@ data class CallLogEntry(
     /** False for a missed call the person has not looked at yet. */
     val seen: Boolean = true,
     /** The label the provider cached for the number's type ("Mobile", "Work"), when it has one. */
-    val numberLabel: String? = null
+    val numberLabel: String? = null,
+    /** The app the call went through ("com.whatsapp" for a WhatsApp call); null for a call on the phone network. */
+    val viaPackage: String? = null,
+    /** That app's name as the phone knows it ("WhatsApp"); null for a call on the phone network. */
+    val viaApp: String? = null
 ) {
     init {
         require(dateMillis >= 0) { "date" }
@@ -31,6 +35,9 @@ data class CallLogEntry(
 
     /** A missed call still to be looked at (drives the badge). */
     val newMissed: Boolean get() = type == CallType.MISSED && !seen
+
+    /** A call made through WhatsApp (or WhatsApp Business): calling back opens WhatsApp, not the phone network. */
+    val viaWhatsApp: Boolean get() = viaPackage != null && CallApps.isWhatsApp(viaPackage)
 
     /** A call that connected: it has a duration and was not a miss. */
     val connected: Boolean get() = !type.unanswered && durationSeconds > 0

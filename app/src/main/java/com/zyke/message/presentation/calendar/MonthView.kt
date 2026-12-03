@@ -3,26 +3,23 @@
 package com.zyke.message.presentation.calendar
 
 import androidx.compose.foundation.background
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import com.zyke.message.presentation.common.AdaptiveSheet
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.graphics.graphicsLayer
 import com.zyke.message.domain.calendar.CalendarDensity
 import com.zyke.message.domain.calendar.CalendarKind
 import com.zyke.message.domain.calendar.MonthCellPlan
 import com.zyke.message.presentation.motion.rememberMotion
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,23 +29,17 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -71,25 +62,20 @@ import com.zyke.message.domain.calendar.OverlayItem
 import com.zyke.message.presentation.calendar.CalendarContract.Intent
 import com.zyke.message.presentation.calendar.CalendarContract.State
 import com.zyke.message.presentation.common.Text
-import com.zyke.message.presentation.common.heading
 import com.zyke.message.presentation.common.tappable
 import com.zyke.message.presentation.suite.PebbleShape
 import com.zyke.message.presentation.suite.SuiteActionButton
-import com.zyke.message.presentation.suite.SuiteActionStyle
 import com.zyke.message.presentation.suite.SuiteIcon
 import com.zyke.message.presentation.suite.SuiteIcons
-import com.zyke.message.presentation.suite.SuiteLedger
 import com.zyke.message.presentation.suite.SuiteMetrics
 import com.zyke.message.presentation.suite.SuiteTheme
 import com.zyke.message.presentation.suite.SuiteType
 import com.zyke.message.presentation.suite.suiteBottomInset
-import com.zyke.message.presentation.theme.Radius
 import com.zyke.message.presentation.theme.Spacing
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import com.zyke.message.presentation.motion.rememberHaptics
-import androidx.compose.ui.graphics.CompositingStrategy
 
 private val NumberSize = 24.dp
 private val NumberArea = 28.dp
@@ -97,39 +83,26 @@ private val TickWidth = 3.dp
 private val WeekNumberWidth = 24.dp
 private const val LINE_SP = 11f
 private const val LINE_FACTOR = 1.3f
-private const val DEFAULT_PANEL_SHARE = 0.34f
-private const val LEAST_PANEL_SHARE = 0.2f
-private const val MOST_PANEL_SHARE = 0.78f
-private const val STEP_PANEL_SHARE = 0.15f
 private const val COMPACT_LINE_SP = 10f
 private const val CHIP_ALPHA = 0.3f
 private const val MONTH_PAGES = 3600
-private const val PARALLAX_DP = 36
-private const val STOP_TOLERANCE = 0.01f
-private val PanelStops = listOf(LEAST_PANEL_SHARE, DEFAULT_PANEL_SHARE, MOST_PANEL_SHARE)
 private val MonthBase: YearMonth = YearMonth.of(1900, 1)
 
 private fun pageOf(month: YearMonth): Int =
     ((month.year - MonthBase.year) * 12 + month.monthValue - MonthBase.monthValue).coerceIn(0, MONTH_PAGES - 1)
 private fun monthOf(page: Int): YearMonth = MonthBase.plusMonths(page.toLong())
-private fun nearestStop(share: Float): Float = PanelStops.minByOrNull { kotlin.math.abs(it - share) } ?: DEFAULT_PANEL_SHARE
-private val HandleWidth = 36.dp
-private val HandleHeight = 4.dp
 private const val MAX_DOTS = 3
 
 /**
- * The month, built to use the whole height: the grid takes what the panel leaves and its rows share it by weight, so a day is a tall cell with
- * its number and as many event lines as fit (each with its colour as a left tick, then "+N"); under it the agenda panel of the chosen day
- * takes the rest and scrolls. The handle on the panel is dragged (or tapped, or used by a screen reader) to give the panel more or less of the
- * height. Swipe sideways to turn the page, which fades through the motion funnel ("Next month" / "Previous month" for a screen reader).
+ * The month, built to use the whole height: the rows share it by weight, so a day is a tall cell with its number and as many event lines as
+ * fit (each with its colour as a left tick, then "+N"). Tapping a day opens it in a sheet (its events, bills and an Add); the sheet is dragged
+ * down or closed and the month is whole again. Swipe sideways to turn the page ("Next month" / "Previous month" for a screen reader).
  */
 @Composable
 internal fun MonthView(state: State, onIntent: (Intent) -> Unit, modifier: Modifier = Modifier) {
     val month = YearMonth.from(state.anchor)
     val motion = rememberMotion()
-    var panelShare by rememberSaveable { mutableFloatStateOf(DEFAULT_PANEL_SHARE) }
-    var dragging by remember { mutableStateOf(false) }
-    val share by animateFloatAsState(panelShare, if (dragging) motion.tween(0) else motion.snappy(), label = "day-sheet")
+    var dayOpen by rememberSaveable { mutableStateOf(false) }
     val pager = rememberPagerState(initialPage = pageOf(month)) { MONTH_PAGES }
     val shownMonth by rememberUpdatedState(month)
     LaunchedEffect(month) {
@@ -141,30 +114,20 @@ internal fun MonthView(state: State, onIntent: (Intent) -> Unit, modifier: Modif
             if (monthOf(page) != shownMonth) onIntent(Intent.MonthSettled(monthOf(page)))
         }
     }
-    val parallax = with(LocalDensity.current) { PARALLAX_DP.dp.toPx() }
-    BoxWithConstraints(modifier.fillMaxSize()) {
-        val total = constraints.maxHeight.toFloat()
-        Column(Modifier.fillMaxSize()) {
-            HorizontalPager(pager, Modifier.weight(1f - share), key = { it }) { page ->
-                val shown = monthOf(page)
-                val weeks = remember(shown, state.firstDay) { CalendarGrid.monthWeeks(shown, state.firstDay) }
-                MonthGrid(state, weeks, shown, onIntent, Modifier.fillMaxSize())
-            }
-            val resize = { value: Float -> panelShare = value.coerceIn(LEAST_PANEL_SHARE, MOST_PANEL_SHARE) }
-            DayPanel(
-                state, onIntent,
-                Modifier.weight(share).graphicsLayer {
-                    translationX = -pager.currentPageOffsetFraction * parallax
-                    alpha = 1f - kotlin.math.abs(pager.currentPageOffsetFraction) * 0.5f
-                    compositingStrategy = CompositingStrategy.ModulateAlpha
-                }
-            ) { PanelHandle(share, total, resize) { dragging = it } }
-        }
+    HorizontalPager(pager, modifier.fillMaxSize().padding(bottom = suiteBottomInset()), key = { it }) { page ->
+        val shown = monthOf(page)
+        val weeks = remember(shown, state.firstDay) { CalendarGrid.monthWeeks(shown, state.firstDay) }
+        MonthGrid(state, weeks, shown, onIntent, { dayOpen = true }, Modifier.fillMaxSize())
+    }
+    if (dayOpen) {
+        DaySheet(state, onIntent) { dayOpen = false }
     }
 }
 
 @Composable
-private fun MonthGrid(state: State, weeks: List<List<LocalDate>>, month: YearMonth, onIntent: (Intent) -> Unit, modifier: Modifier) {
+private fun MonthGrid(
+    state: State, weeks: List<List<LocalDate>>, month: YearMonth, onIntent: (Intent) -> Unit, onOpenDay: () -> Unit, modifier: Modifier
+) {
     val pageForward = { onIntent(Intent.PagedForward) }
     val pageBack = { onIntent(Intent.PagedBack) }
     Column(
@@ -186,7 +149,7 @@ private fun MonthGrid(state: State, weeks: List<List<LocalDate>>, month: YearMon
                         textAlign = TextAlign.Center, style = SuiteType.overline, color = SuiteTheme.colors.muted
                     )
                 }
-                week.forEach { date -> DayCell(state, date, month, Modifier.weight(1f).fillMaxHeight(), onIntent) }
+                week.forEach { date -> DayCell(state, date, month, Modifier.weight(1f).fillMaxHeight(), onIntent, onOpenDay) }
             }
         }
     }
@@ -209,7 +172,7 @@ private fun WeekdayRow(state: State) {
 private class CellLine(val label: String, val color: Color)
 
 @Composable
-private fun DayCell(state: State, date: LocalDate, month: YearMonth, modifier: Modifier, onIntent: (Intent) -> Unit) {
+private fun DayCell(state: State, date: LocalDate, month: YearMonth, modifier: Modifier, onIntent: (Intent) -> Unit, onOpen: () -> Unit) {
     val colors = SuiteTheme.colors
     val events = state.byDay[date].orEmpty()
     val bills = state.overlayByDay[date].orEmpty()
@@ -236,10 +199,11 @@ private fun DayCell(state: State, date: LocalDate, month: YearMonth, modifier: M
                 drawLine(colors.hairline, Offset(size.width, 0f), Offset(size.width, size.height), stroke)
             }
             .combinedClickable(
-                role = Role.Button, onClickLabel = "Show this day",
+                role = Role.Button, onClickLabel = "Open this day",
                 onClick = {
                     haptics.tick()
                     onIntent(Intent.DayTapped(date))
+                    onOpen()
                 },
                 onLongClickLabel = "New event on this day",
                 onLongClick = {
@@ -315,109 +279,47 @@ private fun CellLines(lines: List<CellLine>, room: Int, lineHeight: Dp, lineSp: 
     }
 }
 
-/** The chosen day under the grid: its name, how many things, an Add button, then its events and bills; empty says so in one calm line. */
+/**
+ * The chosen day, opened from the grid: its name and how many things are on it, the events, bills and trips (tap one to open it), and an Add
+ * pinned at the bottom. A free day says so in one calm line. It closes by dragging down, the close button or back.
+ */
 @Composable
-private fun DayPanel(state: State, onIntent: (Intent) -> Unit, modifier: Modifier, handle: @Composable () -> Unit) {
-    val colors = SuiteTheme.colors
+private fun DaySheet(state: State, onIntent: (Intent) -> Unit, onClose: () -> Unit) {
     val events = state.byDay[state.selected].orEmpty()
     val bills = state.overlayByDay[state.selected].orEmpty()
     val trips = state.tripsByDay[state.selected].orEmpty()
-    val shape = RoundedCornerShape(topStart = Radius.sheet, topEnd = Radius.sheet)
-    Column(modifier.fillMaxWidth().clip(shape).background(colors.tray)) {
-        handle()
-        PanelHeader(state, events.size + bills.size + trips.size, onIntent)
-        SuiteLedger(Modifier.padding(horizontal = SuiteMetrics.gutter))
-        LazyColumn(
-            Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(start = SuiteMetrics.gutter, end = SuiteMetrics.gutter, bottom = suiteBottomInset())
-        ) {
-            if (events.isEmpty() && bills.isEmpty() && trips.isEmpty()) item(key = "empty") { PanelEmpty(state.loading) }
-            items(events, key = { "e-${it.id}-${it.startMillis}" }) { event ->
-                PanelEventRow(event, calendarColor(state.colorOf(event)), state.zone) { onIntent(Intent.EventTapped(event)) }
-            }
-            items(bills, key = { it.id }) { item ->
-                PanelBillRow(item) { onIntent(Intent.SheetOpened(CalendarContract.Sheet.Plan(item))) }
-            }
-            items(trips, key = { it.id }) { trip ->
-                PanelBillRow(
-                    OverlayItem(
-                        trip.id, trip.date, trip.title, trip.mode.label + ", " + trip.subtitle, CalendarKind.EVENT, false, null, trip.time
-                    )
-                ) { onIntent(Intent.TripTapped(trip)) }
-            }
-        }
-    }
-}
-
-/** The grip on top of the panel: drag it to resize, and it settles on peek, half or full when let go; a tap steps to the next stop. */
-@Composable
-private fun PanelHandle(share: Float, total: Float, onShare: (Float) -> Unit, onDragging: (Boolean) -> Unit) {
-    val current by rememberUpdatedState(share)
-    val haptics = rememberHaptics()
-    val next = {
-        haptics.tick()
-        onShare(PanelStops.firstOrNull { it > current + STOP_TOLERANCE } ?: PanelStops.first())
-    }
-    Box(
-        Modifier.fillMaxWidth().height(Spacing.xl + Spacing.xs)
-            .pointerInput(total) {
-                detectVerticalDragGestures(
-                    onDragStart = { onDragging(true) },
-                    onDragEnd = {
-                        onDragging(false)
-                        haptics.tick()
-                        onShare(nearestStop(current))
-                    },
-                    onDragCancel = {
-                        onDragging(false)
-                        onShare(nearestStop(current))
-                    },
-                    onVerticalDrag = { change, dy ->
-                        change.consume()
-                        if (total > 0f) onShare(current - dy / total)
-                    }
-                )
-            }
-            .tappable(next, onClickLabel = "Resize the day list")
-            .semantics {
-                customActions = listOf(
-                    CustomAccessibilityAction("Show more of the day") { onShare(current + STEP_PANEL_SHARE); true },
-                    CustomAccessibilityAction("Show more of the month") { onShare(current - STEP_PANEL_SHARE); true }
-                )
-            },
-        contentAlignment = Alignment.Center
-    ) {
-        Box(Modifier.width(HandleWidth).height(HandleHeight).clip(PebbleShape).background(SuiteTheme.colors.hairline))
-    }
-}
-
-@Composable
-private fun PanelHeader(state: State, count: Int, onIntent: (Intent) -> Unit) {
-    val colors = SuiteTheme.colors
     val label = EventFormat.dayLabel(state.selected, state.today)
-    val things = when (count) {
+    val things = when (val count = events.size + bills.size + trips.size) {
         0 -> "Nothing planned"
         1 -> "1 thing"
         else -> "$count things"
     }
-    Row(
-        Modifier.fillMaxWidth().padding(start = SuiteMetrics.gutter, end = Spacing.sm, top = Spacing.sm),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                label, Modifier.heading(), style = SuiteType.headline.copy(fontSize = 18.sp), maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                if (state.selected == state.today) "Today, $things" else things, style = SuiteType.caption, color = colors.muted,
-                maxLines = 1
+    val then = { intent: Intent ->
+        onClose()
+        onIntent(intent)
+    }
+    AdaptiveSheet(
+        title = label, onDismiss = onClose, autoPage = false,
+        subtitle = if (state.selected == state.today) "Today, $things" else things,
+        footer = {
+            SuiteActionButton(
+                "Add event", { then(Intent.NewEventTapped(state.selected)) }, Modifier.fillMaxWidth(), icon = SuiteIcons.Add,
+                description = "Add an event on $label"
             )
         }
-        SuiteActionButton(
-            "Add", { onIntent(Intent.NewEventTapped(state.selected)) }, icon = SuiteIcons.Add, style = SuiteActionStyle.Quiet,
-            description = "Add an event on $label"
-        )
+    ) {
+        if (events.isEmpty() && bills.isEmpty() && trips.isEmpty()) PanelEmpty(state.loading)
+        events.forEach { event ->
+            PanelEventRow(event, calendarColor(state.colorOf(event)), state.zone) { then(Intent.EventTapped(event)) }
+        }
+        bills.forEach { item -> PanelBillRow(item) { then(Intent.SheetOpened(CalendarContract.Sheet.Plan(item))) } }
+        trips.forEach { trip ->
+            PanelBillRow(
+                OverlayItem(
+                    trip.id, trip.date, trip.title, trip.mode.label + ", " + trip.subtitle, CalendarKind.EVENT, false, null, trip.time
+                )
+            ) { then(Intent.TripTapped(trip)) }
+        }
     }
 }
 
@@ -432,7 +334,7 @@ private fun PanelEmpty(loading: Boolean) {
             SuiteIcon(SuiteIcons.Month, tint = colors.accentInk)
         }
         Text(
-            if (loading) "Loading" else "A free day. Tap Add to plan something.", style = SuiteType.body, color = colors.muted,
+            if (loading) "Loading" else "A free day. Add an event to plan something.", style = SuiteType.body, color = colors.muted,
             maxLines = 2
         )
     }

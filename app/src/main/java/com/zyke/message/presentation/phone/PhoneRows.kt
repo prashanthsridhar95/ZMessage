@@ -140,6 +140,12 @@ internal fun PhoneCallButton(name: String, onClick: () -> Unit) {
     SuiteGlyphButton(SuiteIcons.Call, "Call $name", onClick, Modifier.padding(end = Spacing.xs), tint = SuiteTheme.colors.accentInk)
 }
 
+/** The trailing button of a WhatsApp call's row: back through WhatsApp, where the call came from. */
+@Composable
+internal fun PhoneWhatsAppButton(name: String, onClick: () -> Unit) {
+    SuiteGlyphButton(SuiteIcons.Chat, "WhatsApp $name", onClick, Modifier.padding(end = Spacing.xs), tint = SuiteTheme.colors.accentInk)
+}
+
 /** The rows of one tray, a ledger line between them, inset so it lines up with the names. */
 @Composable
 internal fun <T> PhoneRowsIn(items: List<T>, row: @Composable (T) -> Unit) {
@@ -163,8 +169,8 @@ internal fun callRowSpec(group: RecentGroup, highlighted: Boolean, contact: Cont
     val latest = group.latest
     val time = timeText(latest.dateMillis)
     val parts = listOfNotNull(
-        CallFormat.typeLabel(latest.type), time, CallFormat.duration(latest.durationSeconds).takeIf { latest.connected },
-        latest.numberLabel
+        latest.viaApp, CallFormat.typeLabel(latest.type), time, CallFormat.duration(latest.durationSeconds).takeIf { latest.connected },
+        latest.numberLabel.takeIf { latest.viaApp == null }
     )
     return RowSpec(
         title = RecentCalls.title(group), subtitle = parts.joinToString(" · "),
@@ -182,7 +188,11 @@ internal fun CallRecentRow(group: RecentGroup, highlighted: Boolean, contact: Co
     PhonePersonRow(
         callRowSpec(group, highlighted, contact, "Call history of $name"),
         onClick = { onIntent(Intent.History(target)) }, onLongClick = { onIntent(Intent.Menu(target)) },
-        trailing = if (group.callable) ({ PhoneCallButton(name) { onIntent(Intent.Call(group.number)) } }) else null
+        trailing = when {
+            group.latest.viaWhatsApp && group.callable -> ({ PhoneWhatsAppButton(name) { onIntent(Intent.WhatsApp(group.number)) } })
+            group.callable -> ({ PhoneCallButton(name) { onIntent(Intent.Call(group.number)) } })
+            else -> null
+        }
     )
 }
 

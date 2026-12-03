@@ -43,13 +43,13 @@ class SuiteScreensPolicyTest {
     }
 
     @Test
-    fun theMonthFillsTheHeightWithEventLinesAndADayPanel() {
+    fun theMonthFillsTheHeightWithEventLinesAndTheDayOpensInASheet() {
         val calendar = Sources.presentation("calendar").code
-        assertTrue("the grid and the panel share the height by weight (the handle moves the split)", "weight(1f - share)" in calendar && "weight(share)" in calendar)
+        assertFalse("no panel parked under the grid", "weight(share)" in calendar || "fun DayPanel" in calendar)
         assertTrue("rows share the grid by weight", Regex("""Row\(Modifier\.fillMaxWidth\(\)\.weight\(1f\)\)""").containsMatchIn(calendar))
         assertFalse("no fixed cell height any more", "CELL_HEIGHT" in calendar)
         assertTrue("event lines with a colour tick, and a +N for the rest", "CellLines(" in calendar && "\"+\${plan.more} more\"" in calendar)
-        assertTrue("the panel lists the day's events and bills and has an Add", "fun DayPanel" in calendar && "Intent.NewEventTapped(state.selected)" in calendar)
+        assertTrue("the day sheet lists the day's events and bills and has an Add", "fun DaySheet" in calendar && "Intent.NewEventTapped(state.selected)" in calendar)
         assertTrue("the swipe keeps its screen reader alternative", "CustomAccessibilityAction(\"Next month\")" in calendar)
         val screen = Sources.declaring("fun CalendarScreen").code
         assertTrue("the shared bottom bar switches the view", "CalendarBar(" in screen && "AppBottomBar(" in Sources.declaring("fun CalendarBar").code && "ViewMode.entries" in screen && "PillSwitch" !in screen)

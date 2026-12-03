@@ -39,7 +39,8 @@ object CallFormat {
     fun spoken(group: RecentGroup, timeText: String): String {
         val who = RecentCalls.title(group)
         val times = if (group.count > 1) ", ${group.count} times" else ""
-        val kind = if (group.latest.type == CallType.OTHER) "Call" else "${typeLabel(group.latest.type)} call"
+        val base = if (group.latest.type == CallType.OTHER) "Call" else "${typeLabel(group.latest.type)} call"
+        val kind = group.latest.viaApp?.let { "$it ${base.lowercase()}" } ?: base
         val length = if (group.latest.connected) ", ${duration(group.latest.durationSeconds)}" else ""
         return "$kind with $who$times$length, $timeText"
     }

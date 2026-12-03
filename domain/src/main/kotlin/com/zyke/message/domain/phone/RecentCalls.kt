@@ -100,7 +100,7 @@ object RecentCalls {
     fun title(group: RecentGroup): String = group.name ?: group.number.ifBlank { UNKNOWN_CALLER }
 
     private fun continues(previous: CallLogEntry, next: CallLogEntry): Boolean =
-        previous.type == next.type && sameCaller(previous.number, next.number)
+        previous.type == next.type && previous.viaPackage == next.viaPackage && sameCaller(previous.number, next.number)
 
     private fun sameCaller(a: String, b: String): Boolean = when {
         a.isBlank() || b.isBlank() -> a.isBlank() && b.isBlank()

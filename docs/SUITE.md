@@ -389,8 +389,8 @@ Shipped (the Calendar agent's work, `presentation/calendar`, `domain/calendar`, 
 What changed, and what was decided not to be built (so nobody wonders):
 
 - **Month.** A pager (3600 months, a spring from the funnel when Today or a day in another month is chosen) instead of a hard cut; tinted chips per event (calendar or event colour,
-  `MonthCellPlan` decides how many fit and writes "+N more"); the week-number option and the today pebble stay; the day panel parallaxes with the page and **settles on peek, half or full**
-  (`PanelStops`, a spring) when the handle is let go; a **long press on a day** makes an event there. The three months around the chosen one are read (`CalendarGrid.loadRange`) so a swipe shows filled pages.
+  `MonthCellPlan` decides how many fit and writes "+N more"); the week-number option and today's circle stay; the grid fills the height and **tapping a day opens it in a sheet** (`DaySheet`:
+  its events, bills and an Add; nothing is parked under the grid); a **long press on a day** makes an event there. The three months around the chosen one are read (`CalendarGrid.loadRange`) so a swipe shows filled pages.
 - **Week, 3-day style and Day** (`TimeGridView`, `TimeGridBlocks`, `TimeGridGestures`, math in `TimeGridMath`). Two fingers change the hour height (36 to 150 dp, remembered); the grid opens scrolled to just before now;
   **long press and drag on empty time** makes a block in 15 minute steps with a live ghost and the time written on it; **long press an event** to move it (across days too); **drag its bottom edge** to stretch it. Every
   change is one `Intent.EventRescheduled`, written through `CalendarRepository.move` with Undo in the snackbar. Repeating events and read-only calendars are not dragged (open them to edit). The all-day row opens with "+N more".
