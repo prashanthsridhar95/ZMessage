@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -143,10 +145,33 @@ private fun Header(state: State, onIntent: (Intent) -> Unit) {
         )
         TodayButton(state.today.dayOfMonth) { onIntent(Intent.TodayTapped) }
         SuiteGlyphButton(SuiteIcons.Search, "Search events", { onIntent(Intent.SheetOpened(Sheet.Search)) })
-        SuiteGlyphButton(
-            SuiteIcons.Tune, if (filtered) "Calendars and layers, some changed" else "Calendars and layers",
-            { onIntent(Intent.SheetOpened(Sheet.Calendars)) }, dot = filtered
-        )
+        CalendarMenu(filtered, onIntent)
+    }
+}
+
+/** The "more" button: the calendars and layers to show, and Calendar's own settings page. A dot says some calendars are hidden. */
+@Composable
+private fun CalendarMenu(filtered: Boolean, onIntent: (Intent) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        val label = if (filtered) "More options, some calendars hidden" else "More options"
+        SuiteGlyphButton(SuiteIcons.More, label, { open = true }, dot = filtered)
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text("Calendars and layers") },
+                onClick = {
+                    open = false
+                    onIntent(Intent.SheetOpened(Sheet.Calendars))
+                }
+            )
+            DropdownMenuItem(
+                text = { Text("Settings") },
+                onClick = {
+                    open = false
+                    onIntent(Intent.SheetOpened(Sheet.Settings))
+                }
+            )
+        }
     }
 }
 

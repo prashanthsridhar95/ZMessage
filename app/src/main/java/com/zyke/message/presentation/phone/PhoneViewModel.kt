@@ -49,10 +49,9 @@ class PhoneViewModel(
     simIso: String?,
     localeIso: String?,
     private val clock: () -> Long = System::currentTimeMillis,
-    private val zone: () -> ZoneId = { ZoneId.systemDefault() },
-    startOnDialer: Boolean = false
+    private val zone: () -> ZoneId = { ZoneId.systemDefault() }
 ) : MviViewModel<State, Intent, Effect>(
-    initialState(deps, initialLink, simIso, localeIso, startOnDialer)
+    initialState(deps, initialLink, simIso, localeIso)
 ) {
     private val actions = PhoneActions(deps, { currentState() }, { reduce(it) }, { emitEffect(it) })
     private var entries: List<CallLogEntry> = emptyList()
@@ -93,6 +92,8 @@ class PhoneViewModel(
             Intent.OpenContactsApp -> actions.openContactsApp()
             Intent.OpenDefaultPhone -> reduce { copy(defaultPhoneOpen = true) }
             Intent.CloseDefaultPhone -> reduce { copy(defaultPhoneOpen = false) }
+            Intent.OpenSettings -> reduce { copy(settingsOpen = true) }
+            Intent.CloseSettings -> reduce { copy(settingsOpen = false) }
             is Intent.ChooseApp -> actions.chooseApp(intent.app)
             is Intent.Menu -> reduce { copy(dialog = Dialog.Menu(intent.target)) }
             is Intent.History -> openHistory(intent.target)
@@ -291,12 +292,11 @@ class PhoneViewModel(
         private val deps: PhoneDependencies,
         private val link: SuiteLink?,
         private val simIso: String?,
-        private val localeIso: String?,
-        private val startOnDialer: Boolean = false
+        private val localeIso: String?
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T =
-            PhoneViewModel(callLog, contacts, deps, link, simIso, localeIso, startOnDialer = startOnDialer) as T
+            PhoneViewModel(callLog, contacts, deps, link, simIso, localeIso) as T
     }
 
     private companion object {
@@ -306,14 +306,15 @@ class PhoneViewModel(
         const val SEARCH_LIMIT = 20
         const val SEARCH_DELAY_MS = 150L
 
-        fun initialState(deps: PhoneDependencies, link: SuiteLink?, simIso: String?, localeIso: String?, startOnDialer: Boolean): State {
+        fun initialState(deps: PhoneDependencies, link: SuiteLink?, simIso: String?, localeIso: String?): State {
             val country = CallingCodes.byIso(deps.preferences.countryIso()) ?: CallingCodes.defaultFor(simIso, localeIso)
             val pad = DialerContract.State(country = country)
             val typed = (link as? SuiteLink.Dial)?.let { pad.pasted(it.number) } ?: pad
             return State(
                 dismissedCallBacks = deps.dismissals.dismissed.value,
-                tab = if (startOnDialer || link is SuiteLink.Dial) Tab.DIALER else Tab.HOME,
-                demo = deps.demo, pad = typed, contactsReady = SuiteApps.CONTACTS.ready,
+                // The Phone app always opens on the dial pad, the way people reach for it.
+                tab = Tab.DIALER,
+                demo = deps.demo, pad = typed, carrier = CallingCodes.byIso(simIso), contactsReady = SuiteApps.CONTACTS.ready,
                 canCall = deps.placer.capability() != CallCapability.NONE
             )
         }

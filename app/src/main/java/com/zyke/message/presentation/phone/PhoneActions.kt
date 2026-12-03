@@ -52,7 +52,8 @@ internal class PhoneActions(
     private val emit: (Effect) -> Unit
 ) {
     private var pendingCall: String? = null
-    private var countryHinted = false
+    /** The calling code of the SIM's carrier, else the country chosen in settings. */
+    private fun carrierCode(): String = (state().carrier ?: state().pad.country).code
     private var pendingWrite: (() -> Unit)? = null
 
     /** The permission snapshot the screens are drawn from (everything granted in Demo mode, where nothing real is touched). */
@@ -102,25 +103,21 @@ internal class PhoneActions(
     }
 
     fun whatsApp(number: String) {
-        val digits = SuiteLinks.whatsApp(number, state().pad.country.code)?.digits
+        val digits = SuiteLinks.whatsApp(number, carrierCode())?.digits
         if (digits == null) emit(Effect.ShowMessage(NO_WHATSAPP)) else openChat(DialNumber.chatUri(digits))
     }
 
     /**
-     * WhatsApp needs an international number, so a number typed without a plus gets the default country code (the person's choice in Zyke
-     * Message's settings, else the SIM's and the network's country, else the locale's) without asking. The first time that happens in a visit
-     * the person is told which code was used. Calls never get a code: they dial exactly what was typed.
+     * WhatsApp needs an international number, so a number typed without a plus gets the carrier's country code (the SIM's; the country
+     * chosen in settings only without a SIM), without asking or saying so. Calls never get a code: they dial exactly what was typed.
      */
     fun whatsAppTyped() {
         val pad = state().pad
-        val digits = DialNumber.international(pad.digits, pad.country.code)
+        // No code typed means the carrier's country, like a call; a typed "+44" or "0044" wins.
+        val digits = DialNumber.international(pad.digits, carrierCode())
         if (digits == null) {
             emit(Effect.ShowMessage(NO_WHATSAPP))
             return
-        }
-        if (!pad.digits.startsWith("+") && !pad.digits.startsWith("00") && !countryHinted) {
-            countryHinted = true
-            emit(Effect.ShowMessage("Opening with +${pad.country.code}. Change it in Zyke Message's settings."))
         }
         openChat(DialNumber.chatUri(digits))
     }

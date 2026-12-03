@@ -145,7 +145,7 @@ class ContactsProviderReader(
     private fun lookupByPhone(number: String, prefs: ContactsPreferences): ContactSummary? {
         val uri = Uri.withAppendedPath(PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number))
         val id = resolver.rows(uri, arrayOf(PhoneLookup.CONTACT_ID)) { c -> c.long(0) }.firstOrNull() ?: return null
-        return summaries(Contacts.CONTENT_URI, "${Contacts._ID}=$id", prefs).firstOrNull()
+        return summaries(Contacts.CONTENT_URI, "${Contacts._ID}=$id", prefs, visibleOnly = false).firstOrNull()
     }
 
     private fun numberMatches(text: String, prefs: ContactsPreferences): List<ContactSummary> {
@@ -155,19 +155,23 @@ class ContactsProviderReader(
             arrayOf(Phone.CONTACT_ID)
         ) { c -> c.long(0) }.toSet()
         if (ids.isEmpty()) return emptyList()
-        return summaries(Contacts.CONTENT_URI, "${Contacts._ID} IN (${ids.joinToString(",")})", prefs)
+        return summaries(Contacts.CONTENT_URI, "${Contacts._ID} IN (${ids.joinToString(",")})", prefs, visibleOnly = false)
     }
 
-    private fun summaries(uri: Uri, selection: String?, prefs: ContactsPreferences): List<ContactSummary> {
+    /**
+     * [visibleOnly] keeps to the contacts the person's lists show (Google's "visible group"). A number's lookup does not: a saved contact is
+     * that number's owner whether or not it sits in a visible group, so History never offers to save someone already saved.
+     */
+    private fun summaries(uri: Uri, selection: String?, prefs: ContactsPreferences, visibleOnly: Boolean = true): List<ContactSummary> {
         val family = prefs.displayAs == NameOrder.FAMILY_FIRST
         val nameColumn = if (family) Contacts.DISPLAY_NAME_ALTERNATIVE else Contacts.DISPLAY_NAME_PRIMARY
         val sortColumn = if (prefs.sortBy == NameOrder.FAMILY_FIRST) Contacts.SORT_KEY_ALTERNATIVE else Contacts.SORT_KEY_PRIMARY
         val numbers = primaryNumbers()
         val kinds = accountKinds()
-        val visible = "${Contacts.IN_VISIBLE_GROUP}=1"
+        val visible = "${Contacts.IN_VISIBLE_GROUP}=1".takeIf { visibleOnly }
         return resolver.rows(
             uri, arrayOf(Contacts._ID, Contacts.LOOKUP_KEY, nameColumn, Contacts.STARRED, Contacts.PHOTO_ID),
-            listOfNotNull(visible, selection).joinToString(" AND "), null, "$sortColumn ASC"
+            listOfNotNull(visible, selection).joinToString(" AND ").ifEmpty { null }, null, "$sortColumn ASC"
         ) { c ->
             val id = c.long(0)
             ContactSummary(

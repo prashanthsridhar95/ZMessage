@@ -67,8 +67,7 @@ class PhoneActivity : SuiteAppActivity(SuiteApps.PHONE) {
             ),
             link = com.zyke.message.presentation.suite.SuiteIntents.linkOf(intent),
             simIso = simCountry(),
-            localeIso = Locale.getDefault().country,
-            startOnDialer = intent.getBooleanExtra(EXTRA_OPEN_DIALER, false)
+            localeIso = Locale.getDefault().country
         )
     }
 
@@ -98,6 +97,7 @@ class PhoneActivity : SuiteAppActivity(SuiteApps.PHONE) {
         val photos = remember { container.contactPhotos }
         CompositionLocalProvider(LocalPhonePhotos provides photos) {
             PhoneScreen(state, snackbar, viewModel::onIntent)
+            if (state.settingsOpen) PhoneSettingsOverlay(viewModel::onIntent) { viewModel.onIntent(PhoneIntent.CloseSettings) }
             if (state.defaultPhoneOpen) DefaultPhoneOverlay(defaultPhone) { viewModel.onIntent(PhoneIntent.CloseDefaultPhone) }
         }
     }

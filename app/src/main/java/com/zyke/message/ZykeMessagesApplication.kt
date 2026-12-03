@@ -52,7 +52,7 @@ class ZykeMessagesApplication : Application() {
             recordings, com.zyke.message.data.phone.recording.RecordingPrefs(this), microphone, System::currentTimeMillis
         )
         com.zyke.message.domain.phone.recording.AppRecordingPlayers.install {
-            com.zyke.message.data.phone.recording.MediaPlayerRecordingPlayer()
+            com.zyke.message.data.phone.recording.MediaPlayerRecordingPlayer(this)
         }
         com.zyke.message.domain.phone.incall.AppCallContextSources.install(
             com.zyke.message.data.phone.CallContextAdapter({ container.callLog }, { container.messagePreviews })

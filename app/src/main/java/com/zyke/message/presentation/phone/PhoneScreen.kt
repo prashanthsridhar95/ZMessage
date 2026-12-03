@@ -70,7 +70,7 @@ fun PhoneScreen(state: State, snackbar: SnackbarHostState, onIntent: (Intent) ->
 private class TabSpec(val tab: Tab, val label: String, val icon: Int)
 
 private val Tabs = listOf(
-    TabSpec(Tab.HOME, "Home", SuiteIcons.People),
+    TabSpec(Tab.HOME, "Home", SuiteIcons.Home),
     TabSpec(Tab.DIALER, "Dialer", SuiteIcons.Keypad),
     TabSpec(Tab.HISTORY, "History", SuiteIcons.Recents)
 )

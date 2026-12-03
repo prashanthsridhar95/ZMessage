@@ -1,5 +1,6 @@
 package com.zyke.message.presentation.phone
 
+import com.zyke.message.domain.dialer.CallingCountry
 import com.zyke.message.domain.contacts.ContactSummary
 import com.zyke.message.domain.dialer.WhatsAppApp
 import com.zyke.message.domain.phone.CallBack
@@ -73,10 +74,12 @@ object PhoneContract {
     }
 
     data class State(
-        val tab: Tab = Tab.HOME,
+        val tab: Tab = Tab.DIALER,
         val demo: Boolean = false,
         val access: PhoneAccess = PhoneAccess(),
         val pad: DialerContract.State,
+        /** The country of the SIM's carrier: a number typed without a code is in it (WhatsApp included). Null without a SIM. */
+        val carrier: CallingCountry? = null,
         val suggestions: List<ContactSummary> = emptyList(),
         val recents: Recents = Recents(),
         val favourites: List<ContactSummary> = emptyList(),
@@ -95,7 +98,9 @@ object PhoneContract {
         val pendingDelete: Set<Long> = emptySet(),
         val canCall: Boolean = true,
         /** The Default phone app page (docs/SUITE.md, phase 2) is open over the tabs. */
-        val defaultPhoneOpen: Boolean = false
+        val defaultPhoneOpen: Boolean = false,
+        /** Zyke Phone's settings page is open over the tabs. */
+        val settingsOpen: Boolean = false
     ) {
         /** The History dialog's target, refreshed from the live log so a delete shows at once. */
         val historyTarget: Target? get() = (dialog as? Dialog.History)?.target
@@ -124,6 +129,8 @@ object PhoneContract {
         data object OpenContactsApp : Intent
         data object OpenDefaultPhone : Intent
         data object CloseDefaultPhone : Intent
+        data object OpenSettings : Intent
+        data object CloseSettings : Intent
         data class ChooseApp(val app: WhatsAppApp) : Intent
 
         data class Menu(val target: Target) : Intent

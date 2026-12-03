@@ -116,7 +116,7 @@ internal fun MonthView(state: State, onIntent: (Intent) -> Unit, modifier: Modif
             if (monthOf(page) != shownMonth) onIntent(Intent.MonthSettled(monthOf(page)))
         }
     }
-    HorizontalPager(pager, modifier.fillMaxSize().padding(bottom = suiteBottomInset()), key = { it }) { page ->
+    HorizontalPager(pager, modifier.fillMaxSize(), key = { it }) { page ->
         val shown = monthOf(page)
         val weeks = remember(shown, state.firstDay) { CalendarGrid.monthWeeks(shown, state.firstDay) }
         MonthGrid(state, weeks, shown, onIntent, { dayOpen = true }, Modifier.fillMaxSize())

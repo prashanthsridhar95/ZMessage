@@ -135,13 +135,11 @@ class PhoneViewModelTest {
         assertEquals(listOf("9876543210"), rig.placer.placed)
     }
 
-    @Test fun theWhatsAppButtonOpensTheChatOfTheTypedNumberWithTheChosenCountry() = runTest {
+    @Test fun theWhatsAppButtonOpensTheChatOfTheTypedNumberInTheCarriersCountryWithoutAsking() = runTest {
         val rig = rig()
         rig.type("9876543210")
         rig.vm.onIntent(Intent.WhatsAppTyped)
-        val effects = rig.vm.effects.take(2).toList()
-        assertTrue("the first time, the code that was used is said", (effects[0] as Effect.ShowMessage).text.startsWith("Opening with +91"))
-        assertEquals(Effect.LaunchWhatsApp("https://wa.me/919876543210", "com.whatsapp"), effects[1])
+        assertEquals(Effect.LaunchWhatsApp("https://wa.me/919876543210", "com.whatsapp"), rig.vm.effects.first())
     }
 
     @Test fun aNumberTypedWithAPlusOpensWhatsAppWithoutAnyHintAndPasteAnswersWhenThereIsNoNumber() = runTest {
@@ -187,8 +185,8 @@ class PhoneViewModelTest {
         assertTrue(rig.vm.state.value.recents.highlighted.isEmpty())
     }
 
-    @Test fun theAppOpensOnHomeAndALinkOrADialRequestOpensTheDialer() {
-        assertEquals(Tab.HOME, rig().vm.state.value.tab)
+    @Test fun theAppOpensOnTheDialerAndADialRequestFillsIt() {
+        assertEquals(Tab.DIALER, rig().vm.state.value.tab)
         val rig = rig()
         rig.vm.onIntent(Intent.Link(SuiteLink.Dial("9876543210")))
         assertEquals(Tab.DIALER, rig.vm.state.value.tab)

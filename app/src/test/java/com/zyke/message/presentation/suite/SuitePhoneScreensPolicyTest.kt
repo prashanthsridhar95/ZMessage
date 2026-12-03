@@ -61,9 +61,10 @@ class SuitePhoneScreensPolicyTest {
         val row = set.declaring("fun HistoryRow").code
         assertTrue("it opens in place", "SuiteExpand(expanded)" in row && "RowActions(" in row && "SwipeToContact(" in row)
         val actions = set.declaring("fun RowActions").code
-        for (action in listOf("\"Call\"", "\"WhatsApp\"", "\"Message\"", "\"Save\"", "\"Info\"", "\"Delete\"")) {
+        for (action in listOf("\"WhatsApp\"", "\"Message\"", "\"Save\"", "\"Contact\"", "\"History\"", "\"Delete\"")) {
             assertTrue("$action is an action of an open row", action in actions)
         }
+        assertTrue("one row of equal columns, never wrapping", "Modifier.weight(1f)" in actions && "FlowRow(" !in actions)
         val swipe = set.declaring("fun SwipeToContact").code
         assertTrue("the swipe ticks at its line and always springs back", "haptics.tick()" in swipe && "confirmValueChange" in swipe)
         assertTrue("delete keeps its Undo", "Intent.Delete(group.ids)" in actions)
