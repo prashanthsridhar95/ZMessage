@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -94,14 +95,14 @@ private val NumberSize = 24.dp
 private val NumberArea = 28.dp
 private val TickWidth = 3.dp
 private val WeekNumberWidth = 24.dp
-private const val LINE_SP = 10f
+private const val LINE_SP = 11f
 private const val LINE_FACTOR = 1.3f
-private const val DEFAULT_PANEL_SHARE = 0.42f
+private const val DEFAULT_PANEL_SHARE = 0.34f
 private const val LEAST_PANEL_SHARE = 0.2f
 private const val MOST_PANEL_SHARE = 0.78f
 private const val STEP_PANEL_SHARE = 0.15f
-private const val COMPACT_LINE_SP = 9f
-private const val CHIP_ALPHA = 0.26f
+private const val COMPACT_LINE_SP = 10f
+private const val CHIP_ALPHA = 0.3f
 private const val MONTH_PAGES = 3600
 private const val PARALLAX_DP = 36
 private const val STOP_TOLERANCE = 0.01f
@@ -226,11 +227,7 @@ private fun DayCell(state: State, date: LocalDate, month: YearMonth, modifier: M
     val isSelected = date == state.selected
     val description = remember(date, state.today, events.size, bills.size) { daySpoken(date, state.today, events.size, bills.size) }
     val haptics = rememberHaptics()
-    val fill = when {
-        isSelected -> colors.washStrong
-        lines.isNotEmpty() -> colors.wash
-        else -> Color.Transparent
-    }
+    val fill = if (isSelected && !isToday) colors.wash else Color.Transparent
     BoxWithConstraints(
         modifier.background(fill)
             .drawBehind {
@@ -269,7 +266,7 @@ private fun DayCell(state: State, date: LocalDate, month: YearMonth, modifier: M
 private fun DayNumber(date: LocalDate, isToday: Boolean, inMonth: Boolean) {
     val colors = SuiteTheme.colors
     Box(
-        Modifier.padding(start = Spacing.xs / 2).size(NumberSize).clip(PebbleShape)
+        Modifier.padding(start = Spacing.xs / 2, top = 2.dp).size(NumberSize).clip(CircleShape)
             .background(if (isToday) colors.accent else Color.Transparent),
         contentAlignment = Alignment.Center
     ) {
@@ -304,7 +301,8 @@ private fun CellLines(lines: List<CellLine>, room: Int, lineHeight: Dp, lineSp: 
         ) {
             Box(Modifier.width(TickWidth).fillMaxHeight().background(line.color))
             Text(
-                line.label, Modifier.padding(start = 2.dp), maxLines = 1, overflow = TextOverflow.Clip, color = SuiteTheme.colors.ink,
+                line.label, Modifier.padding(start = 3.dp, end = 2.dp), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                color = SuiteTheme.colors.ink,
                 style = SuiteType.caption.copy(fontSize = lineSp.sp, lineHeight = (lineSp * LINE_FACTOR).sp)
             )
         }

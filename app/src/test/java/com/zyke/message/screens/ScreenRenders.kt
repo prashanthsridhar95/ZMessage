@@ -100,6 +100,7 @@ class ScreenRenders {
             }
         }
         compose.mainClock.advanceTimeBy(SETTLE_MS)
+        compose.waitForIdle()
         compose.onRoot().captureRoboImage("screens/$name.png")
     }
 

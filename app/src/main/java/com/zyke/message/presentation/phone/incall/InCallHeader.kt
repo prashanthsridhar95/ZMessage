@@ -57,7 +57,9 @@ private const val RING_ALPHA = 0.55f
 @Composable
 internal fun CallTitle(call: CallInfo, now: Long, modifier: Modifier = Modifier) {
     val colors = SuiteTheme.colors
-    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+    Column(
+        modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+    ) {
         CallText.label(call)?.let { label ->
             Text(
                 label, Modifier.clip(CircleShape).background(colors.washStrong).padding(horizontal = Spacing.lg, vertical = Spacing.xs),

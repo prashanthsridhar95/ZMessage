@@ -89,7 +89,9 @@ internal fun CallControl(
     val scheme = MaterialTheme.colorScheme
     val onFill = if (alert) scheme.error else scheme.inverseSurface
     val onInk = if (alert) scheme.onError else scheme.inverseOnSurface
-    val fill by animateColorAsState(if (on) onFill else scheme.surfaceContainerHighest, motion.tween(Motion.QUICK_MS), label = "control-fill")
+    val fill by animateColorAsState(
+        if (on) onFill else scheme.surfaceContainerHighest, motion.tween(Motion.QUICK_MS), label = "control-fill"
+    )
     val ink by animateColorAsState(if (on) onInk else scheme.onSurface, motion.tween(Motion.QUICK_MS), label = "control-ink")
     Column(
         modifier.alpha(if (enabled) 1f else DISABLED_ALPHA).heightIn(min = ControlButton)

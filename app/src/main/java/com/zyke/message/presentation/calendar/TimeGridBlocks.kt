@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.zyke.message.domain.calendar.BlockDetail
 import com.zyke.message.domain.calendar.DeviceEvent
 import com.zyke.message.domain.calendar.EventFormat
@@ -64,6 +65,8 @@ private const val MINUTES_PER_HOUR = 60f
 private val TickWidth = 3.dp
 private val HandleZone = 18.dp
 private val MinResizeHeight = 40.dp
+private val NarrowBlock = 64.dp
+private const val NARROW_SP = 11f
 
 /** What a block of the grid needs from the grid around it to be dragged. */
 internal class BlockDragging(
@@ -103,20 +106,33 @@ internal fun EventBlock(
             .then(if (editable != null) Modifier.moveByLongPress(event, editable, drag) else Modifier)
     ) {
         Box(Modifier.width(TickWidth).fillMaxSize().background(color))
-        BlockText(event, height, state.zone, Modifier.padding(start = TickWidth + 4.dp, end = 3.dp, top = 2.dp))
-        if (editable != null && height >= MinResizeHeight) ResizeHandle(event, editable, drag, Modifier.align(Alignment.BottomCenter))
+        BlockText(event, height, width < NarrowBlock, state.zone, Modifier.padding(start = TickWidth + 3.dp, end = 2.dp, top = 2.dp))
+        if (editable != null && height >= MinResizeHeight) {
+            ResizeHandle(event, editable, drag, Modifier.align(Alignment.BottomCenter), shown = dimmed)
+        }
     }
 }
 
+/**
+ * What a block says. A wide block gives the title, then the time and place as height allows; a narrow one (a week's column) wraps the title
+ * over every line it has instead of cutting it to a few letters, the way a paper diary would.
+ */
 @Composable
-private fun BlockText(event: DeviceEvent, height: Dp, zone: java.time.ZoneId, modifier: Modifier) {
+private fun BlockText(event: DeviceEvent, height: Dp, narrow: Boolean, zone: java.time.ZoneId, modifier: Modifier) {
     val state = SuiteTheme.colors
-    val detail = TimeGridMath.detailFor(height.value, LINE_DP)
+    val detail = if (narrow) BlockDetail.TITLE else TimeGridMath.detailFor(height.value, LINE_DP)
     val h24 = LocalH24.current
+    val lines = maxOf(1, (height.value / LINE_DP).toInt())
+    val titleLines = when (detail) {
+        BlockDetail.TITLE -> lines
+        BlockDetail.TITLE_TIME -> maxOf(1, lines - 1)
+        BlockDetail.TITLE_TIME_PLACE -> maxOf(1, lines - 2)
+    }
+    val style = if (narrow) SuiteType.caption.copy(fontSize = NARROW_SP.sp, lineHeight = (NARROW_SP + 2).sp) else SuiteType.caption
     Column(modifier.clearAndSetSemantics { }) {
         Text(
-            event.title.ifBlank { "(No title)" }, style = SuiteType.caption, fontWeight = FontWeight.SemiBold, color = state.ink,
-            maxLines = if (detail == BlockDetail.TITLE) 1 else 2, overflow = TextOverflow.Ellipsis
+            event.title.ifBlank { "(No title)" }, style = style, fontWeight = FontWeight.SemiBold, color = state.ink,
+            maxLines = titleLines, overflow = TextOverflow.Ellipsis
         )
         if (detail != BlockDetail.TITLE) {
             Text(
@@ -158,9 +174,9 @@ private fun Modifier.moveByLongPress(event: DeviceEvent, base: MinuteSpan, drag:
         )
     }
 
-/** The strip at the bottom of a block that stretches its end; a small pill shows where. */
+/** The strip at the bottom of a block that stretches its end; a small pill shows it while the block is being changed. */
 @Composable
-private fun ResizeHandle(event: DeviceEvent, base: MinuteSpan, drag: BlockDragging, modifier: Modifier) {
+private fun ResizeHandle(event: DeviceEvent, base: MinuteSpan, drag: BlockDragging, modifier: Modifier, shown: Boolean) {
     Box(
         modifier.fillMaxWidth().height(HandleZone).pointerInput(event.id, event.endMillis, drag.dayIndex, drag.hourPx) {
             var dy = 0f
@@ -185,7 +201,7 @@ private fun ResizeHandle(event: DeviceEvent, base: MinuteSpan, drag: BlockDraggi
         },
         contentAlignment = Alignment.BottomCenter
     ) {
-        Box(Modifier.padding(bottom = 3.dp).width(20.dp).height(3.dp).clip(CircleShape).background(SuiteTheme.colors.muted))
+        if (shown) Box(Modifier.padding(bottom = 3.dp).width(20.dp).height(3.dp).clip(CircleShape).background(SuiteTheme.colors.muted))
     }
 }
 

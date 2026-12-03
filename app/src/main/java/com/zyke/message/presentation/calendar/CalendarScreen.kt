@@ -1,6 +1,12 @@
 package com.zyke.message.presentation.calendar
 
 import androidx.compose.foundation.background
+import com.zyke.message.presentation.common.heading
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,14 +40,12 @@ import com.zyke.message.presentation.common.AppBottomBar
 import com.zyke.message.presentation.common.BottomBarItem
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.common.tappable
-import com.zyke.message.presentation.suite.PebbleShape
 import com.zyke.message.presentation.suite.SuiteFab
 import com.zyke.message.presentation.suite.SuiteGlyphButton
 import com.zyke.message.presentation.suite.SuiteIcons
 import com.zyke.message.presentation.suite.SuiteMetrics
 import com.zyke.message.presentation.suite.SuiteTabSwap
 import com.zyke.message.presentation.suite.SuiteTheme
-import com.zyke.message.presentation.suite.SuiteTopBar
 import com.zyke.message.presentation.suite.SuiteType
 import com.zyke.message.presentation.suite.aboveBar
 import com.zyke.message.presentation.suite.suiteBottomInset
@@ -51,12 +55,12 @@ import java.util.Locale
 
 private val TodaySize = 32.dp
 private const val FAB_SCROLL_SLOP = 2f
-private val NotCollapsed: () -> Float = { 0f }
 
 /**
- * The calendar itself, in the suite's language (docs/SUITE_DESIGN.md): the large title (the month, with the year under it) and its three buttons,
+ * The calendar itself, in the suite's language (docs/SUITE_DESIGN.md): one compact row with the period and its three buttons,
  * the chosen view filling the height, the bottom bar (Zyke Message's own) that switches the view and, over the lists, the "Event" button.
- * The month has its own Add in the day panel, so it shows no floating button.
+ * The month has its own Add in the day panel, so it shows no floating button; over a time grid the button is a plain circle, so it hides
+ * as little of the hours as it can.
  */
 @Composable
 internal fun CalendarScreen(state: State, onIntent: (Intent) -> Unit, modifier: Modifier = Modifier) {
@@ -94,7 +98,7 @@ internal fun CalendarScreen(state: State, onIntent: (Intent) -> Unit, modifier: 
             if (!month) {
                 SuiteFab(
                     "Event", SuiteIcons.Add, { onIntent(Intent.NewEventTapped(state.selected)) },
-                    Modifier.align(Alignment.BottomEnd).aboveBar(), expanded = fabExpanded
+                    Modifier.align(Alignment.BottomEnd).aboveBar(), expanded = fabExpanded && state.view == ViewMode.AGENDA
                 )
             }
         }
@@ -116,16 +120,27 @@ private fun viewIcon(view: ViewMode): Int = when (view) {
     ViewMode.AGENDA -> SuiteIcons.Agenda
 }
 
+/**
+ * One compact row like every good calendar: the period on the left (month and year, or the week's dates), today, search and the calendars on
+ * the right. Nothing floats over the title, and the grid gets the height.
+ */
 @Composable
 private fun Header(state: State, onIntent: (Intent) -> Unit) {
-    val month = state.view == ViewMode.MONTH
-    val title = if (month) {
-        state.anchor.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.getDefault())
+    val title = if (state.view == ViewMode.MONTH || state.view == ViewMode.AGENDA) {
+        state.anchor.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.getDefault()) + " " + state.anchor.year
     } else {
         CalendarGrid.title(state.view, state.anchor, state.firstDay)
     }
     val filtered = state.settings.hiddenCalendarIds.isNotEmpty() || state.settings.showBills
-    SuiteTopBar(title, NotCollapsed, subtitle = if (month) state.anchor.year.toString() else null) {
+    Row(
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).statusBarsPadding()
+            .padding(start = SuiteMetrics.gutter, end = Spacing.sm, top = Spacing.sm, bottom = Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            title, Modifier.weight(1f).heading(), style = SuiteType.headline, fontWeight = FontWeight.Bold, maxLines = 1,
+            softWrap = false, overflow = TextOverflow.Ellipsis
+        )
         TodayButton(state.today.dayOfMonth) { onIntent(Intent.TodayTapped) }
         SuiteGlyphButton(SuiteIcons.Search, "Search events", { onIntent(Intent.SheetOpened(Sheet.Search)) })
         SuiteGlyphButton(
@@ -135,7 +150,7 @@ private fun Header(state: State, onIntent: (Intent) -> Unit) {
     }
 }
 
-/** Jumps to today: a pebble with today's date on it, in a 48 dp target. */
+/** Jumps to today: an outlined square with today's date on it, in a 48 dp target. */
 @Composable
 private fun TodayButton(day: Int, onClick: () -> Unit) {
     val colors = SuiteTheme.colors
@@ -144,8 +159,11 @@ private fun TodayButton(day: Int, onClick: () -> Unit) {
             .clearAndSetSemantics { contentDescription = "Today" },
         contentAlignment = Alignment.Center
     ) {
-        Box(Modifier.size(TodaySize).clip(PebbleShape).background(colors.washStrong), contentAlignment = Alignment.Center) {
-            Text(day.toString(), style = SuiteType.caption, fontWeight = FontWeight.Bold, color = colors.accentInk, maxLines = 1)
+        Box(
+            Modifier.size(TodaySize).clip(RoundedCornerShape(6.dp)).border(2.dp, colors.ink, RoundedCornerShape(6.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(day.toString(), style = SuiteType.caption, fontWeight = FontWeight.Bold, color = colors.ink, maxLines = 1)
         }
     }
 }

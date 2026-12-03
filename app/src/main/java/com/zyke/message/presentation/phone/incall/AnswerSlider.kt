@@ -76,7 +76,8 @@ internal fun SlideToAnswer(label: String, description: String, onAnswer: () -> U
     val shimmer = rememberShimmerSweep(true)
     val bandColor = colors.paper.copy(alpha = SHIMMER_ALPHA)
     BoxWithConstraints(
-        modifier.fillMaxWidth().height(TrackHeight).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest).drawBehind {
+        modifier.fillMaxWidth().height(TrackHeight).clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest).drawBehind {
             val reach = offset.value + (ThumbSize + ThumbInset * 2).toPx()
             drawRect(colors.accent.copy(alpha = FILL_ALPHA), size = Size(reach, size.height))
         }.drawWithContent {

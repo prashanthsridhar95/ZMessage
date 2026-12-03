@@ -10,9 +10,10 @@ class SuiteCalendarPolicyTest {
     private val calendar = Sources.presentation("calendar")
 
     @Test
-    fun theAgendaIsADatePebbleBesideATrayPerDay() {
+    fun theAgendaIsADateColumnBesideTintedCards() {
         val agenda = calendar.body("fun AgendaDayBlock")
-        assertTrue("a pebble and a tray per day", "DatePebble(" in agenda && "background(colors.tray)" in agenda)
+        assertTrue("a date column and a tinted card per event", "DatePebble(" in agenda && "AgendaCard(" in agenda)
+        assertFalse("no tray around the cards", "colors.tray" in agenda)
         assertTrue("an empty list is the shared empty state", "SuiteEmptyState(" in calendar.body("fun AgendaView"))
     }
 
