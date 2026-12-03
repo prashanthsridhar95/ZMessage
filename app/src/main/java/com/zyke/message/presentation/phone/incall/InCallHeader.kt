@@ -69,6 +69,10 @@ internal fun CallTitle(call: CallInfo, now: Long, modifier: Modifier = Modifier)
         CallStatusLine(call, now)
         Text(CallText.title(call), Modifier.fillMaxWidth(), style = SuiteType.display, textAlign = TextAlign.Center, maxLines = 2)
         CallText.subtitle(call)?.let { Text(it, style = SuiteType.body, color = colors.muted, textAlign = TextAlign.Center, maxLines = 1) }
+        // CNAP: a name the network sent for someone who is not a contact says where it came from.
+        CallText.networkNote(call, saved = false)?.let {
+            Text(it, style = SuiteType.caption, color = colors.muted, textAlign = TextAlign.Center, maxLines = 1)
+        }
     }
 }
 

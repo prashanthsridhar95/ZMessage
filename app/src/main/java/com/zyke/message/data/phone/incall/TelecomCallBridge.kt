@@ -1,5 +1,6 @@
 package com.zyke.message.data.phone.incall
 
+import com.zyke.message.domain.phone.AppNetworkCallerNames
 import android.content.Context
 import android.content.Intent
 import android.telecom.Call
@@ -87,6 +88,11 @@ class TelecomCallBridge private constructor(context: Context) : InCallRepository
             if (tracked.endedAt == 0L && TelecomCallMapper.rawState(call) == Call.STATE_DISCONNECTED) tracked.endedAt = now
             if (TelecomCallMapper.rawState(call) == Call.STATE_SELECT_PHONE_ACCOUNT) loadChoices(tracked)
             TelecomCallMapper.info(call, tracked, idOf)
+        }
+        // CNAP: the network's name for an incoming caller is kept (per number, on this phone) so Recents can name them later.
+        infos.forEach { info ->
+            val name = info.networkName
+            if (name != null && info.number.isNotBlank()) runCatching { AppNetworkCallerNames.remember(info.number, name) }
         }
         state.value = InCallSnapshot(infos, audio)
         CallGuard.counts(infos.size, infos.count { it.isLive })

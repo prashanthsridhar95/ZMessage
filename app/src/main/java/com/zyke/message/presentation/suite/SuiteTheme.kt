@@ -17,6 +17,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.zyke.message.domain.model.AppAccent
 import com.zyke.message.domain.suite.SuiteApps
 import com.zyke.message.presentation.theme.LocalTrueBlack
 import com.zyke.message.presentation.theme.Spacing
@@ -43,10 +44,10 @@ object SuiteTheme {
 
 /** Provides the suite tokens, the matching Material scheme, the ink as the content colour and the paper behind the first frame. */
 @Composable
-fun SuiteTheme(app: SuiteApps, content: @Composable () -> Unit) {
+fun SuiteTheme(app: SuiteApps, accent: AppAccent? = null, content: @Composable () -> Unit) {
     val dark = isDarkScheme()
     val black = LocalTrueBlack.current
-    val colors = remember(app, dark, black) { SuitePalette.colors(app, dark, black) }
+    val colors = remember(app, dark, black, accent) { SuitePalette.colors(app, dark, black, accent) }
     val base = MaterialTheme.colorScheme
     val scheme = remember(base, colors) { base.withSuite(colors) }
     val view = LocalView.current

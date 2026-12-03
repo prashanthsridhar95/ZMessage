@@ -26,7 +26,9 @@ data class CallLogEntry(
     /** The package of the app the call went through (WhatsApp, Meet); null for a call on the phone network. */
     val viaPackage: String? = null,
     /** That app's name as the phone knows it ("WhatsApp"); null for a call on the phone network. */
-    val viaApp: String? = null
+    val viaApp: String? = null,
+    /** The name the mobile network sent with this caller's last call (CNAP), kept by Zyke; used only when nothing else names them. */
+    val networkName: String? = null
 ) {
     init {
         require(dateMillis >= 0) { "date" }

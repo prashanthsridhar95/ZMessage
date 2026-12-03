@@ -96,6 +96,10 @@ object RecentCalls {
     /** The text under a row's name: the label of the number's kind, else the number itself, else "Unknown". */
     fun subtitleNumber(group: RecentGroup): String = group.latest.numberLabel ?: group.number.ifBlank { UNKNOWN }
 
+    /** True when the row's name is only the one the network sent (CNAP): no contact and no name in the phone's log. */
+    fun namedByNetwork(group: RecentGroup): Boolean =
+        group.name != null && group.entries.none { it.name != null } && group.entries.any { it.networkName == group.name }
+
     /** What the row is titled: the name, else the number, else "Unknown caller". */
     fun title(group: RecentGroup): String = group.name ?: group.number.ifBlank { UNKNOWN_CALLER }
 
@@ -110,7 +114,8 @@ object RecentCalls {
     private fun makeGroup(run: List<CallLogEntry>, contactNames: Map<String, String>): RecentGroup {
         val number = run.first().number
         val saved = SuiteLinks.numberKey(number)?.let { contactNames[it] }
-        return RecentGroup(number, saved ?: run.firstNotNullOfOrNull { it.name }, run.toList())
+        val named = saved ?: run.firstNotNullOfOrNull { it.name } ?: run.firstNotNullOfOrNull { it.networkName }
+        return RecentGroup(number, named, run.toList())
     }
 
     private fun dayOf(millis: Long, zone: ZoneId): LocalDate = Instant.ofEpochMilli(millis).atZone(zone).toLocalDate()

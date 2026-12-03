@@ -32,7 +32,9 @@ import kotlinx.coroutines.withContext
  * Meet) are read like any other and carry the app's name, as Google's Phone app shows them.
  */
 class CallLogAdapter(context: Context, private val prefs: PhonePrefs,
-    private val clock: () -> Long = System::currentTimeMillis) : CallLogRepository {
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val networkNames: com.zyke.message.domain.phone.NetworkCallerNames = com.zyke.message.domain.phone.AppNetworkCallerNames
+) : CallLogRepository {
     private val resolver: ContentResolver = (context.applicationContext ?: context).contentResolver
     private val packages: PackageManager = (context.applicationContext ?: context).packageManager
     private val labels = java.util.concurrent.ConcurrentHashMap<String, String>()
@@ -119,10 +121,13 @@ class CallLogAdapter(context: Context, private val prefs: PhonePrefs,
             val date = cursor.getLong(COL_DATE).coerceAtLeast(0L)
             val unseen = cursor.getInt(COL_NEW) == 1 && date > seenUpTo
             val via = CallApps.packageOf(cursor.getString(COL_ACCOUNT)).takeIf { CallApps.isOtherApp(it) }
+            val number = cursor.getString(COL_NUMBER).orEmpty()
+            val cached = cursor.getString(COL_NAME)?.takeIf { it.isNotBlank() }
             out += CallLogEntry(
                 id = cursor.getLong(COL_ID),
-                number = cursor.getString(COL_NUMBER).orEmpty(),
-                name = cursor.getString(COL_NAME)?.takeIf { it.isNotBlank() },
+                number = number,
+                name = cached,
+                networkName = if (cached == null && number.isNotBlank()) networkNames.nameFor(number) else null,
                 type = type,
                 dateMillis = date,
                 durationSeconds = cursor.getLong(COL_DURATION).coerceAtLeast(0L),

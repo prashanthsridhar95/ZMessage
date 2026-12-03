@@ -85,6 +85,7 @@ internal fun CalendarSettingsPage(state: State, onIntent: (Intent) -> Unit) {
                     supporting = "Follows the view you used last"
                 )
             }
+            com.zyke.message.presentation.suite.SuiteColourTray()
             SettingsTray("Display") {
                 PickField(
                     "Density", CalendarDensity.entries.map { it.label }, settings.density.label,

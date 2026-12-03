@@ -37,6 +37,8 @@ class ZykeMessagesApplication : Application() {
         com.zyke.message.domain.suite.AppSuiteNavigator.install(com.zyke.message.presentation.suite.SuiteLauncher(this))
         com.zyke.message.domain.suite.AppSuiteIcons.install(com.zyke.message.data.suite.SuiteIconsAdapter(this))
         // The call ports hold no call until the phone binds the call service, which happens only while Zyke Phone is the default phone app.
+        // CNAP: the caller names the network sends, kept on this phone so Recents can name a caller who is not a contact.
+        com.zyke.message.domain.phone.AppNetworkCallerNames.install(com.zyke.message.data.phone.PrefsNetworkCallerNames(this))
         val calls = com.zyke.message.data.phone.incall.TelecomCallBridge.of(this)
         com.zyke.message.domain.phone.incall.AppInCall.install(calls, calls)
         com.zyke.message.domain.phone.incall.AppDialerRole.install(com.zyke.message.data.phone.incall.DialerRoleAdapter(this))

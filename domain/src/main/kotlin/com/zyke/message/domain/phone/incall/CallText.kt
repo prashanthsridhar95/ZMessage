@@ -25,6 +25,14 @@ object CallText {
         return if (name.isNotEmpty() && number.isNotEmpty() && name != number) number else null
     }
 
+    const val NETWORK_NAME = "Name from network"
+
+    /** The note under a name the network supplied (CNAP) for a caller who is not a saved contact, so it is not taken for one. */
+    fun networkNote(call: CallInfo, saved: Boolean): String? {
+        val network = call.networkName?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        return if (!saved && call.displayName?.trim() == network) NETWORK_NAME else null
+    }
+
     /** The small label above the name: the plain words for an emergency number, else nothing. Informational. */
     fun label(call: CallInfo): String? = if (call.isEmergency) EmergencyNumbers.LABEL else null
 

@@ -34,10 +34,12 @@ abstract class SuiteAppActivity(private val app: SuiteApps) : ComponentActivity(
         link = SuiteIntents.linkOf(intent)
         setContent {
             val settings by container.settings.settings.collectAsStateWithLifecycle()
-            CompositionLocalProvider(LocalHapticsEnabled provides settings.hapticFeedback) {
+            val accent = settings.appAccents[app]
+            val control = SuiteAccentControl(app, accent) { container.settings.setAppAccent(app, it) }
+            CompositionLocalProvider(LocalHapticsEnabled provides settings.hapticFeedback, LocalSuiteAccent provides control) {
                 ZykeAppTheme(settings) {
                     ProvideResponsive(isLowEnd = false) {
-                        SuiteTheme(app) { Content(link) }
+                        SuiteTheme(app, accent) { Content(link) }
                     }
                 }
             }

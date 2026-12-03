@@ -39,5 +39,16 @@ data class AppSettings(
     /** How much motion and polish the app spends; Automatic goes lite on phones with little memory (see [LiteMode]). */
     val performanceMode: PerformanceMode = PerformanceMode.AUTOMATIC,
     /** A light tick on switches, choices and confirmations (a firmer one for destructive confirmations). On unless turned off. */
-    val hapticFeedback: Boolean = true
+    val hapticFeedback: Boolean = true,
+    /**
+     * The colour each of Phone, Contacts and Calendar is drawn in, chosen in that app's settings. An app missing here keeps its own icon
+     * colour (Phone green, Contacts violet, Calendar amber). Messages uses [accent] and [customAccent] as before.
+     */
+    val appAccents: Map<com.zyke.message.domain.suite.SuiteApps, AppAccent> = emptyMap()
 )
+
+/** One suite app's chosen colour: a fixed [accent], or [AccentColor.CUSTOM] with its seed [custom] (0xFFRRGGBB). */
+data class AppAccent(val accent: AccentColor, val custom: Long? = null) {
+    /** True when the app is drawn in its own colour: nothing chosen, or a custom choice without a colour. */
+    val isAppDefault: Boolean get() = accent == AccentColor.DEFAULT || accent == AccentColor.CUSTOM && custom == null
+}

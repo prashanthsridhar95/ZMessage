@@ -167,7 +167,10 @@ fun AccentSwatches(
     modifier: Modifier = Modifier,
     /** The seed of the person's own colour, if chosen; the "Custom" swatch shows it and [onCustom] opens the picker. */
     customAccent: Long? = null,
-    onCustom: () -> Unit = {}
+    onCustom: () -> Unit = {},
+    /** What the "Default" swatch shows and is called; a suite app's own colour ("Phone green") instead of the phone's wallpaper colour. */
+    defaultSwatch: Pair<Color, Color>? = null,
+    defaultLabel: String? = null
 ) {
     val dark = isSystemInDarkTheme() || LocalTrueBlack.current ||
         MaterialTheme.colorScheme.background.luminance() < 0.5f
@@ -178,8 +181,10 @@ fun AccentSwatches(
     ) {
         AccentColor.entries.filter { it != AccentColor.CUSTOM }.forEach { accent ->
             val chosen = accent == selected
-            val fill = Color(if (dark) accent.darkPrimary else accent.lightPrimary)
-            val onFill = Color(if (dark) accent.darkOnPrimary else accent.lightOnPrimary)
+            val own = defaultSwatch.takeIf { accent == AccentColor.DEFAULT }
+            val fill = own?.first ?: Color(if (dark) accent.darkPrimary else accent.lightPrimary)
+            val onFill = own?.second ?: Color(if (dark) accent.darkOnPrimary else accent.lightOnPrimary)
+            val label = if (accent == AccentColor.DEFAULT) defaultLabel ?: accent.label else accent.label
             Box(
                 Modifier
                     .size(48.dp)
@@ -187,7 +192,7 @@ fun AccentSwatches(
                     .background(fill)
                     .border(if (chosen) 3.dp else 0.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
                     .selectable(selected = chosen, role = Role.RadioButton, onClick = { onSelect(accent) })
-                    .semantics { contentDescription = accent.label },
+                    .semantics { contentDescription = label },
                 contentAlignment = Alignment.Center
             ) {
                 if (chosen) Text("\u2713", color = onFill, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)

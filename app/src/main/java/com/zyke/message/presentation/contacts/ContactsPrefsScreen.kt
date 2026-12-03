@@ -65,6 +65,7 @@ fun ContactsPrefsScreen(state: State, onIntent: (Intent) -> Unit, onBack: () -> 
                     }
                 }
             }
+            item(key = "colour") { com.zyke.message.presentation.suite.SuiteColourTray() }
             item(key = "account") { DefaultAccount(state, onIntent) }
             item(key = "vcard") { VCardTray(state.busy, onIntent) }
         }

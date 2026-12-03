@@ -2,6 +2,10 @@ package com.zyke.message.presentation.theme
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import com.zyke.message.domain.model.AccentColor
+import com.zyke.message.domain.model.AccentPalette
+import com.zyke.message.domain.model.AppAccent
 import com.zyke.message.domain.suite.SuiteApps
 
 /**
@@ -46,15 +50,54 @@ object SuitePalette {
 
     private data class Key(val app: SuiteApps, val mode: Mode)
 
-    /** The colours of [app] in light, dark or true black ([black] wins over [dark]). */
-    fun colors(app: SuiteApps, dark: Boolean, black: Boolean): SuiteColors {
+    /**
+     * The colours of [app] in light, dark or true black ([black] wins over [dark]). With a chosen [accent] (the app's settings,
+     * "App colour") the accent family is re-derived from it: the fill and the text on it are the accent's own checked pair, the ink
+     * on the paper is the fill darkened in light, the washes and the keypad are the paper tinted by it, and the dark dock uses the
+     * accent's night pair. The paper, ink, hairline and danger stay as they are.
+     */
+    fun colors(app: SuiteApps, dark: Boolean, black: Boolean, accent: AppAccent? = null): SuiteColors {
         val mode = when {
             black -> Mode.BLACK
             dark -> Mode.DARK
             else -> Mode.LIGHT
         }
-        return table.getValue(Key(app, mode))
+        val base = table.getValue(Key(app, mode))
+        if (accent == null || accent.isAppDefault) return base
+        return tinted(base, accent, dark || black, black)
     }
+
+    private fun tinted(base: SuiteColors, choice: AppAccent, dark: Boolean, black: Boolean): SuiteColors {
+        val seed = choice.custom
+        val (fill, onFill) = pair(choice, seed, dark, black)
+        val (night, onNight) = pair(choice, seed, dark = true, black = false)
+        val paper = base.paper
+        fun wash(f: Float) = lerp(paper, fill, f)
+        return base.copy(
+            accent = fill,
+            onAccent = onFill,
+            accentInk = if (dark) fill else lerp(fill, Color.Black, INK_DARKEN),
+            wash = wash(if (dark) 0.16f else 0.10f),
+            washStrong = wash(if (dark) 0.28f else 0.20f),
+            tray = wash(if (dark) 0.07f else 0.05f),
+            key = wash(if (dark) 0.14f else 0.10f),
+            keyTop = wash(if (dark) 0.22f else 0.04f),
+            dockAccent = night,
+            dockOnAccent = onNight
+        )
+    }
+
+    private fun pair(choice: AppAccent, seed: Long?, dark: Boolean, black: Boolean): Pair<Color, Color> =
+        if (choice.accent == AccentColor.CUSTOM && seed != null) {
+            val roles = AccentPalette.forSeed(seed, dark, dark && black)
+            Color(roles.primary) to Color(roles.onPrimary)
+        } else {
+            val a = choice.accent
+            if (dark) Color(a.darkPrimary) to Color(a.darkOnPrimary) else Color(a.lightPrimary) to Color(a.lightOnPrimary)
+        }
+
+    /** How much darker than the fill the accent text on the light paper is, so it reads at 4.5:1 on the off-white paper too. */
+    private const val INK_DARKEN = 0.18f
 
     /** The tint of the avatar number [index] (from `ContactPresentation.tintIndex`), wrapped into range. */
     fun tint(index: Int): SuiteTint = tints[Math.floorMod(index, tints.size)]

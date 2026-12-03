@@ -37,6 +37,9 @@ interface SettingsRepository {
 
     fun setAccent(accent: com.zyke.message.domain.model.AccentColor) = Unit
 
+    /** The colour of one suite app; [com.zyke.message.domain.model.AccentColor.DEFAULT] goes back to the app's own. */
+    fun setAppAccent(app: com.zyke.message.domain.suite.SuiteApps, accent: com.zyke.message.domain.model.AppAccent) = Unit
+
     /** Chooses [AccentColor.CUSTOM] with this seed (0xFFRRGGBB). */
     fun setCustomAccent(argb: Long) = Unit
 

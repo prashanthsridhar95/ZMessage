@@ -53,6 +53,7 @@ internal object TelecomCallMapper {
             state = stateOf(raw, details),
             direction = tracked.direction,
             displayName = nameOf(details),
+            networkName = networkNameOf(details),
             startedAt = tracked.startedAt,
             connectedAt = details.connectTimeMillis.coerceAtLeast(0L),
             endedAt = tracked.endedAt,
@@ -101,10 +102,16 @@ internal object TelecomCallMapper {
         return Uri.decode(handle.schemeSpecificPart.orEmpty()).take(MAX_NUMBER)
     }
 
+    /** The name the network sends (CNAP) when it may be shown, tidied ([NetworkNames.clean]); null otherwise. */
+    private fun networkNameOf(details: Call.Details): String? {
+        if (details.callerDisplayNamePresentation != TelecomManager.PRESENTATION_ALLOWED) return null
+        return com.zyke.message.domain.phone.NetworkNames.clean(numberOf(details), details.callerDisplayName)
+    }
+
     /** The name the phone knows (its own contact match, from Android 10), else the one the network sends when it may be shown. */
     private fun nameOf(details: Call.Details): String? {
         val contact = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) details.contactDisplayName else null
-        val network = details.callerDisplayName?.takeIf { details.callerDisplayNamePresentation == TelecomManager.PRESENTATION_ALLOWED }
+        val network = networkNameOf(details)
         return (contact ?: network)?.trim()?.takeIf { it.isNotEmpty() }
     }
 

@@ -43,6 +43,8 @@ data class CallInfo(
     val state: CallState,
     val direction: CallDirection,
     val displayName: String? = null,
+    /** The name the mobile network sent with the call (CNAP), when it may be shown; [displayName] uses it when no contact matched. */
+    val networkName: String? = null,
     /** An opaque handle for the person's picture (a contact lookup key or a content address), or null. */
     val photoHandle: String? = null,
     val startedAt: Long = 0L,

@@ -168,9 +168,11 @@ internal fun DayTray(title: String, groups: List<RecentGroup>, modifier: Modifie
 internal fun callRowSpec(group: RecentGroup, highlighted: Boolean, contact: ContactSummary?, clickLabel: String): RowSpec {
     val latest = group.latest
     val time = timeText(latest.dateMillis)
+    // A caller named only by the network (CNAP) shows the number too, so the name is never taken for a saved contact's.
+    val network = contact == null && RecentCalls.namedByNetwork(group)
     val parts = listOfNotNull(
         latest.viaApp, CallFormat.typeLabel(latest.type), time, CallFormat.duration(latest.durationSeconds).takeIf { latest.connected },
-        latest.numberLabel.takeIf { latest.viaApp == null }
+        latest.numberLabel.takeIf { latest.viaApp == null }, group.number.takeIf { network }
     )
     return RowSpec(
         title = RecentCalls.title(group), subtitle = parts.joinToString(" · "),
