@@ -143,7 +143,7 @@ class CodeSharingPolicyTest {
         val dialog = page.substringAfter("sharing?.let").substringBefore("renaming?.let")
         assertTrue(dialog.contains("will be texted to the people you tick"))
         assertTrue(dialog.contains("ShareSources.problem("))
-        assertTrue(dialog.indexOf("ShareSources.problem(") < dialog.indexOf("CodeIntent.AddSource("))
+        assertTrue(dialog.indexOf("ShareSources.problem(") < dialog.indexOf("CodeIntent.SetSourceFor("))
         assertTrue(page.contains("Share this sender's codes"))
         assertFalse("the old teaching flow is gone", page.contains("learnHeader") || page.contains("ShareLearning") || page.contains("Treat \${"))
         assertFalse(page.contains("developerMode"))

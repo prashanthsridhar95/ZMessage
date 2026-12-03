@@ -93,7 +93,7 @@ class CodeSourcesTest {
         assertEquals("JIOHOTSTAR", ShareSources.key("JioHotstar"))
         assertEquals("JIOHOTSTAR", ShareSources.key("vm-JioHotstar-s"))
         assertEquals("AMAZONIN", ShareSources.key("VK-AMAZON-IN-S"))
-        assertEquals("#919876543210", ShareSources.key("+919876543210"))
+        assertEquals("#9876543210", ShareSources.key("+919876543210"))
         assertEquals("", ShareSources.key(""))
         assertEquals("", ShareSources.key("Hi"))
     }
