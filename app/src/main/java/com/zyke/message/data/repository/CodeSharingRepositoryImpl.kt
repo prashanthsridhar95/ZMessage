@@ -206,7 +206,13 @@ class CodeSharingRepositoryImpl(context: Context) : CodeSharingRepository {
             runCatching {
                 val o = array.getJSONObject(i)
                 val services = o.getJSONArray("services").let { a -> (0 until a.length()).map { a.getString(it) }.toSet() }
-                TrustedContact(o.getString("id"), o.getString("name"), o.getString("number"), services, o.optBoolean("enabled", true))
+                // Every code is kept only with the moment it was agreed to: a stored flag without one is read as off.
+                val agreedAt = o.optLong("everyCodeAgreedAt", 0L)
+                val every = o.optBoolean("everyCode", false) && agreedAt > 0L
+                TrustedContact(
+                    o.getString("id"), o.getString("name"), o.getString("number"), services, o.optBoolean("enabled", true),
+                    every, if (every) agreedAt else 0L
+                )
             }.getOrNull()
         }
     }
@@ -214,6 +220,7 @@ class CodeSharingRepositoryImpl(context: Context) : CodeSharingRepository {
     private fun contactJson(c: TrustedContact) = JSONObject()
         .put("id", c.id).put("name", c.name).put("number", c.number).put("enabled", c.enabled)
         .put("services", JSONArray().apply { c.services.sorted().forEach { put(it) } })
+        .put("everyCode", c.everyCode).put("everyCodeAgreedAt", c.everyCodeAgreedAt)
 
     private fun readLog(): List<ShareLogEntry> = runCatching {
         val array = JSONArray(logPrefs.getString(KEY_LOG, null) ?: return emptyList())

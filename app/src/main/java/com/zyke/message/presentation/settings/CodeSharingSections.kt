@@ -192,7 +192,14 @@ internal fun CodeSharingPeople(viewModel: CodeSharingViewModel, shared: CodeShar
                     checked = person.enabled,
                     onCheckedChange = { viewModel.onIntent(CodeIntent.SetContactEnabled(person.id, it)) }
                 )
-                val labels = ShareSources.all(rules.sources).filter { it.id in person.services }.map { it.label }
+                val labels = if (person.everyCode) listOf("Every code")
+                else ShareSources.all(rules.sources).filter { it.id in person.services }.map { it.label }
+                if (person.everyCode) {
+                    Caption(
+                        "Gets every code from any sender, bank and payment codes included", Modifier.padding(top = 8.dp),
+                        color = MaterialTheme.colorScheme.error, maxLines = 3
+                    )
+                }
                 val perRow = evenRowSize(labels.size)
                 SeenCodes.noServicesWarning(person, rules.sources)?.let { warning ->
                     Caption(warning, Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.error, maxLines = 3)
@@ -214,10 +221,12 @@ internal fun CodeSharingPeople(viewModel: CodeSharingViewModel, shared: CodeShar
                     "Send a test code",
                     {
                         codeTestService = ShareSources.all(rules.sources).firstOrNull { it.id in person.services && !it.isPhone }?.id
+                            ?: ShareSources.builtIns.first().id.takeIf { person.everyCode }
                         if (granted(Manifest.permission.SEND_SMS)) codeTesting = person.id else { pendingTest = person.id; pendingCode = true; askToTest.launch(Manifest.permission.SEND_SMS) }
                     },
                     Modifier.fillMaxWidth().padding(top = 8.dp), style = ButtonStyle.OUTLINE, size = ButtonSize.COMPACT,
-                    enabled = SeenCodes.noServicesWarning(person, rules.sources) == null && ShareSources.all(rules.sources).any { it.id in person.services && !it.isPhone }
+                    enabled = person.everyCode || SeenCodes.noServicesWarning(person, rules.sources) == null &&
+                        ShareSources.all(rules.sources).any { it.id in person.services && !it.isPhone }
                 )
             }
         }

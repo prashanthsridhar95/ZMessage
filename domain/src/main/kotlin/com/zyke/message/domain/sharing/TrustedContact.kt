@@ -9,8 +9,34 @@ data class TrustedContact(
     /** [ShareSource.id]s: a built-in service's ("netflix") or a custom source's ("c:JIOHOTSTAR"). */
     val services: Set<String>,
     /** The per-person switch: off keeps the person and their choices but sends nothing. */
-    val enabled: Boolean = true
+    val enabled: Boolean = true,
+    /**
+     * Every code, from any sender, bank and payment codes included: [services] are then not needed. Only ever set after the user read
+     * [EveryCode.DISCLAIMER] and typed [EveryCode.AGREE_WORD]; [everyCodeAgreedAt] is when.
+     */
+    val everyCode: Boolean = false,
+    val everyCodeAgreedAt: Long = 0L
 )
+
+/** Giving one person every code: the warning shown first and the word that must be typed to agree. */
+object EveryCode {
+    const val AGREE_WORD = "Agree"
+
+    const val TITLE = "Send every code to this person?"
+
+    val DISCLAIMER: List<String> = listOf(
+        "Every one-time code this phone receives will be sent to this person by SMS, from any sender.",
+        "That includes bank, UPI, card and wallet codes, and codes for Aadhaar, government, insurance and your SIM. " +
+            "With them, this person can log in as you, approve payments from your accounts and move your phone number.",
+        "Turn this on only for someone you trust completely, such as a spouse or parent who manages these accounts with you.",
+        "Never turn this on because someone asked you to on a call, a message or a website. " +
+            "Banks, the police and support staff never ask for this.",
+        "Each code goes as \"<sender> code 123456\" only. You can turn it off at any time; codes already sent cannot be taken back."
+    )
+
+    /** True only for the word itself, any case, spaces around it ignored. */
+    fun agreed(typed: String): Boolean = typed.trim().equals(AGREE_WORD, ignoreCase = true)
+}
 
 /** Reading and showing phone numbers. Pure: no Android contact classes. */
 object PhoneNumbers {
@@ -75,15 +101,18 @@ object TrustedContacts {
     fun cleanName(raw: String): String = raw.trim().replace(Regex("\\s+"), " ").take(MAX_NAME).trim()
 
     /** Checks a form and builds the person. [existing] is everyone saved now (including this person when editing). */
-    fun build(id: String, rawName: String, rawNumber: String, services: Set<String>, existing: List<TrustedContact>, enabled: Boolean = true, sources: List<ShareSource> = emptyList()): ContactResult {
+    fun build(
+        id: String, rawName: String, rawNumber: String, services: Set<String>, existing: List<TrustedContact>, enabled: Boolean = true,
+        sources: List<ShareSource> = emptyList(), everyCode: Boolean = false, everyCodeAgreedAt: Long = 0L
+    ): ContactResult {
         val name = cleanName(rawName)
         if (name.isEmpty()) return ContactResult.Bad(ContactProblem.NAME_EMPTY)
         val number = PhoneNumbers.normalise(rawNumber) ?: return ContactResult.Bad(ContactProblem.NUMBER_INVALID)
         val known = services.filter { ShareSources.exists(it, sources) }.toSet()
-        if (known.isEmpty()) return ContactResult.Bad(ContactProblem.NO_SERVICE)
+        if (known.isEmpty() && !everyCode) return ContactResult.Bad(ContactProblem.NO_SERVICE)
         if (existing.any { it.id != id && it.number == number }) return ContactResult.Bad(ContactProblem.DUPLICATE_NUMBER)
         if (existing.none { it.id == id } && existing.size >= MAX_PEOPLE) return ContactResult.Bad(ContactProblem.TOO_MANY)
-        return ContactResult.Ok(TrustedContact(id, name, number, known, enabled))
+        return ContactResult.Ok(TrustedContact(id, name, number, known, enabled, everyCode, if (everyCode) everyCodeAgreedAt else 0L))
     }
 
     fun explain(problem: ContactProblem): String = when (problem) {

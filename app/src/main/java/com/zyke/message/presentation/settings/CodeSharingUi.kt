@@ -234,6 +234,10 @@ internal fun PersonSheet(
     // Senders picked from the codes received but not saved yet: they join the list when the person is saved, so cancelling leaves nothing behind.
     var pendingRaw by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
     var picking by rememberSaveable { mutableStateOf(false) }
+    // Every code: kept with the moment it was agreed to; turning it on goes through the typed-Agree warning first.
+    var everyCodeAt by rememberSaveable { mutableStateOf(initial?.everyCodeAgreedAt?.takeIf { initial.everyCode } ?: 0L) }
+    var warning by rememberSaveable { mutableStateOf(false) }
+    val everyCode = everyCodeAt > 0L
     val pending = pendingRaw.mapNotNull(::decodeSource)
     val library = (sources + pending.filter { p -> sources.none { it.id == p.id } })
 
@@ -253,7 +257,10 @@ internal fun PersonSheet(
         }
     }
 
-    val built = TrustedContacts.build(id, name, number, services.toSet(), everyone, enabled = initial?.enabled ?: true, sources = library)
+    val built = TrustedContacts.build(
+        id, name, number, services.toSet(), everyone, enabled = initial?.enabled ?: true, sources = library,
+        everyCode = everyCode, everyCodeAgreedAt = everyCodeAt
+    )
     val numberError = if (number.isNotBlank() && PhoneNumbers.normalise(number) == null) TrustedContacts.explain(com.zyke.message.domain.sharing.ContactProblem.NUMBER_INVALID) else null
     val duplicate = (built as? ContactResult.Bad)?.problem == com.zyke.message.domain.sharing.ContactProblem.DUPLICATE_NUMBER
     val normalised = PhoneNumbers.normalise(number)
@@ -283,7 +290,16 @@ internal fun PersonSheet(
             error = numberError ?: if (duplicate) TrustedContacts.explain(com.zyke.message.domain.sharing.ContactProblem.DUPLICATE_NUMBER) else null,
             supporting = if (normalised != null) "Texts go to ${PhoneNumbers.pretty(normalised)}" else "10 digits, or with + and the country code"
         )
-        FormGroup("Which senders may they get?") {
+        ToggleRow(
+            title = "Send every code",
+            description = if (everyCode) "Every code from any sender, bank and payment codes included" else "Only the senders chosen below",
+            checked = everyCode,
+            onCheckedChange = { on -> if (on) warning = true else everyCodeAt = 0L },
+            learnMore = "Every one-time code this phone gets goes to this person, from any sender: " +
+                "bank, UPI, card, Aadhaar and SIM codes " +
+                "too. You'll be asked to type ${com.zyke.message.domain.sharing.EveryCode.AGREE_WORD} first."
+        )
+        if (!everyCode) FormGroup("Which senders may they get?") {
             val builtIns = ShareSources.builtIns
             val customs = ShareSources.all(library).filter { !it.builtIn }
             val every = (builtIns + customs).map { it.id }
@@ -312,6 +328,13 @@ internal fun PersonSheet(
             }
             Caption("Hotstar covers Disney+ Hotstar and JioHotstar. Prime Video covers Amazon Prime.", Modifier.padding(top = 4.dp), maxLines = 3)
         }
+    }
+    if (warning) {
+        EveryCodeDialog(
+            name = TrustedContacts.cleanName(name),
+            onAgree = { everyCodeAt = now.takeIf { it > 0L } ?: System.currentTimeMillis(); warning = false },
+            onDismiss = { warning = false }
+        )
     }
     if (picking) {
         val received by rememberReceivedSenders(true, library)

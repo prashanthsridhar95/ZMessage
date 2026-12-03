@@ -34,7 +34,12 @@ internal fun CodeForwardingSection(item: ClassifiedMessage) {
     val source = choice.source
     SettingsGroup(if (source != null) "Forward future ${source.label} codes" else "Forward future codes") {
         when {
-            !choice.canForward -> Caption(choice.blocked.orEmpty(), Modifier.padding(vertical = Spacing.md), maxLines = 3)
+            !choice.canForward -> {
+                val every = rules.contacts.filter { it.everyCode && it.enabled }
+                val line = choice.blocked.orEmpty() +
+                    if (every.isEmpty()) "" else ". ${every.joinToString { it.name }} gets every code, these included"
+                Caption(line, Modifier.padding(vertical = Spacing.md), maxLines = 4)
+            }
             source == null -> Unit
             rules.contacts.isEmpty() -> {
                 DetailRow("Add a person to forward to", null) { setup = true }
@@ -46,8 +51,16 @@ internal fun CodeForwardingSection(item: ClassifiedMessage) {
             else -> {
                 CodeForwarding.people(rules, source).forEach { (person, on) ->
                     androidx.compose.runtime.key(person.id) {
-                        SwitchRow(if (person.enabled) person.name else "${person.name} (paused)", on) {
-                            viewModel.onIntent(CodeSharingContract.Intent.SetSourceFor(source, person.id, !on))
+                        if (person.everyCode) {
+                            // Every code already includes this sender: a switch here would do nothing, so it says so instead.
+                            Caption(
+                                "${person.name} gets every code, this sender's included",
+                                Modifier.padding(vertical = Spacing.sm), maxLines = 2
+                            )
+                        } else {
+                            SwitchRow(if (person.enabled) person.name else "${person.name} (paused)", on) {
+                                viewModel.onIntent(CodeSharingContract.Intent.SetSourceFor(source, person.id, !on))
+                            }
                         }
                     }
                 }

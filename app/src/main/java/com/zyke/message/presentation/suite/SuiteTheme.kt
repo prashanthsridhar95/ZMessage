@@ -56,11 +56,12 @@ fun SuiteTheme(app: SuiteApps, accent: AppAccent? = null, content: @Composable (
     val system = (accent == null || accent.isSystem) && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
     val colors = remember(app, dark, black, accent, system) {
         val base = SuitePalette.colors(app, dark, black, accent)
-        if (system && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+        val chosen = if (system && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
             SuitePalette.fromScheme(base, systemScheme(context, dark), dark, black)
         } else {
             base
         }
+        SuitePalette.readable(chosen)
     }
     val base = MaterialTheme.colorScheme
     val scheme = remember(base, colors) { base.withSuite(colors) }

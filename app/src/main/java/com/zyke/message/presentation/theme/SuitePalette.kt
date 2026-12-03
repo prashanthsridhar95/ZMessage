@@ -101,6 +101,16 @@ object SuitePalette {
         washStrong = lerp(base.paper, s.primary, ACCENT_WASH_STRONG)
     )
 
+    /**
+     * [c] with its washes rebuilt as a faint tint of the accent on the paper when the accent ink does not read on them (some phones'
+     * Material You containers in dark and true black are as light as the ink): a selected chip, a round action and a count badge
+     * draw accent ink on a wash, so pale on pale looked disabled.
+     */
+    fun readable(c: SuiteColors): SuiteColors {
+        if (reads(c.accentInk, c.washStrong) && reads(c.accentInk, c.wash)) return c
+        return c.copy(wash = lerp(c.paper, c.accent, ACCENT_WASH), washStrong = lerp(c.paper, c.accent, ACCENT_WASH_STRONG))
+    }
+
     private const val ACCENT_WASH = 0.12f
     private const val ACCENT_WASH_STRONG = 0.22f
 

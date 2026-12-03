@@ -83,11 +83,12 @@ data class ShareDecision(val shares: List<Share>, val skipped: List<Skipped>) {
  * Passing a login code on to people the user trusts. Pure rules, no Android: [decide] is given a message that has just
  * arrived, the person's settings and what was sent lately, and answers with the texts to send.
  *
- * What it will NEVER do, whatever the settings say (checked before anything else is looked at):
+ * What it will NEVER do, unless the user gave a person every code (see [TrustedContact.everyCode], which needs a typed "Agree"):
  *  - pass on anything about money: a payment or bank, UPI, card or wallet message, any amount ("Rs", "INR", the rupee sign),
  *    a "transaction" code, or a code that is counted in the person's spending;
  *  - pass on account security from a government body, an insurer or a phone company;
  *  - pass on a message whose sender the person has not chosen (one of the six services, or a sender picked from their received codes).
+ * An every-code person gets every fresh code, those included; the limits on time, pause, hours and rate still apply to them.
  * It sends only the code and the service name, never the original message. It does not know where the message came from:
  * the caller must call it only for a message that has just arrived, and [freshForMs] is a second line of defence for old ones.
  */
@@ -97,6 +98,9 @@ object CodeSharing {
     private const val CLOCK_SKEW_MS = 60_000L
     private const val HOUR_MS = 60L * 60_000L
     const val TEST_TEXT = "Test from Zyke: code sharing is set up"
+
+    /** The source id of a code passed on to an every-code person from a sender that is not a source. */
+    const val EVERY_CODE_SOURCE = "every"
 
     /** The made-up code of "Send a test code": it is only ever the made-up one. */
     const val TEST_CODE = "123456"
@@ -145,44 +149,56 @@ object CodeSharing {
             if (!window.contains(time.hour * 60 + time.minute)) return stop(ShareSkip.OUTSIDE_HOURS)
         }
 
-        // The hard blocks come first and read the whole message, not only what was classified.
+        // The hard blocks come first and read the whole message, not only what was classified. They stop the message for everyone
+        // except the people the user explicitly gave every code to (TrustedContact.everyCode, agreed to by typing "Agree").
+        val everyone = rules.contacts.filter { it.everyCode }
         val counted = Counting.of(message)
-        if (content is MessageContent.Transaction || content is MessageContent.CardBill || content is MessageContent.ScheduledPayment ||
-            counted !is Counted.NotCounted
-        ) return stop(ShareSkip.FINANCIAL)
-        if (SharingBlocks.financial(sms.sender, sms.body)) return stop(ShareSkip.FINANCIAL)
-        if (SharingBlocks.accountSecurity(sms.sender, sms.body)) return stop(ShareSkip.ACCOUNT_SECURITY)
+        val block: ShareSkip? = when {
+            content is MessageContent.Transaction || content is MessageContent.CardBill || content is MessageContent.ScheduledPayment ||
+                counted !is Counted.NotCounted -> ShareSkip.FINANCIAL
+            SharingBlocks.financial(sms.sender, sms.body) -> ShareSkip.FINANCIAL
+            SharingBlocks.accountSecurity(sms.sender, sms.body) -> ShareSkip.ACCOUNT_SECURITY
+            content is MessageContent.Otp && (content.paymentAmount != null || content.cardNumber != null) -> ShareSkip.FINANCIAL
+            else -> null
+        }
+        if (block != null && everyone.isEmpty()) return stop(block)
 
         // The classifier only knows wording such as "OTP" and "verification code". A chosen source's header lets a plainer wording
         // ("Your Netflix code is 123456") be read too, by the stricter reader.
         val code: String
         if (content is MessageContent.Otp) {
-            if (content.paymentAmount != null || content.cardNumber != null) return stop(ShareSkip.FINANCIAL)
             // "482-913" and "482 913" (WhatsApp, some banks' style) are the digits once the separator goes.
             val split = content.code.all { it in '0'..'9' || it == '-' || it == ' ' }
             code = if (split) content.code.filter { it in '0'..'9' } else content.code
         } else {
-            if (headerSource == null) return stop(ShareSkip.NOT_A_CODE)
-            code = ShareCodeReader.read(sms.body) ?: return stop(ShareSkip.NOT_A_CODE)
+            if (headerSource == null) return stop(block ?: ShareSkip.NOT_A_CODE)
+            code = ShareCodeReader.read(sms.body) ?: return stop(block ?: ShareSkip.NOT_A_CODE)
         }
-        if (code.length !in MIN_CODE..MAX_CODE || code.any { it !in '0'..'9' }) return stop(ShareSkip.NOT_A_CODE)
+        if (code.length !in MIN_CODE..MAX_CODE || code.any { it !in '0'..'9' }) return stop(block ?: ShareSkip.NOT_A_CODE)
 
         val age = now - sms.date
         if (age > rules.freshForMs || age < -CLOCK_SKEW_MS) return stop(ShareSkip.STALE)
 
         val sources = ShareSources.matching(sms.sender, sms.body, rules.sources)
-        if (sources.isEmpty()) {
-            // A built-in header that is ambiguous or lacks its brand is not this service; any other sender simply is not chosen yet.
-            return if (byHeader.isNotEmpty()) stop(ShareSkip.NOT_AN_ALLOWED_SERVICE) else stop(ShareSkip.NO_ONE_FOR_SERVICE, null)
-        }
         val ids = sources.map { it.id }.toSet()
-        val candidates = rules.contacts.filter { c -> c.services.any { it in ids } }
-        if (candidates.isEmpty()) return stop(ShareSkip.NO_ONE_FOR_SERVICE, sources.first())
+        // A blocked message goes only to the every-code people; anything else to them and to whoever chose its sender.
+        val chosen = if (block != null) emptyList() else rules.contacts.filter { c -> !c.everyCode && c.services.any { it in ids } }
+        val candidates = everyone + chosen
+        if (candidates.isEmpty()) {
+            // A built-in header that is ambiguous or lacks its brand is not this service; any other sender simply is not chosen yet.
+            return when {
+                sources.isNotEmpty() -> stop(ShareSkip.NO_ONE_FOR_SERVICE, sources.first())
+                byHeader.isNotEmpty() -> stop(ShareSkip.NOT_AN_ALLOWED_SERVICE)
+                else -> stop(ShareSkip.NO_ONE_FOR_SERVICE, null)
+            }
+        }
+        // What an every-code person is told the code is for when the sender is not a source: the name the log uses.
+        val named = sources.firstOrNull() ?: ShareSource(EVERY_CODE_SOURCE, name.ifEmpty { "Login" }, ShareSources.key(sms.sender), false)
 
         val shares = ArrayList<Share>()
         val skipped = ArrayList<Skipped>()
         for (contact in candidates) {
-            val service = sources.first { it.id in contact.services }
+            val service = sources.firstOrNull { it.id in contact.services } ?: named
             val text = text(service, code, rules.senderName)
             val key = codeKey(service.id, contact.id, code)
             when {
@@ -195,7 +211,7 @@ object CodeSharing {
             }
         }
         val outcome = if (shares.isNotEmpty()) SeenOutcome.SENT else SeenCodes.outcomeOf(skipped.first().reason, true)
-        return ShareReview(ShareDecision(shares, skipped), true, sources.first(), outcome, code, sources.first().label)
+        return ShareReview(ShareDecision(shares, skipped), true, sources.firstOrNull() ?: named, outcome, code, named.label)
     }
 
     /** What a test code sends: clearly a test, and only the made-up code. Plain ASCII so it stays one SMS. */

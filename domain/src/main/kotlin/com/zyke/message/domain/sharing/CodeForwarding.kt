@@ -46,11 +46,11 @@ object CodeForwarding {
 
     /** Each trusted person and whether they get [source]'s codes now. */
     fun people(rules: CodeSharingRules, source: ShareSource): List<Pair<TrustedContact, Boolean>> =
-        rules.contacts.map { it to (source.id in it.services) }
+        rules.contacts.map { it to (it.everyCode || source.id in it.services) }
 
     /** One line under the switches: what will happen to the next code from this sender. */
     fun summary(rules: CodeSharingRules, source: ShareSource, now: Long): String {
-        val takers = rules.contacts.filter { it.enabled && source.id in it.services }
+        val takers = rules.contacts.filter { it.enabled && (it.everyCode || source.id in it.services) }
         return when {
             !rules.enabled -> "Code sharing is off, so nothing is forwarded"
             CodeSharing.isPaused(rules, now) -> "Code sharing is paused"

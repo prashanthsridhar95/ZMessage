@@ -125,7 +125,11 @@ object SeenCodes {
 
     /** The line under a person's card when nothing would be sent to them, or null. */
     fun noServicesWarning(contact: TrustedContact, sources: List<ShareSource> = emptyList()): String? =
-        if (contact.services.none { ShareSources.exists(it, sources) }) "No senders chosen \u2014 nothing will be sent" else null
+        if (!contact.everyCode && contact.services.none { ShareSources.exists(it, sources) }) {
+            "No senders chosen \u2014 nothing will be sent"
+        } else {
+            null
+        }
 }
 
 /**

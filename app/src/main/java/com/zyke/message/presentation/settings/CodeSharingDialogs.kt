@@ -197,7 +197,8 @@ internal fun CodeSharingDialogsB(viewModel: CodeSharingViewModel, shared: CodeSh
     codeTesting?.let { id ->
         val person = rules.contacts.firstOrNull { it.id == id }
         if (person == null) codeTesting = null else {
-            val choices = ShareSources.all(rules.sources).filter { it.id in person.services && !it.isPhone }
+            val choices = if (person.everyCode) ShareSources.builtIns
+            else ShareSources.all(rules.sources).filter { it.id in person.services && !it.isPhone }
             val chosen = codeTestService ?: choices.firstOrNull()?.id
             AlertDialog(
                 onDismissRequest = { codeTesting = null },
