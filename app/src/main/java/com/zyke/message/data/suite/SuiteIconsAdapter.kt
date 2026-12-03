@@ -32,17 +32,22 @@ class SuiteIconsAdapter(context: Context) : SuiteIcons {
 
     override fun reconcile() {
         if (AppDemo.active) return
-        SuiteApps.entries.forEach { app ->
-            val state = read(app)
-            SuiteIconRules.reconciled(app, state)?.let { target ->
-                if (target == IconComponentState.ENABLED) showOnly(app, colour(app))
-                else SuiteIconColours.aliases(app).forEach { write(it, enabled = false) }
-            }
-            // A shown icon in a colour other than the chosen one (a restore, an update): show the chosen one.
-            if (app.iconCanBeHidden && app.ready && state == IconComponentState.ENABLED && enabledColour(app) != colour(app)) {
-                showOnly(app, colour(app))
-            }
+        SuiteApps.entries.forEach(::reconcile)
+    }
+
+    private fun reconcile(app: SuiteApps) {
+        val state = read(app)
+        when (SuiteIconRules.reconciled(app, state)) {
+            IconComponentState.ENABLED -> showOnly(app, colour(app))
+            null -> if (wrongColour(app, state)) showOnly(app, colour(app))
+            else -> SuiteIconColours.aliases(app).forEach { write(it, enabled = false) }
         }
+    }
+
+    /** A shown icon in a colour other than the chosen one (a restore, an update). */
+    private fun wrongColour(app: SuiteApps, state: IconComponentState): Boolean {
+        val recolourable = app.iconCanBeHidden && app.ready
+        return recolourable && state == IconComponentState.ENABLED && enabledColour(app) != colour(app)
     }
 
     override fun colour(app: SuiteApps): AppIconChoice = AppIconChoice.fromStored(prefs.getString(app.id, null))

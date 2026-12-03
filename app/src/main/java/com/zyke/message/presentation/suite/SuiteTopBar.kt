@@ -13,7 +13,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -37,6 +41,10 @@ private val TitleBlockWithSubtitle = 76.dp
 private const val HAIRLINE_FROM = 0.8f
 private const val SMALL_TITLE_FROM = 0.6f
 
+/** The status bar, or a camera cut-out taller than it (some budget phones), as the Messages toolbar does. */
+private val TopInsets: WindowInsets
+    @Composable get() = WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top)
+
 private fun expandedHeight(subtitle: Boolean): Dp = CollapsedHeight + if (subtitle) TitleBlockWithSubtitle else TitleBlockHeight
 
 /**
@@ -45,7 +53,7 @@ private fun expandedHeight(subtitle: Boolean): Dp = CollapsedHeight + if (subtit
  */
 @Composable
 fun suiteTopInset(subtitle: Boolean = false): Dp =
-    WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + expandedHeight(subtitle)
+    TopInsets.asPaddingValues().calculateTopPadding() + expandedHeight(subtitle)
 
 /** How collapsed the bar is (0 expanded, 1 small) for a page that scrolls with [state]; read only while laying out and drawing. */
 @Composable
@@ -81,7 +89,7 @@ fun SuiteTopBar(
 ) {
     val colors = SuiteTheme.colors
     val block = if (subtitle != null) TitleBlockWithSubtitle else TitleBlockHeight
-    Column(modifier.fillMaxWidth().background(colors.paper).statusBarsPadding()) {
+    Column(modifier.fillMaxWidth().background(colors.paper).windowInsetsPadding(TopInsets)) {
         Row(Modifier.fillMaxWidth().height(CollapsedHeight), verticalAlignment = Alignment.CenterVertically) {
             if (onBack != null) SuiteGlyphButton(SuiteIcons.Back, "Back", onBack, Modifier.padding(start = Spacing.xs))
             FitText(
