@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.roborazzi)
 }
 
 // Optional watch support: -PwithWear=true compiles the Wear OS Data Layer link (needs play-services-wearable).
@@ -74,6 +75,13 @@ android {
     buildFeatures {
         compose = true
     }
+    testOptions {
+        unitTests {
+            // Screen renders (app/src/test/.../screens) need the app's resources; they run only with -PzykeScreens=true.
+            isIncludeAndroidResources = true
+            all { it.systemProperty("zyke.screens", providers.gradleProperty("zykeScreens").orNull ?: "false") }
+        }
+    }
     lint {
         // Reports are uploaded by CI. Flip abortOnError once the first run is clean.
         abortOnError = false
@@ -105,6 +113,12 @@ dependencies {
     if (withWear) implementation("com.google.android.gms:play-services-wearable:18.2.0")
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    // Screen renders for design review (screens/ScreenRenders.kt): drawn on the build machine, saved as pictures.
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.ui.test.junit4)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))

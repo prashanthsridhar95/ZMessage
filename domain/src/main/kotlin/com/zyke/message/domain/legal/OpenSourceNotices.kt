@@ -57,6 +57,10 @@ object OpenSourceNotices {
             "androidx.test.ext:junit", "androidx.test.espresso:espresso-core", "androidx.compose.ui:ui-test-manifest", "androidx.compose.ui:ui-test-junit4"
         )),
         Notice("kotlinx-coroutines-test", "Tests of background work", APACHE, "https://github.com/Kotlin/kotlinx.coroutines", NoticeKind.BUILD, listOf("org.jetbrains.kotlinx:kotlinx-coroutines-test")),
+        Notice("Robolectric", "Draws the screens on the build machine for design review (tests only)", "MIT License", "https://robolectric.org", NoticeKind.BUILD, listOf("org.robolectric:robolectric")),
+        Notice("Roborazzi", "Saves those drawn screens as pictures (tests only)", APACHE, "https://github.com/takahirom/roborazzi", NoticeKind.BUILD, listOf(
+            "io.github.takahirom.roborazzi:roborazzi", "io.github.takahirom.roborazzi:roborazzi-compose"
+        )),
         Notice("Android Gradle Plugin and detekt", "Build and code checks", APACHE, "https://detekt.dev", NoticeKind.BUILD),
         Notice("Plus Jakarta Sans", "The app's typeface, by the Plus Jakarta Sans Project Authors; the licence text is in third_party/fonts", OFL, "https://github.com/tokotype/PlusJakartaSans", NoticeKind.ASSET),
         Notice("Material Icons", "Many of the app's small icons (Google)", APACHE, "https://fonts.google.com/icons", NoticeKind.ASSET),

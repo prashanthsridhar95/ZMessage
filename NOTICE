@@ -70,6 +70,16 @@ kotlinx-coroutines-test
   Licence: Apache License 2.0
   https://github.com/Kotlin/kotlinx.coroutines
 
+Robolectric
+  Draws the screens on the build machine for design review (tests only)
+  Licence: MIT License
+  https://robolectric.org
+
+Roborazzi
+  Saves those drawn screens as pictures (tests only)
+  Licence: Apache License 2.0
+  https://github.com/takahirom/roborazzi
+
 Android Gradle Plugin and detekt
   Build and code checks
   Licence: Apache License 2.0
