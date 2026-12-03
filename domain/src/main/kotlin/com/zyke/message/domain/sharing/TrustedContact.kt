@@ -106,12 +106,17 @@ object TrustedContacts {
         sources: List<ShareSource> = emptyList(), everyCode: Boolean = false, everyCodeAgreedAt: Long = 0L
     ): ContactResult {
         val name = cleanName(rawName)
-        if (name.isEmpty()) return ContactResult.Bad(ContactProblem.NAME_EMPTY)
-        val number = PhoneNumbers.normalise(rawNumber) ?: return ContactResult.Bad(ContactProblem.NUMBER_INVALID)
+        val number = PhoneNumbers.normalise(rawNumber)
         val known = services.filter { ShareSources.exists(it, sources) }.toSet()
-        if (known.isEmpty() && !everyCode) return ContactResult.Bad(ContactProblem.NO_SERVICE)
-        if (existing.any { it.id != id && it.number == number }) return ContactResult.Bad(ContactProblem.DUPLICATE_NUMBER)
-        if (existing.none { it.id == id } && existing.size >= MAX_PEOPLE) return ContactResult.Bad(ContactProblem.TOO_MANY)
+        val problem = when {
+            name.isEmpty() -> ContactProblem.NAME_EMPTY
+            number == null -> ContactProblem.NUMBER_INVALID
+            known.isEmpty() && !everyCode -> ContactProblem.NO_SERVICE
+            existing.any { it.id != id && it.number == number } -> ContactProblem.DUPLICATE_NUMBER
+            existing.none { it.id == id } && existing.size >= MAX_PEOPLE -> ContactProblem.TOO_MANY
+            else -> null
+        }
+        if (problem != null || number == null) return ContactResult.Bad(problem ?: ContactProblem.NUMBER_INVALID)
         return ContactResult.Ok(TrustedContact(id, name, number, known, enabled, everyCode, if (everyCode) everyCodeAgreedAt else 0L))
     }
 
