@@ -94,7 +94,7 @@ class SuiteScreensPolicyTest {
     @Test
     fun everySuiteActivityWrapsItsScreensInTheSuiteTheme() {
         val activity = Sources.declaring("class SuiteAppActivity").code
-        assertTrue("SuiteTheme(app)" in activity && "ProvideResponsive(" in activity)
+        assertTrue("SuiteTheme(app, accent)" in activity && "ProvideResponsive(" in activity)
         val host = Sources.presentation("common").body("fun AppFullPage")
         assertTrue("entry.full = content" in host)
     }

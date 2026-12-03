@@ -33,7 +33,7 @@ class SettingsRepositoryImpl(context: Context) : SettingsRepository {
             appIcon = com.zyke.message.domain.model.AppIconChoice.fromStored(prefs.getString(APP_ICON, null)),
             performanceMode = com.zyke.message.domain.model.PerformanceMode.fromStored(prefs.getString(PERFORMANCE_MODE, null)),
             hapticFeedback = prefs.getBoolean(HAPTIC_FEEDBACK, true),
-            appAccents = readAppAccents()
+            appAccents = readAppAccents(prefs)
         )
     )
     override val settings: StateFlow<AppSettings> = _settings.asStateFlow()
@@ -136,16 +136,6 @@ class SettingsRepositoryImpl(context: Context) : SettingsRepository {
         _settings.value = _settings.value.copy(appAccents = map)
     }
 
-    private fun readAppAccents(): Map<com.zyke.message.domain.suite.SuiteApps, com.zyke.message.domain.model.AppAccent> =
-        com.zyke.message.domain.suite.SuiteApps.entries.mapNotNull { app ->
-            val stored = prefs.getString(APP_ACCENT_PREFIX + app.id, null) ?: return@mapNotNull null
-            val accent = com.zyke.message.domain.model.AppAccent(
-                com.zyke.message.domain.model.AccentColor.fromStored(stored),
-                com.zyke.message.domain.model.ColorMath.parseHex(prefs.getString(APP_CUSTOM_PREFIX + app.id, null))
-            )
-            if (accent.isAppDefault) null else app to accent
-        }.toMap()
-
     override fun setPerformanceMode(mode: com.zyke.message.domain.model.PerformanceMode) {
         prefs.edit().putString(PERFORMANCE_MODE, mode.name).apply()
         _settings.value = _settings.value.copy(performanceMode = mode)
@@ -170,8 +160,6 @@ class SettingsRepositoryImpl(context: Context) : SettingsRepository {
         const val REVEAL_DURATION = "reveal_duration"
         const val ACCENT = "accent"
         const val CUSTOM_ACCENT = "custom_accent"
-        const val APP_ACCENT_PREFIX = "app_accent_"
-        const val APP_CUSTOM_PREFIX = "app_custom_accent_"
         const val WEEKLY_SUMMARY = "weekly_summary"
         const val HEADS_UP = "heads_up"
         const val LOW_BALANCE_FLOOR = "low_balance_floor"
@@ -185,3 +173,19 @@ class SettingsRepositoryImpl(context: Context) : SettingsRepository {
         const val REFRESH_BALANCES = "refresh_balances_before_digest"
     }
 }
+
+/** Each suite app's chosen colour, as saved by [SettingsRepositoryImpl.setAppAccent]; an app with none keeps its own. */
+private const val APP_ACCENT_PREFIX = "app_accent_"
+private const val APP_CUSTOM_PREFIX = "app_custom_accent_"
+
+private fun readAppAccents(
+    prefs: android.content.SharedPreferences
+): Map<com.zyke.message.domain.suite.SuiteApps, com.zyke.message.domain.model.AppAccent> =
+    com.zyke.message.domain.suite.SuiteApps.entries.mapNotNull { app ->
+        val stored = prefs.getString(APP_ACCENT_PREFIX + app.id, null) ?: return@mapNotNull null
+        val accent = com.zyke.message.domain.model.AppAccent(
+            com.zyke.message.domain.model.AccentColor.fromStored(stored),
+            com.zyke.message.domain.model.ColorMath.parseHex(prefs.getString(APP_CUSTOM_PREFIX + app.id, null))
+        )
+        if (accent.isAppDefault) null else app to accent
+    }.toMap()
