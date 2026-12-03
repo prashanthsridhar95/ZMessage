@@ -79,7 +79,12 @@ android {
         unitTests {
             // Screen renders (app/src/test/.../screens) need the app's resources; they run only with -PzykeScreens=true.
             isIncludeAndroidResources = true
-            all { it.systemProperty("zyke.screens", providers.gradleProperty("zykeScreens").orNull ?: "false") }
+            all {
+                val screens = providers.gradleProperty("zykeScreens").orNull ?: "false"
+                it.systemProperty("zyke.screens", screens)
+                // Robolectric fetches its Android jar before a test can skip itself, so the renders stay out of ordinary runs.
+                if (screens != "true") it.filter.excludeTestsMatching("com.zyke.message.screens.*")
+            }
         }
     }
     lint {
