@@ -114,7 +114,7 @@ private fun TallCallBody(state: State, call: CallInfo, onIntent: (Intent) -> Uni
         SuiteExpand(state.waiting != null) { state.waiting?.let { WaitingBanner(it, onIntent) } }
         Spacer(Modifier.weight(IDENTITY_ABOVE))
         CallAvatar(state, call, avatar)
-        CallTitle(call, state.now, Modifier.padding(top = Spacing.xl, bottom = Spacing.md))
+        CallTitle(call, state.now, Modifier.padding(top = Spacing.sm, bottom = Spacing.md))
         CallExtras(state, call, onIntent)
         Spacer(Modifier.weight(1f))
         PhaseControls(state, call, onIntent)

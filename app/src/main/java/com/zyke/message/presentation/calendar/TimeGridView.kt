@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -58,7 +59,6 @@ import com.zyke.message.presentation.calendar.CalendarContract.State
 import com.zyke.message.presentation.common.LocalResponsive
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.common.rememberTick
-import com.zyke.message.presentation.suite.PebbleShape
 import com.zyke.message.presentation.suite.SuiteLedger
 import com.zyke.message.presentation.suite.SuiteTheme
 import com.zyke.message.presentation.suite.SuiteType
@@ -141,7 +141,7 @@ private fun DayHeadings(state: State, days: List<LocalDate>, onIntent: (Intent) 
                     style = SuiteType.overline, color = if (isToday) colors.accentInk else colors.muted, maxLines = 1
                 )
                 Box(
-                    Modifier.size(DatePebble).clip(PebbleShape).background(if (isToday) colors.accent else Color.Transparent),
+                    Modifier.size(DatePebble).clip(CircleShape).background(if (isToday) colors.accent else Color.Transparent),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
