@@ -1,5 +1,7 @@
 package com.zyke.message.presentation.phone
 
+import com.zyke.message.presentation.suite.PebbleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -36,9 +38,16 @@ internal fun PhoneIcon(icon: Int, modifier: Modifier = Modifier, tint: Color = M
  * speaks the name.
  */
 @Composable
-internal fun PhoneAvatar(name: String?, contactId: Long?, hasPhoto: Boolean, modifier: Modifier = Modifier, size: Dp = 44.dp) {
+internal fun PhoneAvatar(
+    name: String?,
+    contactId: Long?,
+    hasPhoto: Boolean,
+    modifier: Modifier = Modifier,
+    size: Dp = 44.dp,
+    shape: Shape = PebbleShape
+) {
     val photo = rememberSuitePhoto(LocalPhonePhotos.current, contactId, hasPhoto, size)
-    SuiteAvatar(name, modifier, size, photo)
+    SuiteAvatar(name, modifier, size, photo, shape)
 }
 
 /** The time of a call as the person's locale writes it (`9:41 am`, `21:41`). */

@@ -38,39 +38,33 @@ import com.zyke.message.presentation.suite.SuiteType
 import com.zyke.message.presentation.theme.Spacing
 
 /**
- * The controls of a ringing call, as on an iPhone: Silence and Message above; below them a round red Decline on the left and the slide to
- * answer filling the rest. One gesture answers (the slide), and nothing else on the screen can answer by accident.
+ * The controls of a ringing call: Message, Silence and Decline as one row of round buttons, and under them the slide to answer across the
+ * full width. Only the slide answers, so nothing in a pocket answers by accident.
  */
 @Composable
 internal fun IncomingControls(state: State, call: CallInfo, onIntent: (Intent) -> Unit) {
     val actions = state.actions
     val who = CallText.title(call)
     Column(
-        Modifier.fillMaxWidth().padding(top = Spacing.xl),
+        Modifier.fillMaxWidth().padding(top = Spacing.lg, bottom = Spacing.md),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.xl)
+        verticalArrangement = Arrangement.spacedBy(Spacing.xxl)
     ) {
         ControlRow {
-            if (actions.silence) {
-                CallControl(
-                    "Silence", R.drawable.ic_incall_silence_24, { onIntent(Intent.Silence) }, Modifier.weight(1f),
-                    description = "Silence the ringer"
-                )
-            }
-            if (actions.declineWithMessage) {
-                CallControl(
-                    "Message", R.drawable.baseline_message_24, { onIntent(Intent.OpenPanel(Panel.REPLIES)) }, Modifier.weight(1f),
-                    description = "Decline $who with a message"
-                )
-            }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.md), verticalAlignment = Alignment.Top) {
-            CallPebbleButton(
-                "Decline", R.drawable.ic_incall_end_24, MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError,
-                { onIntent(Intent.Decline(call.id)) }, description = "Decline the call from $who"
+            CallControl(
+                "Message", R.drawable.baseline_message_24, { onIntent(Intent.OpenPanel(Panel.REPLIES)) }, Modifier.weight(1f),
+                enabled = actions.declineWithMessage, description = "Decline $who with a message"
             )
-            SlideToAnswer("Slide to answer", "Answer the call from $who", { onIntent(Intent.Answer(call.id)) }, Modifier.weight(1f))
+            CallControl(
+                "Silence", R.drawable.ic_incall_silence_24, { onIntent(Intent.Silence) }, Modifier.weight(1f),
+                enabled = actions.silence, description = "Silence the ringer"
+            )
+            CallControl(
+                "Decline", R.drawable.ic_incall_end_24, { onIntent(Intent.Decline(call.id)) }, Modifier.weight(1f),
+                on = true, alert = true, description = "Decline the call from $who"
+            )
         }
+        SlideToAnswer("Slide to answer", "Answer the call from $who", { onIntent(Intent.Answer(call.id)) })
     }
 }
 
@@ -78,7 +72,9 @@ internal fun IncomingControls(state: State, call: CallInfo, onIntent: (Intent) -
 @Composable
 internal fun OngoingControls(state: State, call: CallInfo, onIntent: (Intent) -> Unit) {
     val actions = state.actions
-    Column(Modifier.fillMaxWidth().padding(top = Spacing.xl), verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
+    Column(
+        Modifier.fillMaxWidth().padding(top = Spacing.lg, bottom = Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.xl)
+    ) {
         state.secondary?.takeIf { it.state == CallState.Holding }?.let { HeldRow(it, actions.swap, onIntent) }
         if (call.selectingAccount) {
             AccountChoices(call, onIntent)
@@ -100,8 +96,7 @@ private fun CallControlGrid(state: State, call: CallInfo, onIntent: (Intent) -> 
     val audio = state.snapshot.audio
     val holding = call.state == CallState.Holding
     val third = ThirdControl.of(actions.manage, actions.merge, actions.swap)
-    SuiteTray {
-        Column(Modifier.padding(horizontal = Spacing.md, vertical = Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
             ControlRow {
                 CallControl(
                     if (audio.muted) "Unmute" else "Mute",
@@ -114,7 +109,7 @@ private fun CallControlGrid(state: State, call: CallInfo, onIntent: (Intent) -> 
                     enabled = actions.keypad, description = "Open the keypad"
                 )
                 CallControl(
-                    AudioRoutes.label(audio.route), routeIcon(audio.route),
+                    routeLabel(audio.route), routeIcon(audio.route),
                     { onIntent(if (AudioRoutes.needsChooser(audio)) Intent.OpenPanel(Panel.AUDIO) else Intent.ToggleSpeaker) },
                     Modifier.weight(1f), on = audio.route == CallAudioRoute.Speaker, enabled = actions.audio,
                     description = "Sound output, now ${AudioRoutes.label(audio.route)}"
@@ -130,7 +125,6 @@ private fun CallControlGrid(state: State, call: CallInfo, onIntent: (Intent) -> 
                 RecordControl(state, call, actions.keypad, onIntent, Modifier.weight(1f))
             }
             if (third != null) MergeRow(third, state, call, onIntent)
-        }
     }
 }
 
@@ -185,10 +179,15 @@ private enum class ThirdControl {
 }
 
 internal fun routeIcon(route: CallAudioRoute): Int = when (route) {
-    CallAudioRoute.Speaker -> R.drawable.ic_incall_speaker_24
+    CallAudioRoute.Speaker, CallAudioRoute.Earpiece -> R.drawable.ic_incall_speaker_24
     is CallAudioRoute.Bluetooth -> R.drawable.ic_incall_bluetooth_24
     CallAudioRoute.Wired -> R.drawable.ic_incall_headset_24
-    CallAudioRoute.Earpiece -> R.drawable.ic_contacts_call_24
+}
+
+/** The sound button says what it switches to: Speaker on the phone itself (lit while on), the device's name otherwise. */
+internal fun routeLabel(route: CallAudioRoute): String = when (route) {
+    CallAudioRoute.Speaker, CallAudioRoute.Earpiece -> "Speaker"
+    else -> AudioRoutes.label(route)
 }
 
 /** The call on hold behind the one in front, with Swap when the phone allows it. */

@@ -70,11 +70,21 @@ class ScreenRenders {
         InCallScreen(callState(CallState.Active, CallDirection.OUTGOING), {})
     }
 
-    @Test fun calendarMonthLight() = shoot("calendar_month_light", SuiteApps.CALENDAR) { CalendarScreen(calendar(ViewMode.MONTH), {}) }
-    @Test fun calendarMonthDark() = shoot("calendar_month_dark", SuiteApps.CALENDAR, night = true) { CalendarScreen(calendar(ViewMode.MONTH), {}) }
-    @Test fun calendarWeekLight() = shoot("calendar_week_light", SuiteApps.CALENDAR) { CalendarScreen(calendar(ViewMode.WEEK), {}) }
-    @Test fun calendarDayLight() = shoot("calendar_day_light", SuiteApps.CALENDAR) { CalendarScreen(calendar(ViewMode.DAY), {}) }
-    @Test fun calendarAgendaLight() = shoot("calendar_agenda_light", SuiteApps.CALENDAR) { CalendarScreen(calendar(ViewMode.AGENDA), {}) }
+    @Test fun calendarMonthLight() = shoot("calendar_month_light", SuiteApps.CALENDAR) {
+        CalendarScreen(calendar(ViewMode.MONTH), {})
+    }
+    @Test fun calendarMonthDark() = shoot("calendar_month_dark", SuiteApps.CALENDAR, night = true) {
+        CalendarScreen(calendar(ViewMode.MONTH), {})
+    }
+    @Test fun calendarWeekLight() = shoot("calendar_week_light", SuiteApps.CALENDAR) {
+        CalendarScreen(calendar(ViewMode.WEEK), {})
+    }
+    @Test fun calendarDayLight() = shoot("calendar_day_light", SuiteApps.CALENDAR) {
+        CalendarScreen(calendar(ViewMode.DAY), {})
+    }
+    @Test fun calendarAgendaLight() = shoot("calendar_agenda_light", SuiteApps.CALENDAR) {
+        CalendarScreen(calendar(ViewMode.AGENDA), {})
+    }
 
     private fun shoot(name: String, app: SuiteApps, night: Boolean = false, content: @Composable () -> Unit) {
         compose.setContent {

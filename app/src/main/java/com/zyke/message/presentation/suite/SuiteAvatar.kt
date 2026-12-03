@@ -9,6 +9,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -28,14 +29,20 @@ private const val INITIALS_SHARE = 0.36f
  * person glyph. Decoration: the row that holds it says the name, so a screen reader skips it. The caller loads the photo.
  */
 @Composable
-fun SuiteAvatar(name: String?, modifier: Modifier = Modifier, size: Dp = 44.dp, photo: ImageBitmap? = null) {
+fun SuiteAvatar(
+    name: String?,
+    modifier: Modifier = Modifier,
+    size: Dp = 44.dp,
+    photo: ImageBitmap? = null,
+    shape: Shape = PebbleShape
+) {
     val named = !name.isNullOrBlank()
     val tint = SuitePalette.tint(if (name != null && named) ContactPresentation.tintIndex(name) else 0)
     val dark = isDarkScheme()
     val fill = if (dark) tint.darkFill else tint.lightFill
     val ink = if (dark) tint.darkInk else tint.lightInk
     val textSize = with(LocalDensity.current) { (size * INITIALS_SHARE).toSp() }
-    Box(modifier.size(size).clip(PebbleShape).background(fill).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
+    Box(modifier.size(size).clip(shape).background(fill).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
         when {
             photo != null -> Image(photo, contentDescription = "", modifier = Modifier.size(size), contentScale = ContentScale.Crop)
             name != null && named -> Text(

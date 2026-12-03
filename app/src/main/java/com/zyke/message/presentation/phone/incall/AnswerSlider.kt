@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -50,8 +51,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-private val TrackHeight = 72.dp
-private val ThumbSize = 56.dp
+private val TrackHeight = 76.dp
+private val ThumbSize = 60.dp
 private val ThumbInset = 8.dp
 private const val FILL_ALPHA = 0.22f
 private const val BAND_SHARE = 0.4f
@@ -75,7 +76,7 @@ internal fun SlideToAnswer(label: String, description: String, onAnswer: () -> U
     val shimmer = rememberShimmerSweep(true)
     val bandColor = colors.paper.copy(alpha = SHIMMER_ALPHA)
     BoxWithConstraints(
-        modifier.fillMaxWidth().height(TrackHeight).clip(CircleShape).background(colors.washStrong).drawBehind {
+        modifier.fillMaxWidth().height(TrackHeight).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest).drawBehind {
             val reach = offset.value + (ThumbSize + ThumbInset * 2).toPx()
             drawRect(colors.accent.copy(alpha = FILL_ALPHA), size = Size(reach, size.height))
         }.drawWithContent {
@@ -94,7 +95,7 @@ internal fun SlideToAnswer(label: String, description: String, onAnswer: () -> U
             Modifier.align(Alignment.Center).padding(start = ThumbSize + ThumbInset * 2, end = ThumbInset).graphicsLayer {
                 alpha = SlideRules.labelAlpha(SlideRules.progress(offset.value, reach))
             },
-            style = SuiteType.label, color = colors.accentInk, maxLines = 1
+            style = SuiteType.title, color = MaterialTheme.colorScheme.onSurface, maxLines = 1
         )
         Box(
             Modifier.offset { IntOffset(offset.value.roundToInt(), 0) }.padding(ThumbInset).size(ThumbSize).clip(CircleShape)

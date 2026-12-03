@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -43,10 +44,10 @@ import com.zyke.message.presentation.theme.Spacing
 import kotlinx.coroutines.delay
 
 private const val TICK_MS = 1000L
-private val TallScreen = 620.dp
-private val MediumScreen = 580.dp
-private val BigAvatar = 144.dp
-private val SmallAvatar = 96.dp
+private val TallScreen = 560.dp
+private val RoomyScreen = 700.dp
+private val BigAvatar = 136.dp
+private val SmallAvatar = 104.dp
 private val TinyAvatar = 72.dp
 
 /** Hosts the in-call screen: collects the state, ticks the timer once a second while a call lives and the screen is visible. */
@@ -87,34 +88,63 @@ fun InCallScreen(state: State, onIntent: (Intent) -> Unit, modifier: Modifier = 
 @Composable
 private fun CallBody(state: State, call: CallInfo, onIntent: (Intent) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), contentAlignment = Alignment.TopCenter) {
-        val tall = maxHeight >= TallScreen
-        val avatar = when {
-            maxHeight >= TallScreen -> BigAvatar
-            maxHeight >= MediumScreen -> SmallAvatar
-            else -> TinyAvatar
+        if (maxHeight >= TallScreen) {
+            TallCallBody(state, call, onIntent, if (maxHeight >= RoomyScreen) BigAvatar else SmallAvatar)
+        } else {
+            ShortCallBody(state, call, onIntent, maxHeight)
         }
+    }
+}
+
+/**
+ * A phone of ordinary height: the name and state at the top, the round picture centred in the space between them and the controls (so the
+ * middle of the screen is never empty), and the controls in the thumb's reach at the bottom.
+ */
+@Composable
+private fun TallCallBody(state: State, call: CallInfo, onIntent: (Intent) -> Unit, avatar: Dp) {
+    Column(
+        Modifier.widthIn(max = CallContentWidth).fillMaxSize().padding(horizontal = SuiteMetrics.gutter, vertical = Spacing.lg),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        if (state.demo) CallDemoBadge()
+        SuiteExpand(state.waiting != null) { state.waiting?.let { WaitingBanner(it, onIntent) } }
+        CallTitle(call, state.now, Modifier.padding(top = Spacing.xl))
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            CallPortrait(state, call, avatar, onIntent)
+        }
+        PhaseControls(state, call, onIntent)
+    }
+}
+
+/** A short screen (or very large text): everything in one column that scrolls, the picture smaller and the context lines left out. */
+@Composable
+private fun ShortCallBody(state: State, call: CallInfo, onIntent: (Intent) -> Unit, height: Dp) {
+    Column(
+        Modifier.widthIn(max = CallContentWidth).heightIn(min = height).verticalScroll(rememberScrollState())
+            .padding(horizontal = SuiteMetrics.gutter, vertical = Spacing.lg),
+        verticalArrangement = Arrangement.SpaceBetween,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
         Column(
-            Modifier.widthIn(max = CallContentWidth).heightIn(min = maxHeight).verticalScroll(rememberScrollState())
-                .padding(horizontal = SuiteMetrics.gutter, vertical = Spacing.lg),
-            verticalArrangement = Arrangement.SpaceBetween,
-            horizontalAlignment = Alignment.CenterHorizontally
+            Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Spacing.md)
         ) {
-            Column(
-                Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Spacing.md)
-            ) {
-                if (state.demo) CallDemoBadge()
-                SuiteExpand(state.waiting != null) { state.waiting?.let { WaitingBanner(it, onIntent) } }
-                CallHeader(state, call, avatar, onIntent, showContext = tall)
-            }
-            val shown = InCallRules.phase(call).takeIf { it == CallPhase.INCOMING || it == CallPhase.ENDED } ?: CallPhase.ONGOING
-            CrossfadeContent(shown) { phase ->
-                when (phase) {
-                    CallPhase.INCOMING -> IncomingControls(state, call, onIntent)
-                    CallPhase.ENDED -> EndedControls(state, call, onIntent)
-                    else -> OngoingControls(state, call, onIntent)
-                }
-            }
+            if (state.demo) CallDemoBadge()
+            SuiteExpand(state.waiting != null) { state.waiting?.let { WaitingBanner(it, onIntent) } }
+            CallHeader(state, call, TinyAvatar, onIntent, showContext = false)
+        }
+        PhaseControls(state, call, onIntent)
+    }
+}
+
+@Composable
+private fun PhaseControls(state: State, call: CallInfo, onIntent: (Intent) -> Unit) {
+    val shown = InCallRules.phase(call).takeIf { it == CallPhase.INCOMING || it == CallPhase.ENDED } ?: CallPhase.ONGOING
+    CrossfadeContent(shown) { phase ->
+        when (phase) {
+            CallPhase.INCOMING -> IncomingControls(state, call, onIntent)
+            CallPhase.ENDED -> EndedControls(state, call, onIntent)
+            else -> OngoingControls(state, call, onIntent)
         }
     }
 }

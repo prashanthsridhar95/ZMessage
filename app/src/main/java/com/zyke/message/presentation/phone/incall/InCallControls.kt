@@ -31,16 +31,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.common.tappable
-import com.zyke.message.presentation.suite.PebbleShape
 import com.zyke.message.presentation.suite.SuiteIcon
 import com.zyke.message.presentation.suite.SuiteTheme
 import com.zyke.message.presentation.suite.SuiteType
 import com.zyke.message.presentation.theme.Spacing
 
 private val BigButton = 72.dp
-private val ControlButton = 64.dp
-private val EndHeight = 72.dp
-private val EndWidth = 176.dp
+private val ControlButton = 72.dp
+private val EndButton = 76.dp
 private const val DISABLED_ALPHA = 0.4f
 
 /**
@@ -88,12 +86,11 @@ internal fun CallControl(
 ) {
     val colors = SuiteTheme.colors
     val motion = rememberMotion()
-    val onFill = if (alert) MaterialTheme.colorScheme.error else colors.accent
-    val fill by animateColorAsState(if (on) onFill else colors.washStrong, motion.tween(Motion.QUICK_MS), label = "control-fill")
-    val ink by animateColorAsState(
-        if (on) (if (alert) MaterialTheme.colorScheme.onError else colors.onAccent) else colors.accentInk, motion.tween(Motion.QUICK_MS),
-        label = "control-ink"
-    )
+    val scheme = MaterialTheme.colorScheme
+    val onFill = if (alert) scheme.error else scheme.inverseSurface
+    val onInk = if (alert) scheme.onError else scheme.inverseOnSurface
+    val fill by animateColorAsState(if (on) onFill else scheme.surfaceContainerHighest, motion.tween(Motion.QUICK_MS), label = "control-fill")
+    val ink by animateColorAsState(if (on) onInk else scheme.onSurface, motion.tween(Motion.QUICK_MS), label = "control-ink")
     Column(
         modifier.alpha(if (enabled) 1f else DISABLED_ALPHA).heightIn(min = ControlButton)
             .tappable(onClick, enabled = enabled, onClickLabel = description, tick = true)
@@ -102,25 +99,25 @@ internal fun CallControl(
         verticalArrangement = Arrangement.spacedBy(Spacing.xs)
     ) {
         Box(
-            Modifier.size(ControlButton).clip(PebbleShape).background(fill),
+            Modifier.size(ControlButton).clip(CircleShape).background(fill),
             contentAlignment = Alignment.Center
         ) {
-            SuiteIcon(icon, tint = ink)
+            SuiteIcon(icon, tint = ink, size = 28.dp)
         }
         Text(
-            label, style = SuiteType.caption, color = colors.ink, textAlign = TextAlign.Center, maxLines = 2,
+            label, style = SuiteType.label, color = colors.ink, textAlign = TextAlign.Center, maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
     }
 }
 
-/** The big red End call button, centred under the controls: a round-ended pill 72 dp high with the hang-up glyph, felt as a firm buzz. */
+/** The big red End call button, centred under the controls: a 76 dp circle with the hang-up glyph, felt as a firm buzz. */
 @Composable
 internal fun CallEndButton(label: String, icon: Int, onClick: () -> Unit, modifier: Modifier = Modifier, description: String = label) {
     val haptics = rememberHaptics()
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Box(
-            Modifier.size(width = EndWidth, height = EndHeight).clip(CircleShape).background(MaterialTheme.colorScheme.error)
+            Modifier.size(EndButton).clip(CircleShape).background(MaterialTheme.colorScheme.error)
                 .tappable({ haptics.reject(); onClick() }, onClickLabel = description)
                 .clearAndSetSemantics { contentDescription = "$label. $description" },
             contentAlignment = Alignment.Center
@@ -134,7 +131,7 @@ internal fun CallEndButton(label: String, icon: Int, onClick: () -> Unit, modifi
 @Composable
 internal fun ControlRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     Row(
-        modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.Top,
+        modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Top,
         content = content
     )
 }
