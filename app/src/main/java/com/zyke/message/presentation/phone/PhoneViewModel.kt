@@ -65,7 +65,14 @@ class PhoneViewModel(
     init {
         actions.refresh()
         startLog()
-        collect(contacts.observeContacts()) { list -> allContacts = list; updateSuggestions() }
+        collect(contacts.observeContacts()) { list ->
+            allContacts = list
+            updateSuggestions()
+            // A contact saved, edited or synced since the log was read: look every number up again, so its rows stop offering "Add contact".
+            resolved.clear()
+            resolveNames(entries)
+            rebuild()
+        }
         collect(contacts.observeFavourites()) { list -> reduce { copy(favourites = list) }; rebuild() }
         viewModelScope.launch {
             deps.dismissals.dismissed.collect { dismissed -> reduce { copy(dismissedCallBacks = dismissed) }; rebuild() }
@@ -121,7 +128,7 @@ class PhoneViewModel(
         }
     }
 
-    private fun collect(flow: Flow<List<ContactSummary>>, onValue: (List<ContactSummary>) -> Unit) {
+    private fun collect(flow: Flow<List<ContactSummary>>, onValue: suspend (List<ContactSummary>) -> Unit) {
         viewModelScope.launch { flow.catch { emit(emptyList()) }.collect { onValue(it) } }
     }
 
@@ -204,7 +211,9 @@ class PhoneViewModel(
         val found = runCatching { contacts.findByNumbers(missing) }.getOrDefault(emptyMap())
         for (number in missing) {
             val key = SuiteLinks.numberKey(number) ?: continue
-            resolved[key] = found[number] ?: found.entries.firstOrNull { SuiteLinks.sameNumber(it.key, number) }?.value
+            resolved[key] = found[number]
+                ?: found.entries.firstOrNull { SuiteLinks.sameNumber(it.key, number) }?.value
+                ?: allContacts.firstOrNull { c -> c.primaryNumber?.let { SuiteLinks.sameNumber(it, number) } == true }
         }
     }
 

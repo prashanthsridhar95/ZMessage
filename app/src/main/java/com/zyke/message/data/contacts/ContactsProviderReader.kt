@@ -80,6 +80,30 @@ class ContactsProviderReader(
         }
     }
 
+    /**
+     * Every number at once, in a few queries whatever the count (a call log of 200 numbers used to cost 200 lookups, each reading the whole
+     * table twice, and every row offered "Add contact" until they were done): one pass over all saved phone numbers keyed by
+     * `SuiteLinks.numberKey`, so any of a contact's numbers matches, not only its default one; then one read of those contacts.
+     */
+    override suspend fun findByNumbers(numbers: List<String>): Map<String, ContactSummary> = withContext(io) {
+        val wanted = numbers.distinct().mapNotNull { number -> SuiteLinks.numberKey(number)?.let { number to it } }
+        if (AppDemo.active || wanted.isEmpty()) return@withContext emptyMap()
+        val keys = wanted.map { it.second }.toSet()
+        val owner = HashMap<String, Long>()
+        resolver.rows(Phone.CONTENT_URI, arrayOf(Phone.CONTACT_ID, Phone.NUMBER, Phone.NORMALIZED_NUMBER)) { c ->
+            val id = c.long(0)
+            listOfNotNull(c.string(1), c.string(2)).mapNotNull { SuiteLinks.numberKey(it) }.filter { it in keys }
+                .forEach { owner.putIfAbsent(it, id) }
+            Unit
+        }
+        if (owner.isEmpty()) return@withContext emptyMap()
+        val prefs = settings.preferences.value
+        val byId = owner.values.toSet().chunked(IN_CHUNK).flatMap { ids ->
+            summaries(Contacts.CONTENT_URI, "${Contacts._ID} IN (${ids.joinToString(",")})", prefs, visibleOnly = false)
+        }.associateBy { it.id }
+        wanted.mapNotNull { (number, key) -> owner[key]?.let(byId::get)?.let { number to it } }.toMap()
+    }
+
     override suspend fun groups(): List<ContactGroup> = withContext(io) {
         if (AppDemo.active) return@withContext emptyList()
         resolver.rows(
@@ -144,7 +168,7 @@ class ContactsProviderReader(
 
     private fun lookupByPhone(number: String, prefs: ContactsPreferences): ContactSummary? {
         val uri = Uri.withAppendedPath(PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number))
-        val id = resolver.rows(uri, arrayOf(PhoneLookup.CONTACT_ID)) { c -> c.long(0) }.firstOrNull() ?: return null
+        val id = resolver.rows(uri, arrayOf(PhoneLookup._ID)) { c -> c.long(0) }.firstOrNull() ?: return null
         return summaries(Contacts.CONTENT_URI, "${Contacts._ID}=$id", prefs, visibleOnly = false).firstOrNull()
     }
 
@@ -214,6 +238,7 @@ class ContactsProviderReader(
 
     private companion object {
         const val MIN_NUMBER_SEARCH = 3
+        const val IN_CHUNK = 500
         const val SETTLE_MS = 150L
     }
 }
