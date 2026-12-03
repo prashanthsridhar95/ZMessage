@@ -3,6 +3,7 @@ package com.zyke.message.presentation.phone.incall
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -100,6 +101,9 @@ private fun CallBody(state: State, call: CallInfo, onIntent: (Intent) -> Unit) {
  * A phone of ordinary height: the name and state at the top, the round picture centred in the space between them and the controls (so the
  * middle of the screen is never empty), and the controls in the thumb's reach at the bottom.
  */
+/** How much of the free height sits above the caller, against 1 below: the face, name and number read as one group in the upper third. */
+private const val IDENTITY_ABOVE = 0.35f
+
 @Composable
 private fun TallCallBody(state: State, call: CallInfo, onIntent: (Intent) -> Unit, avatar: Dp) {
     Column(
@@ -108,10 +112,11 @@ private fun TallCallBody(state: State, call: CallInfo, onIntent: (Intent) -> Uni
     ) {
         if (state.demo) CallDemoBadge()
         SuiteExpand(state.waiting != null) { state.waiting?.let { WaitingBanner(it, onIntent) } }
-        CallTitle(call, state.now, Modifier.padding(top = Spacing.xl))
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            CallPortrait(state, call, avatar, onIntent)
-        }
+        Spacer(Modifier.weight(IDENTITY_ABOVE))
+        CallAvatar(state, call, avatar)
+        CallTitle(call, state.now, Modifier.padding(top = Spacing.xl, bottom = Spacing.md))
+        CallExtras(state, call, onIntent)
+        Spacer(Modifier.weight(1f))
         PhaseControls(state, call, onIntent)
     }
 }

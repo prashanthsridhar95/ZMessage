@@ -132,7 +132,8 @@ private fun BlockText(event: DeviceEvent, height: Dp, narrow: Boolean, zone: jav
     Column(modifier.clearAndSetSemantics { }) {
         Text(
             event.title.ifBlank { "(No title)" }, style = style, fontWeight = FontWeight.SemiBold, color = state.ink,
-            maxLines = titleLines, overflow = TextOverflow.Ellipsis
+            maxLines = titleLines, softWrap = !(narrow && titleLines == 1),
+            overflow = if (narrow) TextOverflow.Clip else TextOverflow.Ellipsis
         )
         if (detail != BlockDetail.TITLE) {
             Text(

@@ -75,15 +75,29 @@ internal fun CallTitle(call: CallInfo, now: Long, modifier: Modifier = Modifier)
 /** The round picture (a ring pulses a few times while the call rings or is dialled), the recording badge and what is known about the person. */
 @Composable
 internal fun CallPortrait(state: State, call: CallInfo, avatar: Dp, onIntent: (Intent) -> Unit, showContext: Boolean = true) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+        CallAvatar(state, call, avatar)
+        CallExtras(state, call, onIntent, showContext)
+    }
+}
+
+/** The caller's round picture (or initial) inside the ring that pulses while it rings or dials. */
+@Composable
+internal fun CallAvatar(state: State, call: CallInfo, avatar: Dp) {
     val person = state.personOf(call)
     val reveal = rememberProgressReveal(1f)
+    RingedAvatar(ringing = call.state == CallState.Ringing || call.state == CallState.Dialing, size = avatar) {
+        PhoneAvatar(
+            call.displayName, person?.contactId, person?.hasPhoto == true,
+            Modifier.graphicsLayer { alpha = reveal.value }, size = avatar, shape = CircleShape
+        )
+    }
+}
+
+/** What sits under the name: the recording badge while recording, and the context lines (last message, next event) when there is room. */
+@Composable
+internal fun CallExtras(state: State, call: CallInfo, onIntent: (Intent) -> Unit, showContext: Boolean = true) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-        RingedAvatar(ringing = call.state == CallState.Ringing || call.state == CallState.Dialing, size = avatar) {
-            PhoneAvatar(
-                call.displayName, person?.contactId, person?.hasPhoto == true,
-                Modifier.graphicsLayer { alpha = reveal.value }, size = avatar, shape = CircleShape
-            )
-        }
         if (state.recording) RecordingBadge(state)
         if (showContext) CallContextLines(state, call, onIntent)
     }

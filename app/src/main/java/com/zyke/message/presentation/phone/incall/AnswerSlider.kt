@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -79,7 +80,8 @@ internal fun SlideToAnswer(label: String, description: String, onAnswer: () -> U
         modifier.fillMaxWidth().height(TrackHeight).clip(CircleShape)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest).drawBehind {
             val reach = offset.value + (ThumbSize + ThumbInset * 2).toPx()
-            drawRect(colors.accent.copy(alpha = FILL_ALPHA), size = Size(reach, size.height))
+            val round = CornerRadius(size.height / 2f)
+            drawRoundRect(colors.accent.copy(alpha = FILL_ALPHA), size = Size(reach, size.height), cornerRadius = round)
         }.drawWithContent {
             drawContent()
             val at = shimmer.value
