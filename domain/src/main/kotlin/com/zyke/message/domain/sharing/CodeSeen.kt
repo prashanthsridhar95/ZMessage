@@ -119,7 +119,7 @@ object SeenCodes {
         if (e.test || e.outcome != SeenOutcome.NO_ONE_FOR_SERVICE || e.header.startsWith("\u2022")) return null
         val key = ShareSources.key(e.header)
         if (key.isEmpty()) return null
-        sources.firstOrNull { it.key == key }?.let { return it }
+        sources.firstOrNull { ShareSources.sameKey(it.key, key) }?.let { return it }
         return ShareSources.custom(e.header, e.label, sources)
     }
 
@@ -138,8 +138,12 @@ object ShareCodeReader {
     private val NUMBER = Regex("(?<![\\d.,])(\\d{4,8})(?![\\d]|[.,]\\d)")
     private val STATED = Regex("(?i)(?:\\bis|[:-])\\s*$")
 
+    /** "482-913" or "482 913" after a code word: three and three, as WhatsApp and others write it. */
+    private val SPLIT = Regex("(?i)(?:code|otp|pin)\\s*(?:is)?\\s*[:-]?\\s*(\\d{3})[- ](\\d{3})(?!\\d)")
+
     fun read(body: String): String? {
         if (!CODE_WORD.containsMatchIn(body)) return null
+        SPLIT.find(body)?.let { return it.groupValues[1] + it.groupValues[2] }
         val numbers = NUMBER.findAll(body).toList()
         if (numbers.isEmpty()) return null
         val distinct = numbers.map { it.groupValues[1] }.distinct()

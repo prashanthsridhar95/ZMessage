@@ -59,6 +59,7 @@ class CodeSharingViewModel(
             is Intent.AddSource -> repository.addSource(intent.source)
             is Intent.RenameSource -> repository.renameSource(intent.id, intent.label)
             is Intent.RemoveSource -> repository.removeSource(intent.id)
+            is Intent.SetSourceFor -> repository.setSourceFor(intent.source, intent.contactId, intent.on)
             Intent.ClearLog -> repository.clearLog()
             Intent.ClearSeen -> repository.clearSeen()
             Intent.ResumeReading -> {

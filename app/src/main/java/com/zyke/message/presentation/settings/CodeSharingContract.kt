@@ -32,6 +32,9 @@ object CodeSharingContract {
         data class AddSource(val source: ShareSource) : Intent
         data class RenameSource(val id: String, val label: String) : Intent
         data class RemoveSource(val id: String) : Intent
+
+        /** One person gets this sender's codes, or stops getting them. */
+        data class SetSourceFor(val source: ShareSource, val contactId: String, val on: Boolean) : Intent
         data object ClearLog : Intent
         data object ClearSeen : Intent
 

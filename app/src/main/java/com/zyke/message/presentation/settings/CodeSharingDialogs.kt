@@ -109,8 +109,7 @@ internal fun CodeSharingDialogsA(viewModel: CodeSharingViewModel, shared: CodeSh
                 confirmButton = {
                     AppButton("Share with ${chosen.size}", {
                         if (problem == null && chosen.isNotEmpty()) {
-                            viewModel.onIntent(CodeIntent.AddSource(candidate))
-                            chosen.forEach { viewModel.onIntent(CodeIntent.SaveContact(it.copy(services = it.services + candidate.id))) }
+                            chosen.forEach { viewModel.onIntent(CodeIntent.SetSourceFor(candidate, it.id, true)) }
                             say("${candidate.label} codes will go to ${chosen.joinToString { it.name }}")
                         }
                         sharing = null
@@ -184,10 +183,7 @@ internal fun CodeSharingDialogsB(viewModel: CodeSharingViewModel, shared: CodeSh
                 now = now,
                 onToggle = { sender, on ->
                     val source = ReceivedCodeSenders.sourceFor(sender, rules.sources)
-                    if (source != null) {
-                        if (on) viewModel.onIntent(CodeIntent.AddSource(source))
-                        viewModel.onIntent(CodeIntent.SaveContact(person.copy(services = if (on) person.services + source.id else person.services - source.id)))
-                    }
+                    if (source != null) viewModel.onIntent(CodeIntent.SetSourceFor(source, person.id, on))
                 },
                 onDismiss = { picking = false },
                 header = if (rules.contacts.size < 2) null else {

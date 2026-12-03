@@ -133,6 +133,9 @@ internal fun MessageDetailSheet(
             MergedMessages(item, actions.onUnmerge)
             MergeSuggestions(item, mergeCandidates, actions.onRequestMerge)
 
+            // A login code: forward this sender's future codes to trusted people, switched here per person.
+            if (content is MessageContent.Otp) CodeForwardingSection(item)
+
             if (content !is MessageContent.Otp) {
                 DetailRules(
                     item, title, canDelete, actions, naming, pictures,

@@ -127,7 +127,7 @@ object CodeSharing {
         val content = message.content
         val byHeader = ShareServices.byHeader(sms.sender)
         val key = ShareSources.key(sms.sender)
-        val chosenByKey = if (key.isEmpty()) emptyList() else rules.sources.filter { it.key == key }
+        val chosenByKey = if (key.isEmpty()) emptyList() else rules.sources.filter { ShareSources.sameKey(it.key, key) }
         // Worth a line in the log: read as a login code, or from a sender that is (by name) one of the sources.
         val codeLike = content is MessageContent.Otp || byHeader.isNotEmpty() || chosenByKey.isNotEmpty()
         val headerSource: ShareSource? = chosenByKey.firstOrNull() ?: byHeader.singleOrNull()?.let(ShareSources::of)
@@ -158,7 +158,9 @@ object CodeSharing {
         val code: String
         if (content is MessageContent.Otp) {
             if (content.paymentAmount != null || content.cardNumber != null) return stop(ShareSkip.FINANCIAL)
-            code = content.code
+            // "482-913" and "482 913" (WhatsApp, some banks' style) are the digits once the separator goes.
+            val split = content.code.all { it in '0'..'9' || it == '-' || it == ' ' }
+            code = if (split) content.code.filter { it in '0'..'9' } else content.code
         } else {
             if (headerSource == null) return stop(ShareSkip.NOT_A_CODE)
             code = ShareCodeReader.read(sms.body) ?: return stop(ShareSkip.NOT_A_CODE)

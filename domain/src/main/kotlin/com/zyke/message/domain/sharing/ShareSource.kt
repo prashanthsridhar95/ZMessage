@@ -29,6 +29,7 @@ object ShareSources {
     const val ID_PREFIX = "c:"
     const val PHONE_MARK = "#"
     const val MAX_CUSTOM = 40
+    private const val PHONE_DIGITS = 10
     private const val MAX_LABEL = 20
 
     fun idOf(key: String): String = ID_PREFIX + key
@@ -53,7 +54,36 @@ object ShareSources {
         if (token.isNotEmpty()) return token
         val digits = sender.filter { it in '0'..'9' }
         val letters = sender.count { it.isLetter() }
-        return if (digits.length >= 6 && letters == 0) PHONE_MARK + digits else ""
+        // The last ten digits: "+91 98765 43210", "919876543210" and "09876543210" are one sender.
+        return if (digits.length >= 6 && letters == 0) PHONE_MARK + digits.takeLast(PHONE_DIGITS) else ""
+    }
+
+    /** Whether two keys name one sender; a phone key saved by an earlier version kept every digit, so phone keys compare their last ten. */
+    fun sameKey(a: String, b: String): Boolean {
+        if (a.isEmpty() || b.isEmpty()) return false
+        if (a == b) return true
+        if (!a.startsWith(PHONE_MARK) || !b.startsWith(PHONE_MARK)) return false
+        return a.drop(1).takeLast(PHONE_DIGITS) == b.drop(1).takeLast(PHONE_DIGITS)
+    }
+
+    /** The person's chosen source for [sender], if they chose it. */
+    fun chosenFor(sender: String, custom: List<ShareSource>): ShareSource? {
+        val key = key(sender)
+        return custom.firstOrNull { sameKey(it.key, key) }
+    }
+
+    /**
+     * [contactId] gets codes from [source] ([on]) or stops getting them, in one step: the source is added when someone takes it, and a
+     * custom source nobody takes any more is kept (its name stays) but sends nothing.
+     */
+    fun setFor(rules: CodeSharingRules, source: ShareSource, contactId: String, on: Boolean): CodeSharingRules {
+        val sources = if (on) add(rules.sources, source) else rules.sources
+        return rules.copy(
+            sources = sources,
+            contacts = rules.contacts.map { c ->
+                if (c.id != contactId) c else c.copy(services = if (on) c.services + source.id else c.services - source.id)
+            }
+        )
     }
 
     /** The label as the other person sees it: plain ASCII letters, digits and a few marks, at most 20, so the text stays one SMS. */
@@ -65,7 +95,7 @@ object ShareSources {
     fun problem(key: String, label: String, existing: List<ShareSource> = emptyList()): SourceProblem? {
         if (key.isEmpty()) return SourceProblem.NOT_A_NAME
         if (isBlocked(key, label)) return SourceProblem.BLOCKED
-        if (existing.none { it.key == key } && existing.count { !it.builtIn } >= MAX_CUSTOM) return SourceProblem.TOO_MANY
+        if (existing.none { sameKey(it.key, key) } && existing.count { !it.builtIn } >= MAX_CUSTOM) return SourceProblem.TOO_MANY
         return null
     }
 
@@ -84,7 +114,7 @@ object ShareSources {
         val key = key(sender)
         val clean = cleanLabel(label).ifEmpty { cleanLabel(SenderDisplay.name(sender)) }.ifEmpty { cleanLabel(key) }.ifEmpty { "Sender" }
         if (problem(key, clean, existing) != null) return null
-        existing.firstOrNull { it.key == key }?.let { return it }
+        existing.firstOrNull { sameKey(it.key, key) }?.let { return it }
         val header = if (key.startsWith(PHONE_MARK)) "" else SeenCodes.header(sender)
         return ShareSource(idOf(key), clean, key, false, header)
     }
@@ -114,7 +144,7 @@ object ShareSources {
         val key = key(sender)
         val builtIn = ShareServices.match(sender, body)?.let(::of)
         // The person's own source first, so its name ("JioHotstar") is the one in the text.
-        return (if (key.isEmpty()) emptyList() else custom.filter { it.key == key }) + listOfNotNull(builtIn)
+        return (if (key.isEmpty()) emptyList() else custom.filter { sameKey(it.key, key) }) + listOfNotNull(builtIn)
     }
 }
 
@@ -186,7 +216,7 @@ object ReceivedCodeSenders {
             val sender = newest.message.sender
             val label = SenderDisplay.of(sender)
             val brand = list.sortedByDescending { it.message.date }.firstNotNullOfOrNull { ShareBrand.fromBody(it.message.body) }
-            val chosen = customSources.firstOrNull { it.key == key }
+            val chosen = customSources.firstOrNull { ShareSources.sameKey(it.key, key) }
             val phone = key.startsWith(ShareSources.PHONE_MARK)
             val suggested = chosen?.label
                 ?: ShareSources.cleanLabel(brand ?: (if (phone) "Phone number" else label.name)).ifEmpty { "Sender" }
@@ -217,7 +247,7 @@ object ReceivedCodeSenders {
     /** The source to create for a pick. Null when blocked. */
     fun sourceFor(sender: ReceivedSender, existing: List<ShareSource>): ShareSource? {
         if (sender.blocked) return null
-        existing.firstOrNull { it.key == sender.key }?.let { return it }
+        existing.firstOrNull { ShareSources.sameKey(it.key, sender.key) }?.let { return it }
         val header = if (sender.isPhone) "" else sender.header
         if (ShareSources.problem(sender.key, sender.label, existing) != null) return null
         return ShareSource(ShareSources.idOf(sender.key), sender.label, sender.key, false, header)

@@ -39,6 +39,13 @@ interface CodeSharingRepository {
     /** Removes a custom source and detaches it from everyone. */
     fun removeSource(id: String)
 
+    /** [contactId] gets codes from [source] or stops getting them, in one step ([ShareSources.setFor]). */
+    fun setSourceFor(source: ShareSource, contactId: String, on: Boolean) {
+        val after = ShareSources.setFor(rules.value, source, contactId, on)
+        if (on) addSource(source)
+        after.contacts.firstOrNull { it.id == contactId }?.let(::saveContact)
+    }
+
     /** What was sent lately: the saved log, plus the code keys held in memory since this process started. */
     fun history(now: Long): ShareHistory
 

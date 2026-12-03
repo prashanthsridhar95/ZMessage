@@ -89,6 +89,8 @@ class CodeSharingRepositoryImpl(context: Context) : CodeSharingRepository {
     override fun addSource(source: ShareSource) = change { it.copy(sources = ShareSources.add(it.sources, source)) }
     override fun renameSource(id: String, label: String) = change { it.copy(sources = ShareSources.rename(it.sources, id, label)) }
     override fun removeSource(id: String) = change { ShareSources.remove(it, id) }
+    override fun setSourceFor(source: ShareSource, contactId: String, on: Boolean) =
+        change { ShareSources.setFor(it, source, contactId, on) }
 
     override fun history(now: Long): ShareHistory = synchronized(lock) {
         memory.removeAll { now - it.at > KEEP_MEMORY_MS }

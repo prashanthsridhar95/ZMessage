@@ -85,12 +85,17 @@ internal object IncomingTexts {
 
         if (delivered) {
             // Only the default app stores the text; nobody else will. A muted sender is stored silently, without a notification.
-            container.storeIncomingSms(IncomingSms(sender, body, now, sentAt.takeIf { it > 0L } ?: now, subscription))
+            // A failure here is logged and must not stop the code from being passed on below.
+            runCatching { container.storeIncomingSms(IncomingSms(sender, body, now, sentAt.takeIf { it > 0L } ?: now, subscription)) }
+                .onFailure { DevLog.d("receiver") { "text not stored: ${it.javaClass.simpleName}" } }
             if (SenderKey.of(sender) !in container.mutedSenders.muted.value) {
-                MessageNotifier.postIncoming(context, container, sender, body, now, classified)
+                runCatching { MessageNotifier.postIncoming(context, container, sender, body, now, classified) }
+                    .onFailure { DevLog.d("receiver") { "notification not posted: ${it.javaClass.simpleName}" } }
             }
         }
         if (!features || classified == null) return
+        // First: a code is time-critical, and nothing after it (alerts, the widget, heads-up, place capture) may delay or stop it.
+        if (sharing) runCatching { CodeSharer.onLiveMessage(context, container, classified, subscription) }
 
         if (alerts) {
             // One failure to post (or to refresh the widget) must never stop the rest. As the default app the message notification above already
@@ -98,7 +103,6 @@ internal object IncomingTexts {
             runCatching { LiveAlerts.post(context, classified, includeCodes = !delivered) }.onFailure { DevLog.d("receiver") { "alert not posted: ${it.javaClass.simpleName}" } }
             runCatching { DaysAheadWidget.refresh(context) }
         }
-        if (sharing) CodeSharer.onLiveMessage(context, container, classified)
         if (alerts && settings.headsUp) HeadsUpNotifier.check(context, classified)
         // A purchase text gets one quick location fix (live message only, never a re-read of the inbox); the rule is domain, tested.
         if (places && com.zyke.message.domain.places.PlaceCapture.decide(classified, container.spendPlaces.state.value.settings) is com.zyke.message.domain.places.CaptureDecision.Capture) {

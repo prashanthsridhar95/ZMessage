@@ -67,23 +67,27 @@ internal object CodeSharer {
     }
 
     /** What [ShareCodes] asks of the phone: whether texts may go, and handing one to it (the SIM, the reports, the note after a failure). */
-    private class Sender(private val context: Context, private val container: AppContainer) : CodeTextSender {
+    private class Sender(
+        private val context: Context,
+        private val container: AppContainer,
+        private val subscription: Int
+    ) : CodeTextSender {
         override fun canSend(): Boolean = CodeSharer.canSend(context)
 
         override fun send(contact: TrustedContact, text: String, entry: ShareLogEntry): Boolean =
-            CodeSharer.send(context, container, CodeSharer.smsManager(context), contact, text, entry)
+            CodeSharer.send(context, container, CodeSharer.smsManager(context, subscription), contact, text, entry)
     }
 
-    private fun shareCodes(context: Context, container: AppContainer) =
-        ShareCodes(container.codeSharing, Sender(context, container), container.messageClassifier)
+    private fun shareCodes(context: Context, container: AppContainer, subscription: Int = -1) =
+        ShareCodes(container.codeSharing, Sender(context, container, subscription), container.messageClassifier)
 
     /**
      * Called by the receiver, off the main thread, after the message was classified. [ShareCodes] decides (the rules are domain, tested)
      * and sends through [Sender]. Never in Demo mode.
      */
-    fun onLiveMessage(context: Context, container: AppContainer, message: ClassifiedMessage) {
+    fun onLiveMessage(context: Context, container: AppContainer, message: ClassifiedMessage, subscription: Int = -1) {
         if (DemoMode.active) return
-        shareCodes(context, container).onLiveMessage(message)
+        shareCodes(context, container, subscription).onLiveMessage(message)
     }
 
     /** The harmless "Test from Zyke" text to one person, after the person confirmed it. */
@@ -105,7 +109,7 @@ internal object CodeSharer {
      */
     fun sendPlain(context: Context, number: String, text: String, report: PendingIntent): Boolean {
         if (DemoMode.active || !canSend(context)) return false
-        val manager = smsManager(context) ?: return false
+        val manager = smsManager(context, -1) ?: return false
         return try {
             manager.sendTextMessage(number, null, text, report, null)
             true
@@ -155,13 +159,23 @@ internal object CodeSharer {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-    /** The SIM chosen for texts in the phone's settings, so a dual-SIM phone sends from the one the person expects. */
+    /**
+     * The SIM a forward goes out on: the one the code arrived on ([incoming], -1 when unknown), else the one chosen for texts in
+     * the phone's settings. On a dual-SIM phone set to "ask every time" there is no default, and a text handed to the plain
+     * manager from the background is dropped, so a SIM is always named when one is known.
+     */
     @Suppress("DEPRECATION")
-    private fun smsManager(context: Context): SmsManager? = runCatching {
+    private fun smsManager(context: Context, incoming: Int): SmsManager? = runCatching {
+        val chosen = SubscriptionManager.getDefaultSmsSubscriptionId()
+        val id = when {
+            incoming >= 0 -> incoming
+            chosen != SubscriptionManager.INVALID_SUBSCRIPTION_ID -> chosen
+            else -> SubscriptionManager.INVALID_SUBSCRIPTION_ID
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            context.getSystemService(SmsManager::class.java)
+            val base = context.getSystemService(SmsManager::class.java)
+            if (id != SubscriptionManager.INVALID_SUBSCRIPTION_ID) base.createForSubscriptionId(id) else base
         } else {
-            val id = SubscriptionManager.getDefaultSmsSubscriptionId()
             if (id != SubscriptionManager.INVALID_SUBSCRIPTION_ID) SmsManager.getSmsManagerForSubscriptionId(id) else SmsManager.getDefault()
         }
     }.getOrNull()
