@@ -111,7 +111,7 @@ class ScreenRenders {
         ContactsHomeScreen(ContactsHomeContract.State(permission = PermissionState.GRANTED, loaded = true, contacts = demoContacts()), {})
     }
     @Test fun contactsSettingsDark() = shoot("contacts_settings_dark", SuiteApps.CONTACTS, night = true) {
-        com.zyke.message.presentation.contacts.ContactsPrefsScreen(com.zyke.message.presentation.contacts.ContactsPrefsContract.State(), {}, {})
+        com.zyke.message.presentation.contacts.ContactsPrefsContent(com.zyke.message.presentation.contacts.ContactsPrefsContract.State(), {}, {})
     }
     @Test fun contactsHomeDark() = shoot("contacts_home_dark", SuiteApps.CONTACTS, night = true) {
         ContactsHomeScreen(ContactsHomeContract.State(permission = PermissionState.GRANTED, loaded = true, contacts = demoContacts()), {})

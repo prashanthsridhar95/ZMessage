@@ -58,7 +58,7 @@ class ContactsScreensPolicyTest {
     fun duplicatesShowBeforeAndAfterAndSettingsAreTrays() {
         val merge = contacts.body("fun MergeCard")
         assertTrue("before and after, then the bold pair", "BEFORE" in merge && "AfterRow(" in merge && "SuiteActionPair(" in merge)
-        val prefs = contacts.body("fun ContactsPrefsScreen")
+        val prefs = contacts.body("fun ContactsPrefsContent")
         assertTrue("settings are trays of chips", "SuiteTray(" in prefs && "OrderChip(" in prefs)
         assertTrue("both pages share the suite's page frame", "SuiteSubPage(" in contacts.body("fun DuplicatesScreen") && "SuiteSubPage(" in prefs)
     }

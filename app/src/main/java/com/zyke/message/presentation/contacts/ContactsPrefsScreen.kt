@@ -47,28 +47,32 @@ private fun Note(text: String) {
 /** Settings of Zyke Contacts: how the list is sorted and names are written, where new contacts go, and vCard import and export; one tray each. */
 @Composable
 fun ContactsPrefsScreen(state: State, onIntent: (Intent) -> Unit, onBack: () -> Unit) {
-    AppFullPage(title = "Contacts settings", onBack = onBack) { leave ->
-        SuiteSubPage("Settings", null, leave) {
-            item(key = "sort") {
-                SuiteTray(title = "Sort by") {
-                    ChipRow {
-                        OrderChip("First name", NameOrder.GIVEN_FIRST, state.preferences.sortBy) { onIntent(Intent.SortChosen(it)) }
-                        OrderChip("Last name", NameOrder.FAMILY_FIRST, state.preferences.sortBy) { onIntent(Intent.SortChosen(it)) }
-                    }
+    AppFullPage(title = "Contacts settings", onBack = onBack) { leave -> ContactsPrefsContent(state, onIntent, leave) }
+}
+
+/** The page itself, under the full-page host: one tray each. */
+@Composable
+internal fun ContactsPrefsContent(state: State, onIntent: (Intent) -> Unit, onBack: () -> Unit) {
+    SuiteSubPage("Settings", null, onBack) {
+        item(key = "sort") {
+            SuiteTray(title = "Sort by") {
+                ChipRow {
+                    OrderChip("First name", NameOrder.GIVEN_FIRST, state.preferences.sortBy) { onIntent(Intent.SortChosen(it)) }
+                    OrderChip("Last name", NameOrder.FAMILY_FIRST, state.preferences.sortBy) { onIntent(Intent.SortChosen(it)) }
                 }
             }
-            item(key = "display") {
-                SuiteTray(title = "Show names as") {
-                    ChipRow {
-                        OrderChip("Asha Rao", NameOrder.GIVEN_FIRST, state.preferences.displayAs) { onIntent(Intent.DisplayChosen(it)) }
-                        OrderChip("Rao, Asha", NameOrder.FAMILY_FIRST, state.preferences.displayAs) { onIntent(Intent.DisplayChosen(it)) }
-                    }
-                }
-            }
-            item(key = "colour") { com.zyke.message.presentation.suite.SuiteColourTray() }
-            item(key = "account") { DefaultAccount(state, onIntent) }
-            item(key = "vcard") { VCardTray(state.busy, onIntent) }
         }
+        item(key = "display") {
+            SuiteTray(title = "Show names as") {
+                ChipRow {
+                    OrderChip("Asha Rao", NameOrder.GIVEN_FIRST, state.preferences.displayAs) { onIntent(Intent.DisplayChosen(it)) }
+                    OrderChip("Rao, Asha", NameOrder.FAMILY_FIRST, state.preferences.displayAs) { onIntent(Intent.DisplayChosen(it)) }
+                }
+            }
+        }
+        item(key = "colour") { com.zyke.message.presentation.suite.SuiteColourTray() }
+        item(key = "account") { DefaultAccount(state, onIntent) }
+        item(key = "vcard") { VCardTray(state.busy, onIntent) }
     }
 }
 
