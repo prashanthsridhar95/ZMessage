@@ -23,6 +23,7 @@ import com.zyke.message.domain.phone.incall.CallText
 import com.zyke.message.domain.phone.recording.RecordingCopy
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.common.tappable
+import com.zyke.message.presentation.motion.popIn
 import com.zyke.message.presentation.phone.incall.InCallContract.Intent
 import com.zyke.message.presentation.phone.incall.InCallContract.Panel
 import com.zyke.message.presentation.phone.incall.InCallContract.State
@@ -53,15 +54,15 @@ internal fun IncomingControls(state: State, call: CallInfo, onIntent: (Intent) -
         ControlRow {
             CallControl(
                 "Message", R.drawable.baseline_message_24, { onIntent(Intent.OpenPanel(Panel.REPLIES)) }, Modifier.weight(1f),
-                enabled = actions.declineWithMessage, description = "Decline $who with a message"
+                enabled = actions.declineWithMessage, description = "Decline $who with a message", enterIndex = 0
             )
             CallControl(
                 "Silence", R.drawable.ic_incall_silence_24, { onIntent(Intent.Silence) }, Modifier.weight(1f),
-                enabled = actions.silence, description = "Silence the ringer"
+                enabled = actions.silence, description = "Silence the ringer", enterIndex = 1
             )
             CallControl(
                 "Decline", R.drawable.ic_incall_end_24, { onIntent(Intent.Decline(call.id)) }, Modifier.weight(1f),
-                on = true, alert = true, description = "Decline the call from $who"
+                on = true, alert = true, description = "Decline the call from $who", enterIndex = 2
             )
         }
         SlideToAnswer("Slide to answer", "Answer the call from $who", { onIntent(Intent.Answer(call.id)) })
@@ -102,27 +103,29 @@ private fun CallControlGrid(state: State, call: CallInfo, onIntent: (Intent) -> 
                     if (audio.muted) "Unmute" else "Mute",
                     if (audio.muted) R.drawable.ic_incall_mic_off_24 else R.drawable.ic_incall_mic_24,
                     { onIntent(Intent.ToggleMute) }, Modifier.weight(1f), on = audio.muted, enabled = actions.mute,
-                    description = if (audio.muted) "Unmute the microphone" else "Mute the microphone"
+                    description = if (audio.muted) "Unmute the microphone" else "Mute the microphone", enterIndex = 0
                 )
                 CallControl(
                     "Keypad", SuiteIcons.Keypad, { onIntent(Intent.OpenPanel(Panel.KEYPAD)) }, Modifier.weight(1f),
-                    enabled = actions.keypad, description = "Open the keypad"
+                    enabled = actions.keypad, description = "Open the keypad", enterIndex = 1
                 )
                 CallControl(
                     routeLabel(audio.route), routeIcon(audio.route),
                     { onIntent(if (AudioRoutes.needsChooser(audio)) Intent.OpenPanel(Panel.AUDIO) else Intent.ToggleSpeaker) },
                     Modifier.weight(1f), on = audio.route == CallAudioRoute.Speaker, enabled = actions.audio,
-                    description = "Sound output, now ${AudioRoutes.label(audio.route)}"
+                    description = "Sound output, now ${AudioRoutes.label(audio.route)}", enterIndex = 2
                 )
             }
             ControlRow {
-                CallControl("Add call", SuiteIcons.Add, { onIntent(Intent.AddCall) }, Modifier.weight(1f), enabled = actions.addCall)
+                CallControl(
+                    "Add call", SuiteIcons.Add, { onIntent(Intent.AddCall) }, Modifier.weight(1f), enabled = actions.addCall, enterIndex = 3
+                )
                 CallControl(
                     if (holding) "Resume" else "Hold", if (holding) R.drawable.ic_incall_play_24 else R.drawable.ic_incall_pause_24,
                     { onIntent(Intent.ToggleHold(call.id)) }, Modifier.weight(1f), on = holding, enabled = actions.hold || actions.resume,
-                    description = if (holding) "Resume the call" else "Put the call on hold"
+                    description = if (holding) "Resume the call" else "Put the call on hold", enterIndex = 4
                 )
-                RecordControl(state, call, actions.keypad, onIntent, Modifier.weight(1f))
+                RecordControl(state, call, actions.keypad, onIntent, Modifier.weight(1f).popIn(RECORD_ENTER_INDEX))
             }
             if (third != null) MergeRow(third, state, call, onIntent)
     }
@@ -295,3 +298,6 @@ internal fun EndedControls(state: State, call: CallInfo, onIntent: (Intent) -> U
         )
     }
 }
+
+/** Record is the sixth control of the grid to arrive. */
+private const val RECORD_ENTER_INDEX = 5

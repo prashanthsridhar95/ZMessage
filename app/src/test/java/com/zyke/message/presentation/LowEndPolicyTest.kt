@@ -105,8 +105,8 @@ class LowEndPolicyTest {
     @Test
     fun bottomBarLabelsFitAndTheBarCapsTextSize() {
         val text = Sources.declaring("fun AppBottomBar").text
-        assertTrue("nav labels must use FitText", "FitText(" in text && "item.label" in text)
-        assertTrue("the nav bar must sit in ChromeScale", Regex("""ChromeScale\s*\{\s*NavigationBar\(""").containsMatchIn(text))
+        assertTrue("an icon-only bar still names each place for TalkBack", "contentDescription = spoken" in text && "item.label" in text)
+        assertTrue("the bar (and a badge's count) sits in ChromeScale", Regex("""ChromeScale\s*\{""").containsMatchIn(text))
     }
 
     /** Xiaomi, OPPO and Samsung can force dark mode on apps that do not opt out, which inverts the app's own colours. */

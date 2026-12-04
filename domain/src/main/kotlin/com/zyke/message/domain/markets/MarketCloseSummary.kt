@@ -9,8 +9,28 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
 
-/** The text of the notification: [title] for the collapsed form, [text] its second line, [body] one line per index when expanded. */
-data class CloseSummaryText(val title: String, val text: String, val body: String)
+/**
+ * The text of the notification: [title] for the collapsed form, [text] its second line, [body] one line per index when expanded. [indices]
+ * and [stocks] are the same figures as rows, for the coloured expanded view; [up], [down] and [flat] count the watched stocks' moves.
+ */
+data class CloseSummaryText(
+    val title: String,
+    val text: String,
+    val body: String,
+    val indices: List<CloseRow> = emptyList(),
+    val stocks: List<CloseRow> = emptyList(),
+    val up: Int = 0,
+    val down: Int = 0,
+    val flat: Int = 0,
+    /** How many watched stocks of this market had a close, all of them (only the biggest movers are in [stocks]). */
+    val watched: Int = 0
+)
+
+/** Which way something closed against the previous close; [NONE] when there is no previous close to compare with. */
+enum class CloseDirection { UP, DOWN, FLAT, NONE }
+
+/** One index or stock as the coloured view lays it out: "Nifty 50", "24,386.10", "1.21%" (no arrow: the colour and glyph say which way). */
+data class CloseRow(val name: String, val price: String, val move: String, val points: String, val direction: CloseDirection)
 
 /** What to do when the close-of-market alarm fires. */
 sealed interface CloseDecision {
@@ -125,7 +145,16 @@ object MarketCloseSummary {
                 if (stocks.size > MAX_STOCK_LINES) append("\n+${stocks.size - MAX_STOCK_LINES} more")
             }
         }
-        return CloseSummaryText(title, text, body)
+        val counts = stocks.groupingBy { it.direction }.eachCount()
+        return CloseSummaryText(
+            title, text, body,
+            indices = lines.map { it.row(index = true) },
+            stocks = stocks.take(MAX_STOCK_LINES).map { it.row() },
+            up = counts[CloseDirection.UP] ?: 0,
+            down = counts[CloseDirection.DOWN] ?: 0,
+            flat = counts[CloseDirection.FLAT] ?: 0,
+            watched = stocks.size
+        )
     }
 
     /** "5 up, 2 down" or "3 up, 1 down, 1 flat" for the watched stocks that have a move. */
@@ -148,6 +177,22 @@ object MarketCloseSummary {
         val percent: BigDecimal? = if (before != null && before.signum() != 0) {
             change!!.multiply(BigDecimal(100)).divide(before, 2, RoundingMode.HALF_UP)
         } else null
+
+        val direction: CloseDirection = when (percent?.signum()) {
+            null -> CloseDirection.NONE
+            1 -> CloseDirection.UP
+            -1 -> CloseDirection.DOWN
+            else -> CloseDirection.FLAT
+        }
+
+        /** The figures without arrows, for the coloured view. */
+        fun row(index: Boolean = false): CloseRow = CloseRow(
+            name,
+            if (index) level else price,
+            percent?.let { formatLevel(it.abs()) + "%" }.orEmpty(),
+            change?.let { formatLevel(it.abs()) }.orEmpty(),
+            direction
+        )
 
         /** "Nifty 50 24,386.10 \u25B2 1.21%": an index. */
         fun short(spaced: Boolean = false): String =

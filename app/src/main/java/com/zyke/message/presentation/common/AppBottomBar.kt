@@ -1,27 +1,49 @@
 package com.zyke.message.presentation.common
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.zyke.message.presentation.motion.Motion
+import com.zyke.message.presentation.motion.pressFeedback
 import com.zyke.message.presentation.motion.rememberHaptics
 import com.zyke.message.presentation.motion.rememberMotion
 import com.zyke.message.presentation.suite.suitePop
@@ -34,11 +56,11 @@ import com.zyke.message.presentation.suite.suitePop
 data class BottomBarItem(val label: String, val icon: Int, val outline: Int = icon, val badge: Int = 0)
 
 /**
- * The bottom navigation of every Zyke app: Zyke Message's own bar, shared. A full-width Material bar under a hairline, the selected place
- * showing its filled glyph in the indicator pill and every label in one line. Zyke Message's colours are the theme's, so Zyke Phone, Contacts
- * and Calendar get their own accent through `SuiteTheme` (the indicator is the accent wash) with no other difference. Five places on a 320 to
- * 360 dp phone get 64 to 72 dp each: the labels follow the text size only up to 1.3, and a label that still does not fit shrinks (one line,
- * never wrapped or cut mid-word). [itemModifier] decorates one item by index (the guided tour anchors its targets there).
+ * The bottom navigation of every Zyke app, one component: a floating pill in the style of Instagram's bar. Icons only (each place's label is
+ * what TalkBack reads, with its count), on a capsule lifted off the page by a soft shadow and a hairline, with a quiet rounded highlight behind
+ * the selected place that glides to the next one on a lively spring. Zyke Message's colours are the theme's, so Zyke Phone, Contacts and
+ * Calendar get their own tints through `SuiteTheme` with no other difference. Five places on a 320 dp phone still get 57 dp each, and a badge's
+ * count follows the text size only up to the chrome cap. [itemModifier] decorates one item by index (the guided tour anchors its targets there).
  */
 @Composable
 fun AppBottomBar(
@@ -49,29 +71,54 @@ fun AppBottomBar(
     itemModifier: (Int) -> Modifier = { Modifier }
 ) {
     val haptics = rememberHaptics()
-    Column(modifier) {
-        HorizontalDivider(
-            Modifier.padding(horizontal = DIVIDER_INSET),
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = DIVIDER_ALPHA)
-        )
-        ChromeScale {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                items.forEachIndexed { index, item ->
-                    NavigationBarItem(
-                        modifier = itemModifier(index),
-                        selected = index == selected,
-                        onClick = {
-                            if (index != selected) haptics.tick()
-                            onSelect(index)
-                        },
-                        icon = { AnimatedTabIcon(item, selected = index == selected) },
-                        label = {
-                            FitText(
-                                item.label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
-                                minScale = LABEL_MIN_SCALE
-                            )
-                        }
+    val motion = rememberMotion()
+    val scheme = MaterialTheme.colorScheme
+    val dark = com.zyke.message.presentation.theme.isDarkScheme()
+    val fill = if (dark) scheme.surfaceContainerHigh else scheme.surfaceContainerLowest
+    val highlight = scheme.onSurface.copy(alpha = if (dark) HIGHLIGHT_DARK else HIGHLIGHT_LIGHT)
+    ChromeScale {
+        Box(modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = PILL_MARGIN, vertical = PILL_GAP)) {
+            BoxWithConstraints(
+                Modifier.fillMaxWidth().height(PILL_HEIGHT)
+                    .shadow(PILL_ELEVATION, PillShape, clip = false)
+                    .clip(PillShape).background(fill)
+                    .border(HAIRLINE, scheme.outlineVariant.copy(alpha = OUTLINE_ALPHA), PillShape)
+                    .selectableGroup()
+            ) {
+                val slot = maxWidth / items.size.coerceAtLeast(1)
+                val width = minOf(slot - INDICATOR_INSET * 2, INDICATOR_MAX)
+                val place = selected.coerceIn(0, (items.size - 1).coerceAtLeast(0))
+                val at by animateDpAsState(slot * place, motion.lively(), label = "nav-highlight")
+                if (selected in items.indices) {
+                    Box(
+                        Modifier.align(Alignment.CenterStart).offset { IntOffset((at + (slot - width) / 2).roundToPx(), 0) }
+                            .size(width, INDICATOR_HEIGHT).clip(CircleShape).background(highlight)
                     )
+                }
+                Row(Modifier.fillMaxSize()) {
+                    items.forEachIndexed { index, item ->
+                        val on = index == selected
+                        val source = remember { MutableInteractionSource() }
+                        val spoken = item.label + if (item.badge > 0) ", ${item.badge} new" else ""
+                        Box(
+                            itemModifier(index).weight(1f).fillMaxHeight()
+                                .selectable(
+                                    selected = on, interactionSource = source, indication = null, role = Role.Tab,
+                                    onClick = {
+                                        if (!on) haptics.tick()
+                                        onSelect(index)
+                                    }
+                                )
+                                .semantics { contentDescription = spoken },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(Modifier.pressFeedback(source, pressedScale = PRESSED_SCALE, pressedAlpha = 1f)) {
+                                CompositionLocalProvider(LocalContentColor provides if (on) scheme.onSurface else scheme.onSurfaceVariant) {
+                                    AnimatedTabIcon(item, selected = on)
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -110,15 +157,25 @@ private fun AnimatedTabIcon(item: BottomBarItem, selected: Boolean) {
     }
     if (item.badge > 0) {
         val count = if (item.badge > BADGE_MAX) "$BADGE_MAX+" else item.badge.toString()
-        BadgedBox(badge = { Badge(Modifier.suitePop(item.badge)) { Text(count) } }) { icon() }
+        BadgedBox(badge = { Badge(Modifier.suitePop(item.badge).clearAndSetSemantics { }) { Text(count) } }) { icon() }
     } else {
         icon()
     }
 }
 
 private const val FILL_FROM_SCALE = 0.7f
-private const val LABEL_MIN_SCALE = 0.7f
-private const val DIVIDER_ALPHA = 0.4f
+private const val HIGHLIGHT_LIGHT = 0.08f
+private const val HIGHLIGHT_DARK = 0.14f
+private const val OUTLINE_ALPHA = 0.5f
+private const val PRESSED_SCALE = 0.86f
 private const val BADGE_MAX = 99
-private val DIVIDER_INSET = 8.dp
-private val ICON_SIZE = 24.dp
+private val PILL_HEIGHT = 60.dp
+private val PILL_MARGIN = 16.dp
+private val PILL_GAP = 8.dp
+private val PILL_ELEVATION = 10.dp
+private val PillShape = RoundedCornerShape(30.dp)
+private val HAIRLINE = 0.5.dp
+private val INDICATOR_HEIGHT = 44.dp
+private val INDICATOR_MAX = 72.dp
+private val INDICATOR_INSET = 6.dp
+private val ICON_SIZE = 26.dp

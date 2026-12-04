@@ -99,7 +99,9 @@ object MarketCloseNotifier {
             .setColor(ContextCompat.getColor(context, R.color.zyke_accent))
             .setContentTitle(summary.title)
             .setContentText(summary.text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(summary.body))
+            // Expanded: index tiles, the rise-and-fall bar of the watched stocks and their moves, in green and red.
+            .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+            .setCustomBigContentView(RichNotificationViews.market(context, summary))
             .setContentIntent(open)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setPriority(NotificationCompat.PRIORITY_LOW)

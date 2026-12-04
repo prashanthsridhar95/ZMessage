@@ -71,6 +71,10 @@ object Motion {
     const val SNAPPY_DAMPING = Spring.DampingRatioNoBouncy
     const val SNAPPY_STIFFNESS = Spring.StiffnessMedium
 
+    /** A spring with a small overshoot: a control popping in, an icon answering a toggle. */
+    const val LIVELY_DAMPING = 0.62f
+    const val LIVELY_STIFFNESS = Spring.StiffnessMediumLow
+
     /** A slower spring without bounce: things finding their place. */
     const val GENTLE_DAMPING = Spring.DampingRatioNoBouncy
     const val GENTLE_STIFFNESS = Spring.StiffnessMediumLow
@@ -101,6 +105,10 @@ class MotionSpecs internal constructor(val reduced: Boolean) {
     /** The soft spring for things finding their place; instant when reduced. */
     fun <T> gentle(): FiniteAnimationSpec<T> =
         if (reduced) snap() else spring(Motion.GENTLE_DAMPING, Motion.GENTLE_STIFFNESS)
+
+    /** A spring with a little overshoot, for something arriving with life (a control popping in, a call connecting); instant when reduced. */
+    fun <T> lively(): FiniteAnimationSpec<T> =
+        if (reduced) snap() else spring(Motion.LIVELY_DAMPING, Motion.LIVELY_STIFFNESS)
 
     /** A card or row appearing: it fades in while it opens downward from its top edge. */
     val appear: EnterTransition

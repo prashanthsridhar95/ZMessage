@@ -3,6 +3,8 @@ package com.zyke.message.presentation.phone.incall
 import androidx.compose.foundation.background
 import androidx.compose.animation.animateColorAsState
 import com.zyke.message.presentation.motion.Motion
+import com.zyke.message.presentation.motion.popIn
+import com.zyke.message.presentation.motion.popOnChange
 import com.zyke.message.presentation.motion.rememberHaptics
 import com.zyke.message.presentation.motion.rememberMotion
 import androidx.compose.foundation.layout.Arrangement
@@ -82,7 +84,9 @@ internal fun CallControl(
     on: Boolean = false,
     enabled: Boolean = true,
     description: String = label,
-    alert: Boolean = false
+    alert: Boolean = false,
+    /** Its place in a group that arrives together (each pops in a little after the one before); -1 simply appears. */
+    enterIndex: Int = -1
 ) {
     val colors = SuiteTheme.colors
     val motion = rememberMotion()
@@ -101,10 +105,12 @@ internal fun CallControl(
         verticalArrangement = Arrangement.spacedBy(Spacing.xs)
     ) {
         Box(
-            Modifier.size(ControlButton).clip(CircleShape).background(fill),
+            Modifier.then(if (enterIndex >= 0) Modifier.popIn(enterIndex) else Modifier)
+                .size(ControlButton).clip(CircleShape).background(fill),
             contentAlignment = Alignment.Center
         ) {
-            SuiteIcon(icon, tint = ink, size = 28.dp)
+            // The glyph answers a toggle with a short bounce, so a tap on Mute or Speaker is seen as well as felt.
+            SuiteIcon(icon, Modifier.popOnChange(on), tint = ink, size = 28.dp)
         }
         Text(
             label, style = SuiteType.label, color = colors.ink, textAlign = TextAlign.Center, maxLines = 2,
@@ -119,7 +125,7 @@ internal fun CallEndButton(label: String, icon: Int, onClick: () -> Unit, modifi
     val haptics = rememberHaptics()
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Box(
-            Modifier.size(EndButton).clip(CircleShape).background(MaterialTheme.colorScheme.error)
+            Modifier.popIn(END_ENTER_INDEX).size(EndButton).clip(CircleShape).background(MaterialTheme.colorScheme.error)
                 .tappable({ haptics.reject(); onClick() }, onClickLabel = description)
                 .clearAndSetSemantics { contentDescription = "$label. $description" },
             contentAlignment = Alignment.Center
@@ -140,3 +146,6 @@ internal fun ControlRow(modifier: Modifier = Modifier, content: @Composable RowS
 
 /** The width a panel or a row of the call screen may take on a wide screen. */
 internal val CallContentWidth: Dp = 480.dp
+
+/** The End call button arrives after the six controls of the grid. */
+private const val END_ENTER_INDEX = 6

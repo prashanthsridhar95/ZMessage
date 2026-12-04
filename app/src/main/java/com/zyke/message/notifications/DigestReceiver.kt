@@ -4,11 +4,7 @@ import android.Manifest
 import java.util.Locale
 import java.time.format.DateTimeFormatter
 import java.time.LocalDate
-import com.zyke.message.domain.insights.DigestItem
 import com.zyke.message.domain.insights.DigestNotificationText
-import android.text.style.StyleSpan
-import android.text.SpannableString
-import android.graphics.Typeface
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -90,11 +86,9 @@ object DigestNotifier {
         val opening = runCatching { com.zyke.message.data.ai.DigestNarrativeStore.lookup(context, digest) }.getOrNull()
             ?.let { DigestNotificationText.mask(it, hide) }
         val preview = DigestNotificationText.preview(opening, items, hide)
-        val style = NotificationCompat.InboxStyle()
-        if (opening != null) style.addLine(opening)
-        if (items.isEmpty()) style.addLine(DigestNotificationText.EMPTY_LINE) else items.forEach { style.addLine(boldTitle(it, hide)) }
-        // "Balances refreshed for 2 of 3 accounts": only when texts were sent for this digest; no amount in it.
-        refreshed?.let { style.addLine(it) }
+        // Expanded: the headline numbers as tiles, then each thing with a dot in its kind's colour; "Balances refreshed for 2 of 3
+        // accounts" (only when texts were sent for this digest, no amount in it) closes it.
+        val big = RichNotificationViews.digest(context, digest, opening, refreshed)
 
         val accent = ContextCompat.getColor(context, R.color.zyke_accent)
         val notification = NotificationCompat.Builder(context, CHANNEL)
@@ -102,7 +96,8 @@ object DigestNotifier {
             .setColor(accent)
             .setContentTitle(DigestNotificationText.title(headline, day))
             .setContentText(preview)
-            .setStyle(style)
+            .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+            .setCustomBigContentView(big)
             .setContentIntent(open)
             .addAction(0, "Open", open)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
@@ -121,11 +116,5 @@ object DigestNotifier {
             )
             .build()
         manager.notify(NOTIFICATION_ID, notification)
-    }
-
-    /** The same line with the title in bold, so the eye finds what each is about. */
-    private fun boldTitle(item: DigestItem, hide: Boolean): CharSequence {
-        val text = DigestNotificationText.line(item, hide)
-        return SpannableString(text).apply { setSpan(StyleSpan(Typeface.BOLD), 0, item.title.length.coerceAtMost(text.length), 0) }
     }
 }

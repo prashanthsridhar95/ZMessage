@@ -1,6 +1,8 @@
 package com.zyke.message.domain
 
 import com.zyke.message.domain.markets.CloseDecision
+import com.zyke.message.domain.markets.CloseDirection
+import com.zyke.message.domain.markets.CloseRow
 import com.zyke.message.domain.markets.MarketCloseSummary
 import com.zyke.message.domain.markets.MarketSymbols
 import com.zyke.message.domain.markets.Quote
@@ -34,6 +36,22 @@ class MarketCloseSummaryTest {
         assertEquals("India market closed · Nifty 50 24,386.10 ▲ 1.21%", text.title)
         assertEquals("Sensex 79,876.50 ▼ 0.31%", text.text)
         assertEquals("Nifty 50  24,386.10  ▲ 292.35 (1.21%)\nSensex  79,876.50  ▼ 247.50 (0.31%)", text.body)
+    }
+
+    @Test fun rowsCarryTheFiguresAndTheDirectionForTheColouredView() {
+        val text = MarketCloseSummary.build(listOf(sensex, nifty, quote(MarketSymbols.NIFTY + "X", "1", null)))!!
+        assertEquals(
+            listOf(
+                CloseRow("Nifty 50", "24,386.10", "1.21%", "292.35", CloseDirection.UP),
+                CloseRow("Sensex", "79,876.50", "0.31%", "247.50", CloseDirection.DOWN)
+            ),
+            text.indices
+        )
+        val flat = MarketCloseSummary.build(listOf(quote(MarketSymbols.NIFTY, "24000", "24000")))!!.indices.single()
+        assertEquals(CloseDirection.FLAT, flat.direction)
+        val none = MarketCloseSummary.build(listOf(quote(MarketSymbols.NIFTY, "24000", null)))!!.indices.single()
+        assertEquals(CloseDirection.NONE, none.direction)
+        assertEquals("", none.move)
     }
 
     @Test fun percentRoundsHalfUpToTwoPlaces() {

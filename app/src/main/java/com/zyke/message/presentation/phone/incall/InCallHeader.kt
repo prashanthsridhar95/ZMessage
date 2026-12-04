@@ -1,5 +1,6 @@
 package com.zyke.message.presentation.phone.incall
 
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,15 +35,17 @@ import com.zyke.message.domain.phone.incall.CallTimer
 import com.zyke.message.domain.phone.recording.RecorderStatus
 import com.zyke.message.domain.phone.recording.RecordingCopy
 import com.zyke.message.presentation.common.Text
+import com.zyke.message.presentation.motion.Motion
 import com.zyke.message.presentation.motion.rememberBoundedPulse
+import com.zyke.message.presentation.motion.rememberMotion
 import com.zyke.message.presentation.motion.rememberProgressReveal
 import com.zyke.message.presentation.phone.PhoneAvatar
 import com.zyke.message.presentation.phone.incall.InCallContract.Intent
 import com.zyke.message.presentation.phone.incall.InCallContract.State
 import com.zyke.message.presentation.suite.SuiteActionChip
 import com.zyke.message.presentation.suite.SuiteTheme
-import com.zyke.message.presentation.suite.SuiteType
 import com.zyke.message.presentation.suite.SuiteTicker
+import com.zyke.message.presentation.suite.SuiteType
 import com.zyke.message.presentation.theme.Spacing
 
 private val RingReach = 28.dp
@@ -149,13 +152,31 @@ private fun CallStatusLine(call: CallInfo, now: Long) {
     val spoken = if (talking) CallTimer.spoken(CallTimer.elapsedSeconds(call, now)) else CallText.spoken(call, now)
     val line = CallLine.status(call, now)
     val ink = SuiteTheme.colors.muted
-    if (talking) {
-        SuiteTicker(line, Modifier.clearAndSetSemantics { contentDescription = spoken }, SuiteType.title, ink)
-    } else {
-        Text(
-            line, Modifier.semantics { contentDescription = spoken; liveRegion = LiveRegionMode.Polite },
-            style = SuiteType.title, color = ink, textAlign = TextAlign.Center, maxLines = 2
-        )
+    val motion = rememberMotion()
+    // Connected: "Incoming call" lifts away and the timer rises into its place.
+    androidx.compose.animation.AnimatedContent(
+        talking,
+        transitionSpec = {
+            if (motion.reduced) {
+                androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
+            } else {
+                val enter = androidx.compose.animation.fadeIn(motion.tween(Motion.STANDARD_MS)) +
+                    androidx.compose.animation.slideInVertically(motion.lively()) { it / 2 }
+                val exit = androidx.compose.animation.fadeOut(motion.exit()) +
+                    androidx.compose.animation.slideOutVertically(motion.exit()) { -it / 2 }
+                enter togetherWith exit
+            }
+        },
+        label = "call-status"
+    ) { live ->
+        if (live) {
+            SuiteTicker(line, Modifier.clearAndSetSemantics { contentDescription = spoken }, SuiteType.title, ink)
+        } else {
+            Text(
+                line, Modifier.semantics { contentDescription = spoken; liveRegion = LiveRegionMode.Polite },
+                style = SuiteType.title, color = ink, textAlign = TextAlign.Center, maxLines = 2
+            )
+        }
     }
 }
 

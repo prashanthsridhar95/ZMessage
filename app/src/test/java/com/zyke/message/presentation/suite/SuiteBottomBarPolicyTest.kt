@@ -13,9 +13,11 @@ class SuiteBottomBarPolicyTest {
     private val bar get() = Sources.declaring("fun AppBottomBar").code
 
     @Test
-    fun theSharedBarIsTheMaterialNavigationBarUnderAHairlineWithTheChromeTextCap() {
-        assertTrue("NavigationBar(" in bar && "NavigationBarItem(" in bar && "HorizontalDivider(" in bar)
-        assertTrue("labels shrink to one line and follow the text size only up to the chrome cap", "ChromeScale {" in bar && "FitText(" in bar)
+    fun theSharedBarIsAFloatingPillWithAGlidingHighlightAndTheChromeTextCap() {
+        assertTrue("a pill lifted off the page", "PillShape" in bar && ".shadow(" in bar && "navigationBarsPadding()" in bar)
+        assertTrue("the highlight glides on a spring", "animateDpAsState(" in bar && "motion.lively()" in bar)
+        assertTrue("tabs for TalkBack, named and selectable", "Role.Tab" in bar && "selectableGroup()" in bar && "contentDescription = spoken" in bar)
+        assertTrue("the count follows the text size only up to the chrome cap", "ChromeScale {" in bar)
         assertTrue("selecting fills the glyph through the motion funnel", "rememberMotion()" in Sources.declaring("fun AnimatedTabIcon").code)
     }
 

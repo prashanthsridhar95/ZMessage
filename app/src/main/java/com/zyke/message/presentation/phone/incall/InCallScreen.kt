@@ -1,11 +1,24 @@
 package com.zyke.message.presentation.phone.incall
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -14,14 +27,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -34,9 +48,12 @@ import com.zyke.message.domain.phone.incall.CallPhase
 import com.zyke.message.domain.phone.incall.DefaultPhoneCopy
 import com.zyke.message.domain.phone.incall.InCallRules
 import com.zyke.message.presentation.common.Text
+import com.zyke.message.presentation.motion.CrossfadeContent
+import com.zyke.message.presentation.motion.Motion
+import com.zyke.message.presentation.motion.rememberMotion
+import com.zyke.message.presentation.motion.screenEnter
 import com.zyke.message.presentation.phone.incall.InCallContract.Intent
 import com.zyke.message.presentation.phone.incall.InCallContract.State
-import com.zyke.message.presentation.motion.CrossfadeContent
 import com.zyke.message.presentation.suite.SuiteExpand
 import com.zyke.message.presentation.suite.SuiteMetrics
 import com.zyke.message.presentation.suite.SuiteTheme
@@ -80,7 +97,7 @@ fun InCallScreen(state: State, onIntent: (Intent) -> Unit, modifier: Modifier = 
     val call = state.primary
     Box(modifier.fillMaxSize().background(SuiteTheme.colors.paper)) {
         if (call != null) {
-            CallBody(state, call, onIntent)
+            Box(Modifier.fillMaxSize().screenEnter()) { CallBody(state, call, onIntent) }
             CrossfadeContent(state.panel) { CallPanels(state.copy(panel = it), call, onIntent) }
         }
     }
@@ -104,6 +121,13 @@ private fun CallBody(state: State, call: CallInfo, onIntent: (Intent) -> Unit) {
 /** How much of the free height sits above the caller, against 1 below: the face, name and number read as one group in the upper third. */
 private const val IDENTITY_ABOVE = 0.35f
 
+/** The picture of a call in progress against a ringing one: a size smaller, so the controls own the screen once answered. */
+private const val CONNECTED_SCALE = 0.84f
+
+/** How far the new controls rise from, as a share of their height, when a ringing call is answered. */
+private const val RISE_FRACTION = 4
+private const val ENTER_DELAY_MS = 60
+
 @Composable
 private fun TallCallBody(state: State, call: CallInfo, onIntent: (Intent) -> Unit, avatar: Dp) {
     Column(
@@ -113,7 +137,11 @@ private fun TallCallBody(state: State, call: CallInfo, onIntent: (Intent) -> Uni
         if (state.demo) CallDemoBadge()
         SuiteExpand(state.waiting != null) { state.waiting?.let { WaitingBanner(it, onIntent) } }
         Spacer(Modifier.weight(IDENTITY_ABOVE))
-        CallAvatar(state, call, avatar)
+        // Answered, the picture settles a size smaller with a small spring, as the controls rise under it.
+        val ringing = InCallRules.phase(call) == CallPhase.INCOMING
+        val motion = rememberMotion()
+        val scale by animateFloatAsState(if (ringing) 1f else CONNECTED_SCALE, motion.lively(), label = "avatar-settle")
+        Box(Modifier.graphicsLayer { scaleX = scale; scaleY = scale }) { CallAvatar(state, call, avatar) }
         CallTitle(call, state.now, Modifier.padding(top = Spacing.sm, bottom = Spacing.md))
         CallExtras(state, call, onIntent)
         Spacer(Modifier.weight(1f))
@@ -145,7 +173,26 @@ private fun ShortCallBody(state: State, call: CallInfo, onIntent: (Intent) -> Un
 @Composable
 private fun PhaseControls(state: State, call: CallInfo, onIntent: (Intent) -> Unit) {
     val shown = InCallRules.phase(call).takeIf { it == CallPhase.INCOMING || it == CallPhase.ENDED } ?: CallPhase.ONGOING
-    CrossfadeContent(shown) { phase ->
+    val motion = rememberMotion()
+    // Answering: the ringing controls drop away and the call's controls rise in with a soft spring, while the space they need grows,
+    // so the caller above glides up instead of jumping (and each control then pops in, one after another: CallControl's enterIndex).
+    AnimatedContent(
+        shown,
+        Modifier.fillMaxWidth(),
+        transitionSpec = {
+            if (motion.reduced) {
+                EnterTransition.None togetherWith ExitTransition.None
+            } else {
+                val enter = fadeIn(tween(Motion.STANDARD_MS, ENTER_DELAY_MS)) +
+                    slideInVertically(spring(Motion.LIVELY_DAMPING, Spring.StiffnessLow)) { it / RISE_FRACTION }
+                val exit = fadeOut(tween(Motion.QUICK_MS)) + slideOutVertically(tween(Motion.STANDARD_MS)) { it / (RISE_FRACTION * 2) }
+                val grow = SizeTransform(clip = false) { _, _ -> spring(Spring.DampingRatioNoBouncy, Spring.StiffnessLow) }
+                enter togetherWith exit using grow
+            }
+        },
+        contentAlignment = Alignment.BottomCenter,
+        label = "call-phase"
+    ) { phase ->
         when (phase) {
             CallPhase.INCOMING -> IncomingControls(state, call, onIntent)
             CallPhase.ENDED -> EndedControls(state, call, onIntent)

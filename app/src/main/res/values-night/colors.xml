@@ -12,4 +12,20 @@
     <color name="widget_event">#FF7AB8FF</color>
     <color name="widget_info">#FF5ED6A1</color>
     <color name="window_background">#FF1C1B1F</color>
+    <!-- The coloured market and morning notifications: up green, down red, a colour per digest kind; tuned per theme. -->
+    <color name="notif_up">#FF6DD58C</color>
+    <color name="notif_down">#FFF28B82</color>
+    <color name="notif_flat">#FFBDC1C6</color>
+    <color name="notif_up_bg">#296DD58C</color>
+    <color name="notif_down_bg">#29F28B82</color>
+    <color name="notif_flat_bg">#29BDC1C6</color>
+    <color name="notif_tile">#14FFFFFF</color>
+    <color name="notif_track">#29FFFFFF</color>
+    <color name="notif_kind_bill">#FFFDAA5D</color>
+    <color name="notif_kind_debit">#FFF28B82</color>
+    <color name="notif_kind_reminder">#FF8AB4F8</color>
+    <color name="notif_kind_event">#FFD7AEFB</color>
+    <color name="notif_kind_order">#FF4DD0C2</color>
+    <color name="notif_kind_spent">#FFBDC1C6</color>
+    <color name="notif_urgent">#FFF28B82</color>
 </resources>
