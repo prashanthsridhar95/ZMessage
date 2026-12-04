@@ -18,6 +18,8 @@ object ContactDetailContract {
         /** Upcoming calendar events that name this person. */
         val events: List<DeviceEvent> = emptyList(),
         val confirmDelete: Boolean = false,
+        /** Every number of the contact is on the phone's blocked list. */
+        val blocked: Boolean = false,
         val demo: Boolean = false
     ) {
         val notFound: Boolean get() = !loading && contact == null
@@ -33,6 +35,9 @@ object ContactDetailContract {
         data object EditTapped : Intent
         data object ShareTapped : Intent
         data object DeleteTapped : Intent
+
+        /** Block every number of the contact on the phone's own list, or unblock them all. */
+        data object BlockTapped : Intent
         data object DeleteConfirmed : Intent
         data object DeleteDismissed : Intent
         data object AddAccountTapped : Intent

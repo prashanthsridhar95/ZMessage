@@ -54,6 +54,7 @@ internal object TelecomCallMapper {
             direction = tracked.direction,
             displayName = nameOf(details),
             networkName = networkNameOf(details),
+            contactName = contactNameOf(details),
             startedAt = tracked.startedAt,
             connectedAt = details.connectTimeMillis.coerceAtLeast(0L),
             endedAt = tracked.endedAt,
@@ -108,12 +109,13 @@ internal object TelecomCallMapper {
         return com.zyke.message.domain.phone.NetworkNames.clean(numberOf(details), details.callerDisplayName)
     }
 
+    /** The phone's own contact match for the number (Android 10 and later), or null. */
+    private fun contactNameOf(details: Call.Details): String? =
+        (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) details.contactDisplayName else null)?.trim()?.takeIf { it.isNotEmpty() }
+
     /** The name the phone knows (its own contact match, from Android 10), else the one the network sends when it may be shown. */
-    private fun nameOf(details: Call.Details): String? {
-        val contact = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) details.contactDisplayName else null
-        val network = networkNameOf(details)
-        return (contact ?: network)?.trim()?.takeIf { it.isNotEmpty() }
-    }
+    private fun nameOf(details: Call.Details): String? =
+        (contactNameOf(details) ?: networkNameOf(details))?.trim()?.takeIf { it.isNotEmpty() }
 
     fun audio(raw: TelecomAudio?): CallAudioState {
         if (raw == null) return CallAudioState()

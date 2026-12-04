@@ -26,11 +26,21 @@ object CallText {
     }
 
     const val NETWORK_NAME = "Name from network"
+    const val NETWORK_PREFIX = "Network name"
 
-    /** The note under a name the network supplied (CNAP) for a caller who is not a saved contact, so it is not taken for one. */
+    /**
+     * The line about the name the network sent (CNAP). A caller who is not saved is titled by it, and the line says where it came from so it is
+     * not taken for a contact. A saved contact keeps the contact's name as the title, and the network's name shows under it when it says
+     * something else ("Network name: RAHUL KUMAR"), the number always shown as well.
+     */
     fun networkNote(call: CallInfo, saved: Boolean): String? {
         val network = call.networkName?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-        return if (!saved && call.displayName?.trim() == network) NETWORK_NAME else null
+        val name = call.displayName?.trim().orEmpty()
+        return when {
+            !saved -> if (name == network) NETWORK_NAME else null
+            name.equals(network, ignoreCase = true) -> null
+            else -> "$NETWORK_PREFIX: $network"
+        }
     }
 
     /** The small label above the name: the plain words for an emergency number, else nothing. Informational. */

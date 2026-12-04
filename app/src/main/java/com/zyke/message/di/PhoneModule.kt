@@ -4,6 +4,7 @@ import android.content.Context
 import com.zyke.message.data.phone.CallBackDismissalStore
 import com.zyke.message.data.phone.CallLogAdapter
 import com.zyke.message.data.phone.CallPlacerAdapter
+import com.zyke.message.data.phone.NumberBlockerAdapter
 import com.zyke.message.data.phone.PhonePrefs
 import com.zyke.message.data.phone.PhoneSystemAdapter
 import com.zyke.message.domain.phone.CallBackDismissals
@@ -12,7 +13,9 @@ import com.zyke.message.domain.phone.CallPlacer
 import com.zyke.message.domain.phone.DemoCallLog
 import com.zyke.message.domain.phone.InMemoryCallBackDismissals
 import com.zyke.message.domain.phone.NoCallPlacer
+import com.zyke.message.domain.phone.NoNumberBlocker
 import com.zyke.message.domain.phone.NoPhoneSystem
+import com.zyke.message.domain.phone.NumberBlocker
 import com.zyke.message.domain.phone.PhoneSystem
 
 /** Zyke Phone: the phone's call log, placing a call, and what the app knows about its permissions. */
@@ -28,6 +31,9 @@ interface PhoneParts {
 
     /** The Call back cards the person put away, remembered for good (a private, never-backed-up file); held in memory in Demo mode. */
     val callBackDismissals: CallBackDismissals
+
+    /** The phone's own blocked-numbers list (only the default phone or SMS app may change it); nothing in Demo mode. */
+    val numberBlocker: NumberBlocker
 }
 
 internal class PhoneModule(private val context: Context, private val demo: Boolean) : PhoneParts {
@@ -42,6 +48,8 @@ internal class PhoneModule(private val context: Context, private val demo: Boole
     override val callBackDismissals: CallBackDismissals by lazy {
         if (demo) InMemoryCallBackDismissals() else CallBackDismissalStore(context)
     }
+
+    override val numberBlocker: NumberBlocker by lazy { if (demo) NoNumberBlocker else NumberBlockerAdapter(context) }
 
     override val callPlacer: CallPlacer by lazy { if (demo) NoCallPlacer else CallPlacerAdapter(context, phoneSystem) }
 }

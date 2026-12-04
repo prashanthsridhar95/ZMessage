@@ -58,7 +58,7 @@ private const val RING_ALPHA = 0.55f
  * The picture, the recording badge and what is known about the person are [CallPortrait]; a short screen stacks both through [CallHeader].
  */
 @Composable
-internal fun CallTitle(call: CallInfo, now: Long, modifier: Modifier = Modifier) {
+internal fun CallTitle(call: CallInfo, now: Long, modifier: Modifier = Modifier, saved: Boolean = false) {
     val colors = SuiteTheme.colors
     Column(
         modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.xs)
@@ -72,8 +72,8 @@ internal fun CallTitle(call: CallInfo, now: Long, modifier: Modifier = Modifier)
         CallStatusLine(call, now)
         Text(CallText.title(call), Modifier.fillMaxWidth(), style = SuiteType.display, textAlign = TextAlign.Center, maxLines = 2)
         CallText.subtitle(call)?.let { Text(it, style = SuiteType.body, color = colors.muted, textAlign = TextAlign.Center, maxLines = 1) }
-        // CNAP: a name the network sent for someone who is not a contact says where it came from.
-        CallText.networkNote(call, saved = false)?.let {
+        // CNAP: a name the network sent says where it came from; for a saved contact it is the registered name, under theirs.
+        CallText.networkNote(call, saved)?.let {
             Text(it, style = SuiteType.caption, color = colors.muted, textAlign = TextAlign.Center, maxLines = 1)
         }
     }
@@ -117,7 +117,7 @@ internal fun CallHeader(state: State, call: CallInfo, avatar: Dp, onIntent: (Int
         Modifier.fillMaxWidth().padding(top = Spacing.lg), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.lg)
     ) {
-        CallTitle(call, state.now)
+        CallTitle(call, state.now, saved = state.saved(call))
         CallPortrait(state, call, avatar, onIntent, showContext)
     }
 }

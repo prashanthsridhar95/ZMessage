@@ -24,18 +24,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.zyke.message.ZykeMessagesApplication
-import com.zyke.message.domain.suite.SuiteApps
-import com.zyke.message.domain.suite.SuiteLink
 import com.zyke.message.domain.phone.incall.AppDialerRole
 import com.zyke.message.domain.phone.incall.AppInCall
+import com.zyke.message.domain.suite.SuiteApps
+import com.zyke.message.domain.suite.SuiteLink
 import com.zyke.message.presentation.dialer.WhatsAppLauncher
+import com.zyke.message.presentation.phone.PhoneContract.Effect
+import com.zyke.message.presentation.phone.PhoneContract.Intent as PhoneIntent
 import com.zyke.message.presentation.phone.incall.DefaultPhoneOverlay
 import com.zyke.message.presentation.phone.incall.DefaultPhoneViewModel
-import com.zyke.message.presentation.phone.PhoneContract.Effect
 import com.zyke.message.presentation.suite.SuiteAppActivity
 import java.util.Locale
 import kotlinx.coroutines.launch
-import com.zyke.message.presentation.phone.PhoneContract.Intent as PhoneIntent
 
 /**
  * Zyke Phone: Home (people, call backs, search), the dialer with a WhatsApp option, and History. Not exported, with a task of its own; its icon is the
@@ -63,7 +63,8 @@ class PhoneActivity : SuiteAppActivity(SuiteApps.PHONE) {
                 demo = container.demo,
                 installedApps = { WhatsAppLauncher.installed(applicationContext) },
                 showRationale = { permission -> ActivityCompat.shouldShowRequestPermissionRationale(this, permission.androidName) },
-                dismissals = container.callBackDismissals
+                dismissals = container.callBackDismissals,
+                blocker = container.numberBlocker
             ),
             link = com.zyke.message.presentation.suite.SuiteIntents.linkOf(intent),
             simIso = simCountry(),
@@ -97,7 +98,7 @@ class PhoneActivity : SuiteAppActivity(SuiteApps.PHONE) {
         val photos = remember { container.contactPhotos }
         CompositionLocalProvider(LocalPhonePhotos provides photos) {
             PhoneScreen(state, snackbar, viewModel::onIntent)
-            if (state.settingsOpen) PhoneSettingsOverlay(viewModel::onIntent) { viewModel.onIntent(PhoneIntent.CloseSettings) }
+            if (state.settingsOpen) PhoneSettingsOverlay(state, viewModel::onIntent) { viewModel.onIntent(PhoneIntent.CloseSettings) }
             if (state.defaultPhoneOpen) DefaultPhoneOverlay(defaultPhone) { viewModel.onIntent(PhoneIntent.CloseDefaultPhone) }
         }
     }

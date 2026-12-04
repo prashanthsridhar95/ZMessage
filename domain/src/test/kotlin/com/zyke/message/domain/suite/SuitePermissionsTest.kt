@@ -30,7 +30,6 @@ class SuitePermissionsTest {
 
     @Test fun whatIsNotRequestedIsListedWithAReason() {
         assertTrue("android.permission.GET_ACCOUNTS" in SuitePermission.deliberatelyNotRequested)
-        assertTrue("android.permission.READ_PHONE_STATE" in SuitePermission.deliberatelyNotRequested)
         assertTrue(SuitePermission.deliberatelyNotRequested.values.all { it.isNotBlank() })
         assertTrue(SuitePermission.deliberatelyNotRequested.keys.none { key -> SuitePermission.entries.any { it.androidName == key } })
     }

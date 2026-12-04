@@ -47,4 +47,8 @@ interface DialerPreferences {
     /** The remembered app, or null (ask when both are installed). */
     fun app(): WhatsAppApp?
     fun setApp(app: WhatsAppApp?)
+
+    /** The SIM chosen for calls ([com.zyke.message.domain.phone.CallSim.id]), or null for the phone's own choice. */
+    fun callSim(): String? = null
+    fun setCallSim(id: String?) = Unit
 }

@@ -17,8 +17,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.zyke.message.presentation.motion.itemMotion
 import com.zyke.message.presentation.common.Text
+import com.zyke.message.presentation.motion.itemMotion
 import com.zyke.message.presentation.phone.PhoneContract.Intent
 import com.zyke.message.presentation.phone.PhoneContract.State
 import com.zyke.message.presentation.suite.SuiteArt
@@ -52,7 +52,7 @@ internal fun DialPadTab(state: State, onIntent: (Intent) -> Unit) {
         // Short phones get 48 dp keys (the least target) so the list keeps room; taller ones 56 dp.
         val keyHeight = if (maxHeight < TallScreen) ShortKey else TallKey
         Column(Modifier.fillMaxSize()) {
-            SuggestionList(rows, state.pad.digits, state.pad.digits.isNotEmpty(), open, onIntent, Modifier.weight(1f))
+            SuggestionList(rows, state.pad.digits, state.pad.digits.isNotEmpty(), state.typedSaved, open, onIntent, Modifier.weight(1f))
             SuiteExpand(open) { KeypadPanel(state, keyHeight, pasteable, { open = false }, onIntent) }
         }
         SuiteExpand(!open, Modifier.align(Alignment.BottomEnd).aboveBar()) {
@@ -67,6 +67,7 @@ private fun SuggestionList(
     rows: List<PadSuggestion>,
     digits: String,
     typed: Boolean,
+    saved: Boolean,
     keypadOpen: Boolean,
     onIntent: (Intent) -> Unit,
     modifier: Modifier
@@ -79,10 +80,12 @@ private fun SuggestionList(
             bottom = if (keypadOpen) Spacing.sm else SuiteMetrics.fabClearance
         )
     ) {
-        if (typed) {
+        if (typed && !saved) {
             item(key = "action-add") {
                 PadActionRow(SuiteIcons.AddPerson, "Add to contacts", itemMotion()) { onIntent(Intent.SaveTyped) }
             }
+        }
+        if (typed) {
             item(key = "action-message") {
                 PadActionRow(SuiteIcons.Sms, "Send message", itemMotion()) { onIntent(Intent.MessageTyped) }
             }

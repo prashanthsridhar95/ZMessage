@@ -1,12 +1,8 @@
 package com.zyke.message.presentation.phone.incall
 
-import androidx.compose.foundation.background
 import androidx.compose.animation.animateColorAsState
-import com.zyke.message.presentation.motion.Motion
-import com.zyke.message.presentation.motion.popIn
-import com.zyke.message.presentation.motion.popOnChange
-import com.zyke.message.presentation.motion.rememberHaptics
-import com.zyke.message.presentation.motion.rememberMotion
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -32,7 +29,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.zyke.message.presentation.common.Text
+import com.zyke.message.presentation.common.pressDip
+import com.zyke.message.presentation.common.pressRipple
 import com.zyke.message.presentation.common.tappable
+import com.zyke.message.presentation.common.tappableTarget
+import com.zyke.message.presentation.motion.Motion
+import com.zyke.message.presentation.motion.popIn
+import com.zyke.message.presentation.motion.popOnChange
+import com.zyke.message.presentation.motion.rememberHaptics
+import com.zyke.message.presentation.motion.rememberMotion
 import com.zyke.message.presentation.suite.SuiteIcon
 import com.zyke.message.presentation.suite.SuiteTheme
 import com.zyke.message.presentation.suite.SuiteType
@@ -58,13 +63,17 @@ internal fun CallPebbleButton(
     description: String = label
 ) {
     val haptics = rememberHaptics()
+    val source = remember { MutableInteractionSource() }
     Column(
-        modifier.tappable({ haptics.reject(); onClick() }, onClickLabel = description)
+        modifier.tappableTarget(source, { haptics.reject(); onClick() }, onClickLabel = description)
             .clearAndSetSemantics { contentDescription = description },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.sm)
     ) {
-        Box(Modifier.size(BigButton).clip(CircleShape).background(fill), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.pressDip(source).size(BigButton).clip(CircleShape).background(fill).pressRipple(source),
+            contentAlignment = Alignment.Center
+        ) {
             SuiteIcon(icon, tint = ink, size = 32.dp)
         }
         Text(label, style = SuiteType.title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -97,16 +106,17 @@ internal fun CallControl(
         if (on) onFill else scheme.surfaceContainerHighest, motion.tween(Motion.QUICK_MS), label = "control-fill"
     )
     val ink by animateColorAsState(if (on) onInk else scheme.onSurface, motion.tween(Motion.QUICK_MS), label = "control-ink")
+    val source = remember { MutableInteractionSource() }
     Column(
         modifier.alpha(if (enabled) 1f else DISABLED_ALPHA).heightIn(min = ControlButton)
-            .tappable(onClick, enabled = enabled, onClickLabel = description, tick = true)
+            .tappableTarget(source, onClick, enabled = enabled, onClickLabel = description, tick = true)
             .clearAndSetSemantics { contentDescription = if (on) "$description, on" else description },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.xs)
     ) {
         Box(
             Modifier.then(if (enterIndex >= 0) Modifier.popIn(enterIndex) else Modifier)
-                .size(ControlButton).clip(CircleShape).background(fill),
+                .pressDip(source).size(ControlButton).clip(CircleShape).background(fill).pressRipple(source),
             contentAlignment = Alignment.Center
         ) {
             // The glyph answers a toggle with a short bounce, so a tap on Mute or Speaker is seen as well as felt.

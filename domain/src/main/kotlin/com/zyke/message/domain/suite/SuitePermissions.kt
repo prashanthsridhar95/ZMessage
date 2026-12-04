@@ -12,13 +12,15 @@ enum class SuitePermission(val androidName: String, val group: PermissionGroup, 
     WRITE_CALENDAR("android.permission.WRITE_CALENDAR", PermissionGroup.CALENDAR, "Add and change events, in the calendar you pick"),
     CALL_PHONE("android.permission.CALL_PHONE", PermissionGroup.PHONE, "Place a call the moment you tap Call"),
     READ_CALL_LOG("android.permission.READ_CALL_LOG", PermissionGroup.CALL_LOG, "Show your recent calls"),
-    WRITE_CALL_LOG("android.permission.WRITE_CALL_LOG", PermissionGroup.CALL_LOG, "Clear or delete entries of your recent calls");
+    WRITE_CALL_LOG("android.permission.WRITE_CALL_LOG", PermissionGroup.CALL_LOG, "Clear or delete entries of your recent calls"),
+    READ_PHONE_STATE(
+        "android.permission.READ_PHONE_STATE", PermissionGroup.PHONE, "See your SIMs, so you can pick which one places a call"
+    );
 
     companion object {
         /** Permissions the suite deliberately does not use, with the reason: a person reading the list should see what is NOT asked. */
         val deliberatelyNotRequested: Map<String, String> = mapOf(
-            "android.permission.GET_ACCOUNTS" to "account names come from the contact and calendar providers' own columns",
-            "android.permission.READ_PHONE_STATE" to "not needed to place a call or read the call log"
+            "android.permission.GET_ACCOUNTS" to "account names come from the contact and calendar providers' own columns"
         )
     }
 }
@@ -55,7 +57,9 @@ object SuitePermissions {
     /** The permissions [app] needs to do its job fully, in the order it asks. */
     fun needed(app: SuiteApps): List<SuitePermission> = when (app) {
         SuiteApps.MESSAGES -> emptyList()
-        SuiteApps.PHONE -> listOf(SuitePermission.CALL_PHONE, SuitePermission.READ_CALL_LOG, SuitePermission.WRITE_CALL_LOG)
+        SuiteApps.PHONE -> listOf(
+            SuitePermission.CALL_PHONE, SuitePermission.READ_CALL_LOG, SuitePermission.WRITE_CALL_LOG, SuitePermission.READ_PHONE_STATE
+        )
         SuiteApps.CONTACTS -> listOf(SuitePermission.READ_CONTACTS, SuitePermission.WRITE_CONTACTS)
         SuiteApps.CALENDAR -> listOf(SuitePermission.READ_CALENDAR, SuitePermission.WRITE_CALENDAR)
     }

@@ -6,19 +6,21 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.zyke.message.R
+import com.zyke.message.domain.phone.BlockCopy
 import com.zyke.message.domain.phone.CallFormat
 import com.zyke.message.domain.phone.CallPrompt
 import com.zyke.message.domain.phone.CallType
 import com.zyke.message.domain.suite.PermissionState
+import com.zyke.message.domain.suite.SuiteLinks
 import com.zyke.message.domain.suite.SuitePermission
 import com.zyke.message.domain.suite.SuitePermissionCopy
 import com.zyke.message.presentation.common.AdaptiveSheet
@@ -134,6 +136,11 @@ private fun MenuSheet(target: Target, state: State, onIntent: (Intent) -> Unit, 
             }
             ActionRow(SuiteIcons.Recents, "Call history") { act(Intent.History(target)) }
             ActionRow(R.drawable.baseline_content_copy_24, "Copy number") { clipboard.setText(AnnotatedString(number)); close() }
+            val blocked = SuiteLinks.numberKey(number) in state.blocked
+            val who = target.name ?: number
+            ActionRow(R.drawable.baseline_block_24, if (blocked) BlockCopy.UNBLOCK else BlockCopy.BLOCK, danger = !blocked) {
+                act(Intent.Block(number, who, !blocked))
+            }
         }
         if (target.entries.isNotEmpty()) {
             ActionRow(R.drawable.ic_delete_24, "Remove from recents", danger = true) { act(Intent.Delete(target.entries.map { it.id })) }
@@ -167,6 +174,14 @@ private fun HistorySheet(target: Target, state: State, onIntent: (Intent) -> Uni
                     )
                 }
             }
+        }
+        if (target.callable) {
+            val blocked = SuiteLinks.numberKey(number) in state.blocked
+            SuiteActionButton(
+                if (blocked) BlockCopy.UNBLOCK else BlockCopy.BLOCK, { onIntent(Intent.Block(number, target.name ?: number, !blocked)) },
+                Modifier.fillMaxWidth(), R.drawable.baseline_block_24, SuiteActionStyle.Quiet,
+                description = if (blocked) "Unblock ${target.name ?: number}" else "Block ${target.name ?: number}"
+            )
         }
         if (target.entries.isEmpty()) {
             Text("No calls with this number.", style = SuiteType.caption, color = SuiteTheme.colors.muted, maxLines = 2)

@@ -61,6 +61,9 @@ object InCallContract {
         fun named(call: CallInfo): CallInfo = people[call.id]?.let { call.copy(displayName = it.name) } ?: call
 
         fun personOf(call: CallInfo): Person? = people[call.id]
+
+        /** The caller is a saved contact: Zyke found them, or the phone matched the number to one of its contacts itself. */
+        fun saved(call: CallInfo): Boolean = people[call.id] != null || call.contactName != null
     }
 
     sealed interface Intent {

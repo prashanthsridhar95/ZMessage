@@ -9,6 +9,8 @@ import com.zyke.message.domain.contacts.ContactEvents
 import com.zyke.message.domain.contacts.ContactRestore
 import com.zyke.message.domain.contacts.MessagePreviews
 import com.zyke.message.domain.contacts.VCards
+import com.zyke.message.domain.phone.BlockCopy
+import com.zyke.message.domain.phone.BlockResult
 import com.zyke.message.domain.suite.ContactRef
 import com.zyke.message.domain.suite.PermissionState
 import com.zyke.message.domain.suite.SuiteLink
@@ -46,6 +48,7 @@ class ContactDetailViewModel(private val deps: ContactsDeps) : MviViewModel<Stat
             Intent.EditTapped -> withContact { emitEffect(Effect.Edit(it.id)) }
             Intent.ShareTapped -> withContact { emitEffect(Effect.Share(it.displayName, VCards.write(listOf(it)))) }
             Intent.DeleteTapped -> reduce { copy(confirmDelete = true) }
+            Intent.BlockTapped -> withContact { toggleBlock(it) }
             Intent.DeleteDismissed -> reduce { copy(confirmDelete = false) }
             Intent.DeleteConfirmed -> delete()
             Intent.AddAccountTapped -> openAccounts()
@@ -71,10 +74,34 @@ class ContactDetailViewModel(private val deps: ContactsDeps) : MviViewModel<Stat
                     is ContactRef.LookupKey -> deps.repository.getByLookupKey(target.value)
                 }
             }
-            reduce { copy(loading = false, contact = contact) }
+            val blocked = !deps.demo && contact != null && contact.phones.isNotEmpty() &&
+                contact.phones.all { deps.blocker.isBlocked(it.number) }
+            reduce { copy(loading = false, contact = contact, blocked = blocked) }
             watchCalls(contact?.primaryNumber)
             watchTexts(contact?.phones?.map { it.number }.orEmpty())
             if (contact != null) loadEvents(contact)
+        }
+    }
+
+    /** Blocks every number of [contact] on the phone's own list (it turns their calls and texts away), or unblocks them all. */
+    private fun toggleBlock(contact: Contact) {
+        val numbers = contact.phones.map { it.number }.filter { it.isNotBlank() }
+        val who = contact.displayName.ifEmpty { "Contact" }
+        if (numbers.isEmpty()) return
+        val block = !currentState().blocked
+        if (deps.demo) {
+            reduce { copy(blocked = block) }
+            emitEffect(Effect.ShowMessage(if (block) BlockCopy.blocked(who) else BlockCopy.unblocked(who)))
+            return
+        }
+        val results = numbers.map { if (block) deps.blocker.block(it) else deps.blocker.unblock(it) }
+        when {
+            results.all { it == BlockResult.DONE } -> {
+                reduce { copy(blocked = block) }
+                emitEffect(Effect.ShowMessage(if (block) BlockCopy.blocked(who) else BlockCopy.unblocked(who)))
+            }
+            BlockResult.OPENED_SETTINGS in results -> emitEffect(Effect.ShowMessage(BlockCopy.OPENED))
+            else -> emitEffect(Effect.ShowMessage(BlockCopy.UNAVAILABLE))
         }
     }
 

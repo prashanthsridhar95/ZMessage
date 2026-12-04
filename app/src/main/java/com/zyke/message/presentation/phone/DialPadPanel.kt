@@ -18,13 +18,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -39,11 +40,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zyke.message.R
 import com.zyke.message.domain.dialer.DialNumber
+import com.zyke.message.domain.phone.CallSims
 import com.zyke.message.presentation.common.ChromeScale
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.common.tappable
@@ -53,13 +56,12 @@ import com.zyke.message.presentation.motion.rememberHaptics
 import com.zyke.message.presentation.phone.PhoneContract.Intent
 import com.zyke.message.presentation.phone.PhoneContract.State
 import com.zyke.message.presentation.suite.SuiteActionButton
-import com.zyke.message.presentation.suite.SuiteActionChip
 import com.zyke.message.presentation.suite.SuiteActionStyle
 import com.zyke.message.presentation.suite.SuiteIcons
 import com.zyke.message.presentation.suite.SuiteKey
 import com.zyke.message.presentation.suite.SuiteMetrics
-import com.zyke.message.presentation.suite.SuiteTicker
 import com.zyke.message.presentation.suite.SuiteTheme
+import com.zyke.message.presentation.suite.SuiteTicker
 import com.zyke.message.presentation.suite.SuiteType
 import com.zyke.message.presentation.suite.suitePop
 import com.zyke.message.presentation.theme.Radius
@@ -224,28 +226,84 @@ private fun Backspace(enabled: Boolean, modifier: Modifier, onIntent: (Intent) -
 }
 
 /**
- * A small labelled WhatsApp pill and the big Call beside it: Call is the clear primary. Pressing Call morphs it for a moment: the label turns
- * to "Calling" with a pop while the call is handed to the phone, then it is Call again.
+ * The Call row, laid out on the key grid's three columns: WhatsApp, a round wash button, at the start; Call in the middle, under 8 and 0;
+ * an empty slot at the end so Call stays centred. A phone with two SIMs gets a Call button for each, side by side in the middle, the SIM
+ * chosen for calls filled and the other washed, each named by its carrier. Pressing Call morphs it for a moment: the label turns to
+ * "Calling" with a pop while the call is handed to the phone, then it is Call again.
  */
 @Composable
 private fun CallRow(state: State, typed: Boolean, onIntent: (Intent) -> Unit) {
     val pad = state.pad
-    var dialing by remember { mutableStateOf(false) }
+    var dialing by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(dialing) {
-        if (dialing) {
+        if (dialing != null) {
             delay(DIALING_MS)
-            dialing = false
+            dialing = null
         }
     }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(KeyGap), verticalAlignment = Alignment.CenterVertically) {
-        SuiteActionChip(
-            "WhatsApp", SuiteIcons.Chat, { if (pad.canSubmit) onIntent(Intent.WhatsAppTyped) },
-            Modifier.alpha(if (pad.canSubmit) 1f else DISABLED_ALPHA), "Open WhatsApp chat with ${pad.display}"
-        )
-        SuiteActionButton(
-            if (dialing) "Calling" else "Call", { dialing = true; onIntent(Intent.CallTyped) },
-            Modifier.weight(1f).heightIn(min = CallHeight).suitePop(dialing), SuiteIcons.Call,
-            SuiteActionStyle.Primary, typed && state.canCall, if (dialing) "Calling ${pad.display}" else "Call ${pad.display}"
-        )
+    val enabled = typed && state.canCall
+    BoxWithConstraints(Modifier.fillMaxWidth().heightIn(min = CallHeight), contentAlignment = Alignment.Center) {
+        val column = (maxWidth - KeyGap * 2) / KEY_COLUMNS
+        WhatsAppKey(pad.canSubmit, pad.display, Modifier.align(Alignment.CenterStart).width(column), onIntent)
+        if (CallSims.several(state.sims)) {
+            // Two SIMs: the middle and a half of each side column, so both buttons stay clear of WhatsApp and centred together.
+            Row(Modifier.width(column * 2 - KeyGap * 2), horizontalArrangement = Arrangement.spacedBy(KeyGap)) {
+                state.sims.take(2).forEach { sim ->
+                    SimCallButton(
+                        if (dialing == sim.id) "Calling" else CallSims.short(sim),
+                        filled = sim.id == state.callSim || state.callSim == null,
+                        enabled = enabled, description = "Call ${pad.display} with ${CallSims.name(sim)}",
+                        modifier = Modifier.weight(1f).suitePop(dialing == sim.id)
+                    ) { dialing = sim.id; onIntent(Intent.CallTypedOn(sim.id)) }
+                }
+            }
+        } else {
+            SuiteActionButton(
+                if (dialing != null) "Calling" else "Call", { dialing = ONE_SIM; onIntent(Intent.CallTyped) },
+                Modifier.width(column).heightIn(min = CallHeight).suitePop(dialing != null), SuiteIcons.Call,
+                SuiteActionStyle.Primary, enabled, if (dialing != null) "Calling ${pad.display}" else "Call ${pad.display}"
+            )
+        }
     }
 }
+
+/** One SIM's Call button: the call glyph over the carrier's name, on a pill (filled for the SIM chosen for calls, washed for the other). */
+@Composable
+private fun SimCallButton(label: String, filled: Boolean, enabled: Boolean, description: String, modifier: Modifier, onClick: () -> Unit) {
+    val colors = SuiteTheme.colors
+    val ink = if (filled) colors.onAccent else colors.accentInk
+    Column(
+        modifier.heightIn(min = CallHeight).alpha(if (enabled) 1f else DISABLED_ALPHA).clip(CircleShape)
+            .background(if (filled) colors.accent else colors.washStrong)
+            .tappable(onClick, enabled = enabled, onClickLabel = description, tick = true)
+            .padding(horizontal = Spacing.sm, vertical = Spacing.xs)
+            .clearAndSetSemantics { contentDescription = description },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        PhoneIcon(SuiteIcons.Call, tint = ink, size = SimGlyph)
+        Text(label, color = ink, style = SuiteType.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+private val SimGlyph = 20.dp
+
+/** WhatsApp at the start of the Call row: a round wash button with the glyph, its name spoken. */
+@Composable
+private fun WhatsAppKey(enabled: Boolean, display: String, modifier: Modifier, onIntent: (Intent) -> Unit) {
+    val colors = SuiteTheme.colors
+    Box(modifier, contentAlignment = Alignment.CenterStart) {
+        Box(
+            Modifier.size(CallHeight).alpha(if (enabled) 1f else DISABLED_ALPHA).clip(CircleShape).background(colors.washStrong)
+                .tappable({ if (enabled) onIntent(Intent.WhatsAppTyped) }, onClickLabel = "WhatsApp")
+                .clearAndSetSemantics { contentDescription = "Open WhatsApp chat with $display" },
+            contentAlignment = Alignment.Center
+        ) {
+            PhoneIcon(SuiteIcons.Chat, tint = colors.accentInk)
+        }
+    }
+}
+
+private const val KEY_COLUMNS = 3
+private const val ONE_SIM = "one"
+

@@ -45,6 +45,8 @@ data class CallInfo(
     val displayName: String? = null,
     /** The name the mobile network sent with the call (CNAP), when it may be shown; [displayName] uses it when no contact matched. */
     val networkName: String? = null,
+    /** The name of the phone's own contact match for the number (Android 10 and later), or null: the caller is a saved contact. */
+    val contactName: String? = null,
     /** An opaque handle for the person's picture (a contact lookup key or a content address), or null. */
     val photoHandle: String? = null,
     val startedAt: Long = 0L,

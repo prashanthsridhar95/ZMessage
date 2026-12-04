@@ -94,7 +94,8 @@ class BalanceCheckPolicyTest {
         assertEquals(1, Regex("""askFirst\.launch\(""").findAll(page).count())
         assertTrue(page.contains("if (ok && ready != null) fire(ready) else openSheet()"))
         val manifest = Sources.appText("src/main/AndroidManifest.xml")
-        assertFalse("the SIM is the phone's default for texts: READ_PHONE_STATE is not needed", manifest.contains("READ_PHONE_STATE"))
+        // READ_PHONE_STATE is Zyke Phone's (the SIMs that can call); texts still go from the phone's default SMS SIM, never a listed one.
+        assertFalse("texts never list SIMs", Sources.declaring("class SmsSender").code.contains("callCapablePhoneAccounts"))
         assertFalse(kotlinFiles().any { f -> code(f).any { it.contains("getActiveSubscriptionInfoList") || it.contains("activeSubscriptionInfoList") } })
     }
 

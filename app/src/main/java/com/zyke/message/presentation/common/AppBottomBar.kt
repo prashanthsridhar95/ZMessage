@@ -178,4 +178,4 @@ private val HAIRLINE = 0.5.dp
 private val INDICATOR_HEIGHT = 44.dp
 private val INDICATOR_MAX = 72.dp
 private val INDICATOR_INSET = 6.dp
-private val ICON_SIZE = 26.dp
+private val ICON_SIZE = 24.dp

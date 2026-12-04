@@ -30,11 +30,13 @@ import com.zyke.message.domain.contacts.Contact
 import com.zyke.message.domain.contacts.ContactPhone
 import com.zyke.message.domain.contacts.ContactPresentation
 import com.zyke.message.domain.contacts.MessagePreview
+import com.zyke.message.domain.phone.BlockCopy
 import com.zyke.message.domain.phone.CallFormat
 import com.zyke.message.domain.phone.CallLogEntry
 import com.zyke.message.domain.phone.CallType
 import com.zyke.message.presentation.common.FitText
 import com.zyke.message.presentation.common.Text
+import com.zyke.message.presentation.common.tappable
 import com.zyke.message.presentation.contacts.ContactDetailContract.Intent
 import com.zyke.message.presentation.motion.rememberHaptics
 import com.zyke.message.presentation.suite.SuiteActionButton
@@ -49,7 +51,6 @@ import com.zyke.message.presentation.suite.SuiteTray
 import com.zyke.message.presentation.suite.SuiteType
 import com.zyke.message.presentation.theme.IconSize
 import com.zyke.message.presentation.theme.Spacing
-import com.zyke.message.presentation.common.tappable
 import java.time.LocalDate
 
 private const val ABOUT_LINES = 6
@@ -383,11 +384,28 @@ internal fun SavedInRow(contact: Contact, onAddAccount: () -> Unit, modifier: Mo
     }
 }
 
+/** Block contact (or Unblock), quiet, just above Delete: every number of the contact goes on the phone's own blocked list. */
+@Composable
+internal fun BlockRow(name: String, blocked: Boolean, onClick: () -> Unit) {
+    val colors = SuiteTheme.colors
+    val label = if (blocked) BlockCopy.UNBLOCK_CONTACT else BlockCopy.BLOCK_CONTACT
+    Box(
+        Modifier.fillMaxWidth().heightIn(min = SuiteMetrics.target).clip(CircleShape)
+            .tappable(onClick, onClickLabel = if (blocked) "Unblock $name" else "Block $name"),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            label, style = SuiteType.title, fontWeight = FontWeight.Bold, color = if (blocked) colors.accentInk else colors.danger,
+            maxLines = 1
+        )
+    }
+}
+
 /** Delete, quiet and in the danger colour, at the very end of the page; it asks before it does anything, and Undo follows. */
 @Composable
 internal fun DeleteRow(name: String, onClick: () -> Unit) {
     Box(
-        Modifier.fillMaxWidth().heightIn(min = SuiteMetrics.target).tappable(onClick, onClickLabel = "Delete $name"),
+        Modifier.fillMaxWidth().heightIn(min = SuiteMetrics.target).clip(CircleShape).tappable(onClick, onClickLabel = "Delete $name"),
         contentAlignment = Alignment.Center
     ) {
         Text("Delete contact", style = SuiteType.title, fontWeight = FontWeight.Bold, color = SuiteTheme.colors.danger, maxLines = 1)

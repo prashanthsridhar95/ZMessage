@@ -31,7 +31,8 @@ class SuiteScreensPolicyTest {
         val keys = phone.body("fun KeyGrid")
         assertTrue("keys are compact SuiteKey pills", "SuiteKey(" in keys && "compact = true" in keys)
         val calls = phone.body("fun CallRow")
-        assertTrue("a small labelled WhatsApp and the big Call", "SuiteActionChip(" in calls && "\"WhatsApp\"" in calls && "\"Call\"" in calls && "CallHeight" in calls)
+        assertTrue("WhatsApp at the start, Call centred under the keys", "WhatsAppKey(" in calls && "Alignment.CenterStart" in calls && "\"Call\"" in calls && "CallHeight" in calls)
+        assertTrue("two SIMs: a Call button each", "CallSims.several(state.sims)" in calls && "Intent.CallTypedOn(sim.id)" in calls)
         assertFalse("no giant pebbles, no chip row, no country chip", Regex("""FixedChrome|PadBody|ChipRow|CountryChip""").containsMatchIn(phone.code))
     }
 

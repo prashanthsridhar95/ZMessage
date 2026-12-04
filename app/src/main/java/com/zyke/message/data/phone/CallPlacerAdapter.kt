@@ -8,10 +8,13 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.os.Parcelable
+import android.telecom.PhoneAccount
+import android.telecom.PhoneAccountHandle
 import android.telecom.TelecomManager
 import com.zyke.message.domain.phone.CallCapability
 import com.zyke.message.domain.phone.CallPlacer
 import com.zyke.message.domain.phone.CallPlacerRules
+import com.zyke.message.domain.phone.CallSim
 import com.zyke.message.domain.phone.PhoneSystem
 import com.zyke.message.domain.phone.PlaceCallResult
 import com.zyke.message.domain.phone.incall.AppDialerRole
@@ -30,19 +33,49 @@ class CallPlacerAdapter(context: Context, private val system: PhoneSystem) : Cal
     override fun capability(): CallCapability =
         CallPlacerRules.capability(system.hasTelephony() && system.granted(SuitePermission.CALL_PHONE), hasDialer())
 
-    override fun place(number: String): PlaceCallResult {
+    override fun place(number: String): PlaceCallResult = place(number, null)
+
+    override fun place(number: String, simId: String?): PlaceCallResult {
         val normal = CallPlacerRules.numberFor(number) ?: return PlaceCallResult.INVALID_NUMBER
         val capability = capability()
         if (capability == CallCapability.NONE) return PlaceCallResult.NOT_AVAILABLE
-        if (capability == CallCapability.DIRECT && placeDirectly(normal)) return PlaceCallResult.PLACED
+        if (capability == CallCapability.DIRECT && placeDirectly(normal, simId)) return PlaceCallResult.PLACED
         return if (openDialPad(normal)) PlaceCallResult.OPENED_DIAL_PAD else PlaceCallResult.NOT_AVAILABLE
     }
 
-    private fun placeDirectly(number: String): Boolean {
+    /**
+     * The SIMs that can place a call, as the phone names them. Listing them needs READ_PHONE_STATE (the default phone app is given it with
+     * the role); without it the list is empty and the phone chooses, as before.
+     */
+    override fun sims(): List<CallSim> = handles().mapIndexed { slot, (handle, account) ->
+        CallSim(idOf(handle), account.label?.toString()?.trim().orEmpty(), slot)
+    }
+
+    private fun handles(): List<Pair<PhoneAccountHandle, PhoneAccount>> {
+        if (!system.granted(SuitePermission.READ_PHONE_STATE)) return emptyList()
+        val telecom = app.getSystemService(Context.TELECOM_SERVICE) as? TelecomManager ?: return emptyList()
+        return try {
+            telecom.callCapablePhoneAccounts.orEmpty().mapNotNull { handle ->
+                telecom.getPhoneAccount(handle)
+                    ?.takeIf { it.hasCapabilities(PhoneAccount.CAPABILITY_SIM_SUBSCRIPTION) }
+                    ?.let { handle to it }
+            }
+        } catch (_: SecurityException) {
+            emptyList()
+        }
+    }
+
+    private fun idOf(handle: PhoneAccountHandle): String = handle.componentName.flattenToShortString() + "/" + handle.id
+
+    private fun placeDirectly(number: String, simId: String?): Boolean {
         val telecom = app.getSystemService(Context.TELECOM_SERVICE) as? TelecomManager ?: return false
         showCallScreen(number)
+        val extras = Bundle()
+        // A chosen SIM that is still in the phone places the call; otherwise the phone picks (or asks), as it would anyway.
+        simId?.let { id -> handles().firstOrNull { idOf(it.first) == id }?.first }
+            ?.let { extras.putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, it) }
         return try {
-            telecom.placeCall(Uri.fromParts(SCHEME_TEL, number, null), Bundle())
+            telecom.placeCall(Uri.fromParts(SCHEME_TEL, number, null), extras)
             true
         } catch (_: SecurityException) {
             false

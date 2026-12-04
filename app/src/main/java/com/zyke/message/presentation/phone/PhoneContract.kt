@@ -1,12 +1,13 @@
 package com.zyke.message.presentation.phone
 
-import com.zyke.message.domain.dialer.CallingCountry
 import com.zyke.message.domain.contacts.ContactSummary
+import com.zyke.message.domain.dialer.CallingCountry
 import com.zyke.message.domain.dialer.WhatsAppApp
 import com.zyke.message.domain.phone.CallBack
-import com.zyke.message.domain.phone.DismissedCallBacks
 import com.zyke.message.domain.phone.CallFilter
 import com.zyke.message.domain.phone.CallLogEntry
+import com.zyke.message.domain.phone.CallSim
+import com.zyke.message.domain.phone.DismissedCallBacks
 import com.zyke.message.domain.phone.PhoneAccess
 import com.zyke.message.domain.phone.RecentDay
 import com.zyke.message.domain.phone.RecentGroup
@@ -97,6 +98,14 @@ object PhoneContract {
         /** Calls waiting to be removed from the log: hidden now, removed for good when the Undo chance has passed. */
         val pendingDelete: Set<Long> = emptySet(),
         val canCall: Boolean = true,
+        /** The SIMs that can place a call (empty without the permission to list them); two or more give the keypad a Call button each. */
+        val sims: List<CallSim> = emptyList(),
+        /** The SIM chosen for calls ([CallSim.id]), or null for the phone's own choice. */
+        val callSim: String? = null,
+        /** The typed number belongs to a saved contact: the keypad offers no "Add to contacts". */
+        val typedSaved: Boolean = false,
+        /** Numbers (by [com.zyke.message.domain.suite.SuiteLinks.numberKey]) known to be on the phone's blocked list. */
+        val blocked: Set<String> = emptySet(),
         /** The Default phone app page (docs/SUITE.md, phase 2) is open over the tabs. */
         val defaultPhoneOpen: Boolean = false,
         /** Zyke Phone's settings page is open over the tabs. */
@@ -116,6 +125,18 @@ object PhoneContract {
 
         /** The typed number's three actions. */
         data object CallTyped : Intent
+
+        /** The typed number, on the SIM of its own keypad button. */
+        data class CallTypedOn(val simId: String) : Intent
+
+        /** Settings, SIM for calls: [simId] for every call, or null for the phone's own choice. */
+        data class ChooseSim(val simId: String?) : Intent
+
+        /** Settings: ask for the permission that lists the SIMs. */
+        data object AllowSims : Intent
+
+        /** Block or unblock [number] on the phone's own list; [who] names it in the message. */
+        data class Block(val number: String, val who: String, val block: Boolean) : Intent
         data object WhatsAppTyped : Intent
         data object MessageTyped : Intent
         data object SaveTyped : Intent

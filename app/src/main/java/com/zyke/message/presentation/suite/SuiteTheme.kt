@@ -74,6 +74,19 @@ fun SuiteTheme(app: SuiteApps, accent: AppAccent? = null, content: @Composable (
     }
 }
 
+/**
+ * The suite in its dark colours, for content drawn over a full-screen photo under [com.zyke.message.presentation.theme.PhotoScrim] (the call
+ * screen with the caller's picture): light ink and dark washes whatever the phone's mode, so the text reads on the shaded photo.
+ */
+@Composable
+fun SuiteOnPhoto(app: SuiteApps, content: @Composable () -> Unit) {
+    val colors = remember(app) { SuitePalette.readable(SuitePalette.colors(app, dark = true, black = false)) }
+    val scheme = remember(colors) { androidx.compose.material3.darkColorScheme().withSuite(colors) }
+    MaterialTheme(colorScheme = scheme, shapes = MaterialTheme.shapes, typography = MaterialTheme.typography) {
+        CompositionLocalProvider(LocalSuiteColors provides colors, LocalContentColor provides colors.ink, content = content)
+    }
+}
+
 /** The phone's Material You scheme (Android 12 and later only). */
 @androidx.annotation.RequiresApi(android.os.Build.VERSION_CODES.S)
 internal fun systemScheme(context: android.content.Context, dark: Boolean): ColorScheme =

@@ -4,15 +4,13 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,7 +33,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -47,17 +48,22 @@ import com.zyke.message.domain.phone.incall.CallInfo
 import com.zyke.message.domain.phone.incall.CallPhase
 import com.zyke.message.domain.phone.incall.DefaultPhoneCopy
 import com.zyke.message.domain.phone.incall.InCallRules
+import com.zyke.message.domain.suite.SuiteApps
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.motion.CrossfadeContent
 import com.zyke.message.presentation.motion.Motion
 import com.zyke.message.presentation.motion.rememberMotion
 import com.zyke.message.presentation.motion.screenEnter
+import com.zyke.message.presentation.phone.LocalPhonePhotos
 import com.zyke.message.presentation.phone.incall.InCallContract.Intent
 import com.zyke.message.presentation.phone.incall.InCallContract.State
 import com.zyke.message.presentation.suite.SuiteExpand
 import com.zyke.message.presentation.suite.SuiteMetrics
+import com.zyke.message.presentation.suite.SuiteOnPhoto
 import com.zyke.message.presentation.suite.SuiteTheme
 import com.zyke.message.presentation.suite.SuiteType
+import com.zyke.message.presentation.suite.rememberSuitePhoto
+import com.zyke.message.presentation.theme.PhotoScrim
 import com.zyke.message.presentation.theme.Spacing
 import kotlinx.coroutines.delay
 
@@ -97,17 +103,42 @@ fun InCallScreen(state: State, onIntent: (Intent) -> Unit, modifier: Modifier = 
     val call = state.primary
     Box(modifier.fillMaxSize().background(SuiteTheme.colors.paper)) {
         if (call != null) {
-            Box(Modifier.fillMaxSize().screenEnter()) { CallBody(state, call, onIntent) }
+            val photo = rememberCallPhoto(state, call)
+            if (photo != null) {
+                // The caller's own picture fills the screen, shaded so the name and the controls read on it in light ink.
+                Image(photo, null, Modifier.fillMaxSize().screenEnter(), contentScale = ContentScale.Crop)
+                Box(Modifier.fillMaxSize().background(PhotoScrim.brush))
+                SuiteOnPhoto(SuiteApps.PHONE) {
+                    Box(Modifier.fillMaxSize().screenEnter()) { CallBody(state, call, onIntent, onPhoto = true) }
+                }
+            } else {
+                Box(Modifier.fillMaxSize().screenEnter()) { CallBody(state, call, onIntent, onPhoto = false) }
+            }
             CrossfadeContent(state.panel) { CallPanels(state.copy(panel = it), call, onIntent) }
         }
     }
 }
 
+/**
+ * The caller's full picture for the whole screen: the contact's large photo (a Google contact's synced picture included), decoded for the
+ * screen's width. Null when there is none, while it loads, or when the phone only has a small thumbnail, which would look blurred that big.
+ */
 @Composable
-private fun CallBody(state: State, call: CallInfo, onIntent: (Intent) -> Unit) {
+private fun rememberCallPhoto(state: State, call: CallInfo): ImageBitmap? {
+    val person = state.personOf(call)
+    val width = LocalConfiguration.current.screenWidthDp.dp
+    val photo = rememberSuitePhoto(LocalPhonePhotos.current, person?.contactId, person?.hasPhoto == true, width, thumbnail = false)
+    return photo?.takeIf { minOf(it.width, it.height) >= FULL_PHOTO_MIN_PX }
+}
+
+/** A picture smaller than this on its short side is a thumbnail: it stays round, it is not stretched over the screen. */
+private const val FULL_PHOTO_MIN_PX = 320
+
+@Composable
+private fun CallBody(state: State, call: CallInfo, onIntent: (Intent) -> Unit, onPhoto: Boolean) {
     BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), contentAlignment = Alignment.TopCenter) {
         if (maxHeight >= TallScreen) {
-            TallCallBody(state, call, onIntent, if (maxHeight >= RoomyScreen) BigAvatar else SmallAvatar)
+            TallCallBody(state, call, onIntent, if (maxHeight >= RoomyScreen) BigAvatar else SmallAvatar, onPhoto)
         } else {
             ShortCallBody(state, call, onIntent, maxHeight)
         }
@@ -129,7 +160,7 @@ private const val RISE_FRACTION = 4
 private const val ENTER_DELAY_MS = 60
 
 @Composable
-private fun TallCallBody(state: State, call: CallInfo, onIntent: (Intent) -> Unit, avatar: Dp) {
+private fun TallCallBody(state: State, call: CallInfo, onIntent: (Intent) -> Unit, avatar: Dp, onPhoto: Boolean) {
     Column(
         Modifier.widthIn(max = CallContentWidth).fillMaxSize().padding(horizontal = SuiteMetrics.gutter, vertical = Spacing.lg),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -141,8 +172,9 @@ private fun TallCallBody(state: State, call: CallInfo, onIntent: (Intent) -> Uni
         val ringing = InCallRules.phase(call) == CallPhase.INCOMING
         val motion = rememberMotion()
         val scale by animateFloatAsState(if (ringing) 1f else CONNECTED_SCALE, motion.lively(), label = "avatar-settle")
-        Box(Modifier.graphicsLayer { scaleX = scale; scaleY = scale }) { CallAvatar(state, call, avatar) }
-        CallTitle(call, state.now, Modifier.padding(top = Spacing.sm, bottom = Spacing.md))
+        // Over the caller's full picture the round one would repeat it: the name leads instead.
+        if (!onPhoto) Box(Modifier.graphicsLayer { scaleX = scale; scaleY = scale }) { CallAvatar(state, call, avatar) }
+        CallTitle(call, state.now, Modifier.padding(top = Spacing.sm, bottom = Spacing.md), saved = state.saved(call))
         CallExtras(state, call, onIntent)
         Spacer(Modifier.weight(1f))
         PhaseControls(state, call, onIntent)
@@ -183,10 +215,11 @@ private fun PhaseControls(state: State, call: CallInfo, onIntent: (Intent) -> Un
             if (motion.reduced) {
                 EnterTransition.None togetherWith ExitTransition.None
             } else {
-                val enter = fadeIn(tween(Motion.STANDARD_MS, ENTER_DELAY_MS)) +
-                    slideInVertically(spring(Motion.LIVELY_DAMPING, Spring.StiffnessLow)) { it / RISE_FRACTION }
-                val exit = fadeOut(tween(Motion.QUICK_MS)) + slideOutVertically(tween(Motion.STANDARD_MS)) { it / (RISE_FRACTION * 2) }
-                val grow = SizeTransform(clip = false) { _, _ -> spring(Spring.DampingRatioNoBouncy, Spring.StiffnessLow) }
+                val enter = fadeIn(motion.tween(Motion.STANDARD_MS, delayMs = ENTER_DELAY_MS)) +
+                    slideInVertically(motion.lively()) { it / RISE_FRACTION }
+                val exit = fadeOut(motion.tween(Motion.QUICK_MS)) +
+                    slideOutVertically(motion.tween(Motion.STANDARD_MS)) { it / (RISE_FRACTION * 2) }
+                val grow = SizeTransform(clip = false) { _, _ -> motion.gentle() }
                 enter togetherWith exit using grow
             }
         },

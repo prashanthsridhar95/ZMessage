@@ -111,5 +111,8 @@ private fun DetailBody(contact: Contact, state: State, onIntent: (Intent) -> Uni
     EventsTray(state.events, { onIntent(Intent.EventTapped(it)) })
     RecentCallsTray(contact, state.recentCalls, now, { onIntent(Intent.CallTapped(it)) })
     SavedInRow(contact, { onIntent(Intent.AddAccountTapped) })
+    if (contact.phones.isNotEmpty()) {
+        BlockRow(contact.displayName.ifEmpty { "this contact" }, state.blocked) { onIntent(Intent.BlockTapped) }
+    }
     DeleteRow(contact.displayName.ifEmpty { "this contact" }) { onIntent(Intent.DeleteTapped) }
 }

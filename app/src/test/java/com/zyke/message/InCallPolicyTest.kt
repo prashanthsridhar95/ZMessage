@@ -67,7 +67,7 @@ class InCallPolicyTest {
         assertTrue("android.permission.USE_FULL_SCREEN_INTENT" in permissions)
         assertTrue("android.permission.WAKE_LOCK (the proximity lock) and VIBRATE (the call cues) are the two normal permissions of the call UI",
             "android.permission.WAKE_LOCK" in permissions && "android.permission.VIBRATE" in permissions)
-        val never = listOf("READ_PHONE_STATE", "MANAGE_OWN_CALLS", "ANSWER_PHONE_CALLS", "MODIFY_AUDIO_SETTINGS", "BLUETOOTH_CONNECT")
+        val never = listOf("MANAGE_OWN_CALLS", "ANSWER_PHONE_CALLS", "MODIFY_AUDIO_SETTINGS", "BLUETOOTH_CONNECT")
         never.forEach { assertFalse("$it is not needed and not asked", "android.permission.$it" in permissions) }
     }
 

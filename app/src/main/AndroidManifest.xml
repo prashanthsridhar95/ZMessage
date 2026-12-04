@@ -48,6 +48,8 @@
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
     <uses-permission android:name="android.permission.WRITE_CALL_LOG" />
+    <!-- Zyke Phone: list the SIMs that can place a call, for the keypad's Call button per SIM and the SIM chosen for calls. Nothing else -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <!-- Zyke Phone as the default phone app (opt-in, docs/SUITE.md): the incoming call's full-screen notification over the lock screen. A normal
          permission; Android 14 may ask the person to allow it, and without it the call shows as a heads-up notification instead. -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />

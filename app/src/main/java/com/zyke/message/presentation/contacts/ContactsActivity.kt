@@ -30,7 +30,8 @@ class ContactsActivity : SuiteAppActivity(SuiteApps.CONTACTS) {
                 repository = container.contacts, settings = container.contactsSettings, files = container.contactFiles,
                 navigator = AppSuiteNavigator, callLog = container.callLog,
                 permissions = ContactsPermissionStates(this, container.contactsSettings), demo = container.demo,
-                messagePreviews = container.messagePreviews, calendar = container.deviceCalendar
+                messagePreviews = container.messagePreviews, calendar = container.deviceCalendar,
+                blocker = container.numberBlocker
             )
         }
         ContactsApp(deps, link)

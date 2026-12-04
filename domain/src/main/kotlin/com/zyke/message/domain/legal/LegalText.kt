@@ -22,6 +22,7 @@ object LegalText {
         "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_DATA_SYNC", "POST_PROMOTED_NOTIFICATIONS",
         "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION",
         "READ_CONTACTS", "WRITE_CONTACTS", "READ_CALENDAR", "WRITE_CALENDAR", "CALL_PHONE", "READ_CALL_LOG", "WRITE_CALL_LOG",
+        "READ_PHONE_STATE",
         "USE_FULL_SCREEN_INTENT", "WAKE_LOCK", "VIBRATE", "RECORD_AUDIO", "FOREGROUND_SERVICE_MICROPHONE"
     )
 
@@ -178,15 +179,18 @@ object LegalText {
                     "you add one to your calendar, no amount is put in the event."
             ),
             LegalItem(
-                "CALL_PHONE, READ_CALL_LOG and WRITE_CALL_LOG",
+                "CALL_PHONE, READ_CALL_LOG, WRITE_CALL_LOG and READ_PHONE_STATE",
                 "Only for the Zyke Phone app in this install. READ_CALL_LOG shows your recent calls and the history with one " +
                     "number; it is asked the first time you open Recents, after a screen that says why. CALL_PHONE lets Zyke " +
                     "place the call the moment you tap Call; it is asked once, at the first tap, and if you say no the phone's " +
                     "own dial pad opens with the number filled in. WRITE_CALL_LOG is asked only when you first delete a call " +
-                    "or clear your history, and Zyke changes nothing else in the call log. The call itself and its screen are " +
+                    "or clear your history, and Zyke changes nothing else in the call log. READ_PHONE_STATE only lists the SIMs that " +
+                    "can place a call (their names, such as your carrier), so a phone with two SIMs shows a Call button for each and " +
+                    "you can choose the SIM for calls; nothing else about the phone is read. The call itself and its screen are " +
                     "your phone's own unless you choose Zyke Phone as your default phone app (Zyke Phone, Default phone app; " +
                     "you can switch back any time in Android settings): then Zyke Phone shows the incoming, dialling and " +
-                    "ongoing call screens and their buttons, and never blocks, screens or listens to a call (recording is a separate, " +
+                    "ongoing call screens and their buttons, and never screens or listens to a call (a number you block goes on the " +
+                    "phone's own blocked list, and the phone turns its calls and texts away (recording is a separate, " +
                     "opt-in feature, described below). " +
                     "The call log is read when needed and kept in memory only: none of it is copied into Zyke's files, " +
                     "backups or logs, and none is sent anywhere. Google Play limits these permissions to default phone and " +

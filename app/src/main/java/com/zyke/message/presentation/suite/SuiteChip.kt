@@ -1,6 +1,5 @@
 package com.zyke.message.presentation.suite
 
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -22,9 +21,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.zyke.message.presentation.common.Text
-import com.zyke.message.presentation.common.tappable
-import com.zyke.message.presentation.motion.Motion
-import com.zyke.message.presentation.motion.pressFeedback
+import com.zyke.message.presentation.common.pressDip
+import com.zyke.message.presentation.common.pressRipple
+import com.zyke.message.presentation.common.tappableTarget
 import com.zyke.message.presentation.motion.rememberHaptics
 import com.zyke.message.presentation.theme.IconSize
 import com.zyke.message.presentation.theme.Spacing
@@ -54,16 +53,16 @@ fun SuiteChip(
     val ink = readableOn(fill, if (selected) colors.accentInk else colors.ink)
     Box(
         modifier.heightIn(min = SuiteMetrics.target)
-            .pressFeedback(source, pressedScale = Motion.PRESSED_SCALE, pressedAlpha = 1f)
             .selectable(
-                selected = selected, interactionSource = source, indication = LocalIndication.current, role = Role.RadioButton,
+                selected = selected, interactionSource = source, indication = null, role = Role.RadioButton,
                 onClick = { haptics.tick(); onClick() }
             )
             .clearAndSetSemantics { contentDescription = description },
         contentAlignment = Alignment.Center
     ) {
         Row(
-            Modifier.heightIn(min = ChipHeight).clip(CircleShape).background(fill)
+            // The ripple and the dip are the pill's own, inside its shape, not the 48 dp target's square around it.
+            Modifier.pressDip(source).heightIn(min = ChipHeight).clip(CircleShape).background(fill).pressRipple(source)
                 .padding(horizontal = Spacing.lg),
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             verticalAlignment = Alignment.CenterVertically
@@ -90,13 +89,15 @@ private const val MAX_BADGE = 99
 @Composable
 fun SuiteActionChip(label: String, icon: Int, onClick: () -> Unit, modifier: Modifier = Modifier, description: String = label) {
     val colors = SuiteTheme.colors
+    val source = remember { MutableInteractionSource() }
     Box(
-        modifier.heightIn(min = SuiteMetrics.target).tappable(onClick, onClickLabel = description, tick = true)
+        modifier.heightIn(min = SuiteMetrics.target).tappableTarget(source, onClick, onClickLabel = description, tick = true)
             .clearAndSetSemantics { contentDescription = description },
         contentAlignment = Alignment.Center
     ) {
         Row(
-            Modifier.heightIn(min = ChipHeight).clip(CircleShape).background(colors.washStrong).padding(horizontal = Spacing.md),
+            Modifier.pressDip(source).heightIn(min = ChipHeight).clip(CircleShape).background(colors.washStrong).pressRipple(source)
+                .padding(horizontal = Spacing.md),
             horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
             verticalAlignment = Alignment.CenterVertically
         ) {

@@ -28,11 +28,16 @@ class PhonePolicyTest {
         .filterNot { "/incall/" in it.path }.joinToString("\n") { it.code }
 
     @Test
-    fun itNeverScreensCallsOrBlocksNumbersAndTheCallServiceIsAnOptInOfItsOwn() {
-        val forbidden = Regex("""CallScreeningService|READ_PHONE_STATE|ANSWER_PHONE_CALLS|MANAGE_OWN_CALLS|acceptRingingCall|endCall|BLOCKED_NUMBERS""")
+    fun itNeverScreensCallsBlocksOnlyThroughThePhonesOwnListAndTheCallServiceIsAnOptInOfItsOwn() {
+        val forbidden = Regex("""CallScreeningService|ANSWER_PHONE_CALLS|MANAGE_OWN_CALLS|acceptRingingCall|endCall|BLOCKED_NUMBERS""")
         assertFalse(forbidden.containsMatchIn(Sources.allMain().code))
         val permissions = elements("uses-permission").map { it.getAttributeNS(android, "name") }
-        assertFalse("android.permission.READ_PHONE_STATE" in permissions || "android.permission.ANSWER_PHONE_CALLS" in permissions)
+        assertFalse("android.permission.ANSWER_PHONE_CALLS" in permissions)
+        // Blocking is Android's own blocked list, in one adapter; the SIM list is the one use of READ_PHONE_STATE, in the call placer.
+        val blocking = Sources.allMain().files.filter { "BlockedNumberContract" in it.code }.map { it.name }
+        assertEquals(listOf(Sources.declaring("class NumberBlockerAdapter").name), blocking)
+        val phoneState = Sources.allMain().files.filter { "callCapablePhoneAccounts" in it.code }.map { it.name }.toSet()
+        assertEquals(setOf(Sources.declaring("class CallPlacerAdapter").name, Sources.declaring("class TelecomCallBridge").name), phoneState)
         // Phase 1's screens and adapters never touch the call service or the role: that is the opt-in code, in the incall packages.
         assertFalse(Regex("""InCallService|ROLE_DIALER|RoleManager""").containsMatchIn(phoneCode))
         assertEquals(1, elements("service").count { "InCall" in it.getAttributeNS(android, "name") })

@@ -102,8 +102,12 @@ class PhoneViewModel(
             Intent.OpenSettings -> reduce { copy(settingsOpen = true) }
             Intent.CloseSettings -> reduce { copy(settingsOpen = false) }
             is Intent.ChooseApp -> actions.chooseApp(intent.app)
-            is Intent.Menu -> reduce { copy(dialog = Dialog.Menu(intent.target)) }
-            is Intent.History -> openHistory(intent.target)
+            is Intent.Menu -> { actions.checkBlocked(intent.target.number); reduce { copy(dialog = Dialog.Menu(intent.target)) } }
+            is Intent.History -> { actions.checkBlocked(intent.target.number); openHistory(intent.target) }
+            is Intent.CallTypedOn -> actions.call(currentState().pad.digits, intent.simId)
+            is Intent.ChooseSim -> actions.chooseSim(intent.simId)
+            Intent.AllowSims -> actions.allowSims()
+            is Intent.Block -> actions.block(intent.number, intent.who, intent.block)
             Intent.CloseDialog -> { actions.dropPending(); reduce { copy(dialog = null) } }
             Intent.Refresh -> refreshAccess()
             is Intent.PermissionAnswered -> { actions.answered(); startLog() }
@@ -160,7 +164,7 @@ class PhoneViewModel(
         val typed = currentState().pad.digits
         val digits = PhoneT9.typedDigits(typed)
         if (digits == null) {
-            reduce { copy(suggestions = emptyList()) }
+            reduce { copy(suggestions = emptyList(), typedSaved = false) }
             return
         }
         suggestJob = viewModelScope.launch {
@@ -169,7 +173,9 @@ class PhoneViewModel(
             } else {
                 emptyList()
             }
-            reduce { copy(suggestions = ContactSuggestions.pick(allContacts, typed, byNumber)) }
+            // A number that is already somebody's is not offered as "Add to contacts".
+            val saved = digits.length >= SAVED_MIN_DIGITS && runCatching { contacts.findByNumber(typed) }.getOrNull() != null
+            reduce { copy(suggestions = ContactSuggestions.pick(allContacts, typed, byNumber), typedSaved = saved) }
         }
     }
 
@@ -310,6 +316,8 @@ class PhoneViewModel(
 
     private companion object {
         const val NUMBER_MATCHES = 10
+        /** Fewer digits than a real number could match a short saved number by accident: no "is it saved" check below this. */
+        const val SAVED_MIN_DIGITS = 5
         const val PASTE_MIN_DIGITS = 3
         const val NO_NUMBER_ON_CLIPBOARD = "No phone number on the clipboard"
         const val SEARCH_LIMIT = 20

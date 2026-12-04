@@ -26,6 +26,12 @@ interface CallPlacer {
 
     /** Places a call to [number] (any spelling; it is normalised) and says how. */
     fun place(number: String): PlaceCallResult
+
+    /** Places a call to [number] on the SIM with [simId] ([CallSim.id]); null, or a SIM no longer there, leaves the choice to the phone. */
+    fun place(number: String, simId: String?): PlaceCallResult = place(number)
+
+    /** The SIMs that can place a call, in the phone's order; empty without the permission to list them or with one SIM's worth of nothing. */
+    fun sims(): List<CallSim> = emptyList()
 }
 
 object NoCallPlacer : CallPlacer {

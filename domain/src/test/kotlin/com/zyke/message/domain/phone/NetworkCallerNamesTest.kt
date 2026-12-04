@@ -40,6 +40,14 @@ class NetworkCallerNamesTest {
         assertNull(CallText.networkNote(call(null, null), saved = false))
     }
 
+    @Test fun aSavedContactKeepsItsNameAndShowsTheNetworksNameAndNumberUnderIt() {
+        val saved = call("Rahul (work)", "RAHUL KUMAR")
+        assertEquals("Rahul (work)", CallText.title(saved))
+        assertEquals("${CallText.NETWORK_PREFIX}: RAHUL KUMAR", CallText.networkNote(saved, saved = true))
+        assertEquals(number, CallText.subtitle(saved))
+        assertNull("the same name twice says nothing new", CallText.networkNote(call("Rahul Kumar", "RAHUL KUMAR"), saved = true))
+    }
+
     private fun entry(id: Long, name: String? = null, network: String? = null) =
         CallLogEntry(id, number, name, CallType.INCOMING, 1_800_000_000_000L - id, 30, networkName = network)
 

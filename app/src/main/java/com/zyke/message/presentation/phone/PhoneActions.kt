@@ -5,13 +5,17 @@ import com.zyke.message.domain.dialer.DialNumber
 import com.zyke.message.domain.dialer.DialerPreferences
 import com.zyke.message.domain.dialer.WhatsAppApp
 import com.zyke.message.domain.dialer.WhatsAppTarget
+import com.zyke.message.domain.phone.BlockCopy
+import com.zyke.message.domain.phone.BlockResult
 import com.zyke.message.domain.phone.CallBackDismissals
 import com.zyke.message.domain.phone.CallCapability
-import com.zyke.message.domain.phone.NoCallBackDismissals
 import com.zyke.message.domain.phone.CallPlacer
 import com.zyke.message.domain.phone.CallPlacerRules
 import com.zyke.message.domain.phone.CallPrompt
 import com.zyke.message.domain.phone.CallStep
+import com.zyke.message.domain.phone.NoCallBackDismissals
+import com.zyke.message.domain.phone.NoNumberBlocker
+import com.zyke.message.domain.phone.NumberBlocker
 import com.zyke.message.domain.phone.PhoneAccess
 import com.zyke.message.domain.phone.PhoneSystem
 import com.zyke.message.domain.phone.PlaceCallResult
@@ -37,7 +41,9 @@ class PhoneDependencies(
     val installedApps: () -> List<WhatsAppApp>,
     val showRationale: (SuitePermission) -> Boolean,
     /** The Call back cards put away, kept across restarts. */
-    val dismissals: CallBackDismissals = NoCallBackDismissals
+    val dismissals: CallBackDismissals = NoCallBackDismissals,
+    /** The phone's own blocked-numbers list. */
+    val blocker: NumberBlocker = NoNumberBlocker
 )
 
 /**
@@ -52,6 +58,7 @@ internal class PhoneActions(
     private val emit: (Effect) -> Unit
 ) {
     private var pendingCall: String? = null
+    private var pendingSim: String? = null
     /** The calling code of the SIM's carrier, else the country chosen in settings. */
     private fun carrierCode(): String = (state().carrier ?: state().pad.country).code
     private var pendingWrite: (() -> Unit)? = null
@@ -70,9 +77,16 @@ internal class PhoneActions(
         )
     }
 
-    fun refresh() = change { copy(access = access(), canCall = deps.placer.capability() != CallCapability.NONE) }
+    fun refresh() = change {
+        copy(
+            access = access(), canCall = deps.placer.capability() != CallCapability.NONE,
+            sims = if (deps.demo) emptyList() else deps.placer.sims(), callSim = deps.preferences.callSim()
+        )
+    }
 
-    fun call(number: String) {
+    /** Calls [number] on the SIM chosen for calls (Settings, SIM for calls), or on [simId] from a keypad button of its own. */
+    fun call(number: String, simId: String? = state().callSim) {
+        pendingSim = simId
         val normal = CallPlacerRules.numberFor(number)
         if (normal == null) {
             emit(Effect.ShowMessage(NOT_A_NUMBER))
@@ -86,7 +100,7 @@ internal class PhoneActions(
     }
 
     private fun place(number: String) {
-        when (deps.placer.place(number)) {
+        when (deps.placer.place(number, pendingSim ?: state().callSim)) {
             PlaceCallResult.NOT_AVAILABLE -> emit(Effect.ShowMessage(NO_CALLS))
             PlaceCallResult.INVALID_NUMBER -> emit(Effect.ShowMessage(NOT_A_NUMBER))
             PlaceCallResult.PLACED, PlaceCallResult.OPENED_DIAL_PAD -> Unit
@@ -155,13 +169,62 @@ internal class PhoneActions(
         if (link == null || deps.navigator.open(link) == SuiteOpenResult.UNAVAILABLE) emit(Effect.ShowMessage(CANNOT_OPEN))
     }
 
-    /** "Continue" on an explanation: the system's dialog for exactly that permission. */
+    /**
+     * "Continue" on an explanation: the system's dialog for exactly that permission. Calling also lists the SIMs (READ_PHONE_STATE), which
+     * Android shows in the same phone dialog, so a phone with two SIMs gets a Call button for each without a second question.
+     */
     fun allow(permission: SuitePermission) {
         val explained = state().dialog as? Dialog.ExplainCall
         if (explained != null) pendingCall = explained.number
-        deps.system.markAsked(listOf(permission))
+        val asked = if (permission == SuitePermission.CALL_PHONE) {
+            listOf(permission, SuitePermission.READ_PHONE_STATE)
+        } else {
+            listOf(permission)
+        }
+        deps.system.markAsked(asked)
         change { copy(dialog = null) }
-        emit(Effect.Request(listOf(permission)))
+        emit(Effect.Request(asked))
+    }
+
+    /** Settings, "Show my SIMs": the system's dialog for READ_PHONE_STATE, or the app's settings page once it can no longer ask. */
+    fun allowSims() {
+        if (deps.system.asked(SuitePermission.READ_PHONE_STATE) && !deps.showRationale(SuitePermission.READ_PHONE_STATE)) {
+            emit(Effect.OpenAppSettings)
+            return
+        }
+        deps.system.markAsked(listOf(SuitePermission.READ_PHONE_STATE))
+        emit(Effect.Request(listOf(SuitePermission.READ_PHONE_STATE)))
+    }
+
+    /** The SIM other calls go out on; null hands the choice back to the phone. Kept in the dialer's private preferences. */
+    fun chooseSim(id: String?) {
+        deps.preferences.setCallSim(id)
+        change { copy(callSim = id) }
+    }
+
+    /** Whether [number] is on the phone's blocked list, remembered in the state so the menus can say Block or Unblock. */
+    fun checkBlocked(number: String) {
+        val key = SuiteLinks.numberKey(number) ?: return
+        val blocked = !deps.demo && deps.blocker.isBlocked(number)
+        change { copy(blocked = if (blocked) this.blocked + key else this.blocked - key) }
+    }
+
+    /** Blocks (or unblocks) [number] on the phone's own list; [who] is how the message names it. Only on a tap. */
+    fun block(number: String, who: String, block: Boolean) {
+        val key = SuiteLinks.numberKey(number) ?: return
+        if (deps.demo) {
+            change { copy(blocked = if (block) blocked + key else blocked - key) }
+            emit(Effect.ShowMessage(if (block) BlockCopy.blocked(who) else BlockCopy.unblocked(who)))
+            return
+        }
+        when (if (block) deps.blocker.block(number) else deps.blocker.unblock(number)) {
+            BlockResult.DONE -> {
+                change { copy(blocked = if (block) blocked + key else blocked - key) }
+                emit(Effect.ShowMessage(if (block) BlockCopy.blocked(who) else BlockCopy.unblocked(who)))
+            }
+            BlockResult.OPENED_SETTINGS -> emit(Effect.ShowMessage(BlockCopy.OPENED))
+            BlockResult.NOT_AVAILABLE -> emit(Effect.ShowMessage(BlockCopy.UNAVAILABLE))
+        }
     }
 
     /** Runs [action] now when the call log may be changed, else explains first and runs it after the system's "allow". */
@@ -180,6 +243,7 @@ internal class PhoneActions(
         val call = pendingCall
         pendingCall = null
         if (call != null) place(call)
+        pendingSim = null
         val write = pendingWrite
         pendingWrite = null
         if (write != null) {

@@ -2,6 +2,7 @@ package com.zyke.message.presentation.contacts
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -10,8 +11,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -42,7 +43,9 @@ import androidx.compose.ui.unit.dp
 import com.zyke.message.domain.contacts.Contact
 import com.zyke.message.presentation.common.FitText
 import com.zyke.message.presentation.common.Text
-import com.zyke.message.presentation.common.tappable
+import com.zyke.message.presentation.common.pressDip
+import com.zyke.message.presentation.common.pressRipple
+import com.zyke.message.presentation.common.tappableTarget
 import com.zyke.message.presentation.contacts.ContactDetailContract.Intent
 import com.zyke.message.presentation.motion.EnterGate
 import com.zyke.message.presentation.suite.PebbleShape
@@ -237,14 +240,18 @@ private fun QuickAction(
         primary -> colors.onAccent
         else -> colors.accentInk
     }
+    val source = remember { MutableInteractionSource() }
     Column(
-        modifier.heightIn(min = SuiteMetrics.target).clip(RoundedCornerShape(Radius.control))
-            .tappable(onClick, enabled = enabled, onClickLabel = description, tick = true)
+        modifier.heightIn(min = SuiteMetrics.target)
+            .tappableTarget(source, onClick, enabled = enabled, onClickLabel = description, tick = true)
             .clearAndSetSemantics { contentDescription = description }
             .padding(vertical = Spacing.xs),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.sm)
     ) {
-        Box(Modifier.size(size).clip(PebbleShape).background(fill), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.pressDip(source).size(size).clip(PebbleShape).background(fill).pressRipple(source),
+            contentAlignment = Alignment.Center
+        ) {
             SuiteIcon(icon, tint = ink)
         }
         FitText(
