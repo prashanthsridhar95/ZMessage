@@ -2,6 +2,7 @@
 
 package com.zyke.message.presentation.calendar
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -120,7 +121,8 @@ internal fun AgendaView(state: State, onIntent: (Intent) -> Unit, modifier: Modi
     LazyColumn(
         modifier.fillMaxSize(), list,
         contentPadding = PaddingValues(
-            start = SuiteMetrics.gutter, end = SuiteMetrics.gutter, top = Spacing.sm, bottom = suiteBottomInset() + SuiteMetrics.fabClearance
+            start = SuiteMetrics.gutter, end = SuiteMetrics.gutter, top = Spacing.sm,
+            bottom = suiteBottomInset() + SuiteMetrics.fabClearance
         ),
         verticalArrangement = Arrangement.spacedBy(Spacing.xs)
     ) {

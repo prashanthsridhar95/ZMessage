@@ -184,7 +184,8 @@ private fun HomeContent(state: State, page: HomePage, onIntent: (Intent) -> Unit
         if (page == HomePage.HOME) {
             HomeQuickActions(
                 visible = actionsShown || atTop, extended = QuickActions.extended(atTop), askShown = askShown,
-                onAdd = { entryOpen = true }, onAsk = { askOpen = true }, modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = LocalBarClearance.current)
+                onAdd = { entryOpen = true }, onAsk = { askOpen = true },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = LocalBarClearance.current)
             )
         }
     }

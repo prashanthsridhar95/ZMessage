@@ -253,7 +253,9 @@ private fun Grid(state: State, days: List<LocalDate>, onIntent: (Intent) -> Unit
             ).verticalScroll(scroll)
         ) {
             // The hours end clear of the floating bottom bar: the grid scrolls under it, and its last hour can scroll above it.
-            BoxWithConstraints(Modifier.padding(bottom = suiteBottomInset()).fillMaxWidth().height(hourDp.dp * HOURS).padding(end = Spacing.sm)) {
+            BoxWithConstraints(
+                Modifier.padding(bottom = suiteBottomInset()).fillMaxWidth().height(hourDp.dp * HOURS).padding(end = Spacing.sm)
+            ) {
                 val dayWidth = (maxWidth - GUTTER) / days.size
                 val dayWidthPx = with(density) { dayWidth.toPx() }
                 Box(

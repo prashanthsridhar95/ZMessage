@@ -140,7 +140,10 @@ internal fun AccountsPage(state: HomeContract.State, onIntent: (HomeContract.Int
             Modifier.fillMaxSize().graphicsLayer { translationY = pull.stretchPx },
             state = accountsList,
             // No top padding: the header region starts at the top edge. The sides stay at the gutter; the region bleeds through them.
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(start = Spacing.lg, end = Spacing.lg, top = 0.dp, bottom = Spacing.lg + LocalBarClearance.current),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                start = Spacing.lg, end = Spacing.lg, top = 0.dp,
+                bottom = Spacing.lg + LocalBarClearance.current
+            ),
             verticalArrangement = Arrangement.spacedBy(Spacing.lg)
         ) {
             item(key = "tabs") { AccountsTabs(ctx, models, onSelect = { tab = it }) }

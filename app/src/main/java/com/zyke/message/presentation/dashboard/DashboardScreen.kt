@@ -208,7 +208,9 @@ private fun DashboardList(state: State, dashboard: Dashboard, onIntent: (Intent)
     LazyColumn(
         Modifier.fillMaxSize(),
         state = listState,
-        contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, top = Spacing.lg, bottom = Spacing.lg + LocalBarClearance.current),
+        contentPadding = PaddingValues(
+            start = Spacing.lg, end = Spacing.lg, top = Spacing.lg, bottom = Spacing.lg + LocalBarClearance.current
+        ),
         verticalArrangement = Arrangement.spacedBy(Spacing.md)
     ) {
         val order = CardOrder()

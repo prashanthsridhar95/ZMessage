@@ -120,7 +120,9 @@ internal fun BillsPage(state: State, today: LocalDate, onIntent: (Intent) -> Uni
         LazyColumn(
             Modifier.fillMaxSize(),
             state = billsList,
-            contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, top = Spacing.lg, bottom = Spacing.lg + LocalBarClearance.current),
+            contentPadding = PaddingValues(
+                start = Spacing.lg, end = Spacing.lg, top = Spacing.lg, bottom = Spacing.lg + LocalBarClearance.current
+            ),
             verticalArrangement = Arrangement.spacedBy(Spacing.md)
         ) {
             val slots = SlotCounter()
