@@ -53,6 +53,7 @@ class ManifestPolicyTest {
                 "android.permission.CALL_PHONE", // Zyke Phone: place the call at the first tap on Call; without it the dial pad opens
                 "android.permission.READ_CALL_LOG", // Zyke Phone: recents and the history of a number; asked on the first open of Recents, after an explanation
                 "android.permission.WRITE_CALL_LOG", // Zyke Phone: delete or clear calls on the person's command; asked at the first delete
+                "android.permission.READ_PHONE_STATE", // Zyke Phone: the SIMs that can call (a Call button each, the SIM for calls), nothing else
                 "android.permission.USE_FULL_SCREEN_INTENT", // Zyke Phone as the default phone app (opt-in): the incoming call over the lock screen
                 "android.permission.WAKE_LOCK", // Zyke Phone as the default phone app: the proximity wake lock only, so the display goes dark at the ear
                 "android.permission.VIBRATE", // Zyke Phone as the default phone app: the short buzz when a call connects, ends or fails

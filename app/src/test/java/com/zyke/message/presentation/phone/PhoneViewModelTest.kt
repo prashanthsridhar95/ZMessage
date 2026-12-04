@@ -128,7 +128,8 @@ class PhoneViewModelTest {
         rig.type("9876543210")
         rig.vm.onIntent(Intent.CallTyped)
         rig.vm.onIntent(Intent.AllowRequested(SuitePermission.CALL_PHONE))
-        assertEquals(Effect.Request(listOf(SuitePermission.CALL_PHONE)), rig.vm.effects.first())
+        // Calling also lists the SIMs: Android shows both in its one phone dialog.
+        assertEquals(Effect.Request(listOf(SuitePermission.CALL_PHONE, SuitePermission.READ_PHONE_STATE)), rig.vm.effects.first())
         rig.system.grant(SuitePermission.CALL_PHONE)
         rig.placer.capability = CallCapability.DIRECT
         rig.vm.onIntent(Intent.PermissionAnswered(listOf(SuitePermission.CALL_PHONE)))

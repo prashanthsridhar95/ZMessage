@@ -54,6 +54,7 @@ class PhoneViewModel(
     initialState(deps, initialLink, simIso, localeIso)
 ) {
     private val actions = PhoneActions(deps, { currentState() }, { reduce(it) }, { emitEffect(it) })
+    private val line = PhoneLineActions(deps, { reduce(it) }, { emitEffect(it) })
     private var entries: List<CallLogEntry> = emptyList()
     private var allContacts: List<ContactSummary> = emptyList()
     private val resolved = HashMap<String, ContactSummary?>()
@@ -102,12 +103,12 @@ class PhoneViewModel(
             Intent.OpenSettings -> reduce { copy(settingsOpen = true) }
             Intent.CloseSettings -> reduce { copy(settingsOpen = false) }
             is Intent.ChooseApp -> actions.chooseApp(intent.app)
-            is Intent.Menu -> { actions.checkBlocked(intent.target.number); reduce { copy(dialog = Dialog.Menu(intent.target)) } }
-            is Intent.History -> { actions.checkBlocked(intent.target.number); openHistory(intent.target) }
+            is Intent.Menu -> { line.checkBlocked(intent.target.number); reduce { copy(dialog = Dialog.Menu(intent.target)) } }
+            is Intent.History -> { line.checkBlocked(intent.target.number); openHistory(intent.target) }
             is Intent.CallTypedOn -> actions.call(currentState().pad.digits, intent.simId)
-            is Intent.ChooseSim -> actions.chooseSim(intent.simId)
-            Intent.AllowSims -> actions.allowSims()
-            is Intent.Block -> actions.block(intent.number, intent.who, intent.block)
+            is Intent.ChooseSim -> line.chooseSim(intent.simId)
+            Intent.AllowSims -> line.allowSims()
+            is Intent.Block -> line.block(intent.number, intent.who, intent.block)
             Intent.CloseDialog -> { actions.dropPending(); reduce { copy(dialog = null) } }
             Intent.Refresh -> refreshAccess()
             is Intent.PermissionAnswered -> { actions.answered(); startLog() }

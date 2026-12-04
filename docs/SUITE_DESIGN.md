@@ -163,6 +163,7 @@ Stateless, MVI-agnostic, no previews needed. **This API is stable: stage-2 agent
 | `SuiteActionPair` | `SuiteActionPair(primary: SuiteAction, secondary: SuiteAction, modifier)` with `SuiteAction(label, onClick, icon, enabled, description)` | two equal-width bold buttons that stack on a narrow phone or at large text (Call and WhatsApp) |
 | `SuiteKey` | `SuiteKey(digit, letters, spoken, onClick, modifier, onLongClick, longClickLabel, showLetters, compact = false)` | a keypad key that fills its cell, with tonal depth and an accent ring on press; `compact` makes it a pill with a smaller digit (Phone's keypad) |
 | `SuiteChip` | `SuiteChip(label, selected, onClick, modifier, icon, badge = 0, description = label)` | a single-choice filter chip, 36 dp pill in a 48 dp target |
+| `SuiteOnPhoto` | `SuiteOnPhoto(app) { ... }` | the suite's dark colours for content over a full-screen photo under `PhotoScrim` (the call screen with the caller's picture) |
 | `SuiteActionChip` | `SuiteActionChip(label, icon, onClick, modifier, description = label)` | a small action pill for a row in a tray (Call, SMS, WhatsApp under a number); a button, not a choice |
 | `SuiteEmptyState` | `SuiteEmptyState(title, body, art: SuiteArt, modifier, actionLabel, onAction)` | the empty page with a vector illustration (`Dial`, `People`, `Calendar`, `Search`, `Calls`) |
 | `SuiteFab` | `SuiteFab(label, icon, onClick, modifier, expanded = true)` and `Modifier.aboveBar()` | the accent floating action button and its placement over the bottom bar (`fabGap` above it, at the gutter) |
