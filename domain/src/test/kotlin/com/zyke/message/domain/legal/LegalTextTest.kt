@@ -62,6 +62,8 @@ class LegalTextTest {
         assertTrue("Zyke suite" in control)
         assertTrue("only the first time you open it" in control)
         assertTrue("sends nothing anywhere" in control)
-        assertTrue(LegalText.permissions.none { it.contains("PHONE_STATE") })
+        // READ_PHONE_STATE is Zyke Phone's, for the list of SIMs only, and the legal text says exactly that.
+        val phone = LegalText.sections.flatMap { it.items }.first { "READ_PHONE_STATE" in (it.heading ?: "") }.body
+        assertTrue("only lists the SIMs" in phone && "nothing else about the phone is read" in phone)
     }
 }

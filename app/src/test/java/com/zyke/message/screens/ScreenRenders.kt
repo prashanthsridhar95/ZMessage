@@ -106,7 +106,12 @@ class ScreenRenders {
     @Test fun phoneHistoryLight() = shoot("phone_history_light", SuiteApps.PHONE) { phone(PhoneContract.Tab.HISTORY) }
     @Test fun phoneHistoryDark() = shoot("phone_history_dark", SuiteApps.PHONE, night = true) { phone(PhoneContract.Tab.HISTORY) }
     @Test fun phoneDialerLight() = shoot("phone_dialer_light", SuiteApps.PHONE) { phone(PhoneContract.Tab.DIALER) }
-    @Test fun phoneSettingsLight() = shoot("phone_settings_light", SuiteApps.PHONE) { PhoneSettingsOverlay({}, {}) }
+    @Test fun phoneDialerTwoSimsLight() = shoot("phone_dialer_two_sims_light", SuiteApps.PHONE) {
+        phone(PhoneContract.Tab.DIALER, TWO_SIMS, callSim = TWO_SIMS[1].id)
+    }
+    @Test fun phoneSettingsLight() = shoot("phone_settings_light", SuiteApps.PHONE) {
+        PhoneSettingsOverlay(phoneState(PhoneContract.Tab.HOME, TWO_SIMS, null), {}, {})
+    }
     @Test fun contactsHomeLight() = shoot("contacts_home_light", SuiteApps.CONTACTS) {
         ContactsHomeScreen(ContactsHomeContract.State(permission = PermissionState.GRANTED, loaded = true, contacts = demoContacts()), {})
     }
@@ -118,14 +123,19 @@ class ScreenRenders {
     }
 
     @Composable
-    private fun phone(tab: PhoneContract.Tab) {
+    private fun phone(tab: PhoneContract.Tab, sims: List<com.zyke.message.domain.phone.CallSim> = emptyList(), callSim: String? = null) {
+        PhoneScreen(phoneState(tab, sims, callSim), remember { SnackbarHostState() }, {})
+    }
+
+    private fun phoneState(tab: PhoneContract.Tab, sims: List<com.zyke.message.domain.phone.CallSim>, callSim: String?): PhoneContract.State {
         val contacts = demoContacts()
         val log = runBlocking { DemoCallLog(NOW).observeRecents(40).first() }
         val base = PhoneContract.State(
             tab = tab, pad = DialerContract.State(country = CallingCodes.byIso("IN")!!), favourites = contacts.take(4),
-            access = com.zyke.message.domain.phone.PhoneAccess(callLog = PermissionState.GRANTED, call = PermissionState.GRANTED)
+            access = com.zyke.message.domain.phone.PhoneAccess(callLog = PermissionState.GRANTED, call = PermissionState.GRANTED),
+            sims = sims, callSim = callSim
         )
-        PhoneScreen(PhoneState.withLog(base, log, emptyMap(), NOW, ZONE), remember { SnackbarHostState() }, {})
+        return PhoneState.withLog(base, log, emptyMap(), NOW, ZONE)
     }
 
     private fun demoContacts(): List<ContactSummary> = runBlocking { DemoContacts.repository().observeContacts().first() }
@@ -171,6 +181,7 @@ class ScreenRenders {
     }
 
     private companion object {
+        val TWO_SIMS = listOf(com.zyke.message.domain.phone.CallSim("a/1", "Jio", 0), com.zyke.message.domain.phone.CallSim("a/2", "Airtel", 1))
         val TODAY: LocalDate = LocalDate.of(2026, 12, 3)
         val ZONE: ZoneId = ZoneOffset.UTC
         val NOW: Long = TODAY.atTime(14, 30).atZone(ZONE).toInstant().toEpochMilli()
