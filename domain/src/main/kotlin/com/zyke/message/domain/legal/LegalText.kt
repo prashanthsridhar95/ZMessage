@@ -23,7 +23,8 @@ object LegalText {
         "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION",
         "READ_CONTACTS", "WRITE_CONTACTS", "READ_CALENDAR", "WRITE_CALENDAR", "CALL_PHONE", "READ_CALL_LOG", "WRITE_CALL_LOG",
         "READ_PHONE_STATE",
-        "USE_FULL_SCREEN_INTENT", "WAKE_LOCK", "VIBRATE", "RECORD_AUDIO", "FOREGROUND_SERVICE_MICROPHONE"
+        "USE_FULL_SCREEN_INTENT", "WAKE_LOCK", "VIBRATE", "RECORD_AUDIO", "FOREGROUND_SERVICE_MICROPHONE",
+        "FOREGROUND_SERVICE_PHONE_CALL"
     )
 
     const val HOST_GOOGLE = "www.google.com"
@@ -209,6 +210,13 @@ object LegalText {
                     "It is released the moment the call ends, goes on hold, moves to the speaker or a headset, or you open the " +
                     "keypad. It never keeps the phone awake. VIBRATE gives a short buzz when your call connects, ends or fails, " +
                     "and follows your haptic setting. Neither sends or stores anything."
+            ),
+            LegalItem(
+                "FOREGROUND_SERVICE_PHONE_CALL",
+                "Only if you choose Zyke Phone as your default phone app. While a call is on, Zyke Phone's call service runs in the " +
+                    "foreground, so Android shows the call's notification (the name, Hang up and the timer) in the status bar and " +
+                    "the notification shade when you leave the call screen, as it does for the phone's own app. It stops when the " +
+                    "call ends. Nothing is read, sent or stored by it."
             ),
             LegalItem(
                 "RECORD_AUDIO and FOREGROUND_SERVICE_MICROPHONE",

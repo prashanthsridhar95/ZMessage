@@ -19,12 +19,15 @@ import com.zyke.message.domain.phone.incall.InCallNotificationText
 /**
  * The two call notifications, thin: the words come from [InCallNotificationText] and which ones exist from the domain's plan. An incoming call
  * is a high-importance notification with Answer and Decline and a full-screen intent that opens the in-call screen when the phone is locked
- * (Android shows it as a heads-up while the phone is in use); an ongoing call has Hang up and a running timer. Both use the call style from
- * Android 12 and a plain one before, or when Android refuses the call style for a notification that is neither a foreground service nor a
- * full-screen one. A notification is posted only for a call the phone reports, and never carries more than the name and the state. The
- * ringing one is not marked ongoing, so it is bridged to a paired watch (Wear OS) like Google's.
+ * (Android shows it as a heads-up while the phone is in use); an ongoing call has Hang up and a running timer, and is the call service's
+ * foreground notification ([foreground]), the way Google's Phone app shows it: Android 12 and later posts a call-style notification only for a
+ * foreground service or with a full-screen intent, and refuses it otherwise (the reason the ongoing call once never showed). Whenever Android
+ * refuses the call style, the plain notification is posted instead. A notification is posted only for a call the phone reports, and never
+ * carries more than the name and the state. The ringing one is not marked ongoing, so it is bridged to a paired watch (Wear OS) like Google's.
+ *
+ * [foreground] makes the service a foreground service with this notification (null: no longer) and says whether Android allowed it.
  */
-internal class InCallNotifier(context: Context) {
+internal class InCallNotifier(context: Context, private val foreground: (Int, android.app.Notification?) -> Boolean = { _, _ -> false }) {
     private val app: Context = context.applicationContext ?: context
     private val manager = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
@@ -49,28 +52,42 @@ internal class InCallNotifier(context: Context) {
     }
 
     fun update(plan: InCallNotificationPlan) {
-        show(ID_INCOMING, plan.incoming) { incoming(it, plan.incomingWaiting) }
-        show(ID_ONGOING, plan.ongoing) { ongoing(it) }
+        val ringing = plan.incoming
+        if (ringing == null) {
+            manager.cancel(ID_INCOMING)
+        } else {
+            post(ID_INCOMING) { styled -> incoming(ringing, plan.incomingWaiting, styled) }
+        }
+        val live = plan.ongoing
+        if (live == null) {
+            foreground(ID_ONGOING, null)
+            manager.cancel(ID_ONGOING)
+        } else if (!foreground(ID_ONGOING, ongoing(live, styled = true))) {
+            // Android did not let the service run in the foreground: the plain notification, which needs no foreground service.
+            post(ID_ONGOING) { styled -> ongoing(live, styled) }
+        }
     }
 
     fun cancelAll() {
+        foreground(ID_ONGOING, null)
         manager.cancel(ID_INCOMING)
         manager.cancel(ID_ONGOING)
     }
 
-    private fun show(id: Int, call: CallInfo?, build: (CallInfo) -> android.app.Notification) {
-        if (call == null) {
-            manager.cancel(id)
-            return
-        }
+    /** Posts the call-style notification, or the plain one when Android refuses the call style (it throws from notify, not from build). */
+    private fun post(id: Int, build: (styled: Boolean) -> android.app.Notification) {
         try {
-            manager.notify(id, build(call))
+            try {
+                manager.notify(id, build(true))
+            } catch (refused: IllegalArgumentException) {
+                manager.notify(id, build(false))
+            }
         } catch (ignored: SecurityException) {
             // Notifications are off for the app: the call is still on the phone's own ringer and the person can open the screen from the launcher.
         }
     }
 
-    private fun incoming(call: CallInfo, waiting: Boolean): android.app.Notification {
+    private fun incoming(call: CallInfo, waiting: Boolean, styled: Boolean): android.app.Notification {
         val text = InCallNotificationText.forCall(call, waiting)
         val open = screen(REQ_OPEN_INCOMING, call, answer = false)
         val answer = screen(REQ_ANSWER, call, answer = true)
@@ -82,7 +99,7 @@ internal class InCallNotifier(context: Context) {
             .setOnlyAlertOnce(true)
             .setLocalOnly(false)
         if (canUseFullScreen()) builder.setFullScreenIntent(open, true)
-        val style = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val style = if (styled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             NotificationCompat.CallStyle.forIncomingCall(person(call), decline, answer)
         } else {
             builder.addAction(R.drawable.ic_incall_end_24, text.declineLabel, decline)
@@ -92,7 +109,7 @@ internal class InCallNotifier(context: Context) {
         return finish(builder, style)
     }
 
-    private fun ongoing(call: CallInfo): android.app.Notification {
+    private fun ongoing(call: CallInfo, styled: Boolean): android.app.Notification {
         val text = InCallNotificationText.forCall(call, waiting = false)
         val open = screen(REQ_OPEN_ONGOING, call, answer = false)
         val hangUp = action(REQ_HANG_UP, InCallIntents.ACTION_HANG_UP, call)
@@ -102,7 +119,7 @@ internal class InCallNotifier(context: Context) {
         } else {
             builder.setShowWhen(false)
         }
-        val style = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val style = if (styled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             NotificationCompat.CallStyle.forOngoingCall(person(call), hangUp)
         } else {
             builder.addAction(R.drawable.ic_incall_end_24, text.hangUpLabel, hangUp)
@@ -122,7 +139,7 @@ internal class InCallNotifier(context: Context) {
             .setAutoCancel(false)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
 
-    /** Builds with the call style when there is one; Android 14 refuses it for some notifications, and then the plain one is what the person gets. */
+    /** Builds with the call style when there is one; should the build itself refuse it, the plain one is what the person gets. */
     private fun finish(builder: NotificationCompat.Builder, style: NotificationCompat.Style?): android.app.Notification {
         if (style != null) {
             try {

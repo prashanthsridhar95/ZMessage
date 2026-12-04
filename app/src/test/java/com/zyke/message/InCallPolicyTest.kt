@@ -44,6 +44,7 @@ class InCallPolicyTest {
         assertEquals("android.telecom.IN_CALL_SERVICE_UI", meta.getAttributeNS(android, "name"))
         assertEquals("true", meta.getAttributeNS(android, "value"))
         assertEquals(listOf("android.telecom.InCallService"), values(service, "action", "name"))
+        assertEquals("the ongoing call's notification is the service's foreground one", "phoneCall", service.getAttributeNS(android, "foregroundServiceType"))
         // Only the call service of the dialer is exported with a system-only guard; nothing else of the phase is reachable from outside.
         val screen = named("activity", ".presentation.phone.incall.InCallActivity")
         assertEquals("false", screen.getAttributeNS(android, "exported"))
@@ -69,6 +70,19 @@ class InCallPolicyTest {
             "android.permission.WAKE_LOCK" in permissions && "android.permission.VIBRATE" in permissions)
         val never = listOf("MANAGE_OWN_CALLS", "ANSWER_PHONE_CALLS", "MODIFY_AUDIO_SETTINGS", "BLUETOOTH_CONNECT")
         never.forEach { assertFalse("$it is not needed and not asked", "android.permission.$it" in permissions) }
+    }
+
+    @Test
+    fun theOngoingCallShowsInTheStatusBarAsTheServicesForegroundNotification() {
+        val service = Sources.declaring("class ZykeInCallService").code
+        assertTrue("the service runs in the foreground with the call's notification", "ServiceCompat.startForeground(" in service && "FOREGROUND_SERVICE_TYPE_PHONE_CALL" in service)
+        assertTrue("and stops when no call is left", "STOP_FOREGROUND_REMOVE" in service && "InCallNotifier(this, ::foreground)" in service)
+        val notifier = Sources.declaring("class InCallNotifier").code
+        // Android 12+ refuses a call-style notification from notify() unless it is a foreground service's or full-screen: never post it bare.
+        assertTrue("the ongoing call goes to the foreground first", "foreground(ID_ONGOING, ongoing(live, styled = true))" in notifier)
+        assertTrue("a refused call style falls back to the plain notification", "catch (refused: IllegalArgumentException)" in notifier && "build(false)" in notifier)
+        val activity = Sources.declaring("class PhoneActivity").code
+        assertTrue("as the default phone app, Android 13's notification permission is asked once", "Manifest.permission.POST_NOTIFICATIONS" in activity && "KEY_ASKED_ALERTS" in activity)
     }
 
     @Test

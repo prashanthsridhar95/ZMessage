@@ -58,7 +58,8 @@ class ManifestPolicyTest {
                 "android.permission.WAKE_LOCK", // Zyke Phone as the default phone app: the proximity wake lock only, so the display goes dark at the ear
                 "android.permission.VIBRATE", // Zyke Phone as the default phone app: the short buzz when a call connects, ends or fails
                 "android.permission.RECORD_AUDIO", // Zyke Phone call recording (opt-in, asked just in time after an explanation): the microphone, only for a recording the person chose
-                "android.permission.FOREGROUND_SERVICE_MICROPHONE" // the same recording's foreground service (type microphone, with a visible notification)
+                "android.permission.FOREGROUND_SERVICE_MICROPHONE", // the same recording's foreground service (type microphone, with a visible notification)
+                "android.permission.FOREGROUND_SERVICE_PHONE_CALL" // Zyke Phone as the default phone app: the call service in the foreground while a call is on, so its notification shows
             ),
             permissions
         )

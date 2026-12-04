@@ -1,8 +1,10 @@
 package com.zyke.message.presentation.phone
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.telephony.TelephonyManager
@@ -51,6 +53,9 @@ class PhoneActivity : SuiteAppActivity(SuiteApps.PHONE) {
         viewModel.onIntent(PhoneIntent.PermissionAnswered(emptyList()))
     }
 
+    /** Android 13 and later's notification question, for the call notifications; the Default phone app page says so if the answer is no. */
+    private val callAlerts = registerForActivityResult(ActivityResultContracts.RequestPermission()) { _ -> }
+
     private val viewModel: PhoneViewModel by viewModels {
         PhoneViewModel.Factory(
             callLog = container.callLog,
@@ -93,7 +98,10 @@ class PhoneActivity : SuiteAppActivity(SuiteApps.PHONE) {
     override fun Content(link: SuiteLink?) {
         val state by viewModel.state.collectAsStateWithLifecycle()
         LaunchedEffect(link) { if (link != null) viewModel.onIntent(PhoneIntent.Link(link)) }
-        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onIntent(PhoneIntent.Refresh) }
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+            viewModel.onIntent(PhoneIntent.Refresh)
+            askForCallAlerts()
+        }
         LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.onIntent(PhoneIntent.CommitDelete(PhoneContract.FORCE)) }
         val photos = remember { container.contactPhotos }
         CompositionLocalProvider(LocalPhonePhotos provides photos) {
@@ -101,6 +109,19 @@ class PhoneActivity : SuiteAppActivity(SuiteApps.PHONE) {
             if (state.settingsOpen) PhoneSettingsOverlay(state, viewModel::onIntent) { viewModel.onIntent(PhoneIntent.CloseSettings) }
             if (state.defaultPhoneOpen) DefaultPhoneOverlay(defaultPhone) { viewModel.onIntent(PhoneIntent.CloseDefaultPhone) }
         }
+    }
+
+    /**
+     * As the default phone app, the incoming and ongoing call notifications need Android 13's notification permission: without it a call you
+     * leave is nowhere in the status bar or the shade. Asked once, the first time Zyke Phone opens as the default (right after the person
+     * chooses it); after a no, the Default phone app page shows that call alerts are off and opens the setting.
+     */
+    private fun askForCallAlerts() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || !AppDialerRole.isDefault() || AppDialerRole.callAlertsAllowed()) return
+        val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
+        if (prefs.getBoolean(KEY_ASKED_ALERTS, false)) return
+        prefs.edit().putBoolean(KEY_ASKED_ALERTS, true).apply()
+        callAlerts.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
     private fun handle(effect: Effect) {
@@ -153,5 +174,7 @@ class PhoneActivity : SuiteAppActivity(SuiteApps.PHONE) {
     companion object {
         /** Set by [PhoneDialActivity] for a bare dial request: land on the Dialer tab instead of Home. */
         internal const val EXTRA_OPEN_DIALER = "com.zyke.message.phone.OPEN_DIALER"
+        private const val PREFS = "zyke_phone_alerts"
+        private const val KEY_ASKED_ALERTS = "asked_call_alerts"
     }
 }

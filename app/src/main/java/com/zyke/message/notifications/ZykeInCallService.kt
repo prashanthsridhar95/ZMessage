@@ -1,9 +1,12 @@
 package com.zyke.message.notifications
 
 import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
 import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.InCallService
+import androidx.core.app.ServiceCompat
 import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.data.phone.incall.CallGuard
 import com.zyke.message.data.phone.incall.CallVibrator
@@ -11,10 +14,10 @@ import com.zyke.message.data.phone.incall.ProximityScreen
 import com.zyke.message.data.phone.incall.TelecomCallBridge
 import com.zyke.message.domain.phone.incall.CallCueRules
 import com.zyke.message.domain.phone.incall.InCallLaunchRules
-import com.zyke.message.domain.phone.incall.InCallOverlays
-import com.zyke.message.domain.phone.incall.ProximityRules
 import com.zyke.message.domain.phone.incall.InCallNotificationPlan
+import com.zyke.message.domain.phone.incall.InCallOverlays
 import com.zyke.message.domain.phone.incall.InCallSnapshot
+import com.zyke.message.domain.phone.incall.ProximityRules
 import com.zyke.message.domain.phone.recording.AppRecording
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,12 +39,13 @@ class ZykeInCallService : InCallService() {
     private var vibrator: CallVibrator? = null
     private var last = InCallSnapshot()
     private var lastPlan = InCallNotificationPlan()
+    private var inForeground = false
 
     override fun onCreate() {
         super.onCreate()
         // Three independent steps: a failure in one (a notification channel, say) must never keep the calls from reaching the screen.
         CallGuard.run("attach") { TelecomCallBridge.of(this).attach(this) }
-        CallGuard.run("notifier") { notifier = InCallNotifier(this) }
+        CallGuard.run("notifier") { notifier = InCallNotifier(this, ::foreground) }
         CallGuard.run("proximity") { proximity = ProximityScreen(this) }
         CallGuard.run("vibrator") {
             val container = (application as? ZykeMessagesApplication)?.container
@@ -113,6 +117,31 @@ class ZykeInCallService : InCallService() {
                 AppRecording.coordinator.onSnapshot(snapshot)
                 if (!snapshot.hasLive) AppRecording.coordinator.sweep()
             }
+        }
+    }
+
+    /**
+     * Makes this service a foreground service (type phone call) with the ongoing call's [notification], or stops being one (null). That is how
+     * Android lets the call-style notification with Hang up and the timer show in the status bar while the person is in another app. Android may
+     * refuse (an old phone without the type, a background-start rule): false, and the notifier posts the plain notification instead.
+     */
+    private fun foreground(id: Int, notification: android.app.Notification?): Boolean {
+        if (notification == null) {
+            if (inForeground) ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+            inForeground = false
+            return true
+        }
+        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL else 0
+        return try {
+            ServiceCompat.startForeground(this, id, notification, type)
+            inForeground = true
+            true
+        } catch (refused: IllegalStateException) {
+            false
+        } catch (refused: SecurityException) {
+            false
+        } catch (refused: IllegalArgumentException) {
+            false
         }
     }
 
