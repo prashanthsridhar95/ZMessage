@@ -2,59 +2,59 @@
 
 package com.zyke.message.presentation.calendar
 
-import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import com.zyke.message.presentation.common.Text
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.compose.material3.MaterialTheme
-import com.zyke.message.domain.calendar.AgendaBuilder
-import com.zyke.message.domain.calendar.AgendaDay
-import com.zyke.message.domain.calendar.TripItem
-import androidx.compose.ui.semantics.semantics
-import java.time.YearMonth
-import com.zyke.message.presentation.calendar.CalendarContract.Intent
-import com.zyke.message.presentation.calendar.CalendarContract.State
-import com.zyke.message.presentation.theme.Spacing
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.zyke.message.domain.calendar.AgendaBuilder
+import com.zyke.message.domain.calendar.AgendaDay
 import com.zyke.message.domain.calendar.DeviceEvent
 import com.zyke.message.domain.calendar.EventFormat
 import com.zyke.message.domain.calendar.OverlayItem
+import com.zyke.message.domain.calendar.TripItem
+import com.zyke.message.presentation.calendar.CalendarContract.Intent
+import com.zyke.message.presentation.calendar.CalendarContract.State
+import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.common.tappable
 import com.zyke.message.presentation.suite.SuiteArt
 import com.zyke.message.presentation.suite.SuiteEmptyState
 import com.zyke.message.presentation.suite.SuiteMetrics
 import com.zyke.message.presentation.suite.SuiteTheme
 import com.zyke.message.presentation.suite.SuiteType
+import com.zyke.message.presentation.suite.suiteBottomInset
+import com.zyke.message.presentation.theme.Spacing
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -119,7 +119,9 @@ internal fun AgendaView(state: State, onIntent: (Intent) -> Unit, modifier: Modi
     }
     LazyColumn(
         modifier.fillMaxSize(), list,
-        contentPadding = PaddingValues(horizontal = SuiteMetrics.gutter, vertical = Spacing.sm),
+        contentPadding = PaddingValues(
+            start = SuiteMetrics.gutter, end = SuiteMetrics.gutter, top = Spacing.sm, bottom = suiteBottomInset() + SuiteMetrics.fabClearance
+        ),
         verticalArrangement = Arrangement.spacedBy(Spacing.xs)
     ) {
         rows.forEach { row ->

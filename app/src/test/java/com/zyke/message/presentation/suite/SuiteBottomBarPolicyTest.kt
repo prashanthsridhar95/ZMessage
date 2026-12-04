@@ -7,7 +7,8 @@ import org.junit.Test
 
 /**
  * The bottom navigation of Zyke Phone, Contacts and Calendar is Zyke Message's own bar (`AppBottomBar`), not a look-alike: one component, the app's
- * accent through `SuiteTheme`, a bar in the layout (content ends above it) and the floating button standing a fixed gap over it.
+ * accent through `SuiteTheme`, floating over the page with no band behind it (content scrolls under it, padded by `LocalBarClearance`) and the
+ * floating button standing a fixed gap over it.
  */
 class SuiteBottomBarPolicyTest {
     private val bar get() = Sources.declaring("fun AppBottomBar").code
@@ -38,11 +39,24 @@ class SuiteBottomBarPolicyTest {
     }
 
     @Test
-    fun theButtonStandsAboveTheBarAndTheListsEndAboveIt() {
+    fun theButtonStandsAboveTheBarAndTheListsScrollClearOfIt() {
         val fab = Sources.presentation("suite").code.substringAfter("fun Modifier.aboveBar()").substringBefore("\n")
-        assertTrue("the standard gap over the bar, no system inset (the bar already clears it)", "SuiteMetrics.fabGap" in fab && "navigationBarsPadding" !in fab)
+        assertTrue("the standard gap over the bar, no system inset (the clearance covers it)", "SuiteMetrics.fabGap" in fab && "navigationBarsPadding" !in fab)
+        assertTrue("the button clears the floating bar", "LocalBarClearance.current" in fab)
         val bottom = Sources.declaring("fun suiteBottomInset").code
-        assertTrue("content padding is a small breathing room, not a dock clearance", "SuiteMetrics.contentBottom" in bottom)
+        assertTrue("content padding is a breathing room plus the room the floating bar takes", "SuiteMetrics.contentBottom" in bottom && "LocalBarClearance.current" in bottom)
+    }
+
+    @Test
+    fun theBarFloatsOverThePageWithNothingBehindIt() {
+        val host = Sources.declaring("fun BarHost").body("fun BarHost")
+        assertTrue("the bar is laid over the content, at the bottom", "Alignment.BottomCenter" in host && "LocalBarClearance provides" in host)
+        assertFalse("no band behind the pill", ".background(" in host)
+        assertFalse("Zyke Message's bar is not a Scaffold bottom bar (that reserves a band)", "bottomBar =" in Sources.declaring("fun AppRoot").code)
+        assertTrue("Zyke Message", "BarHost(" in Sources.declaring("fun AppRoot").code)
+        assertTrue("Zyke Phone", "BarHost(" in Sources.declaring("fun PhoneScreen").code)
+        assertTrue("Zyke Contacts", "BarHost(" in Sources.declaring("fun HomeBody").code)
+        assertTrue("Zyke Calendar", "BarHost(" in Sources.declaring("fun CalendarScreen").code)
     }
 
     @Test

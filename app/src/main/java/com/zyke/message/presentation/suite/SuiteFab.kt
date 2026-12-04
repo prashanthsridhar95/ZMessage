@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.zyke.message.presentation.common.LocalBarClearance
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.common.tappable
 import com.zyke.message.presentation.theme.IconSize
@@ -48,11 +49,13 @@ fun SuiteFab(label: String, icon: Int, onClick: () -> Unit, modifier: Modifier =
     }
 }
 
-/** Puts a [SuiteFab] at the end of the content above the bottom bar (the bar already clears the system bar), the standard gap over it. */
-fun Modifier.aboveBar(): Modifier = padding(end = SuiteMetrics.gutter, bottom = SuiteMetrics.fabGap)
+/** Puts a [SuiteFab] at the end of the page, the standard gap above the floating bottom bar ([LocalBarClearance] covers the system bar). */
+@Composable
+fun Modifier.aboveBar(): Modifier = padding(end = SuiteMetrics.gutter, bottom = SuiteMetrics.fabGap + LocalBarClearance.current)
 
 /**
- * The bottom padding scrolling content needs so its last row has room under it: [SuiteMetrics.contentBottom]. The content sits above the
- * bottom bar (a bar in the layout, not floating over the list), so nothing scrolls behind it; add [SuiteMetrics.fabClearance] under a button.
+ * The bottom padding scrolling content needs so its last row has room under it: [SuiteMetrics.contentBottom], plus the room the floating
+ * bottom bar takes ([LocalBarClearance]), since the page runs under the bar. Add [SuiteMetrics.fabClearance] under a button.
  */
-fun suiteBottomInset(): Dp = SuiteMetrics.contentBottom
+@Composable
+fun suiteBottomInset(): Dp = SuiteMetrics.contentBottom + LocalBarClearance.current

@@ -8,10 +8,13 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -28,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -40,6 +44,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.zyke.message.presentation.motion.Motion
@@ -124,6 +129,30 @@ fun AppBottomBar(
         }
     }
 }
+
+/**
+ * How much of the bottom of the page the floating [AppBottomBar] covers (the pill, its gaps and the system navigation bar), or 0 dp where no
+ * bar floats over it. Scrolling content pads its end by this so its last row can scroll clear of the pill; buttons pinned to the bottom sit
+ * this far up. Provided by [BarHost].
+ */
+val LocalBarClearance = compositionLocalOf { 0.dp }
+
+/**
+ * Lays [bar] over [content], the way Instagram's bar floats: no band behind it, the page runs to the bottom of the screen and scrolls under
+ * the pill. [content] gets [LocalBarClearance] for the room the pill takes; with no [bar] (it steps aside, say while searching) it gets 0 dp.
+ */
+@Composable
+fun BarHost(bar: (@Composable () -> Unit)?, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val clearance = if (bar == null) 0.dp else barClearance()
+    Box(modifier.fillMaxSize()) {
+        CompositionLocalProvider(LocalBarClearance provides clearance, content = content)
+        if (bar != null) Box(Modifier.align(Alignment.BottomCenter)) { bar() }
+    }
+}
+
+/** The height an [AppBottomBar] takes from the bottom of the screen: the pill, the gap above and below it, and the navigation bar. */
+@Composable
+private fun barClearance(): Dp = PILL_HEIGHT + PILL_GAP * 2 + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
 /**
  * A place's glyph, drawn as an outline. Choosing it fills it in: the solid glyph grows in over the outline and the outline fades out, a

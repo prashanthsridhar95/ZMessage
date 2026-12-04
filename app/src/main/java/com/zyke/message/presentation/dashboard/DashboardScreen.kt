@@ -1,27 +1,59 @@
 package com.zyke.message.presentation.dashboard
 
-import com.zyke.message.domain.tour.TourTab
-import com.zyke.message.presentation.tour.TourScroll
-import com.zyke.message.presentation.common.AdaptiveSheet
-import androidx.compose.foundation.ExperimentalFoundationApi
-import com.zyke.message.presentation.common.heading
-import com.zyke.message.presentation.dashboard.components.CardCycleSheet
-import com.zyke.message.presentation.dashboard.components.countLabel
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
-import com.zyke.message.presentation.format.DisplayFormatters
 import android.Manifest
 import android.content.pm.PackageManager
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.zyke.message.R
+import com.zyke.message.domain.dashboard.Dashboard
+import com.zyke.message.domain.dashboard.FlowDirection
+import com.zyke.message.domain.tour.TourTab
+import com.zyke.message.presentation.common.AdaptiveSheet
+import com.zyke.message.presentation.common.ErrorState
+import com.zyke.message.presentation.common.LocalBarClearance
+import com.zyke.message.presentation.common.PermissionGate
+import com.zyke.message.presentation.common.Text
+import com.zyke.message.presentation.common.heading
+import com.zyke.message.presentation.dashboard.DashboardContract.Effect
+import com.zyke.message.presentation.dashboard.DashboardContract.Intent
+import com.zyke.message.presentation.dashboard.DashboardContract.State
+import com.zyke.message.presentation.dashboard.components.CardBillSheet
+import com.zyke.message.presentation.dashboard.components.CardCycleSheet
+import com.zyke.message.presentation.dashboard.components.DashboardFilterSheet
+import com.zyke.message.presentation.dashboard.components.InsightsSkeleton
+import com.zyke.message.presentation.dashboard.components.LocalSectionsAsSheets
+import com.zyke.message.presentation.dashboard.components.ReportCardSheet
+import com.zyke.message.presentation.dashboard.components.VendorRow
+import com.zyke.message.presentation.dashboard.components.countLabel
+import com.zyke.message.presentation.format.DisplayFormatters
+import com.zyke.message.presentation.messages.components.Caption
+import com.zyke.message.presentation.messages.components.mutedColor
 import com.zyke.message.presentation.motion.CrossfadeContent
 import com.zyke.message.presentation.motion.CrossfadeKeyed
 import com.zyke.message.presentation.motion.EnterGate
@@ -30,38 +62,7 @@ import com.zyke.message.presentation.motion.itemMotion
 import com.zyke.message.presentation.motion.rememberEnterGate
 import com.zyke.message.presentation.theme.Spacing
 import com.zyke.message.presentation.theme.TypeRole
-import com.zyke.message.presentation.dashboard.components.InsightsSkeleton
-import androidx.compose.foundation.lazy.LazyItemScope
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.runtime.remember
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import com.zyke.message.presentation.common.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.core.content.ContextCompat
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.zyke.message.R
-import com.zyke.message.presentation.dashboard.DashboardContract.Effect
-import com.zyke.message.presentation.dashboard.DashboardContract.Intent
-import com.zyke.message.presentation.dashboard.DashboardContract.State
-import com.zyke.message.domain.dashboard.FlowDirection
-import com.zyke.message.presentation.dashboard.components.CardBillSheet
-import com.zyke.message.presentation.common.ErrorState
-import com.zyke.message.presentation.common.PermissionGate
-import com.zyke.message.presentation.dashboard.components.DashboardFilterSheet
-import com.zyke.message.presentation.dashboard.components.LocalSectionsAsSheets
-import com.zyke.message.presentation.dashboard.components.ReportCardSheet
-import com.zyke.message.domain.dashboard.Dashboard
-import com.zyke.message.presentation.dashboard.components.VendorRow
-import com.zyke.message.presentation.messages.components.Caption
-import com.zyke.message.presentation.messages.components.mutedColor
+import com.zyke.message.presentation.tour.TourScroll
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -207,7 +208,7 @@ private fun DashboardList(state: State, dashboard: Dashboard, onIntent: (Intent)
     LazyColumn(
         Modifier.fillMaxSize(),
         state = listState,
-        contentPadding = PaddingValues(Spacing.lg),
+        contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, top = Spacing.lg, bottom = Spacing.lg + LocalBarClearance.current),
         verticalArrangement = Arrangement.spacedBy(Spacing.md)
     ) {
         val order = CardOrder()

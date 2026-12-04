@@ -1,19 +1,10 @@
 package com.zyke.message.presentation.home
 
-import com.zyke.message.domain.tour.TourTab
-import com.zyke.message.presentation.tour.TourScroll
-import androidx.lifecycle.repeatOnLifecycle
-import com.zyke.message.presentation.common.FintechCard
-import androidx.compose.ui.graphics.graphicsLayer
-import com.zyke.message.presentation.motion.rememberEnterGate
-import com.zyke.message.presentation.theme.Spacing
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import com.zyke.message.presentation.common.CardHeader
-import com.zyke.message.presentation.motion.AnimatedAmount
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import com.zyke.message.presentation.common.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,14 +15,24 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.repeatOnLifecycle
 import com.zyke.message.domain.accounts.AccountSummary
 import com.zyke.message.domain.accounts.AccountsOverview
+import com.zyke.message.domain.tour.TourTab
+import com.zyke.message.presentation.common.CardHeader
+import com.zyke.message.presentation.common.FintechCard
+import com.zyke.message.presentation.common.LocalBarClearance
+import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.format.DisplayFormatters
 import com.zyke.message.presentation.messages.components.Caption
+import com.zyke.message.presentation.motion.AnimatedAmount
+import com.zyke.message.presentation.motion.rememberEnterGate
+import com.zyke.message.presentation.theme.Spacing
+import com.zyke.message.presentation.tour.TourScroll
 import java.time.ZoneId
 
 /** What the accounts hold in all, as the one big number on Home. */
@@ -139,7 +140,7 @@ internal fun AccountsPage(state: HomeContract.State, onIntent: (HomeContract.Int
             Modifier.fillMaxSize().graphicsLayer { translationY = pull.stretchPx },
             state = accountsList,
             // No top padding: the header region starts at the top edge. The sides stay at the gutter; the region bleeds through them.
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(start = Spacing.lg, end = Spacing.lg, top = 0.dp, bottom = Spacing.lg),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(start = Spacing.lg, end = Spacing.lg, top = 0.dp, bottom = Spacing.lg + LocalBarClearance.current),
             verticalArrangement = Arrangement.spacedBy(Spacing.lg)
         ) {
             item(key = "tabs") { AccountsTabs(ctx, models, onSelect = { tab = it }) }

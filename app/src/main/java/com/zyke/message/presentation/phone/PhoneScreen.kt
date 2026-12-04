@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -24,15 +25,20 @@ import com.zyke.message.domain.suite.SuiteApps
 import com.zyke.message.domain.suite.SuitePermission
 import com.zyke.message.domain.suite.SuitePermissionCopy
 import com.zyke.message.presentation.common.AppBottomBar
+import com.zyke.message.presentation.common.BarHost
 import com.zyke.message.presentation.common.BottomBarItem
+import com.zyke.message.presentation.common.LocalBarClearance
 import com.zyke.message.presentation.common.PrivateSnackbarHost
 import com.zyke.message.presentation.common.Text
+import com.zyke.message.presentation.phone.PhoneContract.Intent
+import com.zyke.message.presentation.phone.PhoneContract.State
+import com.zyke.message.presentation.phone.PhoneContract.Tab
 import com.zyke.message.presentation.phone.incall.ReturnToCallBanner
 import com.zyke.message.presentation.suite.SuiteActionButton
 import com.zyke.message.presentation.suite.SuiteActionStyle
 import com.zyke.message.presentation.suite.SuiteArt
-import com.zyke.message.presentation.suite.SuiteIcons
 import com.zyke.message.presentation.suite.SuiteEmptyState
+import com.zyke.message.presentation.suite.SuiteIcons
 import com.zyke.message.presentation.suite.SuiteMetrics
 import com.zyke.message.presentation.suite.SuiteTabSwap
 import com.zyke.message.presentation.suite.SuiteTheme
@@ -40,9 +46,6 @@ import com.zyke.message.presentation.suite.SuiteTray
 import com.zyke.message.presentation.suite.SuiteType
 import com.zyke.message.presentation.suite.suiteBottomInset
 import com.zyke.message.presentation.suite.suiteTopInset
-import com.zyke.message.presentation.phone.PhoneContract.Intent
-import com.zyke.message.presentation.phone.PhoneContract.State
-import com.zyke.message.presentation.phone.PhoneContract.Tab
 import com.zyke.message.presentation.theme.Spacing
 
 /** All of Zyke Phone: the active tab (Home, Dialer or History, sliding between them) above Zyke Message's bottom bar (with the missed-call badge), the message host and the dialogs. Stateless. */
@@ -50,19 +53,25 @@ import com.zyke.message.presentation.theme.Spacing
 fun PhoneScreen(state: State, snackbar: SnackbarHostState, onIntent: (Intent) -> Unit) {
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding()) {
         ReturnToCallBanner()
-        // The tabs end above the bar, so nothing scrolls behind it. The lists scroll under the title bar, which adds the status bar
-        // inset; only the keypad, which has no bar, adds it here.
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        // The bar floats over the tabs with nothing behind it: the lists run to the bottom of the screen and pad their end by the room the
+        // pill takes. The lists scroll under the title bar, which adds the status bar inset; only the keypad, which has no bar, adds it here.
+        BarHost({ PhoneBar(state, onIntent) }, Modifier.weight(1f).fillMaxWidth()) {
             SuiteTabSwap(state.tab, { it.ordinal }, Modifier.fillMaxSize()) { tab ->
                 when (tab) {
                     Tab.HOME -> HomeTab(state, onIntent)
-                    Tab.DIALER -> Box(Modifier.fillMaxSize().statusBarsPadding()) { DialPadTab(state, onIntent) }
+                    // The keypad is not a list: it ends above the pill, and what it pins to its bottom needs no further lift.
+                    Tab.DIALER -> Box(Modifier.fillMaxSize().statusBarsPadding().padding(bottom = LocalBarClearance.current)) {
+                        CompositionLocalProvider(LocalBarClearance provides 0.dp) { DialPadTab(state, onIntent) }
+                    }
                     Tab.HISTORY -> HistoryTab(state, onIntent)
                 }
             }
-            PrivateSnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = SuiteMetrics.fabGap))
+            Box(Modifier.fillMaxSize()) {
+                PrivateSnackbarHost(
+                    snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = SuiteMetrics.fabGap + LocalBarClearance.current)
+                )
+            }
         }
-        PhoneBar(state, onIntent)
     }
     PhoneDialogs(state, onIntent)
 }

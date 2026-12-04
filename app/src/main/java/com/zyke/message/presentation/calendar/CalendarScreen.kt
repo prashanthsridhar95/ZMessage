@@ -1,37 +1,36 @@
 package com.zyke.message.presentation.calendar
 
 import androidx.compose.foundation.background
-import com.zyke.message.presentation.common.heading
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.zyke.message.domain.calendar.CalendarGrid
 import com.zyke.message.domain.calendar.ViewMode
@@ -39,8 +38,11 @@ import com.zyke.message.presentation.calendar.CalendarContract.Intent
 import com.zyke.message.presentation.calendar.CalendarContract.Sheet
 import com.zyke.message.presentation.calendar.CalendarContract.State
 import com.zyke.message.presentation.common.AppBottomBar
+import com.zyke.message.presentation.common.BarHost
 import com.zyke.message.presentation.common.BottomBarItem
+import com.zyke.message.presentation.common.LocalBarClearance
 import com.zyke.message.presentation.common.Text
+import com.zyke.message.presentation.common.heading
 import com.zyke.message.presentation.common.tappable
 import com.zyke.message.presentation.suite.SuiteFab
 import com.zyke.message.presentation.suite.SuiteGlyphButton
@@ -50,7 +52,6 @@ import com.zyke.message.presentation.suite.SuiteTabSwap
 import com.zyke.message.presentation.suite.SuiteTheme
 import com.zyke.message.presentation.suite.SuiteType
 import com.zyke.message.presentation.suite.aboveBar
-import com.zyke.message.presentation.suite.suiteBottomInset
 import com.zyke.message.presentation.theme.Spacing
 import java.time.format.TextStyle
 import java.util.Locale
@@ -76,8 +77,8 @@ internal fun CalendarScreen(state: State, onIntent: (Intent) -> Unit, modifier: 
             }
         }
     }
-    Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+    BarHost({ CalendarBar(state, onIntent) }, modifier.background(MaterialTheme.colorScheme.background)) {
+        Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
                 Header(state, onIntent)
                 if (state.demo) {
@@ -86,7 +87,7 @@ internal fun CalendarScreen(state: State, onIntent: (Intent) -> Unit, modifier: 
                         style = SuiteType.caption, color = SuiteTheme.colors.accentInk
                     )
                 }
-                Box(Modifier.weight(1f).nestedScroll(scrollWatch).padding(bottom = if (month) 0.dp else suiteBottomInset())) {
+                Box(Modifier.weight(1f).nestedScroll(scrollWatch).padding(bottom = if (month) LocalBarClearance.current else 0.dp)) {
                     SuiteTabSwap(state.view, { it.ordinal }, Modifier.fillMaxSize(), keepAlive = 2) { view ->
                         when (view) {
                             ViewMode.MONTH -> MonthView(state, onIntent)
@@ -104,7 +105,6 @@ internal fun CalendarScreen(state: State, onIntent: (Intent) -> Unit, modifier: 
                 )
             }
         }
-        CalendarBar(state, onIntent)
     }
 }
 

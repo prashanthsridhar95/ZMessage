@@ -59,9 +59,11 @@ import com.zyke.message.presentation.calendar.CalendarContract.State
 import com.zyke.message.presentation.common.LocalResponsive
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.common.rememberTick
+import com.zyke.message.presentation.motion.rememberHaptics
 import com.zyke.message.presentation.suite.SuiteLedger
 import com.zyke.message.presentation.suite.SuiteTheme
 import com.zyke.message.presentation.suite.SuiteType
+import com.zyke.message.presentation.suite.suiteBottomInset
 import com.zyke.message.presentation.theme.Spacing
 import java.time.Instant
 import java.time.LocalDate
@@ -70,7 +72,6 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import com.zyke.message.presentation.motion.rememberHaptics
 
 private val GUTTER = 48.dp
 private val DatePebble = 36.dp
@@ -251,7 +252,8 @@ private fun Grid(state: State, days: List<LocalDate>, onIntent: (Intent) -> Unit
                 onEnd = { onIntent(Intent.HourHeightChanged(hourDp)) }
             ).verticalScroll(scroll)
         ) {
-            BoxWithConstraints(Modifier.fillMaxWidth().height(hourDp.dp * HOURS).padding(end = Spacing.sm)) {
+            // The hours end clear of the floating bottom bar: the grid scrolls under it, and its last hour can scroll above it.
+            BoxWithConstraints(Modifier.padding(bottom = suiteBottomInset()).fillMaxWidth().height(hourDp.dp * HOURS).padding(end = Spacing.sm)) {
                 val dayWidth = (maxWidth - GUTTER) / days.size
                 val dayWidthPx = with(density) { dayWidth.toPx() }
                 Box(

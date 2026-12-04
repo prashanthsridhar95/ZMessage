@@ -62,7 +62,7 @@ Per app and mode (light / dark / true black) the palette gives: `accent` and `on
   buttons, chips and the FAB are full pills.
 - **Trays** (`SuiteTray`): the section card, accent-tinted, no outline, a small spaced title and under it the **ledger line**, a 1 dp hairline. Rows inside separate with `SuiteLedger(inset = 20.dp)`.
 - **Gutters and gaps** (`SuiteMetrics`): 20 dp side gutter, 16 dp between blocks, 12 dp between rows of chips, 8 dp between keys, 48 dp least target, 56 dp for the big buttons.
-  The bottom bar is part of the layout (a `Column`: the screen above, the bar below), so content ends above it and nothing scrolls behind it; scrolling content pads its bottom with `suiteBottomInset()` (`SuiteMetrics.contentBottom`, 20 dp), and a list under a floating button adds `SuiteMetrics.fabClearance`.
+  The bottom bar floats over the page the way Instagram's does (`BarHost`): no band behind the pill, the screen runs to the bottom and scrolls under it. Scrolling content pads its bottom with `suiteBottomInset()` (`SuiteMetrics.contentBottom`, 20 dp, plus `LocalBarClearance`, the room the pill and the navigation bar take), and a list under a floating button adds `SuiteMetrics.fabClearance`.
 - **No shadows, no blur.** A floating thing (the FAB) is a solid pill; on true black it has the hairline edge.
 
 ## 5. Typography
@@ -156,7 +156,7 @@ Stateless, MVI-agnostic, no previews needed. **This API is stable: stage-2 agent
 | `SuiteTopBar` | `SuiteTopBar(title, collapse: () -> Float, modifier, subtitle: String? = null, onBack: (() -> Unit)? = null, actions: RowScope.() -> Unit = {})` | the large collapsing title (32 sp to a 56 dp bar). Adds the status bar inset; floats over the content |
 | `rememberSuiteCollapse` | `rememberSuiteCollapse(state: ScrollState / LazyListState, subtitle = false): () -> Float` | the collapse fraction for the title bar |
 | `suiteTopInset` | `suiteTopInset(subtitle = false): Dp` | the top padding the content needs under the floating bar |
-| `suiteBottomInset` | `suiteBottomInset(): Dp` | `SuiteMetrics.contentBottom` (20 dp): the breathing room under the last row of scrolling content, which already ends above the bar |
+| `suiteBottomInset` | `suiteBottomInset(): Dp` | `SuiteMetrics.contentBottom` (20 dp) plus `LocalBarClearance`: the room under the last row of scrolling content, so it scrolls clear of the floating bar |
 | `SuiteTray` | `SuiteTray(modifier, title: String? = null) { rows }` | the section card with its ledger line |
 | `SuiteLedger` | `SuiteLedger(modifier, inset = 0.dp)` | the hairline |
 | `SuiteActionButton` | `SuiteActionButton(label, onClick, modifier, icon: Int? = null, style = SuiteActionStyle.Primary, enabled = true, description = label)` | the pill button: `Primary` (accent), `Secondary` (strong wash), `Quiet` (words only) |
@@ -166,7 +166,7 @@ Stateless, MVI-agnostic, no previews needed. **This API is stable: stage-2 agent
 | `SuiteOnPhoto` | `SuiteOnPhoto(app) { ... }` | the suite's dark colours for content over a full-screen photo under `PhotoScrim` (the call screen with the caller's picture) |
 | `SuiteActionChip` | `SuiteActionChip(label, icon, onClick, modifier, description = label)` | a small action pill for a row in a tray (Call, SMS, WhatsApp under a number); a button, not a choice |
 | `SuiteEmptyState` | `SuiteEmptyState(title, body, art: SuiteArt, modifier, actionLabel, onAction)` | the empty page with a vector illustration (`Dial`, `People`, `Calendar`, `Search`, `Calls`) |
-| `SuiteFab` | `SuiteFab(label, icon, onClick, modifier, expanded = true)` and `Modifier.aboveBar()` | the accent floating action button and its placement over the bottom bar (`fabGap` above it, at the gutter) |
+| `SuiteFab` | `SuiteFab(label, icon, onClick, modifier, expanded = true)` and `Modifier.aboveBar()` | the accent floating action button and its placement over the floating bottom bar (`fabGap` above it, at the gutter) |
 
 How a screen is put together:
 

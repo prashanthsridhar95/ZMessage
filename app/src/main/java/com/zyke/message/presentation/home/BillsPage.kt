@@ -1,6 +1,5 @@
 package com.zyke.message.presentation.home
 
-import com.zyke.message.presentation.home.HomeSetupContract.Intent as SetupIntent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,10 +7,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -27,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
 import com.zyke.message.domain.bills.BillsMath
 import com.zyke.message.domain.home.UpcomingItem
 import com.zyke.message.domain.insights.RecurringItem
@@ -43,11 +43,13 @@ import com.zyke.message.domain.tour.TourTab
 import com.zyke.message.presentation.common.ButtonStyle
 import com.zyke.message.presentation.common.EmptyState
 import com.zyke.message.presentation.common.LinkButton
+import com.zyke.message.presentation.common.LocalBarClearance
 import com.zyke.message.presentation.common.LocalContentInset
 import com.zyke.message.presentation.format.DisplayFormatters
 import com.zyke.message.presentation.format.FormatCache
 import com.zyke.message.presentation.home.HomeContract.Intent
 import com.zyke.message.presentation.home.HomeContract.State
+import com.zyke.message.presentation.home.HomeSetupContract.Intent as SetupIntent
 import com.zyke.message.presentation.messages.components.Caption
 import com.zyke.message.presentation.messages.components.MerchantChip
 import com.zyke.message.presentation.messages.components.RowAmount
@@ -56,12 +58,12 @@ import com.zyke.message.presentation.messages.components.mutedColor
 import com.zyke.message.presentation.motion.AnimatedColumnItems
 import com.zyke.message.presentation.motion.AppearVisibility
 import com.zyke.message.presentation.motion.EnterGate
+import com.zyke.message.presentation.motion.Motion
 import com.zyke.message.presentation.motion.enterOnce
 import com.zyke.message.presentation.motion.itemMotion
 import com.zyke.message.presentation.motion.rememberHaptics
 import com.zyke.message.presentation.motion.rememberIsEntering
 import com.zyke.message.presentation.motion.rememberMotion
-import com.zyke.message.presentation.motion.Motion
 import com.zyke.message.presentation.theme.Spacing
 import com.zyke.message.presentation.tour.TourScroll
 import com.zyke.message.presentation.tour.tourAnchor
@@ -70,7 +72,6 @@ import java.time.LocalDate
 import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import androidx.compose.foundation.lazy.LazyListScope
 
 private const val REMINDERS_SHOWN = 4
 
@@ -119,7 +120,7 @@ internal fun BillsPage(state: State, today: LocalDate, onIntent: (Intent) -> Uni
         LazyColumn(
             Modifier.fillMaxSize(),
             state = billsList,
-            contentPadding = PaddingValues(Spacing.lg),
+            contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, top = Spacing.lg, bottom = Spacing.lg + LocalBarClearance.current),
             verticalArrangement = Arrangement.spacedBy(Spacing.md)
         ) {
             val slots = SlotCounter()

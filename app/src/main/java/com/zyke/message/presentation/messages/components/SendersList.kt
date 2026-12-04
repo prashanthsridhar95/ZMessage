@@ -1,10 +1,9 @@
 package com.zyke.message.presentation.messages.components
 
-import com.zyke.message.presentation.motion.itemMotion
-import com.zyke.message.presentation.theme.Spacing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -15,7 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import com.zyke.message.presentation.common.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -26,10 +24,14 @@ import androidx.compose.ui.unit.dp
 import com.zyke.message.domain.conversation.Conversation
 import com.zyke.message.domain.conversation.SenderDisplay
 import com.zyke.message.domain.conversation.SenderLabel
-import com.zyke.message.presentation.common.SenderTitle
 import com.zyke.message.domain.model.MerchantLogo
+import com.zyke.message.presentation.common.LocalBarClearance
+import com.zyke.message.presentation.common.SenderTitle
+import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.format.DisplayFormatters
 import com.zyke.message.presentation.format.displayName
+import com.zyke.message.presentation.motion.itemMotion
+import com.zyke.message.presentation.theme.Spacing
 import java.time.LocalDate
 
 /** The inbox grouped by sender, latest conversation first. */
@@ -40,7 +42,7 @@ fun SendersList(
     onOpen: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    LazyColumn(modifier) {
+    LazyColumn(modifier, contentPadding = PaddingValues(bottom = LocalBarClearance.current)) {
         items(conversations.distinctBy { it.key }, key = { it.key }, contentType = { "sender" }) { conversation ->
             SenderRow(conversation, today, itemMotion()) { onOpen(conversation.key) }
         }

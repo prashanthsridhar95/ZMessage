@@ -3,9 +3,7 @@ package com.zyke.message.presentation.contacts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.DropdownMenu
@@ -22,6 +20,7 @@ import androidx.compose.ui.Modifier
 import com.zyke.message.domain.contacts.ContactGroup
 import com.zyke.message.domain.contacts.ContactSummary
 import com.zyke.message.presentation.common.AppBottomBar
+import com.zyke.message.presentation.common.BarHost
 import com.zyke.message.presentation.common.BottomBarItem
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.contacts.ContactsHomeContract.Intent
@@ -77,8 +76,12 @@ private fun HomeBody(state: State, onIntent: (Intent) -> Unit) {
     val collapse = rememberSuiteCollapse(active, subtitle = true)
     val open: (ContactSummary) -> Unit = { onIntent(Intent.ContactTapped(it)) }
     val count = remember(state.contacts, state.filter) { state.visible.size }
-    Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+    // The same bar as Zyke Message's, floating over the lists; it steps aside while searching so the list has the height above the keyboard.
+    val bar: (@Composable () -> Unit)? = if (state.searching) null else {
+        { AppBottomBar(barItems, state.tab.ordinal, { onIntent(Intent.TabSelected(Tab.entries[it])) }) }
+    }
+    BarHost(bar) {
+        Box(Modifier.fillMaxSize()) {
             SuiteTabSwap(if (group != null) GROUP_PAGE else state.tab.ordinal, { it }, Modifier.fillMaxSize()) { page ->
                 when (page) {
                     GROUP_PAGE -> if (group != null) GroupMembers(group, state.groupMembers, open, membersList)
@@ -92,8 +95,6 @@ private fun HomeBody(state: State, onIntent: (Intent) -> Unit) {
                 NewContactButton(contactsList) { onIntent(Intent.AddTapped) }
             }
         }
-        // The same bar as Zyke Message's; it steps aside while searching so the list has the height above the keyboard.
-        if (!state.searching) AppBottomBar(barItems, state.tab.ordinal, { onIntent(Intent.TabSelected(Tab.entries[it])) })
     }
 }
 

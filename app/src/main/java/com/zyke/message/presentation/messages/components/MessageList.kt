@@ -1,23 +1,49 @@
 package com.zyke.message.presentation.messages.components
 
-import com.zyke.message.presentation.common.AppButton
-import com.zyke.message.presentation.common.ButtonSize
-import com.zyke.message.presentation.common.ButtonStyle
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.zyke.message.domain.feed.FeedItem
+import com.zyke.message.domain.feed.GroupKind
+import com.zyke.message.domain.feed.SectionId
+import com.zyke.message.presentation.common.AppButton
+import com.zyke.message.presentation.common.ButtonSize
+import com.zyke.message.presentation.common.ButtonStyle
+import com.zyke.message.presentation.common.LocalBarClearance
+import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.common.heading
+import com.zyke.message.presentation.format.DateFormatters
+import com.zyke.message.presentation.messages.MessagesContract.SWIPE_HINT_KEY
+import com.zyke.message.presentation.messages.MessagesContract.State
 import com.zyke.message.presentation.motion.AppearVisibility
 import com.zyke.message.presentation.motion.EnterGate
 import com.zyke.message.presentation.motion.enterOnce
@@ -29,30 +55,6 @@ import com.zyke.message.presentation.theme.Spacing
 import com.zyke.message.presentation.theme.Tonal
 import com.zyke.message.presentation.theme.TypeRole
 import com.zyke.message.presentation.theme.tonalFill
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.material3.MaterialTheme
-import com.zyke.message.presentation.common.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import com.zyke.message.domain.feed.FeedItem
-import com.zyke.message.domain.feed.GroupKind
-import com.zyke.message.domain.feed.SectionId
-import com.zyke.message.presentation.format.DateFormatters
-import com.zyke.message.presentation.messages.MessagesContract.SWIPE_HINT_KEY
-import com.zyke.message.presentation.messages.MessagesContract.State
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -91,7 +93,11 @@ fun MessageList(
     }
 
     CompositionLocalProvider(LocalMergeDrag provides drag) {
-    LazyColumn(modifier.onGloballyPositioned { listBounds = it.boundsInRoot() }, state = listState) {
+    // The list runs under the floating bottom bar; its end clears the pill.
+    LazyColumn(
+        modifier.onGloballyPositioned { listBounds = it.boundsInRoot() }, state = listState,
+        contentPadding = PaddingValues(bottom = LocalBarClearance.current)
+    ) {
         if (feed.attention.isNotEmpty()) {
             item(key = "attention", contentType = "attention") {
                 AttentionStrip(

@@ -1,7 +1,5 @@
 package com.zyke.message.presentation.messages
 
-import com.zyke.message.domain.tour.TourAnchor
-import com.zyke.message.presentation.tour.tourAnchor
 import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -13,20 +11,15 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import com.zyke.message.presentation.common.Text
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
-import com.zyke.message.presentation.messaging.ComposerContract
-import com.zyke.message.presentation.messaging.ComposerEffects
-import com.zyke.message.presentation.messaging.ComposerViewModel
-import com.zyke.message.presentation.messaging.NewMessagePage
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,44 +30,53 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zyke.message.R
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import com.zyke.message.domain.feed.Cleanup
 import com.zyke.message.domain.feed.SmartFilter
+import com.zyke.message.domain.tour.TourAnchor
 import com.zyke.message.presentation.common.AppButton
 import com.zyke.message.presentation.common.ButtonSize
 import com.zyke.message.presentation.common.ButtonStyle
-import com.zyke.message.presentation.messages.components.Caption
+import com.zyke.message.presentation.common.EmptyState
+import com.zyke.message.presentation.common.ErrorState
+import com.zyke.message.presentation.common.LocalBarClearance
+import com.zyke.message.presentation.common.PermissionGate
+import com.zyke.message.presentation.common.Text
+import com.zyke.message.presentation.format.DisplayFormatters
 import com.zyke.message.presentation.messages.MessagesContract.Effect
 import com.zyke.message.presentation.messages.MessagesContract.Intent
 import com.zyke.message.presentation.messages.MessagesContract.PermissionStatus
 import com.zyke.message.presentation.messages.MessagesContract.State
 import com.zyke.message.presentation.messages.MessagesContract.ViewMode
+import com.zyke.message.presentation.messages.components.ActiveFilterBar
+import com.zyke.message.presentation.messages.components.Caption
+import com.zyke.message.presentation.messages.components.FeedActions
 import com.zyke.message.presentation.messages.components.InboxModeBar
+import com.zyke.message.presentation.messages.components.MessageDetailSheet
+import com.zyke.message.presentation.messages.components.MessageList
+import com.zyke.message.presentation.messages.components.MessageListSkeleton
+import com.zyke.message.presentation.messages.components.MessagesFilterSheet
+import com.zyke.message.presentation.messages.components.QuickFilterTabs
 import com.zyke.message.presentation.messages.components.SendersList
 import com.zyke.message.presentation.messages.components.SpendSummarySheet
 import com.zyke.message.presentation.messages.components.ThreadSheet
-import java.time.LocalDate
-import java.time.ZoneId
-import com.zyke.message.presentation.common.ErrorState
-import com.zyke.message.presentation.format.DisplayFormatters
-import com.zyke.message.presentation.common.PermissionGate
-import com.zyke.message.presentation.messages.components.ActiveFilterBar
-import com.zyke.message.presentation.messages.components.MessageDetailSheet
-import com.zyke.message.presentation.messages.components.MessagesFilterSheet
-import com.zyke.message.presentation.messages.components.QuickFilterTabs
 import com.zyke.message.presentation.messages.components.extrasSummary
-import com.zyke.message.presentation.messages.components.FeedActions
-import com.zyke.message.presentation.messages.components.MessageList
-import com.zyke.message.presentation.messages.components.MessageListSkeleton
-import com.zyke.message.presentation.common.EmptyState
+import com.zyke.message.presentation.messaging.ComposerContract
+import com.zyke.message.presentation.messaging.ComposerEffects
+import com.zyke.message.presentation.messaging.ComposerViewModel
+import com.zyke.message.presentation.messaging.NewMessagePage
 import com.zyke.message.presentation.motion.AppearVisibility
 import com.zyke.message.presentation.motion.CrossfadeContent
 import com.zyke.message.presentation.motion.rememberEnterGate
 import com.zyke.message.presentation.theme.Spacing
+import com.zyke.message.presentation.tour.tourAnchor
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -232,8 +234,11 @@ fun MessagesScreen(
                 state.feed.visibleCount == 0 -> Body.EMPTY
                 else -> Body.LIST
             }
+            val barRoom = LocalBarClearance.current
             CrossfadeContent(body, Modifier.fillMaxSize(), label = "messages-body") { shown ->
-                Box(Modifier.fillMaxSize()) {
+                // The lists scroll under the floating bottom bar and pad their own end; anything else stops above it.
+                val scrolls = shown == Body.LIST || shown == Body.SENDERS
+                Box(Modifier.fillMaxSize().padding(bottom = if (scrolls) 0.dp else barRoom)) {
                     val today = LocalDate.ofInstant(state.now, ZoneId.systemDefault())
                     when (shown) {
                         Body.PERMISSION -> PermissionGate(onGrant = { onIntent(Intent.RequestPermission) })
@@ -272,7 +277,7 @@ fun MessagesScreen(
         if (state.permission == PermissionStatus.GRANTED && state.thread == null && !composer.newMessageOpen) {
             ExtendedFloatingActionButton(
                 onClick = { onComposer(ComposerContract.Intent.OpenNew()) },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(Spacing.lg),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = LocalBarClearance.current).padding(Spacing.lg),
                 text = { Text("New message") },
                 icon = {}
             )

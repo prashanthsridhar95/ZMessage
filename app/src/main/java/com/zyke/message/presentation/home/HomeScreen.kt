@@ -1,26 +1,22 @@
 package com.zyke.message.presentation.home
 
-import com.zyke.message.presentation.home.HomeSetupContract.Intent as SetupIntent
-import com.zyke.message.domain.home.QuickActions
-import com.zyke.message.presentation.motion.CrossfadeContent
-import com.zyke.message.presentation.motion.EnterGate
-import com.zyke.message.presentation.motion.rememberEnterGate
-import androidx.compose.foundation.layout.Box
+import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.Manifest
 import android.content.pm.PackageManager
 import android.widget.Toast
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -34,14 +30,20 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zyke.message.R
+import com.zyke.message.domain.home.QuickActions
 import com.zyke.message.presentation.AppTab
 import com.zyke.message.presentation.common.ErrorState
+import com.zyke.message.presentation.common.LocalBarClearance
 import com.zyke.message.presentation.common.PermissionGate
 import com.zyke.message.presentation.home.HomeContract.Effect
 import com.zyke.message.presentation.home.HomeContract.Intent
 import com.zyke.message.presentation.home.HomeContract.State
+import com.zyke.message.presentation.home.HomeSetupContract.Intent as SetupIntent
 import com.zyke.message.presentation.messages.components.FeedActions
 import com.zyke.message.presentation.messages.components.MessageListSkeleton
+import com.zyke.message.presentation.motion.CrossfadeContent
+import com.zyke.message.presentation.motion.EnterGate
+import com.zyke.message.presentation.motion.rememberEnterGate
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -171,7 +173,7 @@ private fun HomeContent(state: State, page: HomePage, onIntent: (Intent) -> Unit
     }
     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().nestedScroll(scrollWatch)) {
         when (page) {
-            HomePage.HOME -> SummaryPage(state, today, layout, onIntent, onNavigate, gate, summaryList, QuickActions.reservedBottomDp(askShown).dp, onOpenMarkets = { marketsOpen = true }, onOpenReview = { reviewOpen = true },
+            HomePage.HOME -> SummaryPage(state, today, layout, onIntent, onNavigate, gate, summaryList, QuickActions.reservedBottomDp(askShown).dp + LocalBarClearance.current, onOpenMarkets = { marketsOpen = true }, onOpenReview = { reviewOpen = true },
                 onOpenTriage = { quiet, stack -> triageRoute = (if (quiet) "quiet:" else "fresh:") + (stack ?: "") },
                 onOpenAutoCleared = { autoClearedOpen = true }, onDeckSettings = { deckSettingsOpen = true },
                 onAfford = { affordOpen = true }, onCustomize = { customizeOpen = true })
@@ -182,7 +184,7 @@ private fun HomeContent(state: State, page: HomePage, onIntent: (Intent) -> Unit
         if (page == HomePage.HOME) {
             HomeQuickActions(
                 visible = actionsShown || atTop, extended = QuickActions.extended(atTop), askShown = askShown,
-                onAdd = { entryOpen = true }, onAsk = { askOpen = true }, modifier = Modifier.align(Alignment.BottomEnd)
+                onAdd = { entryOpen = true }, onAsk = { askOpen = true }, modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = LocalBarClearance.current)
             )
         }
     }

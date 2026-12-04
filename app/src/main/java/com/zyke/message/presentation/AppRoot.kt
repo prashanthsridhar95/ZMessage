@@ -1,59 +1,62 @@
 package com.zyke.message.presentation
 
-import com.zyke.message.presentation.motion.rememberMotion
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.ui.Alignment
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.foundation.layout.Box
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import com.zyke.message.presentation.common.LinkSheet
-import com.zyke.message.presentation.common.MinimisedLink
-import com.zyke.message.presentation.common.WebSession
-import com.zyke.message.presentation.common.LocalOpenLink
-import com.zyke.message.presentation.common.LocalOpenSettings
-import com.zyke.message.presentation.common.isWebLink
-import com.zyke.message.presentation.common.openExternally
-import com.zyke.message.presentation.motion.Motion
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.windowInsetsPadding
-import com.zyke.message.presentation.common.AppBottomBar
-import com.zyke.message.presentation.common.BottomBarItem
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.runtime.Composable
-import com.zyke.message.presentation.common.SheetHostLayer
-import com.zyke.message.presentation.common.SheetHost
-import com.zyke.message.presentation.common.LocalSheetHost
-import com.zyke.message.presentation.common.LocalAppSnackbar
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.zyke.message.R
 import com.zyke.message.domain.tour.TourAnchor
+import com.zyke.message.presentation.common.AppBottomBar
+import com.zyke.message.presentation.common.BarHost
+import com.zyke.message.presentation.common.BottomBarItem
+import com.zyke.message.presentation.common.LinkSheet
+import com.zyke.message.presentation.common.LocalAppSnackbar
+import com.zyke.message.presentation.common.LocalOpenLink
+import com.zyke.message.presentation.common.LocalOpenSettings
+import com.zyke.message.presentation.common.LocalSheetHost
+import com.zyke.message.presentation.common.MinimisedLink
+import com.zyke.message.presentation.common.SheetHost
+import com.zyke.message.presentation.common.SheetHostLayer
+import com.zyke.message.presentation.common.WebSession
+import com.zyke.message.presentation.common.isWebLink
+import com.zyke.message.presentation.common.openExternally
+import com.zyke.message.presentation.motion.Motion
+import com.zyke.message.presentation.motion.rememberMotion
 import com.zyke.message.presentation.tour.isHomePage
 import com.zyke.message.presentation.tour.navAnchor
 import com.zyke.message.presentation.tour.toApp
@@ -169,20 +172,20 @@ fun AppRoot(
     // A notch or punch-hole on the side (landscape) must not sit on top of the screens: pad the whole app by it.
     Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))) {
     Scaffold(
-        // The Zyke toolbar handles the status bar and the bottom bar the navigation bar.
+        // The Zyke toolbar handles the status bar and the floating bottom bar the navigation bar.
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        topBar = { toolbar(tab) { showSettings = true } },
-        bottomBar = {
-            MessageBottomBar(
-                selected = tab, inboxBadge = inboxBadge, onSelect = { tab = it }, modifier = Modifier.tourAnchor(TourAnchor.NAV_BAR)
-            )
-        }
+        topBar = { toolbar(tab) { showSettings = true } }
     ) { padding ->
         Column(Modifier.padding(padding)) {
         // Demo mode: a slim, always-visible line saying what is shown is made up, with the way out.
         if (com.zyke.message.domain.demo.AppDemo.active) com.zyke.message.presentation.demo.DemoBanner()
         topNote()
-        Box(Modifier.weight(1f)) {
+        // The bar floats over the tabs with nothing behind it, as Instagram's does: each tab runs to the bottom of the screen and pads
+        // its end by LocalBarClearance so its last row can scroll clear of the pill.
+        BarHost(
+            { MessageBottomBar(tab, inboxBadge, { tab = it }, Modifier.tourAnchor(TourAnchor.NAV_BAR)) },
+            Modifier.weight(1f)
+        ) {
         // Tabs move on a shared horizontal axis the way you moved along the bar: the new one slides in a short
         // way (24 dp at most) while it fades in, the old one slides out and fades. Instant when motion is reduced.
         AnimatedContent(
@@ -205,9 +208,12 @@ fun AppRoot(
         }
         }
         }
-        if (showSettings) settings { showSettings = false }
-        if (showSearch) search({ showSearch = false }) { tab = it }
-        com.zyke.message.presentation.places.SpendMapHost()
+        // Settings, search and the spending map are whole pages over the tab and its bar; they stop at the system navigation bar.
+        FullPage(showSettings) { settings { showSettings = false } }
+        FullPage(showSearch) { search({ showSearch = false }) { tab = it } }
+        FullPage(com.zyke.message.presentation.places.SpendMapRequests.open.value != null) {
+            com.zyke.message.presentation.places.SpendMapHost()
+        }
         if (web.isOpen && !web.minimised) LinkSheet(web)
     }
     // Drawn after the screens, so over them; the minimised page and the snackbar are drawn after the sheets, so over those.
@@ -222,6 +228,13 @@ fun AppRoot(
 }
 
 private val SNACKBAR_LIFT = 80.dp
+
+/** A page over the whole app while [shown]: on the page's own background down to the bottom of the screen, its content clear of the navigation bar. */
+@Composable
+private fun FullPage(shown: Boolean, content: @Composable () -> Unit) {
+    if (!shown) return
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).navigationBarsPadding()) { content() }
+}
 
 /** Zyke Message's bar: its five places on the shared [AppBottomBar], with the tour's anchors and the unread count on Messages. */
 @Composable
