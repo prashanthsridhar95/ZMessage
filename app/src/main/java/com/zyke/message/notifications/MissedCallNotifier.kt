@@ -1,12 +1,10 @@
 package com.zyke.message.notifications
 
-import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -17,7 +15,6 @@ import android.net.Uri
 import android.telecom.TelecomManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import com.zyke.message.R
 import com.zyke.message.domain.contacts.AppContactPhotos
 import com.zyke.message.domain.contacts.AppContacts
@@ -28,7 +25,7 @@ import com.zyke.message.domain.phone.MissedCallText
 
 /**
  * Zyke Phone's own missed-call notification, posted when Android hands it over to the default phone app (see [MissedCallReceiver]): the
- * caller's name and contact photo, the time, and Call back and Message for one caller; a count and the first names for several. What it shows
+ * caller's name and contact photo, the time, and Call back (Zyke Phone's dial pad, number typed) and Message for one caller; a count and the first names for several. What it shows
  * is read from the call log (the missed calls not yet seen in History), never taken from the broadcast, so a broadcast from anything else
  * can at most show what is already there. Opening History clears it, and the phone's own count with it.
  */
@@ -115,10 +112,12 @@ internal object MissedCallNotifier {
         return PendingIntent.getActivity(app, REQ_OPEN, intent, FLAGS)
     }
 
-    /** Calls straight back when Zyke may place calls; otherwise the number waits on the phone's dial pad. */
+    /**
+     * Call back opens Zyke Phone's own dial pad with the number typed, one tap from the call: a call is placed only from Zyke Phone's Call
+     * button (PhonePolicyTest), never straight from a notification.
+     */
     private fun callBack(app: Context, number: String): PendingIntent {
-        val canCall = ContextCompat.checkSelfPermission(app, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
-        val intent = Intent(if (canCall) Intent.ACTION_CALL else Intent.ACTION_DIAL, Uri.fromParts("tel", number, null))
+        val intent = Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)).setPackage(app.packageName)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return PendingIntent.getActivity(app, REQ_CALL, intent, FLAGS)
     }

@@ -37,6 +37,14 @@ class MissedCallTextTest {
         assertNull("no single number to call back", copy.number)
     }
 
+    @Test fun seeingHistoryClearsTheInstalledAlerts() {
+        var cleared = 0
+        AppMissedCallAlerts.install { cleared += 1 }
+        AppMissedCallAlerts.clear()
+        assertEquals(1, cleared)
+        AppMissedCallAlerts.install { }
+    }
+
     @Test fun aHiddenNumberIsAnUnknownCallerWithNoCallBack() {
         val copy = MissedCallText.of(listOf(missed("", 1)), names)!!
         assertEquals(MissedCallCopy(MissedCallText.UNKNOWN, "Missed call", null), copy)
