@@ -28,7 +28,7 @@ class SuiteIconsAdapter(context: Context) : SuiteIcons {
         if (held(app)) SuiteIconRules.iconState(app, read(app)) else SuiteIconState.NOT_AVAILABLE
 
     override fun setShown(app: SuiteApps, shown: Boolean): Boolean {
-        if (!app.iconCanBeHidden || !app.ready || !held(app) || AppDemo.active) return false
+        if (!app.iconCanBeHidden || !changeable(app)) return false
         return if (shown) showOnly(app, colour(app)) else SuiteIconColours.aliases(app).all { write(it, enabled = false) }
     }
 
@@ -49,6 +49,9 @@ class SuiteIconsAdapter(context: Context) : SuiteIcons {
     /** Whether this app holds [app]'s icons: each of the three Zyke apps shows and colours only its own (see [SuitePackages]). */
     private fun held(app: SuiteApps): Boolean = SuitePackages.isLocal(app, context.packageName)
 
+    /** Whether this app may change [app]'s icon now: finished, held here, and not in Demo mode (which never touches the launcher). */
+    private fun changeable(app: SuiteApps): Boolean = app.ready && held(app) && !AppDemo.active
+
     /** A shown icon in a colour other than the chosen one (a restore, an update). */
     private fun wrongColour(app: SuiteApps, state: IconComponentState): Boolean {
         val recolourable = app.iconCanBeHidden && app.ready
@@ -58,7 +61,7 @@ class SuiteIconsAdapter(context: Context) : SuiteIcons {
     override fun colour(app: SuiteApps): AppIconChoice = AppIconChoice.fromStored(prefs.getString(app.id, null))
 
     override fun setColour(app: SuiteApps, choice: AppIconChoice): Boolean {
-        if (app.aliasName == null || !app.ready || !held(app) || AppDemo.active) return false
+        if (app.aliasName == null || !changeable(app)) return false
         prefs.edit().putString(app.id, choice.id).apply()
         return if (read(app) == IconComponentState.ENABLED) showOnly(app, choice) else true
     }
