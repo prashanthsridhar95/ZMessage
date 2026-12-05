@@ -77,7 +77,13 @@ class CallLogAdapter(context: Context, private val prefs: PhonePrefs,
             } catch (_: SecurityException) {
                 // Only the app's own record of "seen" is possible without WRITE_CALL_LOG, and that is already saved.
             }
+            // Seen in History: the missed-call notification goes too.
+            com.zyke.message.domain.phone.AppMissedCallAlerts.clear()
         }
+    }
+
+    override suspend fun unseenMissed(limit: Int): List<CallLogEntry> = withContext(Dispatchers.IO) {
+        read(UNSEEN_SCAN).filter { it.type == CallType.MISSED && !it.seen }.take(limit)
     }
 
     /** The newest [limit] rows, read again each time the call log changes. */
@@ -161,6 +167,7 @@ class CallLogAdapter(context: Context, private val prefs: PhonePrefs,
     }
 
     private companion object {
+        const val UNSEEN_SCAN = 100
         /** A number's whole history is found by comparing numbers in code (spellings differ), so this many recent rows are scanned. */
         const val HISTORY_SCAN = 2000
         const val DELETE_CHUNK = 400

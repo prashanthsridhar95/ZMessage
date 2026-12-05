@@ -84,6 +84,9 @@ class PhoneActivity : SuiteAppActivity(SuiteApps.PHONE) {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null && intent.getBooleanExtra(EXTRA_OPEN_HISTORY, false)) {
+            viewModel.onIntent(PhoneIntent.SelectTab(PhoneContract.Tab.HISTORY))
+        }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.effects.collect { handle(it) } }
         }
@@ -92,6 +95,7 @@ class PhoneActivity : SuiteAppActivity(SuiteApps.PHONE) {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.getBooleanExtra(EXTRA_OPEN_DIALER, false)) viewModel.onIntent(PhoneIntent.SelectTab(PhoneContract.Tab.DIALER))
+        if (intent.getBooleanExtra(EXTRA_OPEN_HISTORY, false)) viewModel.onIntent(PhoneIntent.SelectTab(PhoneContract.Tab.HISTORY))
     }
 
     @Composable
@@ -174,6 +178,8 @@ class PhoneActivity : SuiteAppActivity(SuiteApps.PHONE) {
     companion object {
         /** Set by [PhoneDialActivity] for a bare dial request: land on the Dialer tab instead of Home. */
         internal const val EXTRA_OPEN_DIALER = "com.zyke.message.phone.OPEN_DIALER"
+        /** Set by the missed-call notification: open on History (which marks the calls seen and clears it). */
+        internal const val EXTRA_OPEN_HISTORY = "com.zyke.message.phone.OPEN_HISTORY"
         private const val PREFS = "zyke_phone_alerts"
         private const val KEY_ASKED_ALERTS = "asked_call_alerts"
     }

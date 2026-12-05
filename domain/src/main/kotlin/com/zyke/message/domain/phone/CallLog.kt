@@ -65,8 +65,12 @@ interface CallLogRepository {
     /** Marks every missed call as seen (clears the badge). */
     suspend fun markSeen()
 
+    /** The missed calls the person has not looked at yet, newest first, at most [limit]: what the missed-call notification shows. */
+    suspend fun unseenMissed(limit: Int = UNSEEN_LIMIT): List<CallLogEntry> = emptyList()
+
     companion object {
         const val DEFAULT_LIMIT = 200
+        const val UNSEEN_LIMIT = 20
     }
 }
 

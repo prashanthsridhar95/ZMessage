@@ -263,7 +263,7 @@ class ManifestPolicyTest {
                 ".notifications.CodeShareStatusReceiver", ".notifications.FlightAlarmReceiver", ".notifications.TrainAlarmReceiver",
                 ".notifications.BalanceRefreshReceiver", ".notifications.SmsDeliverReceiver", ".notifications.MmsDeliverReceiver",
                 ".notifications.MessageActionReceiver", ".notifications.SmsStatusReceiver", ".notifications.WhatsAppDialerWidget",
-                ".notifications.InCallActionReceiver", ".notifications.CalendarAgendaWidget"
+                ".notifications.InCallActionReceiver", ".notifications.CalendarAgendaWidget", ".notifications.MissedCallReceiver"
             ),
             receivers.names("name").toSet()
         )
@@ -277,10 +277,15 @@ class ManifestPolicyTest {
             mapOf(
                 ".notifications.SmsReceiver" to "android.permission.BROADCAST_SMS",
                 ".notifications.SmsDeliverReceiver" to "android.permission.BROADCAST_SMS",
-                ".notifications.MmsDeliverReceiver" to "android.permission.BROADCAST_WAP_PUSH"
+                ".notifications.MmsDeliverReceiver" to "android.permission.BROADCAST_WAP_PUSH",
+                // The phone's call service hands the missed-call notification to the default phone app, and holds no permission to guard it
+                // with (the AOSP dialer's receiver is unguarded too); the receiver trusts nothing in the broadcast and reads the call log itself.
+                ".notifications.MissedCallReceiver" to ""
             ),
             guards
         )
+        val missed = exported.single { it.getAttributeNS(android, "name") == ".notifications.MissedCallReceiver" }
+        assertEquals(listOf("android.telecom.action.SHOW_MISSED_CALLS_NOTIFICATION"), missed.getElementsByTagName("action").names("name"))
         assertEquals("false", exported.single { it.getAttributeNS(android, "name") == ".notifications.SmsReceiver" }.getAttributeNS(android, "enabled"))
         // The two buttons' receivers are reachable only through Zyke's own PendingIntents.
         for (name in listOf(".notifications.MessageActionReceiver", ".notifications.SmsStatusReceiver")) {

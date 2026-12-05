@@ -791,6 +791,17 @@
             </intent-filter>
         </service>
 
+        <!-- Zyke Phone as the default phone app: Android hands it the missed-call notification (sent by the phone's call service only to the
+             default phone app), so it shows the caller's contact photo with Call back and Message. Exported so the phone can reach it; what it
+             shows is read from the call log, never from the broadcast. -->
+        <receiver
+            android:name=".notifications.MissedCallReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.telecom.action.SHOW_MISSED_CALLS_NOTIFICATION" />
+            </intent-filter>
+        </receiver>
+
         <!-- The Recordings screen of Zyke Phone: not exported, no filter; started by name from the Call recording settings page and from History. -->
         <activity
             android:name=".presentation.phone.recording.RecordingsActivity"
