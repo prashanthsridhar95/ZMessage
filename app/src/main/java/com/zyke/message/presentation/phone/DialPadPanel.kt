@@ -48,6 +48,7 @@ import com.zyke.message.R
 import com.zyke.message.domain.dialer.DialNumber
 import com.zyke.message.domain.phone.CallSims
 import com.zyke.message.presentation.common.ChromeScale
+import com.zyke.message.presentation.common.LocalBarClearance
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.common.tappable
 import com.zyke.message.presentation.motion.Motion
@@ -108,7 +109,8 @@ internal fun KeypadPanel(state: State, keyHeight: Dp, pasteable: Boolean, onHide
     ChromeScale {
         Column(
             Modifier.fillMaxWidth().clip(PanelShape).background(SuiteTheme.colors.tray)
-                .padding(start = PanelSide, end = PanelSide, bottom = Spacing.md),
+                // The tray runs down behind the floating bottom bar, as one surface; its keys end above the pill.
+                .padding(start = PanelSide, end = PanelSide, bottom = Spacing.md + LocalBarClearance.current),
             verticalArrangement = Arrangement.spacedBy(KeyGap)
         ) {
             Handle(onHide)

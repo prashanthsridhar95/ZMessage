@@ -5,7 +5,9 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.telecom.Call
 import android.telecom.CallAudioState
+import android.telecom.CallEndpoint
 import android.telecom.InCallService
+import androidx.annotation.RequiresApi
 import androidx.core.app.ServiceCompat
 import com.zyke.message.ZykeMessagesApplication
 import com.zyke.message.data.phone.incall.CallGuard
@@ -74,6 +76,19 @@ class ZykeInCallService : InCallService() {
     override fun onCallRemoved(call: Call) {
         super.onCallRemoved(call)
         CallGuard.run("removed") { TelecomCallBridge.of(this).removed(call) }
+    }
+
+    /** Android 14 and later: the outputs for the call, each Bluetooth device by its name (shown in the sound panel). */
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    override fun onAvailableCallEndpointsChanged(availableEndpoints: List<CallEndpoint>) {
+        super.onAvailableCallEndpointsChanged(availableEndpoints)
+        CallGuard.run("endpoints") { TelecomCallBridge.of(this).endpointsChanged(availableEndpoints) }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    override fun onCallEndpointChanged(callEndpoint: CallEndpoint) {
+        super.onCallEndpointChanged(callEndpoint)
+        CallGuard.run("endpoint") { TelecomCallBridge.of(this).endpointChanged(callEndpoint) }
     }
 
     @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")

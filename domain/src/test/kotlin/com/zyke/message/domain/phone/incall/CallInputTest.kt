@@ -53,6 +53,14 @@ class CallInputTest {
         assertEquals("Car", AudioRoutes.label(CallAudioRoute.Bluetooth("Car")))
     }
 
+    @Test fun onlyTheNamedDeviceTheSoundIsOnIsMarked() {
+        assertTrue(AudioRoutes.isCurrent(CallAudioRoute.Bluetooth("Buds"), CallAudioRoute.Bluetooth("Buds")))
+        assertFalse("two headsets are two rows, one checked", AudioRoutes.isCurrent(CallAudioRoute.Bluetooth("Car"), CallAudioRoute.Bluetooth("Buds")))
+        assertTrue("without names any Bluetooth row is the current one", AudioRoutes.isCurrent(CallAudioRoute.Bluetooth(), CallAudioRoute.Bluetooth("Buds")))
+        assertFalse(AudioRoutes.isCurrent(CallAudioRoute.Speaker, CallAudioRoute.Earpiece))
+        assertTrue(AudioRoutes.isCurrent(CallAudioRoute.Speaker, CallAudioRoute.Speaker))
+    }
+
     @Test fun twoBluetoothDevicesAreTheSameKindOfRoute() {
         assertTrue(AudioRoutes.sameKind(CallAudioRoute.Bluetooth("A"), CallAudioRoute.Bluetooth("B")))
         assertTrue(AudioRoutes.sameKind(CallAudioRoute.Speaker, CallAudioRoute.Speaker))

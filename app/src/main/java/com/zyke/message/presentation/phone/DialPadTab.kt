@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.zyke.message.presentation.common.LocalBarClearance
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.motion.itemMotion
 import com.zyke.message.presentation.phone.PhoneContract.Intent
@@ -77,7 +78,7 @@ private fun SuggestionList(
         modifier.fillMaxWidth(),
         contentPadding = PaddingValues(
             start = SuiteMetrics.gutter, end = Spacing.sm, top = Spacing.md,
-            bottom = if (keypadOpen) Spacing.sm else SuiteMetrics.fabClearance
+            bottom = if (keypadOpen) Spacing.sm else SuiteMetrics.fabClearance + LocalBarClearance.current
         )
     ) {
         if (typed && !saved) {

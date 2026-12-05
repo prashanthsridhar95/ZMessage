@@ -50,7 +50,6 @@ import com.zyke.message.domain.phone.incall.DefaultPhoneCopy
 import com.zyke.message.domain.phone.incall.InCallRules
 import com.zyke.message.domain.suite.SuiteApps
 import com.zyke.message.presentation.common.Text
-import com.zyke.message.presentation.motion.CrossfadeContent
 import com.zyke.message.presentation.motion.Motion
 import com.zyke.message.presentation.motion.rememberMotion
 import com.zyke.message.presentation.motion.screenEnter
@@ -114,7 +113,7 @@ fun InCallScreen(state: State, onIntent: (Intent) -> Unit, modifier: Modifier = 
             } else {
                 Box(Modifier.fillMaxSize().screenEnter()) { CallBody(state, call, onIntent, onPhoto = false) }
             }
-            CrossfadeContent(state.panel) { CallPanels(state.copy(panel = it), call, onIntent) }
+            CallPanels(state, call, onIntent)
         }
     }
 }

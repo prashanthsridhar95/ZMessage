@@ -15,7 +15,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -59,10 +58,8 @@ fun PhoneScreen(state: State, snackbar: SnackbarHostState, onIntent: (Intent) ->
             SuiteTabSwap(state.tab, { it.ordinal }, Modifier.fillMaxSize()) { tab ->
                 when (tab) {
                     Tab.HOME -> HomeTab(state, onIntent)
-                    // The keypad is not a list: it ends above the pill, and what it pins to its bottom needs no further lift.
-                    Tab.DIALER -> Box(Modifier.fillMaxSize().statusBarsPadding().padding(bottom = LocalBarClearance.current)) {
-                        CompositionLocalProvider(LocalBarClearance provides 0.dp) { DialPadTab(state, onIntent) }
-                    }
+                    // The keypad's tray runs under the pill (no band of page behind the bar); its keys end above it.
+                    Tab.DIALER -> Box(Modifier.fillMaxSize().statusBarsPadding()) { DialPadTab(state, onIntent) }
                     Tab.HISTORY -> HistoryTab(state, onIntent)
                 }
             }

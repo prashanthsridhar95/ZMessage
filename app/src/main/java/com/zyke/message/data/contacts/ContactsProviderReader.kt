@@ -77,7 +77,7 @@ class ContactsProviderReader(
         val prefs = settings.preferences.value
         lookupByPhone(number, prefs) ?: numberMatches(number, prefs).firstOrNull { c ->
             c.primaryNumber?.let { SuiteLinks.sameNumber(it, number) } == true
-        }
+        } ?: ownersOf(listOf(number))[number]
     }
 
     /**
@@ -86,8 +86,22 @@ class ContactsProviderReader(
      * `SuiteLinks.numberKey`, so any of a contact's numbers matches, not only its default one; then one read of those contacts.
      */
     override suspend fun findByNumbers(numbers: List<String>): Map<String, ContactSummary> = withContext(io) {
+        if (AppDemo.active) return@withContext emptyMap()
+        val found = ownersOf(numbers)
+        // What the key match missed (a number saved in an unusual form, in any of the person's accounts) gets Android's own caller match,
+        // the one the phone's dialer uses, one number at a time and only for the few left.
+        val prefs = settings.preferences.value
+        val rest = numbers.distinct().filter { it !in found && SuiteLinks.numberKey(it) != null }.take(MAX_LOOKUPS)
+        found + rest.mapNotNull { number -> lookupByPhone(number, prefs)?.let { number to it } }
+    }
+
+    /**
+     * The owners of [numbers] by `SuiteLinks.numberKey`, across every account: one pass over all saved numbers, then one read of the
+     * contacts.
+     */
+    private fun ownersOf(numbers: List<String>): Map<String, ContactSummary> {
         val wanted = numbers.distinct().mapNotNull { number -> SuiteLinks.numberKey(number)?.let { number to it } }
-        if (AppDemo.active || wanted.isEmpty()) return@withContext emptyMap()
+        if (wanted.isEmpty()) return emptyMap()
         val keys = wanted.map { it.second }.toSet()
         val owner = HashMap<String, Long>()
         resolver.rows(Phone.CONTENT_URI, arrayOf(Phone.CONTACT_ID, Phone.NUMBER, Phone.NORMALIZED_NUMBER)) { c ->
@@ -96,12 +110,12 @@ class ContactsProviderReader(
                 .forEach { owner.putIfAbsent(it, id) }
             Unit
         }
-        if (owner.isEmpty()) return@withContext emptyMap()
+        if (owner.isEmpty()) return emptyMap()
         val prefs = settings.preferences.value
         val byId = owner.values.toSet().chunked(IN_CHUNK).flatMap { ids ->
             summaries(Contacts.CONTENT_URI, "${Contacts._ID} IN (${ids.joinToString(",")})", prefs, visibleOnly = false)
         }.associateBy { it.id }
-        wanted.mapNotNull { (number, key) -> owner[key]?.let(byId::get)?.let { number to it } }.toMap()
+        return wanted.mapNotNull { (number, key) -> owner[key]?.let(byId::get)?.let { number to it } }.toMap()
     }
 
     override suspend fun groups(): List<ContactGroup> = withContext(io) {
@@ -239,6 +253,7 @@ class ContactsProviderReader(
     private companion object {
         const val MIN_NUMBER_SEARCH = 3
         const val IN_CHUNK = 500
+        const val MAX_LOOKUPS = 60
         const val SETTLE_MS = 150L
     }
 }

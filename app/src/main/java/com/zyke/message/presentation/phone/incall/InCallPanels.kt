@@ -1,5 +1,6 @@
 package com.zyke.message.presentation.phone.incall
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +17,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,8 +44,9 @@ import com.zyke.message.domain.phone.incall.QuickReplies
 import com.zyke.message.domain.phone.recording.RecordingCopy
 import com.zyke.message.domain.phone.recording.RecordingRules
 import com.zyke.message.presentation.common.Text
-import com.zyke.message.presentation.motion.rememberProgressReveal
 import com.zyke.message.presentation.common.tappable
+import com.zyke.message.presentation.motion.Motion
+import com.zyke.message.presentation.motion.rememberMotion
 import com.zyke.message.presentation.phone.incall.InCallContract.Intent
 import com.zyke.message.presentation.phone.incall.InCallContract.Panel
 import com.zyke.message.presentation.phone.incall.InCallContract.State
@@ -56,18 +66,37 @@ private const val SCRIM_ALPHA = 0.4f
 private const val VISIBLE_KEYS = 14
 private val PanelMaxHeight = 600.dp
 private val KeyHeight = 56.dp
-private val PanelRise = 48.dp
 
-/** The panel the person opened over the call, if any: keypad, sound outputs, quick replies, conference members. */
+/** How far the open panel is in, 0 (gone) to 1 (fully up): the scrim fades and the tray slides by it. */
+private val LocalPanelIn = compositionLocalOf<() -> Float> { { 1f } }
+
+/**
+ * The panel the person opened over the call, if any: keypad, sound outputs, quick replies, conference members. It opens the way a bottom
+ * sheet does, the scrim fading in while the tray slides up from the bottom edge on a soft spring, and closes the same way back down (the
+ * last panel stays drawn until it is gone). With reduced motion both are instant.
+ */
 @Composable
 internal fun CallPanels(state: State, call: CallInfo, onIntent: (Intent) -> Unit) {
-    when (state.panel) {
-        Panel.NONE -> Unit
-        Panel.KEYPAD -> CallKeypadPanel(state.typed, onIntent)
-        Panel.AUDIO -> CallAudioPanel(state, onIntent)
-        Panel.REPLIES -> CallRepliesPanel(call, onIntent)
-        Panel.CONFERENCE -> CallConferencePanel(state, call, onIntent)
-        Panel.RECORD_SETUP -> CallRecordSetupPanel(state, onIntent)
+    val motion = rememberMotion()
+    val open = state.panel != Panel.NONE
+    var last by remember { mutableStateOf(state.panel) }
+    SideEffect { if (open) last = state.panel }
+    val shown = if (open) state.panel else last
+    val progress = remember { Animatable(if (open) 1f else 0f) }
+    LaunchedEffect(open) {
+        progress.animateTo(if (open) 1f else 0f, if (open) motion.gentle() else motion.exit(Motion.STANDARD_MS))
+        if (!open) last = Panel.NONE
+    }
+    if (shown == Panel.NONE) return
+    CompositionLocalProvider(LocalPanelIn provides { progress.value }) {
+        when (shown) {
+            Panel.NONE -> Unit
+            Panel.KEYPAD -> CallKeypadPanel(state.typed, onIntent)
+            Panel.AUDIO -> CallAudioPanel(state, onIntent)
+            Panel.REPLIES -> CallRepliesPanel(call, onIntent)
+            Panel.CONFERENCE -> CallConferencePanel(state, call, onIntent)
+            Panel.RECORD_SETUP -> CallRecordSetupPanel(state, onIntent)
+        }
     }
 }
 
@@ -75,16 +104,16 @@ internal fun CallPanels(state: State, call: CallInfo, onIntent: (Intent) -> Unit
 @Composable
 private fun CallPanelFrame(title: String, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val colors = SuiteTheme.colors
-    val rise = rememberProgressReveal(1f)
+    val progress = LocalPanelIn.current
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         Box(
-            Modifier.fillMaxSize().background(colors.ink.copy(alpha = SCRIM_ALPHA))
+            Modifier.fillMaxSize().graphicsLayer { alpha = progress().coerceIn(0f, 1f) }.background(colors.ink.copy(alpha = SCRIM_ALPHA))
                 .tappable(onClose, onClickLabel = "Close $title")
         )
         Column(
             Modifier.widthIn(max = CallContentWidth).fillMaxWidth().graphicsLayer {
-                translationY = (1f - rise.value) * PanelRise.toPx()
-                alpha = rise.value
+                // The whole tray travels from below the bottom edge; the spring may settle a hair past the top, never further.
+                translationY = (1f - progress()).coerceAtLeast(0f) * size.height
             }.clip(RoundedCornerShape(topStart = Radius.card, topEnd = Radius.card))
                 .background(colors.paper).navigationBarsPadding()
                 .heightIn(max = PanelMaxHeight).verticalScroll(rememberScrollState())
@@ -128,7 +157,7 @@ private fun CallAudioPanel(state: State, onIntent: (Intent) -> Unit) {
     val audio = state.snapshot.audio
     CallPanelFrame("Sound output", { onIntent(Intent.ClosePanel) }) {
         audio.available.forEach { route ->
-            val selected = AudioRoutes.sameKind(route, audio.route)
+            val selected = AudioRoutes.isCurrent(route, audio.route)
             val label = AudioRoutes.label(route)
             Row(
                 Modifier.fillMaxWidth().heightIn(min = SuiteMetrics.tallRow)

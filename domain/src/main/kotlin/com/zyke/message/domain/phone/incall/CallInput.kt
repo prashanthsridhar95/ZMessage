@@ -66,6 +66,17 @@ object AudioRoutes {
     fun sameKind(a: CallAudioRoute, b: CallAudioRoute): Boolean =
         a == b || (a is CallAudioRoute.Bluetooth && b is CallAudioRoute.Bluetooth)
 
+    /**
+     * Whether [route] is where the sound is now, for the mark in the sound panel: the same device when both Bluetooth outputs are named
+     * (two headsets are two rows, only one checked), any Bluetooth output when either has no name.
+     */
+    fun isCurrent(route: CallAudioRoute, current: CallAudioRoute): Boolean =
+        if (route is CallAudioRoute.Bluetooth && current is CallAudioRoute.Bluetooth) {
+            route.deviceName == null || current.deviceName == null || route.deviceName == current.deviceName
+        } else {
+            route == current
+        }
+
     /** The best place for the sound that is not the speaker: Bluetooth, then a wired headset, then the earpiece. */
     fun bestQuiet(available: List<CallAudioRoute>): CallAudioRoute =
         available.firstOrNull { it is CallAudioRoute.Bluetooth }

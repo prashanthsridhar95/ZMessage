@@ -1,13 +1,16 @@
 package com.zyke.message.data.phone.incall
 
-import com.zyke.message.domain.phone.AppNetworkCallerNames
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.telecom.Call
 import android.telecom.CallAudioState as TelecomAudio
+import android.telecom.CallEndpoint
 import android.telecom.InCallService
 import android.telecom.TelecomManager
 import android.telecom.VideoProfile
+import androidx.annotation.RequiresApi
+import com.zyke.message.domain.phone.AppNetworkCallerNames
 import com.zyke.message.domain.phone.incall.CallAccount
 import com.zyke.message.domain.phone.incall.CallAudioRoute
 import com.zyke.message.domain.phone.incall.CallAudioState
@@ -33,6 +36,9 @@ class TelecomCallBridge private constructor(context: Context) : InCallRepository
     private val calls = LinkedHashMap<Call, TrackedCall>()
     private var service: InCallService? = null
     private var audio = CallAudioState()
+    /** Android 14's outputs for the call (`CallEndpoint`), kept untyped so this class loads on older phones; see [CallEndpoints]. */
+    private var endpoints: List<Any> = emptyList()
+    private var activeEndpoint: Any? = null
     private var counter = 0
 
     override val snapshot: StateFlow<InCallSnapshot> get() = state
@@ -59,6 +65,8 @@ class TelecomCallBridge private constructor(context: Context) : InCallRepository
         calls.clear()
         service = null
         audio = CallAudioState()
+        endpoints = emptyList()
+        activeEndpoint = null
         state.value = InCallSnapshot()
     }
 
@@ -81,6 +89,27 @@ class TelecomCallBridge private constructor(context: Context) : InCallRepository
         refresh()
     }
 
+    /** Android 14 and later: the outputs the phone offers, each Bluetooth device by its name. */
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    fun endpointsChanged(available: List<CallEndpoint>) {
+        endpoints = available
+        refresh()
+    }
+
+    /** Android 14 and later: the output the sound is on now. */
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    fun endpointChanged(active: CallEndpoint) {
+        activeEndpoint = active
+        refresh()
+    }
+
+    private fun shownAudio(): CallAudioState =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            CallEndpoints.named(audio, endpoints.filterIsInstance<CallEndpoint>(), activeEndpoint as? CallEndpoint)
+        } else {
+            audio
+        }
+
     private fun refresh() {
         val now = System.currentTimeMillis()
         val idOf: (Call) -> String? = { calls[it]?.id }
@@ -94,7 +123,7 @@ class TelecomCallBridge private constructor(context: Context) : InCallRepository
             val name = info.networkName
             if (name != null && info.number.isNotBlank()) runCatching { AppNetworkCallerNames.remember(info.number, name) }
         }
-        state.value = InCallSnapshot(infos, audio)
+        state.value = InCallSnapshot(infos, shownAudio())
         CallGuard.counts(infos.size, infos.count { it.isLive })
     }
 
@@ -147,7 +176,15 @@ class TelecomCallBridge private constructor(context: Context) : InCallRepository
     override fun setMuted(muted: Boolean) = CallGuard.run("mute") { service?.setMuted(muted) }
 
     @Suppress("DEPRECATION")
-    override fun setAudioRoute(route: CallAudioRoute) = CallGuard.run("route") { service?.setAudioRoute(TelecomCallMapper.maskOf(route)) }
+    override fun setAudioRoute(route: CallAudioRoute) = CallGuard.run("route") {
+        val target = service ?: return@run
+        val byRoute = { target.setAudioRoute(TelecomCallMapper.maskOf(route)) }
+        val device = (route as? CallAudioRoute.Bluetooth)?.deviceName
+        // A named Bluetooth device (Android 14 and later) is asked for by name, so the sound goes to that headset and not just "Bluetooth".
+        val named = device != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+            CallEndpoints.request(target, endpoints.filterIsInstance<CallEndpoint>(), device, byRoute)
+        if (!named) byRoute()
+    }
 
     override fun silenceRinger() = CallGuard.run("silence") {
         (app.getSystemService(Context.TELECOM_SERVICE) as? TelecomManager)?.silenceRinger()

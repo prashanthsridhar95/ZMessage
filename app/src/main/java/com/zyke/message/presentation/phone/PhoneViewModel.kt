@@ -215,7 +215,8 @@ class PhoneViewModel(
     private suspend fun resolveNames(list: List<CallLogEntry>) {
         val missing = list.map { it.number }.filter { it.isNotBlank() && SuiteLinks.numberKey(it) !in resolved }.distinct()
         if (missing.isEmpty()) return
-        val found = runCatching { contacts.findByNumbers(missing) }.getOrDefault(emptyMap())
+        // A failed read caches nothing: the numbers are asked again on the next change, not marked "nobody's" for good.
+        val found = runCatching { contacts.findByNumbers(missing) }.getOrNull() ?: return
         for (number in missing) {
             val key = SuiteLinks.numberKey(number) ?: continue
             resolved[key] = found[number]
