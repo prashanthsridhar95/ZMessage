@@ -17,7 +17,7 @@ class DemoActivity : Activity() {
         try {
             if (AppDemo.isSaved()) {
                 // Already demonstrating: just bring the app to the front.
-                startActivity(android.content.Intent(this, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                startActivity(com.zyke.message.presentation.suite.SuiteIntents.home(this))
             } else {
                 AppDemo.enter()
             }

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- GENERATED from src/main/AndroidManifest.xml and the ownership table in FlavorPolicyTest; edit both together.
+     Zyke Message (com.zyke.message): texts, bills and spending.
+     The main manifest declares every component and permission of the suite; this one removes what this app does not hold, so each
+     app asks only for its own permissions and answers only for its own screens. The other two apps are reached through their link door. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.WRITE_CONTACTS" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_CALENDAR" tools:node="remove" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" tools:node="remove" />
+    <uses-permission android:name="android.permission.CALL_PHONE" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_CALL_LOG" tools:node="remove" />
+    <uses-permission android:name="android.permission.WRITE_CALL_LOG" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" tools:node="remove" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" tools:node="remove" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" tools:node="remove" />
+
+    <application>
+        <activity android:name=".presentation.DialerSheetActivity" tools:node="remove" />
+        <activity android:name=".presentation.phone.PhoneDialActivity" tools:node="remove" />
+        <activity android:name=".presentation.phone.PhoneActivity" tools:node="remove" />
+        <activity android:name=".presentation.phone.incall.InCallActivity" tools:node="remove" />
+        <activity-alias android:name=".PhoneLauncher" tools:node="remove" />
+        <activity-alias android:name=".PhoneIconBlue" tools:node="remove" />
+        <activity-alias android:name=".PhoneIconGreen" tools:node="remove" />
+        <activity-alias android:name=".PhoneIconOrange" tools:node="remove" />
+        <activity-alias android:name=".PhoneIconRose" tools:node="remove" />
+        <activity-alias android:name=".PhoneIconTeal" tools:node="remove" />
+        <activity-alias android:name=".PhoneIconPurple" tools:node="remove" />
+        <activity-alias android:name=".PhoneIconMono" tools:node="remove" />
+        <activity android:name=".presentation.contacts.ContactsActivity" tools:node="remove" />
+        <activity-alias android:name=".ContactsLauncher" tools:node="remove" />
+        <activity-alias android:name=".ContactsIconBlue" tools:node="remove" />
+        <activity-alias android:name=".ContactsIconGreen" tools:node="remove" />
+        <activity-alias android:name=".ContactsIconOrange" tools:node="remove" />
+        <activity-alias android:name=".ContactsIconRose" tools:node="remove" />
+        <activity-alias android:name=".ContactsIconTeal" tools:node="remove" />
+        <activity-alias android:name=".ContactsIconPurple" tools:node="remove" />
+        <activity-alias android:name=".ContactsIconMono" tools:node="remove" />
+        <activity android:name=".presentation.calendar.CalendarActivity" tools:node="remove" />
+        <activity android:name=".presentation.calendar.CalendarIntentActivity" tools:node="remove" />
+        <activity-alias android:name=".CalendarLauncher" tools:node="remove" />
+        <activity-alias android:name=".CalendarIconBlue" tools:node="remove" />
+        <activity-alias android:name=".CalendarIconGreen" tools:node="remove" />
+        <activity-alias android:name=".CalendarIconOrange" tools:node="remove" />
+        <activity-alias android:name=".CalendarIconRose" tools:node="remove" />
+        <activity-alias android:name=".CalendarIconTeal" tools:node="remove" />
+        <activity-alias android:name=".CalendarIconPurple" tools:node="remove" />
+        <activity-alias android:name=".CalendarIconMono" tools:node="remove" />
+        <service android:name=".notifications.ZykeInCallService" tools:node="remove" />
+        <receiver android:name=".notifications.MissedCallReceiver" tools:node="remove" />
+        <activity android:name=".presentation.phone.recording.RecordingsActivity" tools:node="remove" />
+        <service android:name=".notifications.CallRecordingService" tools:node="remove" />
+        <receiver android:name=".notifications.CalendarAgendaWidget" tools:node="remove" />
+        <receiver android:name=".notifications.WhatsAppDialerWidget" tools:node="remove" />
+        <receiver android:name=".notifications.InCallActionReceiver" tools:node="remove" />
+    </application>
+</manifest>

@@ -219,6 +219,13 @@ object LegalText {
                     "call ends. Nothing is read, sent or stored by it."
             ),
             LegalItem(
+                "The three Zyke apps (SUITE_LINK)",
+                "Zyke comes as three apps: Zyke Message, Zyke Phone (with Contacts) and Zyke Calendar. Each asks only for the " +
+                    "permissions of its own features, and each works on its own. One opens another only through a door that Android " +
+                    "keeps for apps signed with the same key (Zyke's own permission, SUITE_LINK, which no other app can hold). " +
+                    "Only the thing you tapped passes through it (a number, a contact, a day or an event), never your data."
+            ),
+            LegalItem(
                 "RECORD_AUDIO and FOREGROUND_SERVICE_MICROPHONE",
                 "Only for \"Record call\" in Zyke Phone, and only if you choose Zyke Phone as your default phone app. Zyke never " +
                     "records until you have read the explanation and agreed, and asks for the microphone only at that moment. A " +

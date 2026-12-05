@@ -49,16 +49,16 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit tests
-        run: ./gradlew :app:testDebugUnitTest
+        run: ./gradlew :app:testMessagesDebugUnitTest
       - name: Lint
-        run: ./gradlew :app:lintDebug
+        run: ./gradlew :app:lintMessagesDebug
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: zyke-message-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/*/debug/*.apk
           if-no-files-found: error
       - name: Upload reports
         if: always()
@@ -67,5 +67,5 @@ jobs:
           name: android-reports
           path: |
             app/build/reports/tests/
-            app/build/reports/lint-results-debug.*
+            app/build/reports/lint-results-messagesDebug.*
           if-no-files-found: ignore

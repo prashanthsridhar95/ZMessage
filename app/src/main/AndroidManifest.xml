@@ -67,11 +67,23 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
     <uses-feature android:name="android.hardware.location" android:required="false" />
 
+    <!-- The suite is three apps signed with one key (Zyke Message, Zyke Phone with Contacts, Zyke Calendar). Each opens another only
+         through that app's link door (SuiteLinkActivity), guarded by this permission. "signature": Android grants it only to an app
+         signed with the same key, without asking, and no other app can hold it. See docs/SUITE.md and SuitePolicyTest. -->
+    <permission
+        android:name="com.zyke.permission.SUITE_LINK"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="com.zyke.permission.SUITE_LINK" />
+
     <!-- Package visibility (Android 11 and later) for the "Chat on WhatsApp" widget, which opens the chat of a number the person
-         typed in WhatsApp or WhatsApp Business: only these two package names, and no intent queries. See WidgetPolicyTest. -->
+         typed in WhatsApp or WhatsApp Business, and the three Zyke apps: only these package names, and no intent queries. See WidgetPolicyTest. -->
     <queries>
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
+        <!-- The three Zyke apps, so each can open the others' link door (and tell when one is not installed). -->
+        <package android:name="com.zyke.message" />
+        <package android:name="com.zyke.phone" />
+        <package android:name="com.zyke.calendar" />
     </queries>
 
 
@@ -737,6 +749,17 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+
+        <!-- The link door: how Zyke Message, Zyke Phone and Zyke Calendar open each other's screens. Exported, but only to an app holding
+             the signature permission above (an app signed with the same key); no intent filter, no screen. It refuses a suite app this one
+             does not hold and validates the link again before it opens anything (SuiteLinkActivity, SuitePolicyTest). -->
+        <activity
+            android:name=".presentation.suite.SuiteLinkActivity"
+            android:exported="true"
+            android:permission="com.zyke.permission.SUITE_LINK"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <!-- "Default messaging app" (opt-in): the compose entry. Other apps open it with sms:, smsto:, mms: and mmsto: links; it has no screen of its
              own, it only opens Zyke's compose screen with the number and text from the link, which are checked first. Nothing is sent from it. -->

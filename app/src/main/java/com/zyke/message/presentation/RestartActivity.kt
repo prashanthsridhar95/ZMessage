@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import com.zyke.message.presentation.suite.SuiteIntents
 
 /**
  * Starts the app again in a fresh process, which is how Demo mode is entered and left: a process is wholly the real
@@ -46,7 +47,7 @@ class RestartActivity : Activity() {
          */
         fun restartApp(context: Context) {
             val app = context.applicationContext
-            val main = Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            val main = SuiteIntents.home(app).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
             val helper = Intent(app, RestartActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK).putExtra(EXTRA_NEXT, main)
             app.startActivity(helper)
             (context as? Activity)?.finishAndRemoveTask()

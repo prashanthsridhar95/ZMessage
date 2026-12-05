@@ -904,7 +904,7 @@ developer log and Demo mode through `AppLog`/`AppDeveloper` and `AppDemo`; the d
 
 ## Quality gates
 
-`:domain:test`, `:app:testDebugUnitTest`, `detekt` (zero issues), Android lint, and `ManifestPolicyTest`
+`:domain:test`, `:app:testMessagesDebugUnitTest`, `detekt` (zero issues), Android lint, and `ManifestPolicyTest`
 (privacy promise). CI runs them on every pull request.
 
 ## Launcher icon colour

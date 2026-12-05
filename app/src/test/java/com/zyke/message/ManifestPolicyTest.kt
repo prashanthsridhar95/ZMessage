@@ -1,6 +1,7 @@
 package com.zyke.message
 
 import com.zyke.message.domain.model.AppIconChoice
+import com.zyke.message.domain.suite.SuitePackages
 import com.zyke.message.testsupport.Sources
 import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
@@ -59,7 +60,8 @@ class ManifestPolicyTest {
                 "android.permission.VIBRATE", // Zyke Phone as the default phone app: the short buzz when a call connects, ends or fails
                 "android.permission.RECORD_AUDIO", // Zyke Phone call recording (opt-in, asked just in time after an explanation): the microphone, only for a recording the person chose
                 "android.permission.FOREGROUND_SERVICE_MICROPHONE", // the same recording's foreground service (type microphone, with a visible notification)
-                "android.permission.FOREGROUND_SERVICE_PHONE_CALL" // Zyke Phone as the default phone app: the call service in the foreground while a call is on, so its notification shows
+                "android.permission.FOREGROUND_SERVICE_PHONE_CALL", // Zyke Phone as the default phone app: the call service in the foreground while a call is on, so its notification shows
+                "com.zyke.permission.SUITE_LINK" // the suite's own signature permission: opening another Zyke app's link door (granted only to apps signed with the same key)
             ),
             permissions
         )
@@ -175,7 +177,7 @@ class ManifestPolicyTest {
     @Test
     fun onlyTheLauncherActivityIsExported_andTheOnlyServiceIsTheSystemBoundRcsListener() {
         val activities = manifest.getElementsByTagName("activity")
-        assertEquals(13, activities.length) // the Recordings screen (RecordingPolicyTest), Zyke Phone's call screen (InCallPolicyTest pins it), the launcher activity, three helpers, the WhatsApp widget sheet, the compose entry (SmsDefaultPolicyTest pins that one), the three suite apps (SuitePolicyTest pins those) the calendar intent door (CalendarPolicyTest pins it) and the Phone app's tel: door (PhonePolicyTest pins it)
+        assertEquals(14, activities.length) // the suite's link door (below), the Recordings screen (RecordingPolicyTest), Zyke Phone's call screen (InCallPolicyTest pins it), the launcher activity, three helpers, the WhatsApp widget sheet, the compose entry (SmsDefaultPolicyTest pins that one), the three suite apps (SuitePolicyTest pins those) the calendar intent door (CalendarPolicyTest pins it) and the Phone app's tel: door (PhonePolicyTest pins it)
         val main = (0 until activities.length).map { activities.item(it) as Element }
             .single { it.getAttributeNS(android, "name") == ".presentation.MainActivity" }
         assertEquals("true", main.getAttributeNS(android, "exported"))
@@ -195,6 +197,18 @@ class ManifestPolicyTest {
             assertEquals(name, "true", helper.getAttributeNS(android, "excludeFromRecents"))
             assertEquals(name, 0, helper.getElementsByTagName("intent-filter").length)
         }
+        // The link door between the three Zyke apps: exported only to holders of the suite's own permission, which is "signature" (only an app
+        // signed with the same key gets it); no filter, no screen, out of Recents.
+        val door = (0 until activities.length).map { activities.item(it) as Element }
+            .single { it.getAttributeNS(android, "name") == ".presentation.suite.SuiteLinkActivity" }
+        assertEquals("true", door.getAttributeNS(android, "exported"))
+        assertEquals(SuitePackages.LINK_PERMISSION, door.getAttributeNS(android, "permission"))
+        assertEquals(SuitePackages.LINK_DOOR, "com.zyke.message" + door.getAttributeNS(android, "name"))
+        assertEquals(0, door.getElementsByTagName("intent-filter").length)
+        assertEquals("true", door.getAttributeNS(android, "excludeFromRecents"))
+        val declared = manifest.getElementsByTagName("permission").let { list -> (0 until list.length).map { list.item(it) as Element } }
+        assertEquals(listOf(SuitePackages.LINK_PERMISSION), declared.map { it.getAttributeNS(android, "name") })
+        assertEquals("signature", declared.single().getAttributeNS(android, "protectionLevel"))
         // The "Chat on WhatsApp" widget's sheet: a transparent activity in a task of its own, out of Recents, not exported and with no intent
         // filter (the widget starts it by class name), so no other app can open it.
         val dialer = (0 until activities.length).map { activities.item(it) as Element }

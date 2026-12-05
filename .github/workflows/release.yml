@@ -32,12 +32,12 @@ jobs:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew :domain:test :app:testDebugUnitTest detekt :app:assembleRelease :app:bundleRelease
+        run: ./gradlew :domain:test :app:testMessagesDebugUnitTest detekt :app:assembleRelease :app:bundleRelease
       - uses: actions/upload-artifact@v4
         with:
           name: zyke-message-release
           path: |
-            app/build/outputs/apk/release/
-            app/build/outputs/bundle/release/
-            app/build/outputs/mapping/release/mapping.txt
+            app/build/outputs/apk/*/release/
+            app/build/outputs/bundle/*Release/
+            app/build/outputs/mapping/*Release/mapping.txt
           if-no-files-found: error

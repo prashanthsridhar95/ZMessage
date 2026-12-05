@@ -19,16 +19,16 @@ import com.zyke.message.domain.phone.incall.AppCallContextSources
 import com.zyke.message.domain.phone.incall.AppInCall
 import com.zyke.message.domain.phone.incall.DemoInCall
 import com.zyke.message.domain.phone.incall.DemoScenario
-import com.zyke.message.domain.messaging.MessageLinks
 import com.zyke.message.domain.phone.incall.InCallIntents
 import com.zyke.message.domain.suite.AppSuiteNavigator
 import com.zyke.message.domain.suite.NoSuiteNavigator
 import com.zyke.message.domain.suite.SuiteApps
 import com.zyke.message.domain.suite.SuiteLink
-import com.zyke.message.presentation.MainActivity
+import com.zyke.message.domain.suite.SuitePackages
 import com.zyke.message.presentation.phone.LocalPhonePhotos
 import com.zyke.message.presentation.phone.recording.registerMicrophoneRequest
 import com.zyke.message.presentation.suite.SuiteAppActivity
+import com.zyke.message.presentation.suite.SuiteIntents
 import kotlinx.coroutines.launch
 import com.zyke.message.presentation.phone.incall.InCallContract.Effect
 import com.zyke.message.presentation.phone.incall.InCallContract.Intent as CallIntent
@@ -103,11 +103,13 @@ class InCallActivity : SuiteAppActivity(SuiteApps.PHONE) {
         if (keyguard.isKeyguardLocked) runCatching { keyguard.requestDismissKeyguard(this, null) }
     }
 
-    /** Opens Zyke Message on the conversation with [address] (the same extra a message notification carries). */
+    /** Opens Zyke Message on the conversation with [address] (here, or through its link door when it is its own app). */
     private fun openThread(address: String) {
-        val open = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            .putExtra(MessageLinks.EXTRA_THREAD_ADDRESS, address)
-        runCatching { startActivity(open) }
+        val open = if (SuitePackages.isLocal(SuiteApps.MESSAGES, packageName)) SuiteIntents.messagesIntent(this, threadAddress = address)
+            else SuiteIntents.messagesDoorIntent(address)
+        val opened = runCatching { startActivity(open) }.isSuccess
+        // Zyke Message is not installed: the phone's own messages app, on the same number.
+        if (!opened) runCatching { startActivity(Intent(Intent.ACTION_SENDTO, android.net.Uri.fromParts("smsto", address, null))) }
     }
 
     private fun answerIfAsked(from: Intent) {

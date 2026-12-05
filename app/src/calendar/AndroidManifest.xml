@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- GENERATED from src/main/AndroidManifest.xml and the ownership table in FlavorPolicyTest; edit both together.
+     Zyke Calendar (com.zyke.calendar).
+     The main manifest declares every component and permission of the suite; this one removes what this app does not hold, so each
+     app asks only for its own permissions and answers only for its own screens. The other two apps are reached through their link door. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.READ_SMS" tools:node="remove" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" tools:node="remove" />
+    <uses-permission android:name="android.permission.RECEIVE_SMS" tools:node="remove" />
+    <uses-permission android:name="android.permission.SEND_SMS" tools:node="remove" />
+    <uses-permission android:name="android.permission.RECEIVE_MMS" tools:node="remove" />
+    <uses-permission android:name="android.permission.RECEIVE_WAP_PUSH" tools:node="remove" />
+    <uses-permission android:name="android.permission.WRITE_SMS" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" tools:node="remove" />
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" tools:node="remove" />
+    <uses-permission android:name="android.permission.WRITE_CONTACTS" tools:node="remove" />
+    <uses-permission android:name="android.permission.CALL_PHONE" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_CALL_LOG" tools:node="remove" />
+    <uses-permission android:name="android.permission.WRITE_CALL_LOG" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" tools:node="remove" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" tools:node="remove" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" tools:node="remove" />
+    <uses-permission android:name="android.permission.VIBRATE" tools:node="remove" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" tools:node="remove" />
+
+    <application android:label="@string/suite_calendar_label" tools:replace="android:label">
+        <activity android:name=".presentation.MainActivity" tools:node="remove" />
+        <activity-alias android:name=".IconDefault" tools:node="remove" />
+        <activity-alias android:name=".IconBlue" tools:node="remove" />
+        <activity-alias android:name=".IconGreen" tools:node="remove" />
+        <activity-alias android:name=".IconOrange" tools:node="remove" />
+        <activity-alias android:name=".IconRose" tools:node="remove" />
+        <activity-alias android:name=".IconTeal" tools:node="remove" />
+        <activity-alias android:name=".IconPurple" tools:node="remove" />
+        <activity-alias android:name=".IconMono" tools:node="remove" />
+        <activity android:name=".presentation.DialerSheetActivity" tools:node="remove" />
+        <activity android:name=".presentation.phone.PhoneDialActivity" tools:node="remove" />
+        <activity android:name=".presentation.phone.PhoneActivity" tools:node="remove" />
+        <activity android:name=".presentation.phone.incall.InCallActivity" tools:node="remove" />
+        <activity-alias android:name=".PhoneLauncher" tools:node="remove" />
+        <activity-alias android:name=".PhoneIconBlue" tools:node="remove" />
+        <activity-alias android:name=".PhoneIconGreen" tools:node="remove" />
+        <activity-alias android:name=".PhoneIconOrange" tools:node="remove" />
+        <activity-alias android:name=".PhoneIconRose" tools:node="remove" />
+        <activity-alias android:name=".PhoneIconTeal" tools:node="remove" />
+        <activity-alias android:name=".PhoneIconPurple" tools:node="remove" />
+        <activity-alias android:name=".PhoneIconMono" tools:node="remove" />
+        <activity android:name=".presentation.contacts.ContactsActivity" tools:node="remove" />
+        <activity-alias android:name=".ContactsLauncher" tools:node="remove" />
+        <activity-alias android:name=".ContactsIconBlue" tools:node="remove" />
+        <activity-alias android:name=".ContactsIconGreen" tools:node="remove" />
+        <activity-alias android:name=".ContactsIconOrange" tools:node="remove" />
+        <activity-alias android:name=".ContactsIconRose" tools:node="remove" />
+        <activity-alias android:name=".ContactsIconTeal" tools:node="remove" />
+        <activity-alias android:name=".ContactsIconPurple" tools:node="remove" />
+        <activity-alias android:name=".ContactsIconMono" tools:node="remove" />
+        <activity android:name=".presentation.ComposeActivity" tools:node="remove" />
+        <service android:name=".notifications.RespondViaMessageService" tools:node="remove" />
+        <service android:name=".notifications.ZykeInCallService" tools:node="remove" />
+        <receiver android:name=".notifications.MissedCallReceiver" tools:node="remove" />
+        <activity android:name=".presentation.phone.recording.RecordingsActivity" tools:node="remove" />
+        <service android:name=".notifications.CallRecordingService" tools:node="remove" />
+        <service android:name=".data.sms.RcsNotificationListener" tools:node="remove" />
+        <service android:name=".notifications.QuickAddTileService" tools:node="remove" />
+        <service android:name=".data.backup.BackupJobService" tools:node="remove" />
+        <service android:name=".notifications.BackfillService" tools:node="remove" />
+        <service android:name=".notifications.FlightTrackingService" tools:node="remove" />
+        <service android:name=".notifications.TrainTrackingService" tools:node="remove" />
+        <receiver android:name=".notifications.DaysAheadWidget" tools:node="remove" />
+        <receiver android:name=".notifications.QuickAddWidget" tools:node="remove" />
+        <receiver android:name=".notifications.WhatsAppDialerWidget" tools:node="remove" />
+        <receiver android:name=".notifications.InCallActionReceiver" tools:node="remove" />
+        <receiver android:name=".notifications.DigestReceiver" tools:node="remove" />
+        <receiver android:name=".notifications.BalanceRefreshReceiver" tools:node="remove" />
+        <receiver android:name=".notifications.WeeklyReceiver" tools:node="remove" />
+        <receiver android:name=".notifications.MarketCloseReceiver" tools:node="remove" />
+        <receiver android:name=".notifications.ReminderReceiver" tools:node="remove" />
+        <receiver android:name=".notifications.CopyCodeReceiver" tools:node="remove" />
+        <receiver android:name=".notifications.FlightAlarmReceiver" tools:node="remove" />
+        <receiver android:name=".notifications.TrainAlarmReceiver" tools:node="remove" />
+        <receiver android:name=".notifications.SmsReceiver" tools:node="remove" />
+        <receiver android:name=".notifications.SmsDeliverReceiver" tools:node="remove" />
+        <receiver android:name=".notifications.MmsDeliverReceiver" tools:node="remove" />
+        <receiver android:name=".notifications.MessageActionReceiver" tools:node="remove" />
+        <receiver android:name=".notifications.SmsStatusReceiver" tools:node="remove" />
+        <receiver android:name=".notifications.CodeShareStatusReceiver" tools:node="remove" />
+        <receiver android:name=".notifications.BootReceiver" tools:node="remove" />
+        <!-- This app's own icon is on the launcher from the first install (one is the whole suite only in the single build). -->
+        <activity-alias android:name=".CalendarLauncher" android:enabled="true" tools:replace="android:enabled" />
+    </application>
+</manifest>

@@ -34,7 +34,7 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null
       - name: Render the screens
-        run: ./gradlew :app:testDebugUnitTest --tests 'com.zyke.message.screens.ScreenRenders' -PzykeScreens=true -Proborazzi.test.record=true --stacktrace
+        run: ./gradlew :app:testMessagesDebugUnitTest --tests 'com.zyke.message.screens.ScreenRenders' -PzykeScreens=true -Proborazzi.test.record=true --stacktrace
       - name: Publish to the screens branch
         run: |
           set -e

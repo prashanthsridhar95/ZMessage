@@ -81,12 +81,14 @@ class WidgetPolicyTest {
     }
 
     @Test
-    fun theManifestAsksOnlyAboutTheTwoWhatsAppPackages() {
+    fun theManifestAsksOnlyAboutTheTwoWhatsAppPackages_andTheThreeZykeApps() {
         val queries = manifest.getElementsByTagName("queries")
         assertEquals(1, queries.length)
         val children = (queries.item(0) as Element).childNodes.let { nodes -> (0 until nodes.length).map { nodes.item(it) }.filterIsInstance<Element>() }
         assertEquals("only <package> entries, no intent or provider queries", setOf("package"), children.map { it.tagName }.toSet())
-        assertEquals(WhatsAppApp.entries.map { it.packageName }.toSet(), children.map { it.getAttributeNS(android, "name") }.toSet())
+        // Besides WhatsApp, only the three Zyke apps (SuitePackages), so one can open another's link door.
+        val zyke = com.zyke.message.domain.suite.SuitePackages.all
+        assertEquals(WhatsAppApp.entries.map { it.packageName }.toSet() + zyke, children.map { it.getAttributeNS(android, "name") }.toSet())
         assertEquals(listOf("com.whatsapp", "com.whatsapp.w4b"), WhatsAppApp.entries.map { it.packageName })
         // No broad package visibility, and no other app's package name anywhere in the code.
         assertFalse("QUERY_ALL_PACKAGES" in File(main, "AndroidManifest.xml").readText())

@@ -305,7 +305,7 @@ hand in a reviewed change; do not.
 After fixing violations (for example giving a screen a ViewModel so its composables stop reading the container), run
 
 ```
-ARCHITECTURE_BASELINE_UPDATE=1 ./gradlew :app:cleanTestDebugUnitTest :app:testDebugUnitTest --tests '*ArchitectureTest'
+ARCHITECTURE_BASELINE_UPDATE=1 ./gradlew :app:cleanTestMessagesDebugUnitTest :app:testMessagesDebugUnitTest --tests '*ArchitectureTest'
 DOMAIN_BASELINE_UPDATE=1       ./gradlew :domain:cleanTest :domain:test --tests '*DomainPurityTest'
 ```
 
@@ -313,8 +313,8 @@ and commit the changed baseline file with the fix. An update run lowers counts a
 writes nothing new) if it finds a violation that is not baselined. Deleting a baselined file or moving it also needs the line
 removed or renamed in the same commit. The target is an empty baseline.
 
-Where the tests run: `ci.yml` runs `:domain:test` and `:app:testDebugUnitTest` on pull requests and on pushes to `main`;
-the `build.yml` that runs on pushes to `master` runs `:domain:test`, `:app:testDebugUnitTest` (so `ArchitectureTest` and the policy
+Where the tests run: `ci.yml` runs `:domain:test` and `:app:testMessagesDebugUnitTest` on pull requests and on pushes to `main`;
+the `build.yml` that runs on pushes to `master` runs `:domain:test`, `:app:testMessagesDebugUnitTest` (so `ArchitectureTest` and the policy
 tests) and `:app:assembleDebug`. Both architecture tests are therefore checked on every push.
 
 ### File size and public-type coverage
@@ -332,7 +332,7 @@ Two more ratchets work like the baselines above, with the scanner and the baseli
 
 ## 6. Static analysis (detekt and lint)
 
-`ci.yml` runs `./gradlew detekt` (every module) and `:app:lintDebug` on pull requests and on pushes to `main` and `master`.
+`ci.yml` runs `./gradlew detekt` (every module) and `:app:lintMessagesDebug` on pull requests and on pushes to `main` and `master`.
 Configuration is `config/detekt/detekt.yml` (defaults plus the deviations below, each commented there); legacy findings are
 accepted in `domain/detekt-baseline.xml` and `app/detekt-baseline.xml`, wired in the root `build.gradle.kts`.
 
@@ -356,6 +356,6 @@ line makes it a "new" finding: that is the ratchet pushing the touched code to c
 | `ReturnCount` | max 4, guard clauses excluded | early returns are the readable form of validation |
 | `TooGenericExceptionCaught` | only `_` and `ignore*` / `expected*` names | parsers on untrusted SMS text must not crash the app; name the variable to say so |
 
-Lint: `:app:lintDebug` runs with `abortOnError = false` (see `app/build.gradle.kts`), so it reports but cannot fail CI today;
+Lint: `:app:lintMessagesDebug` runs with `abortOnError = false` (see `app/build.gradle.kts`), so it reports but cannot fail CI today;
 flip it once the report is clean (or add `lint-baseline.xml` via `:app:updateLintBaseline` first).
 

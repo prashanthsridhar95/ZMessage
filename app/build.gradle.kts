@@ -30,6 +30,26 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // The suite is three apps built from this one module (docs/SUITE.md): each flavor has its own application id, launcher icons and
+    // manifest (src/<flavor>/AndroidManifest.xml removes what the app does not hold; FlavorPolicyTest keeps the three in step). They
+    // share one signing key, which is what lets them open each other's link door (a "signature" permission). `messages` keeps the
+    // original id, so an installed copy updates in place. The ids are SuitePackages in :domain.
+    flavorDimensions += "app"
+    productFlavors {
+        create("messages") {
+            dimension = "app"
+            applicationId = "com.zyke.message"
+        }
+        create("phone") {
+            dimension = "app"
+            applicationId = "com.zyke.phone"
+        }
+        create("calendar") {
+            dimension = "app"
+            applicationId = "com.zyke.calendar"
+        }
+    }
+
     // Release signing comes from the environment (CI secrets); without it the build is unsigned.
     signingConfigs {
         // One debug key shared by every build, CI and local alike. Without it each machine signs with its own key and

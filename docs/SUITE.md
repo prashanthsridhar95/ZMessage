@@ -1,12 +1,21 @@
 # Zyke suite: Message, Phone, Contacts, Calendar
 
-One APK, four launcher apps, one privacy promise. This page is the design of the suite and the contract between the people who
+Three apps, four launcher icons, one privacy promise. This page is the design of the suite and the contract between the people who
 build its parts. It builds on [ARCHITECTURE_STANDARD.md](ARCHITECTURE_STANDARD.md) (layers, MVI, ports with `NoXxx` null
 objects), [DESIGN.md](DESIGN.md) (how everything looks and moves), [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md).
 Nothing here overrules them.
 
 > **Look and feel.** The three newer apps have their own visual identity, defined in [SUITE_DESIGN.md](SUITE_DESIGN.md) (per-app accent, pebble avatars, trays, Zyke Message's own bottom bar, large
 > collapsing titles, soft keypad keys) with the shared components in `presentation/suite`. Where this page and SUITE_DESIGN.md disagree about how a screen looks, SUITE_DESIGN.md wins.
+
+> **Three apps.** The suite ships as three apps built from the one `:app` module as Gradle product flavors and signed with one key:
+> **Zyke Message** (`com.zyke.message`, the original id, so an installed copy updates in place), **Zyke Phone** (`com.zyke.phone`,
+> Phone and Contacts) and **Zyke Calendar** (`com.zyke.calendar`). `SuitePackages` (`:domain`) says which app holds which. The main
+> manifest declares everything; `src/<flavor>/AndroidManifest.xml` removes the components and permissions an app does not hold
+> (`FlavorPolicyTest` checks that each component has exactly one owner). Each app works alone; one opens another only through its
+> **link door** (section 5). CI tasks carry the flavor: `:app:testMessagesDebugUnitTest`, `:app:assembleDebug` builds all three.
+> Not shared yet (phase 2): settings such as theme and Demo mode are per app, and the "Zyke suite" page in Messages shows and
+> recolours only Messages' own icon (each app manages its own).
 
 > **Status.** The foundation is in: the domain ports and models, the link type, the launcher aliases (all disabled), the
 > placeholder activities, the navigator, the icon controller and the Settings page "Zyke suite". **No phone, contacts or
@@ -197,6 +206,15 @@ intent to the owner activity with the encoded extras (`SuiteIntents.intentFor`) 
 `FLAG_ACTIVITY_NEW_TASK` (each app has its own task), start it, and return a `SuiteOpenResult`. A refused or missing target is
 `UNAVAILABLE`, never a crash. Nothing in a link is logged. Receiving side: an activity calls `SuiteIntents.linkOf(intent)`, which
 decodes and validates and gives null for anything bad.
+
+**Between the three apps.** When the owner lives in another Zyke app (`SuitePackages.of(app)` is not this package), `SuiteLauncher`
+starts that app's **link door**, `presentation/suite/SuiteLinkActivity`, by explicit component (`SuiteIntents.doorIntent`): the suite
+app's id plus the same encoded link. The door is the only exported activity the apps exchange. It is guarded by
+`com.zyke.permission.SUITE_LINK`, declared by all three with `protectionLevel="signature"`, so Android grants it only to an app
+signed with the same key and no other app can start the door. The door has no screen and no intent filter: it refuses an app id it
+does not hold, decodes and validates the link again, opens its own activity and finishes. When the other Zyke app is not installed
+the door does not resolve and the link falls back to the phone's own app (the right-hand column above; a message falls back to
+`ACTION_SENDTO smsto:`). The manifests' `<queries>` name the three packages so the door is visible on Android 11 and later.
 
 Security: the three activities are **not exported**, so no other app can send a link; the launcher aliases are the only exported
 entries and they open each app's home. Numbers are normalised with the same rules the dialer uses.

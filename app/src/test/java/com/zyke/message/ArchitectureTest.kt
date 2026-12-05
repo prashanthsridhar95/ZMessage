@@ -14,7 +14,7 @@ import org.junit.Test
  *  - a file has MORE violations of a rule than its baseline line allows (a new violation), and
  *  - a baselined file has NONE any more (the entry is stale: delete the line).
  * A file with fewer violations than before but still some passes; the baseline is tightened with
- * `ARCHITECTURE_BASELINE_UPDATE=1 ./gradlew :app:cleanTestDebugUnitTest :app:testDebugUnitTest --tests '*ArchitectureTest'`
+ * `ARCHITECTURE_BASELINE_UPDATE=1 ./gradlew :app:cleanTestMessagesDebugUnitTest :app:testMessagesDebugUnitTest --tests '*ArchitectureTest'`
  * (that run only ever lowers counts and removes lines, and fails if anything new is found).
  */
 class ArchitectureTest {

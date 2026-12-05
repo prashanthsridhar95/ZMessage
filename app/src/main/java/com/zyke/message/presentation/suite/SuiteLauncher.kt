@@ -3,46 +3,55 @@ package com.zyke.message.presentation.suite
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import com.zyke.message.domain.dialer.DialNumber
-import com.zyke.message.domain.messaging.MessageLinks
 import com.zyke.message.domain.suite.SuiteApps
 import com.zyke.message.domain.suite.SuiteLink
 import com.zyke.message.domain.suite.SuiteNavigator
 import com.zyke.message.domain.suite.SuiteOpenResult
+import com.zyke.message.domain.suite.SuitePackages
 import com.zyke.message.domain.suite.SuiteRoute
 import com.zyke.message.domain.suite.SuiteRouting
-import com.zyke.message.presentation.MainActivity
 import com.zyke.message.presentation.dialer.WhatsAppLauncher
 
 /**
  * Opens a [SuiteLink] or a suite app: the phone-side [SuiteNavigator], installed by the `Application` as `AppSuiteNavigator`. It asks
- * [SuiteRouting] which app owns the link, then starts an explicit intent to that app's activity (see [SuiteIntents]), the phone's own
- * app when the owner is not ready ([SuiteSystemIntents]), or the WhatsApp chat the way the dialer widget does. It starts nothing on its
- * own (only a tap calls it), never throws, and logs nothing about the link. Docs: docs/SUITE.md, section 5.
+ * [SuiteRouting] which app owns the link, then starts that app's activity: directly when this app holds it ([SuiteIntents]), through the
+ * link door of the Zyke app that holds it otherwise ([SuiteIntents.doorIntent], see [SuitePackages]), and the phone's own app when that
+ * Zyke app is not installed or the owner is not ready ([SuiteSystemIntents]); or the WhatsApp chat the way the dialer widget does. It
+ * starts nothing on its own (only a tap calls it), never throws, and logs nothing about the link. Docs: docs/SUITE.md, section 5.
  */
 class SuiteLauncher(context: Context) : SuiteNavigator {
     private val context: Context = context.applicationContext ?: context
 
     override fun open(link: SuiteLink): SuiteOpenResult = when (val route = SuiteRouting.route(link)) {
-        is SuiteRoute.InSuite -> started(inSuiteIntent(route), SuiteOpenResult.OPENED_IN_SUITE)
-        is SuiteRoute.OnPhone -> started(SuiteSystemIntents.forLink(route.link), SuiteOpenResult.OPENED_ON_PHONE)
+        is SuiteRoute.InSuite -> when {
+            start(inSuiteIntent(route.app, route.link)) -> SuiteOpenResult.OPENED_IN_SUITE
+            else -> started(onPhone(route.link), SuiteOpenResult.OPENED_ON_PHONE)
+        }
+        is SuiteRoute.OnPhone -> started(onPhone(route.link), SuiteOpenResult.OPENED_ON_PHONE)
         is SuiteRoute.WhatsAppChat -> whatsApp(route.digits)
     }
 
     override fun openApp(app: SuiteApps): SuiteOpenResult {
         if (!app.ready) return SuiteOpenResult.UNAVAILABLE
-        val intent = if (app == SuiteApps.MESSAGES) Intent(context, MainActivity::class.java) else SuiteIntents.intentFor(context, app)
-        return started(intent, SuiteOpenResult.OPENED_IN_SUITE)
+        return if (start(inSuiteIntent(app, null))) SuiteOpenResult.OPENED_IN_SUITE else SuiteOpenResult.UNAVAILABLE
     }
 
     override fun openAccountSettings(): Boolean =
         start(SuiteSystemIntents.accounts()) || start(SuiteSystemIntents.settings())
 
-    private fun inSuiteIntent(route: SuiteRoute.InSuite): Intent? = when (val link = route.link) {
-        is SuiteLink.Message -> Intent(context, MainActivity::class.java).setAction(MessageLinks.ACTION_COMPOSE)
-            .putExtra(MessageLinks.EXTRA_COMPOSE_TO, link.number).putExtra(MessageLinks.EXTRA_COMPOSE_BODY, "")
-            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        else -> SuiteIntents.intentFor(context, route.app, link)
+    /** [app]'s own activity when this app holds it, else the door of the Zyke app that does (a missing app's door does not resolve). */
+    private fun inSuiteIntent(app: SuiteApps, link: SuiteLink?): Intent? = when {
+        !SuitePackages.isLocal(app, context.packageName) -> SuiteIntents.doorIntent(app, link)
+        app == SuiteApps.MESSAGES -> SuiteIntents.messagesIntent(context, link)
+        else -> SuiteIntents.intentFor(context, app, link)
+    }
+
+    /** The phone's own app for [link]; a message with Zyke Message missing goes to whichever app the phone uses for texts. */
+    private fun onPhone(link: SuiteLink): Intent? = when (link) {
+        is SuiteLink.Message -> Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", link.number, null))
+        else -> SuiteSystemIntents.forLink(link)
     }
 
     private fun whatsApp(digits: String): SuiteOpenResult {
@@ -52,9 +61,9 @@ class SuiteLauncher(context: Context) : SuiteNavigator {
     }
 
     private fun started(intent: Intent?, success: SuiteOpenResult): SuiteOpenResult =
-        if (intent != null && start(intent)) success else SuiteOpenResult.UNAVAILABLE
+        if (start(intent)) success else SuiteOpenResult.UNAVAILABLE
 
-    private fun start(intent: Intent): Boolean = try {
+    private fun start(intent: Intent?): Boolean = intent != null && try {
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         true
     } catch (_: ActivityNotFoundException) {
