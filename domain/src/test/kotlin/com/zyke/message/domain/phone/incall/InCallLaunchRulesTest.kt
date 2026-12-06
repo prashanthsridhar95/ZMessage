@@ -67,8 +67,10 @@ class InCallLaunchRulesTest {
     @Test fun theSpeakerButtonTurnsTheSpeakerOnOrBackToTheBestQuietRoute() {
         val bt = CallAudioRoute.Bluetooth("Buds")
         assertEquals(CallAudioRoute.Speaker, AudioRoutes.toggleSpeaker(CallAudioState(route = CallAudioRoute.Earpiece)))
-        assertEquals(CallAudioRoute.Speaker, AudioRoutes.toggleSpeaker(CallAudioState(route = bt, available = listOf(bt, CallAudioRoute.Speaker))))
-        assertEquals(bt, AudioRoutes.toggleSpeaker(CallAudioState(CallAudioRoute.Speaker, listOf(CallAudioRoute.Earpiece, CallAudioRoute.Speaker, bt))))
+        val onBluetooth = CallAudioState(route = bt, available = listOf(bt, CallAudioRoute.Speaker))
+        assertEquals(CallAudioRoute.Speaker, AudioRoutes.toggleSpeaker(onBluetooth))
+        val onSpeaker = CallAudioState(CallAudioRoute.Speaker, listOf(CallAudioRoute.Earpiece, CallAudioRoute.Speaker, bt))
+        assertEquals(bt, AudioRoutes.toggleSpeaker(onSpeaker))
         assertEquals(CallAudioRoute.Earpiece, AudioRoutes.toggleSpeaker(CallAudioState(CallAudioRoute.Speaker)))
         assertEquals("Unmute", InCallNotificationText.muteLabel(true))
         assertEquals("Speaker off", InCallNotificationText.speakerLabel(true))

@@ -37,7 +37,8 @@ object InCallLaunchRules {
             InCallNotificationPlan(incoming = front, ongoing = ongoing, audio = snapshot.audio.takeIf { ongoing != null })
         } else {
             InCallNotificationPlan(
-                incoming = behind?.takeIf { it.isRinging }, incomingWaiting = behind?.isRinging == true, ongoing = front, audio = snapshot.audio
+                incoming = behind?.takeIf { it.isRinging }, incomingWaiting = behind?.isRinging == true,
+                ongoing = front, audio = snapshot.audio
             )
         }
     }
