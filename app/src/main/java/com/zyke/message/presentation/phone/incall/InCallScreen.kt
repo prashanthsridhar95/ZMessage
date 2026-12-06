@@ -1,15 +1,5 @@
 package com.zyke.message.presentation.phone.incall
 
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.statusBars
-import android.graphics.Bitmap
-import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import com.zyke.message.presentation.theme.PhotoScrim
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -29,17 +19,20 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,7 +51,6 @@ import com.zyke.message.domain.phone.incall.CallInfo
 import com.zyke.message.domain.phone.incall.CallPhase
 import com.zyke.message.domain.phone.incall.DefaultPhoneCopy
 import com.zyke.message.domain.phone.incall.InCallRules
-import com.zyke.message.domain.suite.SuiteApps
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.motion.Motion
 import com.zyke.message.presentation.motion.rememberMotion
@@ -68,7 +60,6 @@ import com.zyke.message.presentation.phone.incall.InCallContract.Intent
 import com.zyke.message.presentation.phone.incall.InCallContract.State
 import com.zyke.message.presentation.suite.SuiteExpand
 import com.zyke.message.presentation.suite.SuiteMetrics
-import com.zyke.message.presentation.suite.SuiteOnPhoto
 import com.zyke.message.presentation.suite.SuiteTheme
 import com.zyke.message.presentation.suite.SuiteType
 import com.zyke.message.presentation.suite.rememberSuitePhoto
@@ -112,15 +103,7 @@ fun InCallScreen(state: State, onIntent: (Intent) -> Unit, modifier: Modifier = 
     Box(modifier.fillMaxSize().background(SuiteTheme.colors.paper)) {
         if (call != null) {
             val photo = rememberCallPhoto(state, call)
-            if (photo != null) {
-                CallPhotoScreen(photo) { photoBottom ->
-                    SuiteOnPhoto(SuiteApps.PHONE) {
-                        Box(Modifier.fillMaxSize().screenEnter()) { CallBody(state, call, onIntent, onPhoto = true, photoBottom) }
-                    }
-                }
-            } else {
-                Box(Modifier.fillMaxSize().screenEnter()) { CallBody(state, call, onIntent, onPhoto = false) }
-            }
+            Box(Modifier.fillMaxSize().screenEnter()) { CallBody(state, call, onIntent, photo) }
             CallPanels(state, call, onIntent)
         }
     }
@@ -142,56 +125,29 @@ private fun rememberCallPhoto(state: State, call: CallInfo): ImageBitmap? {
 private const val FULL_PHOTO_MIN_PX = 320
 
 /**
- * The caller's picture, whole: never zoomed or cut. It is fitted into the top of the screen (the full width for a square or landscape
- * picture, less for a tall one, so the name and the controls always keep their room below), and the rest of the screen is the same
- * picture softened and dimmed, so a tall picture's sides and the space under it are its own colours rather than a blank. The picture's
- * lower edge fades into that background, where the name sits; a light shade at the very top keeps the clock readable. [content] gets the
- * height from the top of the screen at which the picture ends.
+ * The caller's picture, whole: never zoomed or cut. A rounded card on the call screen's own background, as large as the space between the
+ * top and the name allows, keeping the picture's shape (a tall picture is narrower, a wide one shorter), centred. Answered, it gives way
+ * as the controls take their room.
  */
 @Composable
-private fun CallPhotoScreen(photo: ImageBitmap, content: @Composable (photoBottom: Dp) -> Unit) {
-    // The soft background: the picture shrunk to a few pixels and stretched back with smooth filtering, which reads as a blur at no cost
-    // (a real blur is too heavy for a weak phone).
-    val soft = remember(photo) { softened(photo) }
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+private fun CallPhotoCard(photo: ImageBitmap, modifier: Modifier) {
+    BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         val aspect = photo.width.toFloat() / photo.height
-        val room = (maxHeight - CONTROLS_ROOM).coerceAtLeast(maxHeight * MIN_PHOTO_SHARE)
-        val photoHeight = minOf(maxWidth / aspect, room)
-        Image(soft, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, filterQuality = FilterQuality.Low)
-        Box(Modifier.fillMaxSize().background(PhotoScrim.backdrop))
-        Box(Modifier.fillMaxWidth().height(photoHeight).screenEnter()) {
-            Image(photo, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit, alignment = Alignment.Center)
-            Box(Modifier.fillMaxWidth().height(TOP_SHADE).background(PhotoScrim.topShade))
-            Box(Modifier.fillMaxWidth().height(photoHeight * FADE_SHARE).align(Alignment.BottomCenter).background(PhotoScrim.lowerFade))
-        }
-        content(photoHeight)
+        val width = minOf(maxWidth, maxHeight * aspect)
+        Image(
+            photo, null, Modifier.size(width, width / aspect).clip(RoundedCornerShape(PHOTO_CORNER)),
+            contentScale = ContentScale.Fit
+        )
     }
 }
 
-/** [photo] at a few pixels across, for the stretched background; the picture itself when it cannot be shrunk. */
-private fun softened(photo: ImageBitmap): ImageBitmap = try {
-    val wide = SOFT_PX
-    val high = (SOFT_PX * photo.height / photo.width.coerceAtLeast(1)).coerceAtLeast(1)
-    Bitmap.createScaledBitmap(photo.asAndroidBitmap(), wide, high, true).asImageBitmap()
-} catch (_: RuntimeException) {
-    photo
-}
-
-/** What the name, the state and the controls of a call need under the picture; the picture gives way to them on a shorter screen. */
-private val CONTROLS_ROOM = 430.dp
-private const val MIN_PHOTO_SHARE = 0.3f
-private const val SOFT_PX = 12
-private val TOP_SHADE = 96.dp
-private const val FADE_SHARE = 0.3f
-
-/** How far the name may rise into the picture's faded lower edge. */
-private val NAME_OVER_PHOTO = 40.dp
+private val PHOTO_CORNER = 28.dp
 
 @Composable
-private fun CallBody(state: State, call: CallInfo, onIntent: (Intent) -> Unit, onPhoto: Boolean, photoBottom: Dp? = null) {
+private fun CallBody(state: State, call: CallInfo, onIntent: (Intent) -> Unit, photo: ImageBitmap?) {
     BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), contentAlignment = Alignment.TopCenter) {
         if (maxHeight >= TallScreen) {
-            TallCallBody(state, call, onIntent, if (maxHeight >= RoomyScreen) BigAvatar else SmallAvatar, onPhoto, photoBottom)
+            TallCallBody(state, call, onIntent, if (maxHeight >= RoomyScreen) BigAvatar else SmallAvatar, photo)
         } else {
             ShortCallBody(state, call, onIntent, maxHeight)
         }
@@ -213,31 +169,27 @@ private const val RISE_FRACTION = 4
 private const val ENTER_DELAY_MS = 60
 
 @Composable
-private fun TallCallBody(
-    state: State, call: CallInfo, onIntent: (Intent) -> Unit, avatar: Dp, onPhoto: Boolean, photoBottom: Dp? = null
-) {
-    val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+private fun TallCallBody(state: State, call: CallInfo, onIntent: (Intent) -> Unit, avatar: Dp, photo: ImageBitmap?) {
     Column(
         Modifier.widthIn(max = CallContentWidth).fillMaxSize().padding(horizontal = SuiteMetrics.gutter, vertical = Spacing.lg),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         if (state.demo) CallDemoBadge()
         SuiteExpand(state.waiting != null) { state.waiting?.let { WaitingBanner(it, onIntent) } }
-        // Over the caller's picture the name starts at its faded lower edge, so the face is never covered; else it sits in the upper third.
-        if (photoBottom != null) {
-            Spacer(Modifier.height((photoBottom - statusBar - Spacing.lg - NAME_OVER_PHOTO).coerceAtLeast(0.dp)))
+        if (photo != null) {
+            // The whole picture takes the free space above the name; the name, number and state stay together under it.
+            CallPhotoCard(photo, Modifier.padding(top = Spacing.sm).weight(1f))
         } else {
             Spacer(Modifier.weight(IDENTITY_ABOVE))
+            // Answered, the picture settles a size smaller with a small spring, as the controls rise under it.
+            val ringing = InCallRules.phase(call) == CallPhase.INCOMING
+            val motion = rememberMotion()
+            val scale by animateFloatAsState(if (ringing) 1f else CONNECTED_SCALE, motion.lively(), label = "avatar-settle")
+            Box(Modifier.graphicsLayer { scaleX = scale; scaleY = scale }) { CallAvatar(state, call, avatar) }
         }
-        // Answered, the picture settles a size smaller with a small spring, as the controls rise under it.
-        val ringing = InCallRules.phase(call) == CallPhase.INCOMING
-        val motion = rememberMotion()
-        val scale by animateFloatAsState(if (ringing) 1f else CONNECTED_SCALE, motion.lively(), label = "avatar-settle")
-        // Over the caller's full picture the round one would repeat it: the name leads instead.
-        if (!onPhoto) Box(Modifier.graphicsLayer { scaleX = scale; scaleY = scale }) { CallAvatar(state, call, avatar) }
         CallTitle(call, state.now, Modifier.padding(top = Spacing.sm, bottom = Spacing.md), saved = state.saved(call))
         CallExtras(state, call, onIntent)
-        Spacer(Modifier.weight(1f))
+        if (photo != null) Spacer(Modifier.height(Spacing.lg)) else Spacer(Modifier.weight(1f))
         PhaseControls(state, call, onIntent)
     }
 }
