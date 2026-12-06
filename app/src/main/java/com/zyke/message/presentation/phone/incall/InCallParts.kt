@@ -108,10 +108,12 @@ private fun CallControlGrid(state: State, call: CallInfo, onIntent: (Intent) -> 
                     "Keypad", SuiteIcons.Keypad, { onIntent(Intent.OpenPanel(Panel.KEYPAD)) }, Modifier.weight(1f),
                     enabled = actions.keypad, description = "Open the keypad", enterIndex = 1
                 )
+                val chooser = AudioRoutes.needsChooser(audio)
                 CallControl(
-                    routeLabel(audio.route), routeIcon(audio.route),
-                    { onIntent(if (AudioRoutes.needsChooser(audio)) Intent.OpenPanel(Panel.AUDIO) else Intent.ToggleSpeaker) },
-                    Modifier.weight(1f), on = audio.route == CallAudioRoute.Speaker, enabled = actions.audio,
+                    routeLabel(audio.route, chooser), routeButtonIcon(audio.route, chooser),
+                    { onIntent(if (chooser) Intent.OpenPanel(Panel.AUDIO) else Intent.ToggleSpeaker) },
+                    // Lit whenever the sound is not in the earpiece: on the speaker, a Bluetooth device or a headset, as Google's Phone does.
+                    Modifier.weight(1f), on = audio.route != CallAudioRoute.Earpiece, enabled = actions.audio,
                     description = "Sound output, now ${AudioRoutes.label(audio.route)}", enterIndex = 2
                 )
             }
@@ -180,17 +182,21 @@ private enum class ThirdControl {
     }
 }
 
+/** The glyph of a place the sound can go: the phone's earpiece, the speaker, a Bluetooth device or a headset. */
 internal fun routeIcon(route: CallAudioRoute): Int = when (route) {
-    CallAudioRoute.Speaker, CallAudioRoute.Earpiece -> R.drawable.ic_incall_speaker_24
+    CallAudioRoute.Earpiece -> R.drawable.ic_phone_call_24
+    CallAudioRoute.Speaker -> R.drawable.ic_incall_speaker_24
     is CallAudioRoute.Bluetooth -> R.drawable.ic_incall_bluetooth_24
     CallAudioRoute.Wired -> R.drawable.ic_incall_headset_24
 }
 
-/** The sound button says what it switches to: Speaker on the phone itself (lit while on), the device's name otherwise. */
-internal fun routeLabel(route: CallAudioRoute): String = when (route) {
-    CallAudioRoute.Speaker, CallAudioRoute.Earpiece -> "Speaker"
-    else -> AudioRoutes.label(route)
-}
+/** The sound button's glyph: a plain Speaker toggle shows the speaker; with a list to choose from, where the sound is now. */
+internal fun routeButtonIcon(route: CallAudioRoute, chooser: Boolean): Int =
+    if (!chooser && route == CallAudioRoute.Earpiece) R.drawable.ic_incall_speaker_24 else routeIcon(route)
+
+/** The sound button's word: Speaker for the plain toggle; with a list to choose from, where the sound is now (Phone, Speaker, the device). */
+internal fun routeLabel(route: CallAudioRoute, chooser: Boolean): String =
+    if (!chooser && route == CallAudioRoute.Earpiece) "Speaker" else AudioRoutes.label(route)
 
 /** The call on hold behind the one in front, with Swap when the phone allows it. */
 @Composable

@@ -35,6 +35,12 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
+import com.zyke.message.domain.contacts.ContactSummary
+import com.zyke.message.domain.contacts.ContactsReader
+import com.zyke.message.domain.contacts.Contact
+import com.zyke.message.domain.contacts.ContactGroup
+import com.zyke.message.domain.contacts.ContactAccount
+import com.zyke.message.domain.suite.SuiteLinks
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -52,6 +58,23 @@ private class FakeLog(entries: List<CallLogEntry>) : CallLogRepository {
     override suspend fun clear(): Boolean { cleared = true; all.value = emptyList(); return true }
     override suspend fun delete(ids: List<Long>): Boolean { deleted = ids; all.value = all.value.filter { it.id !in ids }; return true }
     override suspend fun markSeen() { seen = true }
+}
+
+/** A contacts provider whose saved numbers the test changes; [lookups] counts how often History asked. */
+private class FakeContacts(var saved: Map<String, ContactSummary>) : ContactsReader {
+    var lookups = 0
+    override fun observeContacts(): Flow<List<ContactSummary>> = MutableStateFlow(emptyList())
+    override fun observeFavourites(): Flow<List<ContactSummary>> = MutableStateFlow(emptyList())
+    override suspend fun search(query: String, limit: Int): List<ContactSummary> = emptyList()
+    override suspend fun get(id: Long): Contact? = null
+    override suspend fun getByLookupKey(lookupKey: String): Contact? = null
+    override suspend fun findByNumber(number: String): ContactSummary? = saved[number]
+    override suspend fun groups(): List<ContactGroup> = emptyList()
+    override suspend fun accounts(): List<ContactAccount> = emptyList()
+    override suspend fun findByNumbers(numbers: List<String>): Map<String, ContactSummary> {
+        lookups++
+        return numbers.mapNotNull { n -> saved[n]?.let { n to it } }.toMap()
+    }
 }
 
 private class FakePlacer(var capability: CallCapability) : CallPlacer {
@@ -78,7 +101,8 @@ class PhoneViewModelTest {
 
     private class Rig(
         entries: List<CallLogEntry>, grants: Set<SuitePermission>, capability: CallCapability,
-        val dismissals: CallBackDismissals = InMemoryCallBackDismissals()
+        val dismissals: CallBackDismissals = InMemoryCallBackDismissals(),
+        contacts: ContactsReader = NoContactsRepository
     ) {
         val log = FakeLog(entries)
         val placer = FakePlacer(capability)
@@ -86,7 +110,7 @@ class PhoneViewModelTest {
         val system = InMemoryPhoneSystem(grants.toMutableSet())
         val prefs = InMemoryDialerPreferences(iso = "IN")
         val vm = PhoneViewModel(
-            log, NoContactsRepository,
+            log, contacts,
             PhoneDependencies(placer, navigator, prefs, system, demo = false, installedApps = { listOf(WhatsAppApp.WHATSAPP) }, showRationale = { false },
                 dismissals = dismissals),
             null, "in", "IN", clock = { 1_800_000_000_000L }
@@ -165,6 +189,25 @@ class PhoneViewModelTest {
         rig.vm.onIntent(Intent.MessageTyped)
         rig.vm.onIntent(Intent.SaveTyped)
         assertEquals(listOf<SuiteLink>(SuiteLink.Message("9876543210"), SuiteLink.NewContact("9876543210", null)), rig.navigator.opened)
+    }
+
+    @Test fun comingBackToTheAppKeepsSavedNamesAndPictures_andPicksUpAContactSavedMeanwhile() {
+        val asha = ContactSummary(7, "k7", "Asha", hasPhoto = true, primaryNumber = "9876543210")
+        val contacts = FakeContacts(mapOf("9876543210" to asha))
+        val rig = Rig(listOf(entry(1, "9876543210", CallType.INCOMING), entry(2, "1112223334", CallType.MISSED)),
+            setOf(SuitePermission.READ_CALL_LOG), CallCapability.DIRECT, contacts = contacts)
+        fun owner(number: String) = SuiteLinks.numberKey(number)?.let { rig.vm.state.value.recents.contacts[it] }
+        assertEquals(asha, owner("9876543210"))
+        assertNull(owner("1112223334"))
+        // Saved elsewhere while the app was in the background (another account, the Contacts app): the next return finds it.
+        val ravi = ContactSummary(8, "k8", "Ravi", hasPhoto = true, primaryNumber = "1112223334")
+        contacts.saved = contacts.saved + ("1112223334" to ravi)
+        rig.vm.onIntent(Intent.Refresh)
+        // Every return keeps the saved names and pictures (it once cleared them, and every row offered "Add contact").
+        assertEquals(asha, owner("9876543210"))
+        assertEquals(ravi, owner("1112223334"))
+        rig.vm.onIntent(Intent.Refresh)
+        assertEquals(asha, owner("9876543210"))
     }
 
     @Test fun anUnreadableLogShowsNothingUntilTheCallLogIsAllowed() {

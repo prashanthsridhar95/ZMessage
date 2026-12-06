@@ -9,6 +9,8 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.Person
 import com.zyke.message.R
+import com.zyke.message.domain.phone.incall.CallAudioRoute
+import com.zyke.message.domain.phone.incall.CallAudioState
 import com.zyke.message.domain.phone.incall.CallInfo
 import com.zyke.message.domain.phone.incall.CallState
 import com.zyke.message.domain.phone.incall.CallText
@@ -19,7 +21,7 @@ import com.zyke.message.domain.phone.incall.InCallNotificationText
 /**
  * The two call notifications, thin: the words come from [InCallNotificationText] and which ones exist from the domain's plan. An incoming call
  * is a high-importance notification with Answer and Decline and a full-screen intent that opens the in-call screen when the phone is locked
- * (Android shows it as a heads-up while the phone is in use); an ongoing call has Hang up and a running timer, and is the call service's
+ * (Android shows it as a heads-up while the phone is in use); an ongoing call has Mute, Speaker, Hang up and a running timer, and is the call service's
  * foreground notification ([foreground]), the way Google's Phone app shows it: Android 12 and later posts a call-style notification only for a
  * foreground service or with a full-screen intent, and refuses it otherwise (the reason the ongoing call once never showed). Whenever Android
  * refuses the call style, the plain notification is posted instead. A notification is posted only for a call the phone reports, and never
@@ -62,9 +64,9 @@ internal class InCallNotifier(context: Context, private val foreground: (Int, an
         if (live == null) {
             foreground(ID_ONGOING, null)
             manager.cancel(ID_ONGOING)
-        } else if (!foreground(ID_ONGOING, ongoing(live, styled = true))) {
+        } else if (!foreground(ID_ONGOING, ongoing(live, plan.audio, styled = true))) {
             // Android did not let the service run in the foreground: the plain notification, which needs no foreground service.
-            post(ID_ONGOING) { styled -> ongoing(live, styled) }
+            post(ID_ONGOING) { styled -> ongoing(live, plan.audio, styled) }
         }
     }
 
@@ -109,7 +111,7 @@ internal class InCallNotifier(context: Context, private val foreground: (Int, an
         return finish(builder, style)
     }
 
-    private fun ongoing(call: CallInfo, styled: Boolean): android.app.Notification {
+    private fun ongoing(call: CallInfo, audio: CallAudioState?, styled: Boolean): android.app.Notification {
         val text = InCallNotificationText.forCall(call, waiting = false)
         val open = screen(REQ_OPEN_ONGOING, call, answer = false)
         val hangUp = action(REQ_HANG_UP, InCallIntents.ACTION_HANG_UP, call)
@@ -119,6 +121,18 @@ internal class InCallNotifier(context: Context, private val foreground: (Int, an
         } else {
             builder.setShowWhen(false)
         }
+        // Mute and Speaker, as on Google's Phone app: the call style puts them before Hang up; the plain one lists all three.
+        val sound = audio ?: CallAudioState()
+        if (call.canMute) {
+            builder.addAction(
+                if (sound.muted) R.drawable.ic_incall_mic_off_24 else R.drawable.ic_incall_mic_24,
+                InCallNotificationText.muteLabel(sound.muted), action(REQ_MUTE, InCallIntents.ACTION_MUTE, call)
+            )
+        }
+        builder.addAction(
+            R.drawable.ic_incall_speaker_24, InCallNotificationText.speakerLabel(sound.route == CallAudioRoute.Speaker),
+            action(REQ_SPEAKER, InCallIntents.ACTION_SPEAKER, call)
+        )
         val style = if (styled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             NotificationCompat.CallStyle.forOngoingCall(person(call), hangUp)
         } else {
@@ -180,6 +194,8 @@ internal class InCallNotifier(context: Context, private val foreground: (Int, an
         const val REQ_DECLINE = 3
         const val REQ_OPEN_ONGOING = 4
         const val REQ_HANG_UP = 5
+        const val REQ_MUTE = 6
+        const val REQ_SPEAKER = 7
         const val PENDING_FLAGS = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         const val IN_CALL_ACTIVITY = "com.zyke.message.presentation.phone.incall.InCallActivity"
     }

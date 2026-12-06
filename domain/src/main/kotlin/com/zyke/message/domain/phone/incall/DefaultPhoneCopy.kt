@@ -45,6 +45,16 @@ object InCallNotificationText {
     private const val ANSWER = "Answer"
     private const val DECLINE = "Decline"
     private const val HANG_UP = "Hang up"
+    private const val MUTE = "Mute"
+    private const val UNMUTE = "Unmute"
+    private const val SPEAKER = "Speaker"
+    private const val SPEAKER_OFF = "Speaker off"
+
+    /** The ongoing call's microphone button: what a tap does. */
+    fun muteLabel(muted: Boolean): String = if (muted) UNMUTE else MUTE
+
+    /** The ongoing call's speaker button: what a tap does. */
+    fun speakerLabel(onSpeaker: Boolean): String = if (onSpeaker) SPEAKER_OFF else SPEAKER
 
     /** The notification for the call in front: who, and what is going on (no timer: the notification shows its own chronometer). */
     fun forCall(call: CallInfo, waiting: Boolean): CallNotificationText {

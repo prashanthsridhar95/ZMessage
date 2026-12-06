@@ -2,13 +2,15 @@ package com.zyke.message.domain.phone.incall
 
 /**
  * What the call notifications should be after a change: an incoming one (a call that is ringing, with Answer and Decline) and an ongoing one
- * (the call being talked on, with Hang up). Both null means nothing is posted. [incomingWaiting] is true when the ringing call is a second
+ * (the call being talked on, with Mute, Speaker and Hang up). Both null means nothing is posted. [incomingWaiting] is true when the ringing call is a second
  * call while another is in front.
  */
 data class InCallNotificationPlan(
     val incoming: CallInfo? = null,
     val incomingWaiting: Boolean = false,
-    val ongoing: CallInfo? = null
+    val ongoing: CallInfo? = null,
+    /** The sound while there is an [ongoing] call, so its Mute and Speaker buttons follow a change made anywhere. */
+    val audio: CallAudioState? = null
 )
 
 /** When the in-call screen is brought up and what the notifications are, as pure rules so the service only carries them out. */
@@ -31,9 +33,12 @@ object InCallLaunchRules {
         val front = snapshot.primary?.takeIf { it.isLive } ?: return InCallNotificationPlan()
         val behind = snapshot.secondary
         return if (front.isRinging) {
-            InCallNotificationPlan(incoming = front, ongoing = behind?.takeIf { !it.isRinging })
+            val ongoing = behind?.takeIf { !it.isRinging }
+            InCallNotificationPlan(incoming = front, ongoing = ongoing, audio = snapshot.audio.takeIf { ongoing != null })
         } else {
-            InCallNotificationPlan(incoming = behind?.takeIf { it.isRinging }, incomingWaiting = behind?.isRinging == true, ongoing = front)
+            InCallNotificationPlan(
+                incoming = behind?.takeIf { it.isRinging }, incomingWaiting = behind?.isRinging == true, ongoing = front, audio = snapshot.audio
+            )
         }
     }
 }
@@ -44,6 +49,10 @@ object InCallIntents {
 
     const val ACTION_DECLINE = PREFIX + "DECLINE"
     const val ACTION_HANG_UP = PREFIX + "HANG_UP"
+
+    /** The ongoing call notification's toggles: mute or unmute the microphone, and the speaker on or off ([AudioRoutes.toggleSpeaker]). */
+    const val ACTION_MUTE = PREFIX + "MUTE"
+    const val ACTION_SPEAKER = PREFIX + "SPEAKER"
     const val EXTRA_CALL_ID = PREFIX + "CALL_ID"
 
     /** On the screen's intent: answer this call as soon as the screen is up (the notification's Answer button). */

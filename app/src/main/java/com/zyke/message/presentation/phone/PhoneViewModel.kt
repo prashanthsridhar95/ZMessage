@@ -34,6 +34,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * The state holder of Zyke Phone: Home (favourites, call-backs, search), the dial pad with its contact suggestions, History from the call
@@ -57,7 +59,10 @@ class PhoneViewModel(
     private val line = PhoneLineActions(deps, { reduce(it) }, { emitEffect(it) })
     private var entries: List<CallLogEntry> = emptyList()
     private var allContacts: List<ContactSummary> = emptyList()
-    private val resolved = HashMap<String, ContactSummary?>()
+    /** The saved contact behind each number of the log (by `SuiteLinks.numberKey`), and the numbers last found to be nobody's. */
+    private val resolved = HashMap<String, ContactSummary>()
+    private val misses = HashSet<String>()
+    private val resolving = Mutex()
     private var logJob: Job? = null
     private var suggestJob: Job? = null
     private var searchJob: Job? = null
@@ -69,9 +74,9 @@ class PhoneViewModel(
         collect(contacts.observeContacts()) { list ->
             allContacts = list
             updateSuggestions()
-            // A contact saved, edited or synced since the log was read: look every number up again, so its rows stop offering "Add contact".
-            resolved.clear()
-            resolveNames(entries)
+            // A contact saved, edited or synced since the log was read: look every number up again, so its rows stop offering "Add contact"
+            // and pick up a new picture. The rows keep what they had until the new answer is in, so nothing blinks.
+            resolveNames(entries, fresh = true)
             rebuild()
         }
         collect(contacts.observeFavourites()) { list -> reduce { copy(favourites = list) }; rebuild() }
@@ -212,21 +217,36 @@ class PhoneViewModel(
         }
     }
 
-    private suspend fun resolveNames(list: List<CallLogEntry>) {
-        val missing = list.map { it.number }.filter { it.isNotBlank() && SuiteLinks.numberKey(it) !in resolved }.distinct()
-        if (missing.isEmpty()) return
-        // A failed read caches nothing: the numbers are asked again on the next change, not marked "nobody's" for good.
-        val found = runCatching { contacts.findByNumbers(missing) }.getOrNull() ?: return
-        for (number in missing) {
+    /**
+     * Finds the saved contact (name, picture) behind the log's numbers. [fresh] asks about every number again (contacts changed, the app came
+     * back to the front, a permission may have been granted); otherwise only numbers never asked about. A number found to be nobody's is asked
+     * again on the next fresh pass, never written off for good, and a failed read changes nothing. One pass at a time.
+     */
+    private suspend fun resolveNames(list: List<CallLogEntry>, fresh: Boolean = false) = resolving.withLock {
+        val numbers = list.map { it.number }.filter { SuiteLinks.numberKey(it) != null }.distinct()
+        val ask = if (fresh) numbers else numbers.filter { number ->
+            val key = SuiteLinks.numberKey(number) ?: return@filter false
+            key !in resolved && key !in misses
+        }
+        if (ask.isEmpty()) return@withLock
+        val found = runCatching { contacts.findByNumbers(ask) }.getOrNull() ?: return@withLock
+        for (number in ask) {
             val key = SuiteLinks.numberKey(number) ?: continue
-            resolved[key] = found[number]
+            val owner = found[number]
                 ?: found.entries.firstOrNull { SuiteLinks.sameNumber(it.key, number) }?.value
                 ?: allContacts.firstOrNull { c -> c.primaryNumber?.let { SuiteLinks.sameNumber(it, number) } == true }
+            if (owner != null) {
+                resolved[key] = owner
+                misses.remove(key)
+            } else {
+                resolved.remove(key)
+                misses.add(key)
+            }
         }
     }
 
     private fun rebuild() {
-        val names = resolved.entries.mapNotNull { (key, value) -> value?.let { key to it } }.toMap()
+        val names: Map<String, ContactSummary> = HashMap(resolved)
         val now = clock()
         val where = zone()
         reduce { PhoneState.withLog(this, entries, names, now, where) }
@@ -235,8 +255,16 @@ class PhoneViewModel(
     private fun refreshAccess() {
         val before = currentState().access
         actions.refresh()
-        resolved.clear()
-        if (before.canReadLog != currentState().access.canReadLog) startLog() else rebuild()
+        if (before.canReadLog != currentState().access.canReadLog) {
+            startLog()
+        } else {
+            // Back in front: a contact may have been saved or given a picture elsewhere, or contacts access granted. Look again, keeping
+            // what the rows show until the answer is in (clearing first left every row without its name and picture, offering "Add contact").
+            viewModelScope.launch {
+                resolveNames(entries, fresh = true)
+                rebuild()
+            }
+        }
     }
 
     // ---- search

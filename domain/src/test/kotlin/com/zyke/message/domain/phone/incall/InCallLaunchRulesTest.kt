@@ -55,6 +55,25 @@ class InCallLaunchRulesTest {
         assertEquals("held", plan.ongoing?.id)
     }
 
+    @Test fun theOngoingCallCarriesTheSoundSoMuteAndSpeakerFollowIt() {
+        val audio = CallAudioState(route = CallAudioRoute.Speaker, muted = true)
+        val plan = InCallLaunchRules.plan(InCallSnapshot(listOf(call("a", CallState.Active)), audio))
+        assertEquals(audio, plan.audio)
+        // A change of sound is a change of plan, so the notification is posted again with the new buttons.
+        assertTrue(plan != InCallLaunchRules.plan(InCallSnapshot(listOf(call("a", CallState.Active)), audio.copy(muted = false))))
+        assertNull(InCallLaunchRules.plan(InCallSnapshot(listOf(call("r", CallState.Ringing, CallDirection.INCOMING)), audio)).audio)
+    }
+
+    @Test fun theSpeakerButtonTurnsTheSpeakerOnOrBackToTheBestQuietRoute() {
+        val bt = CallAudioRoute.Bluetooth("Buds")
+        assertEquals(CallAudioRoute.Speaker, AudioRoutes.toggleSpeaker(CallAudioState(route = CallAudioRoute.Earpiece)))
+        assertEquals(CallAudioRoute.Speaker, AudioRoutes.toggleSpeaker(CallAudioState(route = bt, available = listOf(bt, CallAudioRoute.Speaker))))
+        assertEquals(bt, AudioRoutes.toggleSpeaker(CallAudioState(CallAudioRoute.Speaker, listOf(CallAudioRoute.Earpiece, CallAudioRoute.Speaker, bt))))
+        assertEquals(CallAudioRoute.Earpiece, AudioRoutes.toggleSpeaker(CallAudioState(CallAudioRoute.Speaker)))
+        assertEquals("Unmute", InCallNotificationText.muteLabel(true))
+        assertEquals("Speaker off", InCallNotificationText.speakerLabel(true))
+    }
+
     @Test fun nothingLiveMeansNoNotification() {
         assertEquals(InCallNotificationPlan(), InCallLaunchRules.plan(InCallSnapshot()))
         assertEquals(InCallNotificationPlan(), InCallLaunchRules.plan(snap(call("a", CallState.Disconnected(DisconnectReason.LOCAL)))))
@@ -69,7 +88,8 @@ class InCallLaunchRulesTest {
 class InCallIntentsTest {
     @Test fun theWordsAreOurOwnAndDistinct() {
         val words = listOf(
-            InCallIntents.ACTION_DECLINE, InCallIntents.ACTION_HANG_UP, InCallIntents.EXTRA_CALL_ID,
+            InCallIntents.ACTION_DECLINE, InCallIntents.ACTION_HANG_UP, InCallIntents.ACTION_MUTE, InCallIntents.ACTION_SPEAKER,
+            InCallIntents.EXTRA_CALL_ID,
             InCallIntents.EXTRA_ANSWER, InCallIntents.EXTRA_DEMO
         )
         assertEquals(words.size, words.toSet().size)

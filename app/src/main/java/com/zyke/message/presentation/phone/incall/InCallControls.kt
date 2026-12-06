@@ -1,6 +1,7 @@
 package com.zyke.message.presentation.phone.incall
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -82,7 +84,7 @@ internal fun CallPebbleButton(
 
 /**
  * One control of an ongoing call (Mute, Keypad, Speaker, Hold, Add call, Merge): a pebble with a glyph and a word under it. [on] fills it with
- * the accent (muted, on hold, speaker on). A control the call cannot use is dimmed and ignores taps but keeps its place, so the grid never shifts.
+ * the app's accent and squares off its corners (muted, on hold, sound away from the earpiece). A control the call cannot use is dimmed and ignores taps but keeps its place, so the grid never shifts.
  */
 @Composable
 internal fun CallControl(
@@ -100,12 +102,14 @@ internal fun CallControl(
     val colors = SuiteTheme.colors
     val motion = rememberMotion()
     val scheme = MaterialTheme.colorScheme
-    val onFill = if (alert) scheme.error else scheme.inverseSurface
-    val onInk = if (alert) scheme.onError else scheme.inverseOnSurface
+    // On is unmistakable, as on Google's Phone app: the app's accent fills the button and the circle squares off into a rounded tile.
+    val onFill = if (alert) scheme.error else colors.accent
+    val onInk = if (alert) scheme.onError else colors.onAccent
     val fill by animateColorAsState(
         if (on) onFill else scheme.surfaceContainerHighest, motion.tween(Motion.QUICK_MS), label = "control-fill"
     )
     val ink by animateColorAsState(if (on) onInk else scheme.onSurface, motion.tween(Motion.QUICK_MS), label = "control-ink")
+    val corner by animateIntAsState(if (on) ON_CORNER_PERCENT else ROUND_PERCENT, motion.snappy(), label = "control-shape")
     val source = remember { MutableInteractionSource() }
     Column(
         modifier.alpha(if (enabled) 1f else DISABLED_ALPHA).heightIn(min = ControlButton)
@@ -116,7 +120,7 @@ internal fun CallControl(
     ) {
         Box(
             Modifier.then(if (enterIndex >= 0) Modifier.popIn(enterIndex) else Modifier)
-                .pressDip(source).size(ControlButton).clip(CircleShape).background(fill).pressRipple(source),
+                .pressDip(source).size(ControlButton).clip(RoundedCornerShape(percent = corner)).background(fill).pressRipple(source),
             contentAlignment = Alignment.Center
         ) {
             // The glyph answers a toggle with a short bounce, so a tap on Mute or Speaker is seen as well as felt.
@@ -124,6 +128,7 @@ internal fun CallControl(
         }
         Text(
             label, style = SuiteType.label, color = colors.ink, textAlign = TextAlign.Center, maxLines = 2,
+            fontWeight = if (on) FontWeight.Bold else null,
             overflow = TextOverflow.Ellipsis
         )
     }
@@ -153,6 +158,9 @@ internal fun ControlRow(modifier: Modifier = Modifier, content: @Composable RowS
         content = content
     )
 }
+
+private const val ROUND_PERCENT = 50
+private const val ON_CORNER_PERCENT = 30
 
 /** The width a panel or a row of the call screen may take on a wide screen. */
 internal val CallContentWidth: Dp = 480.dp
