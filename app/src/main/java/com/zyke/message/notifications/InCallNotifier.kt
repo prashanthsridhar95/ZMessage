@@ -121,18 +121,19 @@ internal class InCallNotifier(context: Context, private val foreground: (Int, an
         } else {
             builder.setShowWhen(false)
         }
-        // Mute and Speaker, as on Google's Phone app: the call style puts them before Hang up; the plain one lists all three.
+        // Speaker first, then Mute, as on Google's Phone app. Some Android versions show only one button beside Hang up in the call style:
+        // that one is Speaker; where there is room, Mute follows. The plain notification lists all three.
         val sound = audio ?: CallAudioState()
+        builder.addAction(
+            R.drawable.ic_incall_speaker_24, InCallNotificationText.speakerLabel(sound.route == CallAudioRoute.Speaker),
+            action(REQ_SPEAKER, InCallIntents.ACTION_SPEAKER, call)
+        )
         if (call.canMute) {
             builder.addAction(
                 if (sound.muted) R.drawable.ic_incall_mic_off_24 else R.drawable.ic_incall_mic_24,
                 InCallNotificationText.muteLabel(sound.muted), action(REQ_MUTE, InCallIntents.ACTION_MUTE, call)
             )
         }
-        builder.addAction(
-            R.drawable.ic_incall_speaker_24, InCallNotificationText.speakerLabel(sound.route == CallAudioRoute.Speaker),
-            action(REQ_SPEAKER, InCallIntents.ACTION_SPEAKER, call)
-        )
         val style = if (styled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             NotificationCompat.CallStyle.forOngoingCall(person(call), hangUp)
         } else {

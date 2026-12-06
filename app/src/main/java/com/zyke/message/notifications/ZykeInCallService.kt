@@ -3,6 +3,7 @@ package com.zyke.message.notifications
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.SystemClock
 import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.CallEndpoint
@@ -42,6 +43,7 @@ class ZykeInCallService : InCallService() {
     private var last = InCallSnapshot()
     private var lastPlan = InCallNotificationPlan()
     private var inForeground = false
+    private var startWindowEnds = 0L
 
     override fun onCreate() {
         super.onCreate()
@@ -116,10 +118,23 @@ class ZykeInCallService : InCallService() {
             lastPlan = plan
             CallGuard.run("notify") { notifier?.update(plan) }
         }
+        startsInTheEarpiece(before, snapshot)
         CallCueRules.cue(before, snapshot)?.let { cue -> CallGuard.run("cue") { vibrator?.play(cue) } }
         if (!snapshot.hasLive) CallGuard.run("proximity-off") { proximity?.set(false) }
         if (InCallLaunchRules.opensForOutgoing(before, snapshot)) openScreen()
         CallGuard.run("recording") { recordingFollows(snapshot) }
+    }
+
+    /**
+     * A call that begins on the speaker the last call left on is moved to the earpiece (or the connected device). The phone reports the
+     * sound a moment after the call, so the first [START_WINDOW_MS] after a call begins are watched, and the move is made once.
+     */
+    private fun startsInTheEarpiece(before: InCallSnapshot, snapshot: InCallSnapshot) {
+        val now = SystemClock.elapsedRealtime()
+        if (!before.hasLive && snapshot.hasLive) startWindowEnds = now + START_WINDOW_MS
+        val route = InCallLaunchRules.startRoute(snapshot, starting = now <= startWindowEnds) ?: return
+        startWindowEnds = 0L
+        CallGuard.run("start-route") { TelecomCallBridge.of(this).setAudioRoute(route) }
     }
 
     /**
@@ -167,6 +182,7 @@ class ZykeInCallService : InCallService() {
     }
 
     private companion object {
+        const val START_WINDOW_MS = 2_000L
         const val IN_CALL_ACTIVITY = "com.zyke.message.presentation.phone.incall.InCallActivity"
     }
 }

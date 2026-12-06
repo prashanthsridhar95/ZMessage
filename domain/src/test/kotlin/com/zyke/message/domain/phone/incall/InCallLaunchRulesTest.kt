@@ -76,6 +76,19 @@ class InCallLaunchRulesTest {
         assertEquals("Speaker off", InCallNotificationText.speakerLabel(true))
     }
 
+    @Test fun aCallAlwaysStartsInTheEarpieceOrTheConnectedDevice_neverOnTheLastCallsSpeaker() {
+        val live = listOf(call("a", CallState.Dialing))
+        val leftOn = CallAudioState(CallAudioRoute.Speaker)
+        assertEquals(CallAudioRoute.Earpiece, InCallLaunchRules.startRoute(InCallSnapshot(live, leftOn), starting = true))
+        val bt = CallAudioRoute.Bluetooth("Watch")
+        val withWatch = CallAudioState(CallAudioRoute.Speaker, listOf(CallAudioRoute.Earpiece, CallAudioRoute.Speaker, bt))
+        assertEquals(bt, InCallLaunchRules.startRoute(InCallSnapshot(live, withWatch), starting = true))
+        // Turned on by the person during the call, or already in the earpiece: left alone.
+        assertNull(InCallLaunchRules.startRoute(InCallSnapshot(live, leftOn), starting = false))
+        assertNull(InCallLaunchRules.startRoute(InCallSnapshot(live, CallAudioState()), starting = true))
+        assertNull(InCallLaunchRules.startRoute(InCallSnapshot(emptyList(), leftOn), starting = true))
+    }
+
     @Test fun nothingLiveMeansNoNotification() {
         assertEquals(InCallNotificationPlan(), InCallLaunchRules.plan(InCallSnapshot()))
         assertEquals(InCallNotificationPlan(), InCallLaunchRules.plan(snap(call("a", CallState.Disconnected(DisconnectReason.LOCAL)))))

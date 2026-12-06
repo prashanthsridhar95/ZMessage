@@ -29,6 +29,16 @@ object InCallLaunchRules {
     fun startedRinging(before: InCallSnapshot, after: InCallSnapshot): Boolean =
         newCalls(before, after).any { it.isRinging }
 
+    /**
+     * Every call starts in the earpiece, as on Google's Phone app: the phone's call service keeps the last call's speaker, so a call that
+     * begins ([starting]: just after no call was live) with the sound on the speaker is moved to the best quiet route (a Bluetooth device
+     * or a headset when one is connected, else the earpiece). Null when there is nothing to move. Only at the start: a speaker the person
+     * turns on during the call is theirs.
+     */
+    fun startRoute(snapshot: InCallSnapshot, starting: Boolean): CallAudioRoute? =
+        if (starting && snapshot.hasLive && snapshot.audio.route == CallAudioRoute.Speaker) AudioRoutes.bestQuiet(snapshot.audio.available)
+        else null
+
     fun plan(snapshot: InCallSnapshot): InCallNotificationPlan {
         val front = snapshot.primary?.takeIf { it.isLive } ?: return InCallNotificationPlan()
         val behind = snapshot.secondary
