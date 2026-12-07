@@ -1,5 +1,6 @@
 package com.zyke.message.data.phone.incall
 
+import android.bluetooth.BluetoothDevice
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -36,10 +37,13 @@ class TelecomCallBridge private constructor(context: Context) : InCallRepository
     private val calls = LinkedHashMap<Call, TrackedCall>()
     private var service: InCallService? = null
     private var audio = CallAudioState()
+    /** The Bluetooth devices the call can use, described, when Android lets the app read them ([BluetoothOutputs]); empty otherwise. */
+    private var devices: List<Pair<BluetoothDevice, CallAudioRoute.Bluetooth>> = emptyList()
     /** Android 14's outputs for the call (`CallEndpoint`), kept untyped so this class loads on older phones; see [CallEndpoints]. */
     private var endpoints: List<Any> = emptyList()
     private var activeEndpoint: Any? = null
     private var counter = 0
+    private val networks = CallNetworkReader(app)
 
     override val snapshot: StateFlow<InCallSnapshot> get() = state
 
@@ -65,6 +69,7 @@ class TelecomCallBridge private constructor(context: Context) : InCallRepository
         calls.clear()
         service = null
         audio = CallAudioState()
+        devices = emptyList()
         endpoints = emptyList()
         activeEndpoint = null
         state.value = InCallSnapshot()
@@ -85,7 +90,8 @@ class TelecomCallBridge private constructor(context: Context) : InCallRepository
     }
 
     fun audioChanged(raw: TelecomAudio?) {
-        audio = TelecomCallMapper.audio(raw)
+        devices = BluetoothOutputs.of(app, raw)
+        audio = TelecomCallMapper.audio(raw, devices.map { it.second }, BluetoothOutputs.active(app, raw))
         refresh()
     }
 
@@ -105,7 +111,9 @@ class TelecomCallBridge private constructor(context: Context) : InCallRepository
 
     private fun shownAudio(): CallAudioState =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            CallEndpoints.named(audio, endpoints.filterIsInstance<CallEndpoint>(), activeEndpoint as? CallEndpoint)
+            CallEndpoints.named(
+                audio, endpoints.filterIsInstance<CallEndpoint>(), activeEndpoint as? CallEndpoint, BluetoothOutputs.kinds(devices)
+            )
         } else {
             audio
         }
@@ -116,7 +124,7 @@ class TelecomCallBridge private constructor(context: Context) : InCallRepository
         val infos = calls.map { (call, tracked) ->
             if (tracked.endedAt == 0L && TelecomCallMapper.rawState(call) == Call.STATE_DISCONNECTED) tracked.endedAt = now
             if (TelecomCallMapper.rawState(call) == Call.STATE_SELECT_PHONE_ACCOUNT) loadChoices(tracked)
-            TelecomCallMapper.info(call, tracked, idOf)
+            TelecomCallMapper.info(call, tracked, idOf, networks)
         }
         // CNAP: the network's name for an incoming caller is kept (per number, on this phone) so Recents can name them later.
         infos.forEach { info ->
@@ -183,7 +191,14 @@ class TelecomCallBridge private constructor(context: Context) : InCallRepository
         // A named Bluetooth device (Android 14 and later) is asked for by name, so the sound goes to that headset and not just "Bluetooth".
         val named = device != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
             CallEndpoints.request(target, endpoints.filterIsInstance<CallEndpoint>(), device, byRoute)
-        if (!named) byRoute()
+        // Before Android 14, a device known by name (Nearby devices allowed) is asked for itself, so it is not the phone's pick (a watch).
+        val known = devices.firstOrNull { device != null && it.second.deviceName == device }?.first
+            ?.takeIf { !named && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P }
+        when {
+            named -> Unit
+            known != null -> target.requestBluetoothAudio(known)
+            else -> byRoute()
+        }
     }
 
     override fun silenceRinger() = CallGuard.run("silence") {

@@ -30,14 +30,33 @@ object InCallLaunchRules {
         newCalls(before, after).any { it.isRinging }
 
     /**
-     * Every call starts in the earpiece, as on Google's Phone app: the phone's call service keeps the last call's speaker, so a call that
-     * begins ([starting]: just after no call was live) with the sound on the speaker is moved to the best quiet route (a Bluetooth device
-     * or a headset when one is connected, else the earpiece). Null when there is nothing to move. Only at the start: a speaker the person
-     * turns on during the call is theirs.
+     * Where a call starts ([starting]: just after it was placed or answered, see [callBegins]): on connected headphones or earphones, else a
+     * wired headset, else the earpiece ([AudioRoutes.bestQuiet]); never on the speaker the last call left on, and never on a watch. So the
+     * sound is moved when it begins on the speaker, on a watch, or in the phone while named headphones are connected (an unnamed
+     * "Bluetooth" could be the watch, so the phone's own choice stands then). Null when there is nothing to move. Only at the start: what
+     * the person picks during the call is theirs.
      */
-    fun startRoute(snapshot: InCallSnapshot, starting: Boolean): CallAudioRoute? =
-        if (starting && snapshot.hasLive && snapshot.audio.route == CallAudioRoute.Speaker) AudioRoutes.bestQuiet(snapshot.audio.available)
-        else null
+    fun startRoute(snapshot: InCallSnapshot, starting: Boolean): CallAudioRoute? {
+        if (!starting || !snapshot.hasLive) return null
+        val audio = snapshot.audio
+        val best = AudioRoutes.bestQuiet(audio.available)
+        val move = when {
+            audio.route == CallAudioRoute.Speaker -> true
+            AudioRoutes.onWatch(audio.route) -> true
+            // Headphones are connected but the call began in the phone: it goes to the headphones.
+            best is CallAudioRoute.Bluetooth && best.deviceName != null -> audio.route !is CallAudioRoute.Bluetooth
+            else -> false
+        }
+        return best.takeIf { move && !AudioRoutes.isCurrent(it, audio.route) }
+    }
+
+    /**
+     * A call begins: there was no call being dialled or talked on, and now there is (a call placed, or one answered). A ringing call is not
+     * one yet, so where the sound goes is decided when it is answered, not while it rings.
+     */
+    fun callBegins(before: InCallSnapshot, snapshot: InCallSnapshot): Boolean = !before.hasStarted && snapshot.hasStarted
+
+    private val InCallSnapshot.hasStarted: Boolean get() = calls.any { it.isLive && !it.isRinging }
 
     fun plan(snapshot: InCallSnapshot): InCallNotificationPlan {
         val front = snapshot.primary?.takeIf { it.isLive } ?: return InCallNotificationPlan()

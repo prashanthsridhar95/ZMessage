@@ -60,6 +60,7 @@ internal fun PhoneSettingsOverlay(state: PhoneContract.State, onIntent: (Intent)
                 SettingsRow(DefaultPhoneCopy.MENU_ENTRY, "Ring, answer and talk in Zyke Phone") { onIntent(Intent.OpenDefaultPhone) }
                 SuiteLedger(inset = Spacing.lg)
                 SettingsRow("Recorded calls", "Listen to, share or delete your recordings") { openRecordings(context) }
+                if (!state.demo) HeadphonesSetting()
             }
             SimTray(state, onIntent)
             com.zyke.message.presentation.suite.SuiteColourTray()

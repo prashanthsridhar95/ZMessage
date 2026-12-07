@@ -68,7 +68,8 @@ class InCallPolicyTest {
         assertTrue("android.permission.USE_FULL_SCREEN_INTENT" in permissions)
         assertTrue("android.permission.WAKE_LOCK (the proximity lock) and VIBRATE (the call cues) are the two normal permissions of the call UI",
             "android.permission.WAKE_LOCK" in permissions && "android.permission.VIBRATE" in permissions)
-        val never = listOf("MANAGE_OWN_CALLS", "ANSWER_PHONE_CALLS", "MODIFY_AUDIO_SETTINGS", "BLUETOOTH_CONNECT")
+        // BLUETOOTH_CONNECT is not the call UI's: only Zyke Phone's settings ask it, to tell headphones from a watch (ManifestPolicyTest).
+        val never = listOf("MANAGE_OWN_CALLS", "ANSWER_PHONE_CALLS", "MODIFY_AUDIO_SETTINGS")
         never.forEach { assertFalse("$it is not needed and not asked", "android.permission.$it" in permissions) }
     }
 

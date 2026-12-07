@@ -22,7 +22,7 @@ object LegalText {
         "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_DATA_SYNC", "POST_PROMOTED_NOTIFICATIONS",
         "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION",
         "READ_CONTACTS", "WRITE_CONTACTS", "READ_CALENDAR", "WRITE_CALENDAR", "CALL_PHONE", "READ_CALL_LOG", "WRITE_CALL_LOG",
-        "READ_PHONE_STATE",
+        "READ_PHONE_STATE", "BLUETOOTH", "BLUETOOTH_CONNECT",
         "USE_FULL_SCREEN_INTENT", "WAKE_LOCK", "VIBRATE", "RECORD_AUDIO", "FOREGROUND_SERVICE_MICROPHONE",
         "FOREGROUND_SERVICE_PHONE_CALL"
     )
@@ -180,6 +180,14 @@ object LegalText {
                     "you add one to your calendar, no amount is put in the event."
             ),
             LegalItem(
+                "BLUETOOTH_CONNECT and BLUETOOTH (Nearby devices)",
+                "Only for Zyke Phone: telling your headphones from your watch, so a call starts on your headphones or earphones " +
+                    "and never on your watch. It reads the names and the kind (headphones, watch) of the Bluetooth devices the call " +
+                    "can use, while a call is on. BLUETOOTH_CONNECT is asked only when you tap \"Headphones, not your watch\" in " +
+                    "Zyke Phone's settings; before Android 12 the install-time BLUETOOTH permission reads the same. Without it the " +
+                    "device's name tells a watch. Zyke never scans for devices, and nothing about them is stored, logged or sent."
+            ),
+            LegalItem(
                 "CALL_PHONE, READ_CALL_LOG, WRITE_CALL_LOG and READ_PHONE_STATE",
                 "Only for the Zyke Phone app in this install. READ_CALL_LOG shows your recent calls and the history with one " +
                     "number; it is asked the first time you open Recents, after a screen that says why. CALL_PHONE lets Zyke " +
@@ -187,7 +195,8 @@ object LegalText {
                     "own dial pad opens with the number filled in. WRITE_CALL_LOG is asked only when you first delete a call " +
                     "or clear your history, and Zyke changes nothing else in the call log. READ_PHONE_STATE only lists the SIMs that " +
                     "can place a call (their names, such as your carrier), so a phone with two SIMs shows a Call button for each and " +
-                    "you can choose the SIM for calls; nothing else about the phone is read. The call itself and its screen are " +
+                    "you can choose the SIM for calls, and reads which network a call is on (VoLTE, Wi-Fi Calling, 3G) for the line " +
+                    "under it on the call screen; nothing else about the phone is read. The call itself and its screen are " +
                     "your phone's own unless you choose Zyke Phone as your default phone app (Zyke Phone, Default phone app; " +
                     "you can switch back any time in Android settings): then Zyke Phone shows the incoming, dialling and " +
                     "ongoing call screens and their buttons, and never screens or listens to a call (a number you block goes on the " +

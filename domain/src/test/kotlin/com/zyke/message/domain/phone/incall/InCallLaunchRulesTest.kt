@@ -76,17 +76,39 @@ class InCallLaunchRulesTest {
         assertEquals("Speaker off", InCallNotificationText.speakerLabel(true))
     }
 
-    @Test fun aCallAlwaysStartsInTheEarpieceOrTheConnectedDevice_neverOnTheLastCallsSpeaker() {
+    @Test fun aCallStartsOnHeadphonesOrInTheEarpiece_neverOnTheLastCallsSpeakerNorOnAWatch() {
         val live = listOf(call("a", CallState.Dialing))
         val leftOn = CallAudioState(CallAudioRoute.Speaker)
         assertEquals(CallAudioRoute.Earpiece, InCallLaunchRules.startRoute(InCallSnapshot(live, leftOn), starting = true))
-        val bt = CallAudioRoute.Bluetooth("Watch")
-        val withWatch = CallAudioState(CallAudioRoute.Speaker, listOf(CallAudioRoute.Earpiece, CallAudioRoute.Speaker, bt))
-        assertEquals(bt, InCallLaunchRules.startRoute(InCallSnapshot(live, withWatch), starting = true))
-        // Turned on by the person during the call, or already in the earpiece: left alone.
+        val buds = CallAudioRoute.Bluetooth("Galaxy Buds2 Pro")
+        val watch = CallAudioRoute.Bluetooth("Galaxy Watch6 (3F2A)")
+        assertEquals(BluetoothKind.WATCH, watch.kind)
+        val both = listOf(CallAudioRoute.Earpiece, CallAudioRoute.Speaker, watch, buds)
+        // Left on the speaker, or put on the watch by the phone: to the headphones.
+        assertEquals(buds, InCallLaunchRules.startRoute(InCallSnapshot(live, CallAudioState(CallAudioRoute.Speaker, both)), starting = true))
+        assertEquals(buds, InCallLaunchRules.startRoute(InCallSnapshot(live, CallAudioState(watch, both)), starting = true))
+        // Begun in the phone while headphones are connected: to the headphones.
+        assertEquals(buds, InCallLaunchRules.startRoute(InCallSnapshot(live, CallAudioState(CallAudioRoute.Earpiece, both)), starting = true))
+        assertNull(InCallLaunchRules.startRoute(InCallSnapshot(live, CallAudioState(buds, both)), starting = true))
+        // Only a watch: the call stays in (or comes back to) the phone.
+        val watchOnly = listOf(CallAudioRoute.Earpiece, CallAudioRoute.Speaker, watch)
+        assertEquals(CallAudioRoute.Earpiece, InCallLaunchRules.startRoute(InCallSnapshot(live, CallAudioState(watch, watchOnly)), starting = true))
+        assertNull(InCallLaunchRules.startRoute(InCallSnapshot(live, CallAudioState(CallAudioRoute.Earpiece, watchOnly)), starting = true))
+        // An unnamed "Bluetooth" may be the watch: the phone's own choice stands.
+        val unnamed = listOf(CallAudioRoute.Earpiece, CallAudioRoute.Speaker, CallAudioRoute.Bluetooth())
+        assertNull(InCallLaunchRules.startRoute(InCallSnapshot(live, CallAudioState(CallAudioRoute.Earpiece, unnamed)), starting = true))
+        // What the person picks during the call is theirs.
         assertNull(InCallLaunchRules.startRoute(InCallSnapshot(live, leftOn), starting = false))
         assertNull(InCallLaunchRules.startRoute(InCallSnapshot(live, CallAudioState()), starting = true))
         assertNull(InCallLaunchRules.startRoute(InCallSnapshot(emptyList(), leftOn), starting = true))
+    }
+
+    @Test fun aCallBeginsWhenPlacedOrAnswered_notWhileItRings() {
+        val ringing = snap(call("r", CallState.Ringing, CallDirection.INCOMING))
+        assertFalse(InCallLaunchRules.callBegins(InCallSnapshot(), ringing))
+        assertTrue(InCallLaunchRules.callBegins(ringing, snap(call("r", CallState.Active, CallDirection.INCOMING))))
+        assertTrue(InCallLaunchRules.callBegins(InCallSnapshot(), snap(call("a", CallState.Dialing))))
+        assertFalse(InCallLaunchRules.callBegins(snap(call("a", CallState.Active)), snap(call("a", CallState.Active))))
     }
 
     @Test fun nothingLiveMeansNoNotification() {

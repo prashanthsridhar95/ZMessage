@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.zyke.message.R
 import com.zyke.message.domain.phone.incall.CallInfo
+import com.zyke.message.domain.phone.incall.CallNetworks
 import com.zyke.message.domain.phone.incall.CallLine
 import com.zyke.message.domain.phone.incall.CallState
 import com.zyke.message.domain.phone.incall.CallText
@@ -70,6 +71,10 @@ internal fun CallTitle(call: CallInfo, now: Long, modifier: Modifier = Modifier,
             )
         }
         CallStatusLine(call, now)
+        // How the call is carried: Wi-Fi Calling, VoLTE, VoNR, 3G or 2G, and HD voice when the phone marks it.
+        CallNetworks.line(call)?.let {
+            Text(it, style = SuiteType.caption, color = colors.muted, textAlign = TextAlign.Center, maxLines = 1)
+        }
         Text(CallText.title(call), Modifier.fillMaxWidth(), style = SuiteType.display, textAlign = TextAlign.Center, maxLines = 2)
         CallText.subtitle(call)?.let { Text(it, style = SuiteType.body, color = colors.muted, textAlign = TextAlign.Center, maxLines = 1) }
         // CNAP: a name the network sent says where it came from; for a saved contact it is the registered name, under theirs.

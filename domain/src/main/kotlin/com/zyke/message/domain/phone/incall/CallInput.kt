@@ -77,11 +77,20 @@ object AudioRoutes {
             route == current
         }
 
-    /** The best place for the sound that is not the speaker: Bluetooth, then a wired headset, then the earpiece. */
-    fun bestQuiet(available: List<CallAudioRoute>): CallAudioRoute =
-        available.firstOrNull { it is CallAudioRoute.Bluetooth }
+    /**
+     * The best place for the sound that is not the speaker: Bluetooth headphones (or earphones, a car), then a wired headset, then the
+     * earpiece. Never a watch: a call may be moved to one by hand, it never lands on one by itself.
+     */
+    fun bestQuiet(available: List<CallAudioRoute>): CallAudioRoute {
+        val bluetooth = available.filterIsInstance<CallAudioRoute.Bluetooth>().filter { it.kind != BluetoothKind.WATCH }
+        return bluetooth.firstOrNull { it.kind == BluetoothKind.HEADSET }
+            ?: bluetooth.firstOrNull()
             ?: available.firstOrNull { it == CallAudioRoute.Wired }
             ?: CallAudioRoute.Earpiece
+    }
+
+    /** Whether the sound is on a watch now. */
+    fun onWatch(route: CallAudioRoute): Boolean = (route as? CallAudioRoute.Bluetooth)?.kind == BluetoothKind.WATCH
 
     /** What the speaker button does: to the speaker, or back to the best quiet route when it is already there. */
     fun toggleSpeaker(audio: CallAudioState): CallAudioRoute =

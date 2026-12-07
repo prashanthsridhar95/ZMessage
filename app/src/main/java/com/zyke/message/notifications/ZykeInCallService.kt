@@ -126,12 +126,13 @@ class ZykeInCallService : InCallService() {
     }
 
     /**
-     * A call that begins on the speaker the last call left on is moved to the earpiece (or the connected device). The phone reports the
-     * sound a moment after the call, so the first [START_WINDOW_MS] after a call begins are watched, and the move is made once.
+     * A call that is placed or answered starts on connected headphones, else in the earpiece: never on the speaker the last call left on,
+     * never on a watch ([InCallLaunchRules.startRoute]). The phone reports the sound (and a headset connects its audio) a moment after the
+     * call begins, so the first [START_WINDOW_MS] are watched, and the move is made once.
      */
     private fun startsInTheEarpiece(before: InCallSnapshot, snapshot: InCallSnapshot) {
         val now = SystemClock.elapsedRealtime()
-        if (!before.hasLive && snapshot.hasLive) startWindowEnds = now + START_WINDOW_MS
+        if (InCallLaunchRules.callBegins(before, snapshot)) startWindowEnds = now + START_WINDOW_MS
         val route = InCallLaunchRules.startRoute(snapshot, starting = now <= startWindowEnds) ?: return
         startWindowEnds = 0L
         CallGuard.run("start-route") { TelecomCallBridge.of(this).setAudioRoute(route) }
@@ -182,7 +183,7 @@ class ZykeInCallService : InCallService() {
     }
 
     private companion object {
-        const val START_WINDOW_MS = 2_000L
+        const val START_WINDOW_MS = 3_000L
         const val IN_CALL_ACTIVITY = "com.zyke.message.presentation.phone.incall.InCallActivity"
     }
 }

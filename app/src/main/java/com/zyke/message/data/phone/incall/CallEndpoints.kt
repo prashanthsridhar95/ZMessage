@@ -6,6 +6,7 @@ import android.telecom.CallEndpoint
 import android.telecom.CallEndpointException
 import android.telecom.InCallService
 import androidx.annotation.RequiresApi
+import com.zyke.message.domain.phone.incall.BluetoothKind
 import com.zyke.message.domain.phone.incall.CallAudioRoute
 import com.zyke.message.domain.phone.incall.CallAudioState
 
@@ -16,14 +17,26 @@ import com.zyke.message.domain.phone.incall.CallAudioState
  */
 @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 internal object CallEndpoints {
-    /** [audio] with one Bluetooth output per named device, in place of the plain "Bluetooth", and the device the sound is on now. */
-    fun named(audio: CallAudioState, available: List<CallEndpoint>, active: CallEndpoint?): CallAudioState {
-        val devices = available.filter { it.endpointType == CallEndpoint.TYPE_BLUETOOTH }.map { CallAudioRoute.Bluetooth(nameOf(it)) }
+    /**
+     * [audio] with one Bluetooth output per named device, in place of the plain "Bluetooth", and the device the sound is on now. [kinds]
+     * says what each named device is when its class could be read ([BluetoothOutputs]); otherwise its name tells.
+     */
+    fun named(
+        audio: CallAudioState,
+        available: List<CallEndpoint>,
+        active: CallEndpoint?,
+        kinds: Map<String, BluetoothKind> = emptyMap()
+    ): CallAudioState {
+        val bluetooth = { endpoint: CallEndpoint ->
+            val name = nameOf(endpoint)
+            name?.let(kinds::get)?.let { CallAudioRoute.Bluetooth(name, it) } ?: CallAudioRoute.Bluetooth(name)
+        }
+        val devices = available.filter { it.endpointType == CallEndpoint.TYPE_BLUETOOTH }.map(bluetooth)
         if (devices.isEmpty()) return audio
         val others = audio.available.filterNot { it is CallAudioRoute.Bluetooth }
         val speaker = others.indexOf(CallAudioRoute.Speaker).takeIf { it >= 0 } ?: others.size
         val routes = others.take(speaker) + devices + others.drop(speaker)
-        val route = if (active?.endpointType == CallEndpoint.TYPE_BLUETOOTH) CallAudioRoute.Bluetooth(nameOf(active)) else audio.route
+        val route = if (active?.endpointType == CallEndpoint.TYPE_BLUETOOTH) bluetooth(active) else audio.route
         return audio.copy(route = route, available = routes)
     }
 

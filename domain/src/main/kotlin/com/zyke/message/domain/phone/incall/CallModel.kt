@@ -65,7 +65,11 @@ data class CallInfo(
     /** The phone is waiting for the person to choose which SIM places this call (a phone set to ask every time). */
     val selectingAccount: Boolean = false,
     /** The SIMs to choose from while [selectingAccount]; empty when the phone does not tell them. */
-    val accountChoices: List<CallAccount> = emptyList()
+    val accountChoices: List<CallAccount> = emptyList(),
+    /** How the call is carried (Wi-Fi Calling, VoLTE, 3G...), see [CallNetworks]; null when the phone does not tell. */
+    val network: CallNetwork? = null,
+    /** The phone marks the call as high-definition audio (a wideband codec, as VoLTE and Wi-Fi calls usually are). */
+    val hdVoice: Boolean = false
 ) {
     /** The call has not ended. */
     val isLive: Boolean get() = state !is CallState.Disconnected
@@ -86,8 +90,49 @@ sealed interface CallAudioRoute {
     data object Speaker : CallAudioRoute
     data object Wired : CallAudioRoute
 
-    /** [deviceName] is null when the phone does not tell it (reading it needs a permission Zyke does not ask for). */
-    data class Bluetooth(val deviceName: String? = null) : CallAudioRoute
+    /**
+     * [deviceName] is null when the phone does not tell it. [kind] says whether it is something to talk through (headphones, earphones, a
+     * car) or a watch: from the device's own Bluetooth class when Android lets the app read it (Nearby devices), else from its name.
+     */
+    data class Bluetooth(val deviceName: String? = null, val kind: BluetoothKind = BluetoothKinds.fromName(deviceName)) : CallAudioRoute
+}
+
+/** What a Bluetooth output is, for where a call starts: never on a watch. */
+enum class BluetoothKind {
+    /** Headphones, earphones, a headset or a car kit: made for talking. */
+    HEADSET,
+
+    /** A watch or a band: it can take a call, but a call never starts on it by itself. */
+    WATCH,
+
+    /** Not known (no name, no class): treated as something to talk through, as Android does. */
+    OTHER
+}
+
+/** Tells a watch from headphones by the Bluetooth class the device announces, or, without it, by its name. */
+object BluetoothKinds {
+    /** The major classes of the Bluetooth specification (the same numbers as `android.bluetooth.BluetoothClass.Device.Major`). */
+    const val MAJOR_AUDIO_VIDEO = 0x0400
+    const val MAJOR_WEARABLE = 0x0700
+
+    private val watchWords = Regex(
+        "\\b(watch|band|fitbit|garmin|amazfit|forerunner|fenix|venu|gear s|gear fit)(\\b|\\d)|smartwatch",
+        RegexOption.IGNORE_CASE
+    )
+
+    /** From the name alone: "Galaxy Watch6", "Pixel Watch 2", "Mi Band 8" are watches; anything else is not known to be one. */
+    fun fromName(name: String?): BluetoothKind = when {
+        name.isNullOrBlank() -> BluetoothKind.OTHER
+        watchWords.containsMatchIn(name) -> BluetoothKind.WATCH
+        else -> BluetoothKind.OTHER
+    }
+
+    /** From the major class the device announces ([majorClass]), with the name for a device that announces neither. */
+    fun fromClass(majorClass: Int?, name: String?): BluetoothKind = when (majorClass) {
+        MAJOR_AUDIO_VIDEO -> BluetoothKind.HEADSET
+        MAJOR_WEARABLE -> BluetoothKind.WATCH
+        else -> fromName(name)
+    }
 }
 
 /** The sound of the calls: where it goes now, where it could go, and the microphone. */

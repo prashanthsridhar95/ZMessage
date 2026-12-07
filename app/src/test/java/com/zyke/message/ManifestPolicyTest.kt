@@ -54,7 +54,9 @@ class ManifestPolicyTest {
                 "android.permission.CALL_PHONE", // Zyke Phone: place the call at the first tap on Call; without it the dial pad opens
                 "android.permission.READ_CALL_LOG", // Zyke Phone: recents and the history of a number; asked on the first open of Recents, after an explanation
                 "android.permission.WRITE_CALL_LOG", // Zyke Phone: delete or clear calls on the person's command; asked at the first delete
-                "android.permission.READ_PHONE_STATE", // Zyke Phone: the SIMs that can call (a Call button each, the SIM for calls), nothing else
+                "android.permission.BLUETOOTH", // Zyke Phone, to Android 11 only (maxSdkVersion 30): headphones told from a watch, so a call never starts on the watch
+                "android.permission.BLUETOOTH_CONNECT", // the same from Android 12 (Nearby devices), asked only from Zyke Phone's settings on a tap
+                "android.permission.READ_PHONE_STATE", // Zyke Phone: the SIMs that can call (a Call button each, the SIM for calls) and the network a call is on
                 "android.permission.USE_FULL_SCREEN_INTENT", // Zyke Phone as the default phone app (opt-in): the incoming call over the lock screen
                 "android.permission.WAKE_LOCK", // Zyke Phone as the default phone app: the proximity wake lock only, so the display goes dark at the ear
                 "android.permission.VIBRATE", // Zyke Phone as the default phone app: the short buzz when a call connects, ends or fails
@@ -68,7 +70,9 @@ class ManifestPolicyTest {
         assertFalse("ACCESS_NETWORK_STATE" in Sources.appText("src/main/AndroidManifest.xml"))
         // Location is the three above and nothing else: no Wi-Fi scan, no activity recognition, no foreground-service location type.
         val text = Sources.appText("src/main/AndroidManifest.xml")
-        for (banned in listOf("ACCESS_WIFI_STATE", "CHANGE_WIFI_STATE", "ACTIVITY_RECOGNITION", "FOREGROUND_SERVICE_LOCATION", "ACCESS_MEDIA_LOCATION", "BLUETOOTH", "NEARBY_WIFI_DEVICES")) assertFalse(banned, banned in text)
+        for (banned in listOf("ACCESS_WIFI_STATE", "CHANGE_WIFI_STATE", "ACTIVITY_RECOGNITION", "FOREGROUND_SERVICE_LOCATION", "ACCESS_MEDIA_LOCATION", "BLUETOOTH_SCAN", "BLUETOOTH_ADMIN", "NEARBY_WIFI_DEVICES")) assertFalse(banned, banned in text)
+        // The legacy Bluetooth permission is only for the phones that have no Nearby devices permission.
+        assertTrue(Regex("""android\.permission\.BLUETOOTH"\s+android:maxSdkVersion="30"""").containsMatchIn(text))
     }
 
     /**

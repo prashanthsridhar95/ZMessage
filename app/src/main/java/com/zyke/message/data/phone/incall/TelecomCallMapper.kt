@@ -43,7 +43,7 @@ internal object TelecomCallMapper {
         return rawState(call) == Call.STATE_RINGING
     }
 
-    fun info(call: Call, tracked: TrackedCall, idOf: (Call) -> String?): CallInfo {
+    fun info(call: Call, tracked: TrackedCall, idOf: (Call) -> String?, networks: CallNetworkReader? = null): CallInfo {
         val raw = rawState(call)
         val details = call.details ?: return bare(tracked, stateOf(raw, null))
         val selecting = raw == Call.STATE_SELECT_PHONE_ACCOUNT
@@ -67,7 +67,9 @@ internal object TelecomCallMapper {
             canMute = details.can(Call.Details.CAPABILITY_MUTE),
             canSeparate = details.can(Call.Details.CAPABILITY_SEPARATE_FROM_CONFERENCE),
             selectingAccount = selecting,
-            accountChoices = if (selecting) tracked.choices else emptyList()
+            accountChoices = if (selecting) tracked.choices else emptyList(),
+            network = networks?.of(details),
+            hdVoice = networks?.hdVoice(details) == true
         )
     }
 
@@ -117,9 +119,21 @@ internal object TelecomCallMapper {
     private fun nameOf(details: Call.Details): String? =
         (contactNameOf(details) ?: networkNameOf(details))?.trim()?.takeIf { it.isNotEmpty() }
 
-    fun audio(raw: TelecomAudio?): CallAudioState {
+    /**
+     * The sound of the calls. With [devices] (the Bluetooth devices described, see [BluetoothOutputs]) each is its own output in place of
+     * the plain "Bluetooth", and the sound on Bluetooth is on [active].
+     */
+    fun audio(
+        raw: TelecomAudio?,
+        devices: List<CallAudioRoute.Bluetooth> = emptyList(),
+        active: CallAudioRoute.Bluetooth? = null
+    ): CallAudioState {
         if (raw == null) return CallAudioState()
-        return CallAudioState(route = routeOf(raw.route), available = routesOf(raw.supportedRouteMask), muted = raw.isMuted)
+        val plain = CallAudioState(route = routeOf(raw.route), available = routesOf(raw.supportedRouteMask), muted = raw.isMuted)
+        if (devices.isEmpty()) return plain
+        val available = plain.available.flatMap { if (it is CallAudioRoute.Bluetooth) devices else listOf(it) }
+        val route = if (plain.route is CallAudioRoute.Bluetooth) active ?: plain.route else plain.route
+        return plain.copy(route = route, available = available)
     }
 
     private fun routeOf(route: Int): CallAudioRoute = when (route) {
