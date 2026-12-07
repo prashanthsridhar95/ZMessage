@@ -21,4 +21,7 @@ object PhotoScrim {
         LOW_AT to Color.Black.copy(alpha = LOW),
         1f to Color.Black.copy(alpha = BOTTOM)
     )
+
+    /** Black at [alpha]: the shades of the call screen's picture (its top, the melt into the soft copy, the dark under the controls). */
+    fun dark(alpha: Float): Color = Color.Black.copy(alpha = alpha)
 }
