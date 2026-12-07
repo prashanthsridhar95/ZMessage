@@ -46,7 +46,7 @@ class SuiteIconsAdapter(context: Context) : SuiteIcons {
         }
     }
 
-    /** Whether this app holds [app]'s icons: each of the three Zyke apps shows and colours only its own (see [SuitePackages]). */
+    /** Whether this app holds [app]'s icons: each of the four Zyke apps shows and colours only its own (see [SuitePackages]). */
     private fun held(app: SuiteApps): Boolean = SuitePackages.isLocal(app, context.packageName)
 
     /** Whether this app may change [app]'s icon now: finished, held here, and not in Demo mode (which never touches the launcher). */

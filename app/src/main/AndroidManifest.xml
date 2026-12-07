@@ -67,7 +67,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
     <uses-feature android:name="android.hardware.location" android:required="false" />
 
-    <!-- The suite is three apps signed with one key (Zyke Message, Zyke Phone with Contacts, Zyke Calendar). Each opens another only
+    <!-- The suite is four apps signed with one key (Zyke Message, Zyke Phone, Zyke Contacts, Zyke Calendar). Each opens another only
          through that app's link door (SuiteLinkActivity), guarded by this permission. "signature": Android grants it only to an app
          signed with the same key, without asking, and no other app can hold it. See docs/SUITE.md and SuitePolicyTest. -->
     <permission
@@ -76,13 +76,14 @@
     <uses-permission android:name="com.zyke.permission.SUITE_LINK" />
 
     <!-- Package visibility (Android 11 and later) for the "Chat on WhatsApp" widget, which opens the chat of a number the person
-         typed in WhatsApp or WhatsApp Business, and the three Zyke apps: only these package names, and no intent queries. See WidgetPolicyTest. -->
+         typed in WhatsApp or WhatsApp Business, and the four Zyke apps: only these package names, and no intent queries. See WidgetPolicyTest. -->
     <queries>
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
-        <!-- The three Zyke apps, so each can open the others' link door (and tell when one is not installed). -->
+        <!-- The four Zyke apps, so each can open the others' link door (and tell when one is not installed). -->
         <package android:name="com.zyke.message" />
         <package android:name="com.zyke.phone" />
+        <package android:name="com.zyke.contacts" />
         <package android:name="com.zyke.calendar" />
     </queries>
 

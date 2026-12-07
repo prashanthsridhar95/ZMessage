@@ -120,6 +120,7 @@ object SuitePermissionCopy {
             "Zyke Phone shows your recent calls and places a call when you tap Call.",
             listOf(
                 "Call log: your recent calls and who they were with",
+                "Contacts: the names and pictures behind the numbers",
                 "Phone: place a call straight away instead of opening the dial pad"
             ),
             PRIVACY_LINE
@@ -127,7 +128,11 @@ object SuitePermissionCopy {
         SuiteApps.CONTACTS -> PermissionExplanation(
             "Your contacts",
             "Zyke Contacts shows the people already on your phone, Google included.",
-            listOf("Read: your contacts, groups and photos", "Write: save or change a contact, in the account you choose"),
+            listOf(
+                "Read: your contacts, groups and photos",
+                "Write: save or change a contact, in the account you choose",
+                "Call log: your recent calls with each person"
+            ),
             PRIVACY_LINE
         )
         SuiteApps.CALENDAR -> PermissionExplanation(

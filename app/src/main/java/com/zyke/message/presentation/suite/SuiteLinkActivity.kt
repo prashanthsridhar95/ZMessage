@@ -8,8 +8,8 @@ import com.zyke.message.domain.suite.SuiteApps
 import com.zyke.message.domain.suite.SuitePackages
 
 /**
- * The link door: how one Zyke app opens a screen of another (Zyke Message, Zyke Phone with Contacts, Zyke Calendar). It is the only
- * activity the three exchange, exported but guarded by [SuitePackages.LINK_PERMISSION] (protection level "signature"), so only an app
+ * The link door: how one Zyke app opens a screen of another (Zyke Message, Zyke Phone, Zyke Contacts, Zyke Calendar). It is the only
+ * activity the four exchange, exported but guarded by [SuitePackages.LINK_PERMISSION] (protection level "signature"), so only an app
  * signed with the same key can start it. It has no screen: it reads which suite app the intent is for, refuses one this app does not
  * hold, decodes and validates the link again ([SuiteIntents.linkOf]), starts the app's own activity and finishes. Nothing is logged.
  */

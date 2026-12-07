@@ -69,7 +69,7 @@ The mail provider therefore sees: the sign-in (address, the phone's address, the
 
 ## Permissions
 
-Zyke ships as three apps (Zyke Message; Zyke Phone, with Contacts; Zyke Calendar). Each asks only for the permissions of the features it holds: SMS, MMS, location and the digest's permissions are Zyke Message's; contacts, calls, SIMs, the microphone and the call service are Zyke Phone's; the calendar permissions are Zyke Calendar's (which also reads contacts, for guests). The table lists the permissions of the suite as a whole. Nothing moves between the three apps except the link the person tapped (see `SUITE_LINK`).
+Zyke ships as four apps (Zyke Message, Zyke Phone, Zyke Contacts, Zyke Calendar). Each asks only for the permissions of the features it holds: SMS, MMS, location and the digest's permissions are Zyke Message's; calls, SIMs, the microphone and the call service are Zyke Phone's (which also reads contacts, for the names behind numbers); reading and changing contacts are Zyke Contacts' (which also reads the call log, for each person's recent calls); the calendar permissions are Zyke Calendar's (which also reads contacts, for guests). The table lists the permissions of the suite as a whole. Nothing moves between the four apps except the link the person tapped (see `SUITE_LINK`).
 
 | Permission | Why |
 |---|---|
@@ -99,7 +99,7 @@ Zyke ships as three apps (Zyke Message; Zyke Phone, with Contacts; Zyke Calendar
 | `RECORD_AUDIO` | Zyke Phone, "Record call" (opt-in, only as the default phone app): the microphone, for a recording the person started (a tap on Record, or the automatic mode they chose). Asked at that moment, after a sheet that says what a recording captures (your microphone; the other person only on speaker, on most phones) and that recording laws vary. Never used at any other time; never for an emergency call. The audio is saved only in Zyke's private storage on the phone (`files/recordings`, AAC `.m4a`), is excluded from every backup, is never uploaded, and is deleted by "Delete all my data" or after the retention the person picked (7, 30, 90 days or never) |
 | `FOREGROUND_SERVICE_MICROPHONE` | The same recording's foreground service (type `microphone`): Android requires it, and shows a "Recording a call" notification with a Stop button while it runs. Nothing is read or stored by the permission itself |
 | `FOREGROUND_SERVICE_PHONE_CALL` | Zyke Phone as the default phone app (opt-in): while a call is on, the call service runs in the foreground (type `phoneCall`), which is how Android shows the call's notification with Hang up and the timer in the status bar and the shade once you leave the call screen. It stops when the call ends. Nothing is read or stored by it |
-| `com.zyke.permission.SUITE_LINK` | The suite's own permission (protection level `signature`): Zyke Message, Zyke Phone and Zyke Calendar are three apps signed with one key, and each opens another only through that app's link door, which this permission guards. Android grants it, without asking, only to an app signed with the same key; no other app can hold it or open the door. It carries only the link the person tapped (a number, a contact, a day or an event id), never data |
+| `com.zyke.permission.SUITE_LINK` | The suite's own permission (protection level `signature`): Zyke Message, Zyke Phone, Zyke Contacts and Zyke Calendar are four apps signed with one key, and each opens another only through that app's link door, which this permission guards. Android grants it, without asking, only to an app signed with the same key; no other app can hold it or open the door. It carries only the link the person tapped (a number, a contact, a day or an event id), never data |
 
 Notification access (RCS chat messages) is a system setting, not a manifest permission, and is off until the person allows it. Chat (RCS) conversations in Google Messages are not in the phone's SMS or MMS store; the app sees only the sender and the text a notification shows (its expanded text and messaging-style entries when present), never a rich message's banner image or buttons.
 
@@ -129,7 +129,7 @@ out of this section into the table above (`SuitePolicyTest` fails when a permiss
   none is sent anywhere. What a person saves goes to the phone's provider, as it would from the phone's own contacts or calendar app.
 - **Just in time.** Each app asks the first time that app is opened (a write permission at the first write), never at first launch of Zyke Message, and never more than the
   one screen of explanation before the system's own dialog. Refusing leaves the app usable in a reduced form (the dial pad still opens; Contacts and Calendar show an empty state that says why).
-- **The launcher icons** of the three apps are `activity-alias` components that are disabled in the manifest and shown only when the app is ready and the person has not hidden
+- **The launcher icons** of the four apps are `activity-alias` components that are disabled in the manifest and shown only when the app is ready and the person has not hidden
   them (Settings, Zyke suite). Showing or hiding an icon changes no data and requests nothing.
 
 ## Data the app touches

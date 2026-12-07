@@ -2,7 +2,7 @@
 <!-- GENERATED from src/main/AndroidManifest.xml and the ownership table in FlavorPolicyTest; edit both together.
      Zyke Message (com.zyke.message): texts, bills and spending.
      The main manifest declares every component and permission of the suite; this one removes what this app does not hold, so each
-     app asks only for its own permissions and answers only for its own screens. The other two apps are reached through their link door. -->
+     app asks only for its own permissions and answers only for its own screens. The other three apps are reached through their link door. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 

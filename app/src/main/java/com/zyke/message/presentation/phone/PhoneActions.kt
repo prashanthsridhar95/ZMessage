@@ -174,10 +174,11 @@ internal class PhoneActions(
     fun allow(permission: SuitePermission) {
         val explained = state().dialog as? Dialog.ExplainCall
         if (explained != null) pendingCall = explained.number
-        val asked = if (permission == SuitePermission.CALL_PHONE) {
-            listOf(permission, SuitePermission.READ_PHONE_STATE)
-        } else {
-            listOf(permission)
+        val asked = when (permission) {
+            SuitePermission.CALL_PHONE -> listOf(permission, SuitePermission.READ_PHONE_STATE)
+            // Zyke Contacts is an app of its own: the names and pictures behind the numbers are asked for with the recent calls.
+            SuitePermission.READ_CALL_LOG -> listOf(permission, SuitePermission.READ_CONTACTS)
+            else -> listOf(permission)
         }
         deps.system.markAsked(asked)
         change { copy(dialog = null) }

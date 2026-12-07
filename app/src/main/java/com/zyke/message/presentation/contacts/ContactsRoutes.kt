@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 import java.io.ByteArrayOutputStream
 
 private const val READ_CONTACTS = "android.permission.READ_CONTACTS"
+private const val READ_CALL_LOG = "android.permission.READ_CALL_LOG"
 private const val PHOTO_SIDE = 720
 private const val PHOTO_QUALITY = 88
 private const val DENIED_WRITE = "Allow contacts in your phone's settings to change contacts"
@@ -41,7 +42,9 @@ class ContactsNav(
 fun ContactsHomeRoute(viewModel: ContactsHomeViewModel, nav: ContactsNav, nextUid: () -> Int) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val read = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    // Contacts, and with them the call log for each person's recent calls (Zyke Contacts is an app of its own, apart from Zyke Phone).
+    val read = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
+        val granted = answers[READ_CONTACTS] == true
         val rationale = (context as? android.app.Activity)?.let { ActivityCompat.shouldShowRequestPermissionRationale(it,
             READ_CONTACTS) } == true
         viewModel.onIntent(ContactsHomeContract.Intent.PermissionAnswered(granted, rationale))
@@ -50,7 +53,7 @@ fun ContactsHomeRoute(viewModel: ContactsHomeViewModel, nav: ContactsNav, nextUi
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
             when (effect) {
-                ContactsHomeContract.Effect.RequestRead -> read.launch(READ_CONTACTS)
+                ContactsHomeContract.Effect.RequestRead -> read.launch(arrayOf(READ_CONTACTS, READ_CALL_LOG))
                 ContactsHomeContract.Effect.OpenAppSettings -> openAppSettings(context)
                 is ContactsHomeContract.Effect.OpenContact -> nav.open(ContactsScreen.Detail(nextUid(), ContactRef.Id(effect.id)))
                 ContactsHomeContract.Effect.NewContact -> nav.open(ContactsScreen.Editor(nextUid(), null))

@@ -44,6 +44,10 @@ android {
             dimension = "app"
             applicationId = "com.zyke.phone"
         }
+        create("contacts") {
+            dimension = "app"
+            applicationId = "com.zyke.contacts"
+        }
         create("calendar") {
             dimension = "app"
             applicationId = "com.zyke.calendar"

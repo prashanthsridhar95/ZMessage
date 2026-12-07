@@ -8,12 +8,13 @@ Nothing here overrules them.
 > **Look and feel.** The three newer apps have their own visual identity, defined in [SUITE_DESIGN.md](SUITE_DESIGN.md) (per-app accent, pebble avatars, trays, Zyke Message's own bottom bar, large
 > collapsing titles, soft keypad keys) with the shared components in `presentation/suite`. Where this page and SUITE_DESIGN.md disagree about how a screen looks, SUITE_DESIGN.md wins.
 
-> **Three apps.** The suite ships as three apps built from the one `:app` module as Gradle product flavors and signed with one key:
-> **Zyke Message** (`com.zyke.message`, the original id, so an installed copy updates in place), **Zyke Phone** (`com.zyke.phone`,
-> Phone and Contacts) and **Zyke Calendar** (`com.zyke.calendar`). `SuitePackages` (`:domain`) says which app holds which. The main
+> **Four apps.** The suite ships as four apps built from the one `:app` module as Gradle product flavors and signed with one key:
+> **Zyke Message** (`com.zyke.message`, the original id, so an installed copy updates in place), **Zyke Phone** (`com.zyke.phone`),
+> **Zyke Contacts** (`com.zyke.contacts`) and **Zyke Calendar** (`com.zyke.calendar`). One package per app because a launcher puts a
+> notification dot on every icon of the package that posted it: a missed call must mark Phone only, not Contacts. `SuitePackages` (`:domain`) says which app holds which. The main
 > manifest declares everything; `src/<flavor>/AndroidManifest.xml` removes the components and permissions an app does not hold
 > (`FlavorPolicyTest` checks that each component has exactly one owner). Each app works alone; one opens another only through its
-> **link door** (section 5). CI tasks carry the flavor: `:app:testMessagesDebugUnitTest`, `:app:assembleDebug` builds all three.
+> **link door** (section 5). CI tasks carry the flavor: `:app:testMessagesDebugUnitTest`, `:app:assembleDebug` builds all four.
 > Not shared yet (phase 2): settings such as theme and Demo mode are per app, and the "Zyke suite" page in Messages shows and
 > recolours only Messages' own icon (each app manages its own).
 
@@ -207,7 +208,7 @@ intent to the owner activity with the encoded extras (`SuiteIntents.intentFor`) 
 `UNAVAILABLE`, never a crash. Nothing in a link is logged. Receiving side: an activity calls `SuiteIntents.linkOf(intent)`, which
 decodes and validates and gives null for anything bad.
 
-**Between the three apps.** When the owner lives in another Zyke app (`SuitePackages.of(app)` is not this package), `SuiteLauncher`
+**Between the four apps.** When the owner lives in another Zyke app (`SuitePackages.of(app)` is not this package), `SuiteLauncher`
 starts that app's **link door**, `presentation/suite/SuiteLinkActivity`, by explicit component (`SuiteIntents.doorIntent`): the suite
 app's id plus the same encoded link. The door is the only exported activity the apps exchange. It is guarded by
 `com.zyke.permission.SUITE_LINK`, declared by all three with `protectionLevel="signature"`, so Android grants it only to an app
@@ -235,7 +236,7 @@ Listed in `domain/suite/SuitePermissions.kt` (`SuitePermission`, `SuitePermissio
 | `READ_PHONE_STATE` | Phone | list the SIMs that can call (a Call button per SIM, the SIM for calls) | with the other phone permissions (one dialog) |
 
 Deliberately **not** requested: `GET_ACCOUNTS` (account names come from the providers' columns; `SuitePermission.deliberatelyNotRequested`
-says so and `SuitePolicyTest` keeps it out). The three apps add no network
+says so and `SuitePolicyTest` keeps it out). The four apps add no network
 code and do not use the existing `INTERNET` permission (`SuitePolicyTest` scans their packages); nothing background or foreground-service related.
 
 Flow per app (the same for all three): app opens, `SuitePermissions.overall(app, states)`; if the essential permissions are not
@@ -247,7 +248,7 @@ Calendar show an empty state that says why and how to allow it. Write permission
 is the one rule from the system's answers to a state.
 
 **Privacy statement** (what Settings and the explanation screens say): "Everything stays on this phone. Zyke has no server and sends
-nothing anywhere." The three apps read and write the phone's own providers; whatever Google syncs is Google's own sync of the
+nothing anywhere." The four apps read and write the phone's own providers; whatever Google syncs is Google's own sync of the
 person's own account, started by Android, not by Zyke.
 
 ## 7. Launcher icons

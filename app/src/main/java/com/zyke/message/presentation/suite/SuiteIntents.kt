@@ -16,7 +16,7 @@ import com.zyke.message.presentation.phone.PhoneActivity
 /**
  * The two ends of an explicit intent to a suite app's activity: [intentFor] puts a [SuiteLink] on it (as the string extras of
  * [SuiteLinks.encode]) and [linkOf] reads it back, validating again with [SuiteLinks.decode]. The activities are not exported, so only this
- * app's own code can send one. A suite app held by one of the other two Zyke apps (see [SuitePackages]) is reached through that app's
+ * app's own code can send one. A suite app held by one of the other Zyke apps (see [SuitePackages]) is reached through that app's
  * link door instead ([doorIntent]; the door is [SuiteLinkActivity], guarded by a signature permission), and the link is decoded and
  * validated again there. Nothing here logs or stores a link.
  */

@@ -10,15 +10,18 @@ import org.junit.Test
 import org.w3c.dom.Element
 
 /**
- * The suite is three apps built from one module (docs/SUITE.md): the main manifest declares every component and permission, and each
- * flavor's manifest removes what that app does not hold. This keeps the three in step: every component has exactly one owner (or is one of
+ * The suite is four apps built from one module (docs/SUITE.md): the main manifest declares every component and permission, and each
+ * flavor's manifest removes what that app does not hold. This keeps the four in step: every component has exactly one owner (or is one of
  * the few helpers every app keeps), each suite app's screen lives in the package [SuitePackages] says, every app keeps the link door, and a
  * flavor manifest only removes things (or turns its own launcher icon on).
  */
 class FlavorPolicyTest {
     private val android = "http://schemas.android.com/apk/res/android"
     private val tools = "http://schemas.android.com/tools"
-    private val flavors = mapOf("messages" to SuitePackages.MESSAGES, "phone" to SuitePackages.PHONE, "calendar" to SuitePackages.CALENDAR)
+    private val flavors = mapOf(
+        "messages" to SuitePackages.MESSAGES, "phone" to SuitePackages.PHONE, "contacts" to SuitePackages.CONTACTS,
+        "calendar" to SuitePackages.CALENDAR
+    )
     private val kinds = listOf("activity", "activity-alias", "service", "receiver", "provider")
     private val shared = setOf(
         ".presentation.ShareLogsActivity", ".presentation.DemoActivity", ".presentation.RestartActivity",
@@ -98,10 +101,13 @@ class FlavorPolicyTest {
             // Each app keeps the permissions of the features it holds.
             val needs = when (flavor) {
                 "messages" -> listOf("READ_SMS", "SEND_SMS", "RECEIVE_SMS", "POST_NOTIFICATIONS")
-                "phone" -> listOf("CALL_PHONE", "READ_CALL_LOG", "READ_CONTACTS", "WRITE_CONTACTS", "FOREGROUND_SERVICE_PHONE_CALL")
+                "phone" -> listOf("CALL_PHONE", "READ_CALL_LOG", "READ_CONTACTS", "FOREGROUND_SERVICE_PHONE_CALL")
+                "contacts" -> listOf("READ_CONTACTS", "WRITE_CONTACTS", "READ_CALL_LOG")
                 else -> listOf("READ_CALENDAR", "WRITE_CALENDAR")
             }
             needs.forEach { assertTrue("$flavor keeps $it", "android.permission.$it" !in gone) }
+            // Only Contacts changes contacts: Phone saves a number by opening Contacts' editor.
+            if (flavor != "contacts") assertTrue("$flavor never changes contacts", "android.permission.WRITE_CONTACTS" in gone)
         }
     }
 }

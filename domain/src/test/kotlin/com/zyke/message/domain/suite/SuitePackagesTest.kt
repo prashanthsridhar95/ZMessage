@@ -7,16 +7,19 @@ import org.junit.Test
 
 class SuitePackagesTest {
     @Test
-    fun everyAppLivesInExactlyOneOfTheThreePackages() {
+    fun everyAppLivesInExactlyOneOfTheFourPackages() {
         SuiteApps.entries.forEach { app -> assertEquals(app.id, 1, SuitePackages.all.count { SuitePackages.of(app) == it }) }
         assertEquals(SuiteApps.entries.toSet(), SuitePackages.all.flatMap { SuitePackages.appsIn(it) }.toSet())
     }
 
     @Test
-    fun phoneHoldsContacts_andMessagesKeepsTheOriginalPackage() {
-        assertEquals(setOf(SuiteApps.PHONE, SuiteApps.CONTACTS), SuitePackages.appsIn(SuitePackages.PHONE))
+    fun eachAppHasAPackageOfItsOwn_soANotificationDotLandsOnOneIcon_andMessagesKeepsTheOriginalPackage() {
+        SuiteApps.entries.forEach { assertEquals(setOf(it), SuitePackages.appsIn(SuitePackages.of(it))) }
+        assertEquals(setOf(SuiteApps.PHONE), SuitePackages.appsIn(SuitePackages.PHONE))
+        assertEquals("com.zyke.contacts", SuitePackages.of(SuiteApps.CONTACTS))
         assertEquals("com.zyke.message", SuitePackages.of(SuiteApps.MESSAGES))
-        assertTrue(SuitePackages.isLocal(SuiteApps.CONTACTS, SuitePackages.PHONE))
+        assertFalse(SuitePackages.isLocal(SuiteApps.CONTACTS, SuitePackages.PHONE))
+        assertTrue(SuitePackages.isLocal(SuiteApps.CONTACTS, SuitePackages.CONTACTS))
         assertFalse(SuitePackages.isLocal(SuiteApps.CALENDAR, SuitePackages.PHONE))
         assertTrue(SuitePackages.appsIn("com.example").isEmpty())
     }
