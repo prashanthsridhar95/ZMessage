@@ -197,7 +197,7 @@ class ManifestPolicyTest {
             assertEquals(name, "true", helper.getAttributeNS(android, "excludeFromRecents"))
             assertEquals(name, 0, helper.getElementsByTagName("intent-filter").length)
         }
-        // The link door between the three Zyke apps: exported only to holders of the suite's own permission, which is "signature" (only an app
+        // The link door between the four Zyke apps: exported only to holders of the suite's own permission, which is "signature" (only an app
         // signed with the same key gets it); no filter, no screen, out of Recents.
         val door = (0 until activities.length).map { activities.item(it) as Element }
             .single { it.getAttributeNS(android, "name") == ".presentation.suite.SuiteLinkActivity" }
