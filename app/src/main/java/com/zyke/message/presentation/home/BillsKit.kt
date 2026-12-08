@@ -143,7 +143,14 @@ internal fun ChevronTurn(expanded: Boolean, modifier: Modifier = Modifier) {
  * sits, "Paid" with what was paid under it, the total where the amount sits) and a chevron. Tapping it opens the lines.
  */
 @Composable
-internal fun PaidSummaryRow(count: Int, names: String, total: String, expanded: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+internal fun PaidSummaryRow(
+    count: Int,
+    names: String,
+    total: String,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val good = Good
     Row(
         modifier.fillMaxWidth().clip(AppShapes.chip)
