@@ -8,7 +8,7 @@ import com.zyke.message.domain.phone.CallLogEntry
  * names and pictures and the favourites at once instead of an empty screen that fills a moment later. The view model starts from it and
  * reads everything again behind it. Memory only: nothing is written anywhere, and it is gone when Android ends the process.
  */
-internal class PhoneWarmStart {
+class PhoneWarmStart {
     class Warm(
         val entries: List<CallLogEntry>,
         val names: Map<String, ContactSummary>,
