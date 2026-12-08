@@ -37,6 +37,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
@@ -72,7 +76,7 @@ import kotlinx.coroutines.delay
 private const val TICK_MS = 1000L
 private val TallScreen = 560.dp
 private val RoomyScreen = 700.dp
-private val BigAvatar = 136.dp
+private val BigAvatar = 144.dp
 private val SmallAvatar = 104.dp
 private val TinyAvatar = 72.dp
 
@@ -113,7 +117,7 @@ fun InCallScreen(state: State, onIntent: (Intent) -> Unit, modifier: Modifier = 
                     }
                 }
             } else {
-                Box(Modifier.fillMaxSize().screenEnter()) { CallBody(state, call, onIntent, null) }
+                Box(Modifier.fillMaxSize().callAmbience().screenEnter()) { CallBody(state, call, onIntent, null) }
             }
             CallPanels(state, call, onIntent)
         }
@@ -252,4 +256,31 @@ private fun CallDemoBadge() {
         Modifier.clip(CircleShape).background(colors.washStrong).padding(horizontal = Spacing.lg, vertical = Spacing.sm),
         style = SuiteType.label, color = colors.accentInk, maxLines = 2, textAlign = TextAlign.Center
     )
+}
+
+/** How strong the accent is at the top of the screen and in the glow behind the caller. */
+private const val AMBIENT_TOP_ALPHA = 0.16f
+private const val AMBIENT_GLOW_ALPHA = 0.14f
+private const val AMBIENT_FADE_AT = 0.62f
+private const val GLOW_CENTRE_Y = 0.3f
+private const val GLOW_RADIUS = 0.8f
+
+/**
+ * The call screen's backdrop when there is no photo of the caller: the app's accent washes down from the top and glows softly behind the
+ * caller, then gives way to the plain paper under the controls, so the screen has depth without a picture and the controls stay calm.
+ */
+@Composable
+private fun Modifier.callAmbience(): Modifier {
+    val accent = SuiteTheme.colors.accent
+    return drawWithCache {
+        val wash = Brush.verticalGradient(0f to accent.copy(alpha = AMBIENT_TOP_ALPHA), AMBIENT_FADE_AT to Color.Transparent)
+        val glow = Brush.radialGradient(
+            listOf(accent.copy(alpha = AMBIENT_GLOW_ALPHA), Color.Transparent),
+            center = Offset(size.width / 2f, size.height * GLOW_CENTRE_Y), radius = size.width * GLOW_RADIUS
+        )
+        onDrawBehind {
+            drawRect(wash)
+            drawRect(glow)
+        }
+    }
 }

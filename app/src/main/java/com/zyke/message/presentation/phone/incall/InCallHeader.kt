@@ -53,6 +53,12 @@ private val RingReach = 28.dp
 private val RingStroke = 3.dp
 private val RecDot = 10.dp
 private const val RING_ALPHA = 0.55f
+private val HaloGap = 6.dp
+private val HaloLine = 1.dp
+private val LiveDot = 8.dp
+private const val HALO_FILL_ALPHA = 0.12f
+private const val HALO_LINE_ALPHA = 0.35f
+private const val CAPSULE_ALPHA = 0.09f
 
 /**
  * Who and what, in Google Phone's order: the emergency label when it applies, how the call is carried (Wi-Fi Calling, VoLTE...) above the
@@ -129,7 +135,10 @@ internal fun CallHeader(state: State, call: CallInfo, avatar: Dp, onIntent: (Int
     }
 }
 
-/** The round picture with a bounded ring behind it: it grows and fades three times when the call starts ringing or dialling, then rests. */
+/**
+ * The round picture on a soft disc of the accent, with a fine ring just outside its edge, so it sits on the screen like a medallion rather
+ * than a flat circle. While the call rings or is dialled a ring grows from it and fades three times, then rests.
+ */
 @Composable
 private fun RingedAvatar(ringing: Boolean, size: Dp, content: @Composable () -> Unit) {
     val pulse = rememberBoundedPulse(ringing)
@@ -137,8 +146,11 @@ private fun RingedAvatar(ringing: Boolean, size: Dp, content: @Composable () -> 
     Box(
         Modifier.size(size + RingReach * 2).drawWithCache {
             val stroke = Stroke(RingStroke.toPx())
+            val hairline = Stroke(HaloLine.toPx())
             val radius = size.toPx() / 2f
             onDrawBehind {
+                drawCircle(ring.copy(alpha = HALO_FILL_ALPHA), radius + HaloGap.toPx() * 2)
+                drawCircle(ring.copy(alpha = HALO_LINE_ALPHA), radius + HaloGap.toPx(), style = hairline)
                 val p = pulse.value
                 if (p > 0f) {
                     drawCircle(ring.copy(alpha = (1f - p) * RING_ALPHA), radius + RingReach.toPx() * p, style = stroke)
@@ -177,7 +189,15 @@ private fun CallStatusLine(call: CallInfo, now: Long) {
         label = "call-status"
     ) { live ->
         if (live) {
-            SuiteTicker(line, Modifier.clearAndSetSemantics { contentDescription = spoken }, SuiteType.title, ink)
+            // The running timer sits in a frosted capsule with a small accent dot: the call is live.
+            Row(
+                Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.onSurface.copy(alpha = CAPSULE_ALPHA))
+                    .padding(horizontal = Spacing.md, vertical = Spacing.xs),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(Modifier.size(LiveDot).clip(CircleShape).background(SuiteTheme.colors.accent))
+                SuiteTicker(line, Modifier.clearAndSetSemantics { contentDescription = spoken }, SuiteType.title, SuiteTheme.colors.ink)
+            }
         } else {
             Text(
                 line, Modifier.semantics { contentDescription = spoken; liveRegion = LiveRegionMode.Polite },

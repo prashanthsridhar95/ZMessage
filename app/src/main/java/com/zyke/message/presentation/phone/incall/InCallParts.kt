@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,32 +39,46 @@ import com.zyke.message.presentation.suite.SuiteType
 import com.zyke.message.presentation.theme.Spacing
 
 /**
- * The controls of a ringing call, quiet to loud: Message and Silence as two equal pill buttons, then the one two-way slide that answers
- * (right) or declines (left). Only a deliberate slide answers or declines, so nothing in a pocket does either by accident.
+ * The controls of a ringing call, laid out as two columns the thumbs reach: Message over Decline on the left, Silence over Answer on the
+ * right. Decline is red and Answer is the accent, the two largest targets on the screen; Answer's halo grows a few times to say where to
+ * tap. Each column's quiet action sits over the big one it goes with: a message is a way to decline, silence is a way to wait.
  */
 @Composable
 internal fun IncomingControls(state: State, call: CallInfo, onIntent: (Intent) -> Unit) {
     val actions = state.actions
     val who = CallText.title(call)
-    Column(
-        Modifier.fillMaxWidth().padding(top = Spacing.lg, bottom = Spacing.md),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.xl)
+    val scheme = MaterialTheme.colorScheme
+    val colors = SuiteTheme.colors
+    Row(
+        Modifier.fillMaxWidth().padding(top = Spacing.xl, bottom = Spacing.lg),
+        horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Bottom
     ) {
-        Row(Modifier.fillMaxWidth().popIn(0), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-            CallPillButton(
-                "Message", R.drawable.baseline_message_24, { onIntent(Intent.OpenPanel(Panel.REPLIES)) }, Modifier.weight(1f),
+        Column(
+            Modifier.weight(1f).popIn(0), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Spacing.xxxl)
+        ) {
+            CallQuietButton(
+                "Message", R.drawable.baseline_message_24, { onIntent(Intent.OpenPanel(Panel.REPLIES)) },
                 enabled = actions.declineWithMessage, description = "Decline $who with a message"
             )
-            CallPillButton(
-                "Silence", R.drawable.ic_incall_silence_24, { onIntent(Intent.Silence) }, Modifier.weight(1f),
-                enabled = actions.silence, description = "Silence the ringer"
+            CallPebbleButton(
+                "Decline", R.drawable.ic_incall_end_24, scheme.error, scheme.onError, { onIntent(Intent.Decline(call.id)) },
+                description = "Decline the call from $who"
             )
         }
-        AnswerOrDecline(
-            who, onAnswer = { onIntent(Intent.Answer(call.id)) }, onDecline = { onIntent(Intent.Decline(call.id)) },
-            modifier = Modifier.popIn(1)
-        )
+        Column(
+            Modifier.weight(1f).popIn(1), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Spacing.xxxl)
+        ) {
+            CallQuietButton(
+                "Silence", R.drawable.ic_incall_silence_24, { onIntent(Intent.Silence) },
+                enabled = actions.silence, description = "Silence the ringer"
+            )
+            CallPebbleButton(
+                "Answer", R.drawable.ic_phone_call_24, colors.accent, colors.onAccent, { onIntent(Intent.Answer(call.id)) },
+                description = "Answer the call from $who", halo = true, answers = true
+            )
+        }
     }
 }
 
@@ -72,14 +87,13 @@ internal fun IncomingControls(state: State, call: CallInfo, onIntent: (Intent) -
 internal fun OngoingControls(state: State, call: CallInfo, onIntent: (Intent) -> Unit) {
     val actions = state.actions
     Column(
-        Modifier.fillMaxWidth().padding(top = Spacing.lg, bottom = Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.xl)
+        Modifier.fillMaxWidth().padding(top = Spacing.lg, bottom = Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.xxxl)
     ) {
         state.secondary?.takeIf { it.state == CallState.Holding }?.let { HeldRow(it, actions.swap, onIntent) }
         if (call.selectingAccount) {
             AccountChoices(call, onIntent)
         } else {
-            // One panel holds every control, so the six read as one instrument and the screen above stays calm.
-            CallControlDeck { CallControlGrid(state, call, onIntent) }
+            CallControlGrid(state, call, onIntent)
         }
         if (actions.end) {
             CallEndButton(
@@ -96,7 +110,7 @@ private fun CallControlGrid(state: State, call: CallInfo, onIntent: (Intent) -> 
     val audio = state.snapshot.audio
     val holding = call.state == CallState.Holding
     val third = ThirdControl.of(actions.manage, actions.merge, actions.swap)
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xxl)) {
             ControlRow {
                 CallControl(
                     if (audio.muted) "Unmute" else "Mute",
