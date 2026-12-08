@@ -63,6 +63,7 @@ internal fun PhoneSettingsOverlay(state: PhoneContract.State, onIntent: (Intent)
                 if (!state.demo) HeadphonesSetting()
             }
             SimTray(state, onIntent)
+            if (!state.demo) VoicemailTray(onIntent)
             com.zyke.message.presentation.suite.SuiteColourTray()
             RecordingSettingsContent()
             SuiteTray(title = "Call history") {

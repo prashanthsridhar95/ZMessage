@@ -1,6 +1,13 @@
 package com.zyke.message.presentation.ai
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -73,6 +80,34 @@ internal fun AiExplainRow(message: ClassifiedMessage) {
         ready = state.ready,
         footnote = "Written by the AI on this phone. Every figure in it is in the message above. It can be wrong: the message is the truth."
     )
+}
+
+/**
+ * Over the reply box of a conversation with a person: up to three short replies written on this phone, asked for once when the
+ * conversation opens (the person switched "Reply ideas" on). A tap only puts the words in the box; Send is still theirs.
+ */
+@Composable
+fun AiReplyIdeas(sender: String, body: String, onUse: (String) -> Unit) {
+    if (!rememberAiVisible(AiFeature.REPLIES)) return
+    val ready = rememberAiReady()
+    val viewModel = LocalAi.current
+    var ideas by remember(sender, body) { mutableStateOf(viewModel.knownReplies(sender, body).orEmpty()) }
+    LaunchedEffect(sender, body, ready) {
+        if (ideas.isEmpty() && ready) ideas = viewModel.replies(sender, body)
+    }
+    if (ideas.isEmpty()) return
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.lg),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.CenterVertically
+    ) {
+        ideas.forEach { idea ->
+            SuggestionChip(
+                onClick = { onUse(idea) },
+                label = { Text(idea, maxLines = 1) },
+                modifier = Modifier.semantics { contentDescription = "Reply idea: $idea. Puts it in the reply box" }
+            )
+        }
+    }
 }
 
 /** On Insights, when spending is above last month at this point: the biggest reasons, worked out by the app, and one sentence to say them. */

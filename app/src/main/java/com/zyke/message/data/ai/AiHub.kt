@@ -18,6 +18,7 @@ import com.zyke.message.domain.ai.AiFailure
 import com.zyke.message.domain.ai.AiFeature
 import com.zyke.message.domain.ai.AiGate
 import com.zyke.message.domain.ai.AiExplainer
+import com.zyke.message.domain.ai.AiReplier
 import com.zyke.message.domain.ai.AiGateway
 import com.zyke.message.domain.ai.AiMonthWriter
 import com.zyke.message.domain.ai.AiPayeeNamer
@@ -85,6 +86,7 @@ class AiHub(
     private val whyWriter = AiWhyWriter(gateway, cache)
     private val digestWriter = AiDigestWriter(gateway, cache)
     private val unusualWriter = AiUnusualWriter(gateway, cache)
+    private val replier = AiReplier(gateway, cache)
     private val batch = AiBatch(understander)
 
     override val settings: StateFlow<AiSettings> get() = settingsStore.settings
@@ -212,6 +214,12 @@ class AiHub(
 
     /** Whether the explanation of this message may be asked for at all (never for a one-time code). */
     override fun canExplain(message: com.zyke.message.domain.model.ClassifiedMessage): Boolean = explainer.eligible(message)
+
+    override fun knownReplies(sender: String, body: String): List<String>? =
+        if (allowed(AiFeature.REPLIES)) replier.known(sender, body) else null
+
+    override suspend fun replies(sender: String, body: String): List<String> =
+        if (allowed(AiFeature.REPLIES)) replier.suggest(sender, body).also { _kept.value = cache.size } else emptyList()
 
     override fun knownWhy(facts: WhyFacts): String? = if (allowed(AiFeature.WHY_UP)) whyWriter.known(facts) else null
 

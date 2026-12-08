@@ -94,6 +94,12 @@ class AiViewModel(
     /** Whether the explanation of this message may be asked for at all (never for a one-time code). */
     fun canExplain(message: ClassifiedMessage): Boolean = ai.canExplain(message)
 
+    /** Reply ideas already worked out for a text, without asking the model. */
+    fun knownReplies(sender: String, body: String): List<String>? = ai.knownReplies(sender, body)
+
+    /** Up to three checked reply ideas; the caller's scope owns the request, so leaving the conversation cancels it. */
+    suspend fun replies(sender: String, body: String): List<String> = ai.replies(sender, body)
+
     override fun handleIntent(intent: Intent) {
         when (intent) {
             is Intent.Ask -> ask(intent.phrase)

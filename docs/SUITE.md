@@ -166,6 +166,24 @@ Feedback: "not the same UX as Google Phone while calling and dialling; I need sw
 - **Unverified on a device**: the feel of the slide (threshold, spring, tick spacing), proximity behaviour per phone maker (some sensors ignore a lock taken by a non-system dialer, some need the release flag to avoid a flash), the heads-up versus full-screen rule on Android 14 and later (including the full-screen-intent allowance), the lock-screen dismissal prompt, the double pulse on motors of different quality, and the status-bar chip.
 - **Test plan**: (1) dial from the keypad: the call screen is already up on "Calling..." with no keypad flash; end it and see the home app return in about 2 s. (2) Call yourself from another phone with the phone in use: compact banner with Answer and Decline; locked: full screen with the slide; drag slowly and feel three ticks, release at half and see it spring back, release past three quarters and feel the firm buzz. (3) On a call, hold the phone to your ear: the screen goes dark; take it away: it lights up without a flash; turn on speaker or Bluetooth, open the keypad, or hold the call: the screen stays on. (4) Press Home during a call: the green notification returns to it; open Zyke Phone: the Return to call bar. (5) Answer on the lock screen, tap Message: unlock prompt, then the thread. (6) Haptic setting off in Zyke or Android: no buzz at all. (7) TalkBack: the thumb reads "Answer the call from X" and answers on double tap.
 
+### Voicemail, call states, and speech (as built)
+
+- **Voicemail is the carrier's.** An app cannot answer a call, play a greeting or record the caller: entering the call's
+  audio-processing state is a system API and the call-audio sources need `CAPTURE_AUDIO_OUTPUT`, which Android reserves for
+  system components. So Zyke Phone's settings have a Voicemail tray: the voicemail number (the SIM's, or one typed in), "Send
+  calls I miss to voicemail" (dials the standard `**004*<number>#` / `##004#` codes through the normal call path; the
+  phone shows the carrier's reply), and Call voicemail. `VoicemailReceiver` takes Android's
+  `ACTION_SHOW_VOICEMAIL_NOTIFICATION` (exported and unguarded like the missed-call one; only the count is read) and posts
+  "New voicemail" with Call voicemail, which opens the dial pad with the number typed.
+- **Call states.** On hold, call waiting and conference were already shown. Added: "They put you on hold" in place of the
+  timer when the network sends `Connection.EVENT_CALL_REMOTELY_HELD` (not every carrier does), and a conference is titled
+  "Conference call" with "N people" under it.
+- **Speech in Zyke Message.** The reply box has "Type by voice" (the phone's speech-to-text screen, asked to work offline;
+  Zyke Message needs no microphone permission). A message's details have "Read aloud" (the phone's text-to-speech).
+  "Reply ideas" (On-device AI, off until switched on) offers up to three short replies over the reply box for an unanswered
+  text from a person; `AiReplyGuard` drops any line with a link, a code word or a number the text does not have. A tap only
+  fills the box.
+
 ### Call recording (opt-in, part of Zyke Phone as the default phone app)
 
 **What it is, honestly.** A "Record" control on the call screen, an automatic mode, and a Recordings screen. Android does not let an ordinary app capture the other person's voice from the call itself, so Zyke records with the **microphone**: it hears you, and the other person only as far as the speaker lets their voice into the microphone (turn the speaker on). The recorder tries the call's own audio source first (`AudioSource.VOICE_CALL`; it needs a privilege almost no ordinary app has, and a phone that does allow it makes the recording "Both sides") and falls back to `AudioSource.MIC` on any failure; the source that worked is stored with the recording and shown as a badge, "Both sides" or "Your side". `VOICE_COMMUNICATION` is deliberately not used: its echo cancellation would remove the speaker's sound from the recording.

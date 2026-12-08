@@ -67,6 +67,7 @@ class FlavorPolicyTest {
         assertEquals("messages", owner(".notifications.SmsDeliverReceiver"))
         assertEquals("messages", owner(".notifications.RespondViaMessageService"))
         assertEquals("phone", owner(".notifications.ZykeInCallService"))
+        assertEquals("phone", owner(".notifications.VoicemailReceiver"))
         assertEquals("phone", owner(".presentation.phone.PhoneDialActivity"))
     }
 

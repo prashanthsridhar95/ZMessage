@@ -155,7 +155,7 @@ private fun RingedAvatar(ringing: Boolean, size: Dp, content: @Composable () -> 
  */
 @Composable
 private fun CallStatusLine(call: CallInfo, now: Long) {
-    val talking = call.state == CallState.Active
+    val talking = call.state == CallState.Active && !call.remotelyHeld
     val spoken = if (talking) CallTimer.spoken(CallTimer.elapsedSeconds(call, now)) else CallText.spoken(call, now)
     val line = CallLine.status(call, now)
     val ink = SuiteTheme.colors.muted

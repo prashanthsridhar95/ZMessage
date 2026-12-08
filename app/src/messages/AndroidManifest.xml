@@ -54,6 +54,7 @@
         <activity-alias android:name=".CalendarIconMono" tools:node="remove" />
         <service android:name=".notifications.ZykeInCallService" tools:node="remove" />
         <receiver android:name=".notifications.MissedCallReceiver" tools:node="remove" />
+        <receiver android:name=".notifications.VoicemailReceiver" tools:node="remove" />
         <activity android:name=".presentation.phone.recording.RecordingsActivity" tools:node="remove" />
         <service android:name=".notifications.CallRecordingService" tools:node="remove" />
         <receiver android:name=".notifications.CalendarAgendaWidget" tools:node="remove" />

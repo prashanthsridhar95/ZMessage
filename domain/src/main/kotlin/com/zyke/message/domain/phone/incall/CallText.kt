@@ -14,12 +14,13 @@ object CallText {
 
     /** The name to show: the saved or network-supplied name, else the number, else [UNKNOWN] (a withheld number). */
     fun title(call: CallInfo): String =
-        call.displayName?.trim()?.takeIf { it.isNotEmpty() }
+        if (call.isConference) CONFERENCE else call.displayName?.trim()?.takeIf { it.isNotEmpty() }
             ?: call.number.trim().takeIf { it.isNotEmpty() }
             ?: if (call.isConference) CONFERENCE else UNKNOWN
 
     /** The quiet line under the name: the number when the name is not the number, else nothing. */
     fun subtitle(call: CallInfo): String? {
+        if (call.isConference) return call.childIds.size.takeIf { it >= 2 }?.let { "$it people" }
         val name = call.displayName?.trim().orEmpty()
         val number = call.number.trim()
         return if (name.isNotEmpty() && number.isNotEmpty() && name != number) number else null
@@ -84,7 +85,9 @@ object CallText {
         return emergency + when (call.state) {
             CallState.Ringing -> "$INCOMING from $who"
             CallState.Dialing -> "$DIALING $who"
-            CallState.Active -> "Call with $who, ${CallTimer.spoken(CallTimer.elapsedSeconds(call, now))}"
+            CallState.Active ->
+                if (call.remotelyHeld) "Call with $who. ${CallLine.HELD_BY_THEM}"
+                else "Call with $who, ${CallTimer.spoken(CallTimer.elapsedSeconds(call, now))}"
             CallState.Holding -> "$HOLDING, $who"
             CallState.Disconnecting -> ENDING
             is CallState.Disconnected -> status(call, now)

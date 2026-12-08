@@ -14,7 +14,8 @@ enum class AiFeature(val title: String, val summary: String) {
     EXPLAIN("Explain a message", "Plain words for what a message says, in its details"),
     WHY_UP("Why did spending go up?", "The biggest reasons, on Insights"),
     DIGEST("Morning digest line", "One line above the morning digest, prepared earlier"),
-    UNUSUAL("Explain unusual payments", "One sentence on why a payment stands out, in the review pile")
+    UNUSUAL("Explain unusual payments", "One sentence on why a payment stands out, in the review pile"),
+    REPLIES("Reply ideas", "Up to three short replies to a text from a person, above the reply box")
 }
 
 /** The person's choices. Everything is off until the master switch is turned on after reading [explained]. */

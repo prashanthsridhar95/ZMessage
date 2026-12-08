@@ -103,13 +103,14 @@ object CallLine {
     const val RINGING = "Ringing"
     const val INCOMING = "Incoming call"
     const val ON_HOLD = "On hold"
+    const val HELD_BY_THEM = "They put you on hold"
     const val ENDING = "Ending call…"
 
     /** The state line: "Calling...", "Incoming call", "03:12", "On hold". The ended states use [CallText.status]. */
     fun status(call: CallInfo, now: Long): String = when (call.state) {
         CallState.Dialing -> CALLING
         CallState.Ringing -> INCOMING
-        CallState.Active -> CallTimer.format(CallTimer.elapsedSeconds(call, now))
+        CallState.Active -> if (call.remotelyHeld) HELD_BY_THEM else CallTimer.format(CallTimer.elapsedSeconds(call, now))
         CallState.Holding -> ON_HOLD
         CallState.Disconnecting -> ENDING
         is CallState.Disconnected -> CallText.status(call, now)

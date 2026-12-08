@@ -101,6 +101,12 @@ interface AiPhrasing {
 
     /** Prepares tomorrow's digest line while the app is open: background work, one at a time, never in lite mode. */
     fun prepareDigest(facts: DigestFacts)
+
+    /** Reply ideas already worked out for this text, without asking the model; null when there are none. */
+    fun knownReplies(sender: String, body: String): List<String>? = null
+
+    /** Up to three checked reply ideas for a text from a person; empty when off, not eligible or nothing usable came back. */
+    suspend fun replies(sender: String, body: String): List<String> = emptyList()
 }
 
 /** All of it, for the one view model that fronts the AI. Small consumers depend on the port they use. */

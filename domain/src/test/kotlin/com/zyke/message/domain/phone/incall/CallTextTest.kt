@@ -22,6 +22,21 @@ class CallTextTest {
         assertEquals("Conference call", CallText.title(call(CallState.Active, number = "").copy(isConference = true)))
     }
 
+    @Test fun aConferenceIsNamedAsOneAndCountsItsPeople() {
+        val conference = call(CallState.Active, name = "+15550100").copy(isConference = true, childIds = listOf("a", "b", "c"))
+        assertEquals("Conference call", CallText.title(conference))
+        assertEquals("3 people", CallText.subtitle(conference))
+        assertNull(CallText.subtitle(conference.copy(childIds = emptyList())))
+    }
+
+    @Test fun whenTheOtherPersonHoldsTheCallTheLineSaysSoInsteadOfTheTimer() {
+        val talking = call(CallState.Active, name = "Asha", connected = 1_000L)
+        assertEquals("00:09", CallLine.status(talking, 10_000L))
+        val held = talking.copy(remotelyHeld = true)
+        assertEquals("They put you on hold", CallLine.status(held, 10_000L))
+        assertTrue("They put you on hold" in CallText.spoken(held, 10_000L))
+    }
+
     @Test fun theSubtitleIsTheNumberOnlyWhenTheNameIsNotTheNumber() {
         assertEquals("+15550100", CallText.subtitle(call(CallState.Ringing, name = "Asha")))
         assertNull(CallText.subtitle(call(CallState.Ringing)))

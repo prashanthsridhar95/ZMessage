@@ -20,6 +20,8 @@ internal class TrackedCall(val id: String, val direction: CallDirection, val sta
     var endedAt: Long = 0L
     var handles: List<PhoneAccountHandle> = emptyList()
     var choices: List<CallAccount> = emptyList()
+    /** The network said the other person put the call on hold (`Connection.EVENT_CALL_REMOTELY_HELD`) and has not said they are back. */
+    var remotelyHeld: Boolean = false
 }
 
 /** The one place that reads `android.telecom` values and turns them into the domain's. Pure mapping: it decides nothing about what to show. */
@@ -69,7 +71,8 @@ internal object TelecomCallMapper {
             selectingAccount = selecting,
             accountChoices = if (selecting) tracked.choices else emptyList(),
             network = networks?.of(details),
-            hdVoice = networks?.hdVoice(details) == true
+            hdVoice = networks?.hdVoice(details) == true,
+            remotelyHeld = tracked.remotelyHeld
         )
     }
 

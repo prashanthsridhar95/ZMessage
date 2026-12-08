@@ -83,8 +83,17 @@ fun ThreadSheet(
     }
     DisposableEffect(conversation.key) { onDispose { onComposer(ComposerContract.Intent.CloseThread) } }
 
+    // Reply ideas answer the newest text only while it is still unanswered and the box is empty.
+    val answered = remember(rows, newest.date) { rows.any { it is ThreadRow.Sent && it.text.date > newest.date } }
     val footer: (@Composable ColumnScope.() -> Unit)? = if (canReply && composer.mode == ComposerContract.Mode.THREAD) {
-        { ComposerBar(composer, onComposer) }
+        {
+            if (!answered && composer.body.isEmpty() && composer.isDefault && !composer.demo) {
+                com.zyke.message.presentation.ai.AiReplyIdeas(replyAddress, newest.body) {
+                    onComposer(ComposerContract.Intent.UseReply(it))
+                }
+            }
+            ComposerBar(composer, onComposer)
+        }
     } else {
         null
     }

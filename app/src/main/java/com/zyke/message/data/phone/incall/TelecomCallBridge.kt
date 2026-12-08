@@ -54,6 +54,15 @@ class TelecomCallBridge private constructor(context: Context) : InCallRepository
         override fun onChildrenChanged(call: Call?, children: MutableList<Call>?) = CallGuard.run("children") { refresh() }
         override fun onConferenceableCallsChanged(call: Call?, conferenceableCalls: MutableList<Call>?) =
             CallGuard.run("conferenceable") { refresh() }
+        override fun onConnectionEvent(call: Call?, event: String?, extras: android.os.Bundle?) = CallGuard.run("event") {
+            val tracked = call?.let { calls[it] } ?: return@run
+            when (event) {
+                android.telecom.Connection.EVENT_CALL_REMOTELY_HELD -> tracked.remotelyHeld = true
+                android.telecom.Connection.EVENT_CALL_REMOTELY_UNHELD -> tracked.remotelyHeld = false
+                else -> return@run
+            }
+            refresh()
+        }
     }
 
     /** The service came up: from now on commands reach the phone. */

@@ -69,7 +69,9 @@ data class CallInfo(
     /** How the call is carried (Wi-Fi Calling, VoLTE, 3G...), see [CallNetworks]; null when the phone does not tell. */
     val network: CallNetwork? = null,
     /** The phone marks the call as high-definition audio (a wideband codec, as VoLTE and Wi-Fi calls usually are). */
-    val hdVoice: Boolean = false
+    val hdVoice: Boolean = false,
+    /** The other person put this call on hold (the network says so, on carriers that send it); cleared when they come back. */
+    val remotelyHeld: Boolean = false
 ) {
     /** The call has not ended. */
     val isLive: Boolean get() = state !is CallState.Disconnected

@@ -59,12 +59,16 @@ fun ComposerBar(state: State, onIntent: (Intent) -> Unit, modifier: Modifier = M
     Column(modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
         when {
             state.demo -> {
-                DraftRow(DEMO_EXAMPLE, enabled = false, canSend = false, onChange = {}, onSend = {})
+                DraftRow(DEMO_EXAMPLE, enabled = false, canSend = false, onChange = {}, onSend = {}, onDictate = null)
                 Caption("Demo mode: nothing is sent", maxLines = 2)
             }
             !state.isDefault -> NotDefaultNote { onIntent(Intent.MakeDefault) }
             else -> {
-                DraftRow(state.body, enabled = !state.sending, canSend = state.canSend, onChange = { onIntent(Intent.BodyChanged(it)) }, onSend = { onIntent(Intent.Send) })
+                val dictate = rememberDictation { onIntent(Intent.Dictated(it)) }
+                DraftRow(
+                    state.body, enabled = !state.sending, canSend = state.canSend,
+                    onChange = { onIntent(Intent.BodyChanged(it)) }, onSend = { onIntent(Intent.Send) }, onDictate = dictate
+                )
                 DraftFootnote(state)
             }
         }
@@ -72,7 +76,14 @@ fun ComposerBar(state: State, onIntent: (Intent) -> Unit, modifier: Modifier = M
 }
 
 @Composable
-private fun DraftRow(body: String, enabled: Boolean, canSend: Boolean, onChange: (String) -> Unit, onSend: () -> Unit) {
+private fun DraftRow(
+    body: String,
+    enabled: Boolean,
+    canSend: Boolean,
+    onChange: (String) -> Unit,
+    onSend: () -> Unit,
+    onDictate: (() -> Unit)?
+) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         OutlinedTextField(
             value = body,
@@ -84,6 +95,12 @@ private fun DraftRow(body: String, enabled: Boolean, canSend: Boolean, onChange:
             maxLines = MAX_LINES,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
         )
+        // Type by voice: the phone's own speech-to-text, offline when it can; the words are added to the draft, never sent by themselves.
+        if (onDictate != null) {
+            IconButton(onClick = onDictate, enabled = enabled) {
+                Icon(painterResource(R.drawable.ic_incall_mic_24), contentDescription = "Type by voice")
+            }
+        }
         IconButton(onClick = onSend, enabled = canSend) {
             Icon(painterResource(R.drawable.ic_send_24), contentDescription = "Send message")
         }

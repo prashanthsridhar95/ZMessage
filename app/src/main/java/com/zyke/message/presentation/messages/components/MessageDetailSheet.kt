@@ -126,6 +126,9 @@ internal fun MessageDetailSheet(
             // "Explain this message" in plain words, only when the person switched that on (On-device AI); never for a one-time code.
             com.zyke.message.presentation.ai.AiExplainRow(item)
 
+            // The phone's own voice reads the message out (text-to-speech on this phone; nothing leaves it).
+            com.zyke.message.presentation.messaging.ReadAloudButton(message.body)
+
             if (related.isNotEmpty()) {
                 val relatedLedger = com.zyke.message.presentation.common.rememberLedgerActions()
                 RelatedMessages(related, onOpen = actions.onOpenMessage, onNotTheSame = { relatedLedger.answerSamePayment(listOf(it), false, false) })

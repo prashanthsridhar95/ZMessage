@@ -36,6 +36,10 @@ object ComposerContract {
         data object CloseNew : Intent
         data class RecipientChanged(val text: String) : Intent
         data class BodyChanged(val text: String) : Intent
+        /** What the phone's speech-to-text heard, added to the draft; null when the phone has no speech-to-text. */
+        data class Dictated(val text: String?) : Intent
+        /** A reply idea was tapped: it becomes the draft, to edit and send. */
+        data class UseReply(val text: String) : Intent
         data object Send : Intent
         /** The SEND_SMS permission answer, after [Effect.AskSendPermission]. */
         data class PermissionResult(val granted: Boolean) : Intent
@@ -67,6 +71,10 @@ object ComposerContract {
 /** The pure steps of the draft, so they are tested without a screen. */
 internal fun ComposerContract.State.withBody(text: String): ComposerContract.State =
     copy(body = text.take(SmsComposer.MAX_CHARS), problem = null, notice = null)
+
+/** Dictated words go after what is already typed, with one space between. */
+internal fun ComposerContract.State.withDictation(text: String): ComposerContract.State =
+    withBody(if (body.isBlank()) text else body.trimEnd() + " " + text)
 
 internal fun ComposerContract.State.withRecipient(text: String): ComposerContract.State =
     copy(recipient = text.take(MAX_RECIPIENT_FIELD), problem = null, notice = null)

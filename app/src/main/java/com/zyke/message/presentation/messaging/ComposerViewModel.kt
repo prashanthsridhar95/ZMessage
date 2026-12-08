@@ -40,6 +40,11 @@ class ComposerViewModel(
             Intent.CloseNew -> if (currentState().mode == Mode.NEW) reduce { closed() }
             is Intent.RecipientChanged -> reduce { withRecipient(intent.text) }
             is Intent.BodyChanged -> reduce { withBody(intent.text) }
+            is Intent.Dictated -> reduce {
+                val said = intent.text
+                if (said == null) copy(notice = "This phone has no speech-to-text") else withDictation(said)
+            }
+            is Intent.UseReply -> reduce { withBody(intent.text) }
             Intent.Send -> sendDraft()
             is Intent.PermissionResult ->
                 if (intent.granted) sendDraft() else reduce { copy(sending = false, notice = "Zyke needs permission to send texts") }
