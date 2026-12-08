@@ -24,4 +24,7 @@ object PhotoScrim {
 
     /** Black at [alpha]: the shades of the call screen's picture (its top, the melt into the soft copy, the dark under the controls). */
     fun dark(alpha: Float): Color = Color.Black.copy(alpha = alpha)
+
+    /** White at [alpha]: the frame and the guide drawn over a picture being cropped. */
+    fun light(alpha: Float): Color = Color.White.copy(alpha = alpha)
 }

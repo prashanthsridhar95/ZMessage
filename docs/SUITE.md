@@ -454,5 +454,5 @@ Shipped (`SuiteApps.CONTACTS.ready = true`, `READ_CONTACTS` and `WRITE_CONTACTS`
   `WhatsApp` for a number; it is opened by `Contact` and `NewContact`. An edit of a contact that is the union of several raw contacts rewrites the editable rows on the first
   one (and removes those rows from the others): a known simplification.
 - **Gaps.** No T9 number matching; group membership has a port method (`setGroupMember`) but no editor UI yet; "recent messages" is a link that opens the compose screen for
-  the number, not a thread preview; WhatsApp needs a country code on the number; a contact photo is shown at 720 px at most.
+  the number, not a thread preview; WhatsApp needs a country code on the number; a contact photo is shown at 720 px at most. Choosing one opens `PhotoCropper`: a square frame to pinch and drag (Android keeps contact photos square; the math is `PhotoCrop` in `:domain`), and "On a call", the call screen's own drawing (`CallPhotoBackdrop`) on a scaled-down phone, with the round list picture.
 

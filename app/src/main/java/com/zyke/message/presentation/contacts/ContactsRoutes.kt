@@ -3,7 +3,9 @@ package com.zyke.message.presentation.contacts
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import android.net.Uri
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -12,18 +14,24 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zyke.message.domain.contacts.ContactDraft
 import com.zyke.message.domain.suite.ContactRef
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 
 private const val READ_CONTACTS = "android.permission.READ_CONTACTS"
 private const val READ_CALL_LOG = "android.permission.READ_CALL_LOG"
-private const val PHOTO_SIDE = 720
+/** The longest side a picked picture is decoded at for framing: sharp enough for a 720 px square from a part of it. */
+private const val PICK_SIDE = 2048
 private const val PHOTO_QUALITY = 88
 private const val DENIED_WRITE = "Allow contacts in your phone's settings to change contacts"
 
@@ -110,12 +118,27 @@ fun ContactEditorRoute(viewModel: ContactEditorViewModel, screen: ContactsScreen
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val askWrite = rememberWriteGate<ContactEditorContract.Intent>({ viewModel.onIntent(it) }, { nav.say(DENIED_WRITE) })
+    // The picked picture waits here while the person frames it (PhotoCropper); only the square they keep reaches the editor.
+    var cropping by remember { mutableStateOf<Bitmap?>(null) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        val bytes = uri?.let { photoBytes(context, it) }
-        when {
-            bytes != null -> viewModel.onIntent(ContactEditorContract.Intent.PhotoPicked(bytes))
-            uri != null -> nav.say("Could not use that picture")
+        if (uri == null) return@rememberLauncherForActivityResult
+        nav.scope.launch {
+            val picture = withContext(Dispatchers.IO) { pictureOf(context, uri) }
+            if (picture != null) cropping = picture else nav.say("Could not use that picture")
         }
+    }
+    cropping?.let { picture ->
+        PhotoCropper(
+            picture, name = listOf(state.given, state.family).filter { it.isNotBlank() }.joinToString(" "),
+            onDone = { square ->
+                cropping = null
+                nav.scope.launch {
+                    val bytes = withContext(Dispatchers.Default) { jpeg(croppedBitmap(picture, square)) }
+                    viewModel.onIntent(ContactEditorContract.Intent.PhotoPicked(bytes))
+                }
+            },
+            onCancel = { cropping = null }
+        )
     }
     LaunchedEffect(screen.uid) { viewModel.onIntent(ContactEditorContract.Intent.Started(screen.id, screen.number, screen.name)) }
     LaunchedEffect(viewModel) {
@@ -174,17 +197,37 @@ fun ContactsPrefsRoute(viewModel: ContactsPrefsViewModel, nav: ContactsNav) {
     ContactsPrefsScreen(state, viewModel::onIntent, nav.back)
 }
 
-/** The picked picture as JPEG bytes no larger than the system's contact photo (720 px a side), or null when it cannot be read. */
-private fun photoBytes(context: Context, uri: Uri): ByteArray? = try {
-    val source = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
-    source?.let { bitmap ->
-        val scale = minOf(1f, PHOTO_SIDE.toFloat() / maxOf(bitmap.width, bitmap.height))
-        val sized = if (scale < 1f) Bitmap.createScaledBitmap(bitmap, (bitmap.width * scale).toInt(), (bitmap.height * scale).toInt(),
-            true) else bitmap
-        ByteArrayOutputStream().also { sized.compress(Bitmap.CompressFormat.JPEG, PHOTO_QUALITY, it) }.toByteArray()
+/**
+ * The picked picture to frame: upright (a camera photo's rotation applied, Android 9 and later), at most [PICK_SIDE] px on its longer side
+ * so a large photo fits in memory, and in ordinary memory so it can be cut. Null when it cannot be read.
+ */
+private fun pictureOf(context: Context, uri: Uri): Bitmap? = try {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
+            val longer = maxOf(info.size.width, info.size.height)
+            if (longer > PICK_SIDE) {
+                val scale = PICK_SIDE.toFloat() / longer
+                val width = (info.size.width * scale).toInt().coerceAtLeast(1)
+                decoder.setTargetSize(width, (info.size.height * scale).toInt().coerceAtLeast(1))
+            }
+            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+        }
+    } else {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= PICK_SIDE) sample *= 2
+        val options = BitmapFactory.Options().apply { inSampleSize = sample }
+        context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
     }
 } catch (_: java.io.IOException) {
     null
 } catch (_: SecurityException) {
     null
+} catch (_: OutOfMemoryError) {
+    null
 }
+
+/** [bitmap] as the JPEG bytes the editor saves. */
+private fun jpeg(bitmap: Bitmap): ByteArray =
+    ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, PHOTO_QUALITY, it) }.toByteArray()
