@@ -200,7 +200,7 @@ private fun rememberBillsDue(state: State, today: LocalDate, onIntent: (Intent) 
                 )
             }
     }
-    var paidOpen by rememberSaveable { mutableStateOf(true) }
+    var paidOpen by rememberSaveable { mutableStateOf(false) }
     return BillsDue(open, paidLines, summary, settling, openKeys, paidOpen, { haptics.tick(); paidOpen = !paidOpen }, onMarkPaid)
 }
 
@@ -322,24 +322,22 @@ private fun DueBillRow(c: BillsCtx, due: BillsDue, bill: UpcomingItem) {
     PlanItemFrame(bill.title, key, PlanKind.BILL, c.today, c.planHandler, hide = hide, content = row)
 }
 
-/** The collapsible Paid group under the Due card's rows. */
+/** The Paid group under the Due card's rows: folded to one summary row, opening to a quiet line per paid bill. */
 @Composable
 private fun PaidGroup(due: BillsDue) {
     val paidLines = due.paidLines
     AppearVisibility(paidLines.isNotEmpty()) {
         Column(Modifier.padding(top = Spacing.sm)) {
             RowDivider()
-            CollapsibleHeader(
-                "Paid", paidLines.size, due.paidOpen,
+            val total = paidLines.fold(BigDecimal.ZERO) { sum, line -> sum + line.amount }
+            PaidSummaryRow(
+                paidLines.size, paidLines.joinToString(", ") { it.title }, DisplayFormatters.rupees(total), due.paidOpen,
                 onToggle = due.onTogglePaid,
                 modifier = Modifier.semantics { stateDescription = if (due.paidOpen) "Expanded" else "Collapsed" }
             )
             AppearVisibility(due.paidOpen) {
-                AnimatedColumnItems(paidLines, itemKey = { it.key }) { line, index ->
-                    Column {
-                        if (index > 0) RowDivider()
-                        PaidBillRow(line.title, line.caption, DisplayFormatters.rupees(line.amount), line.restore)
-                    }
+                AnimatedColumnItems(paidLines, itemKey = { it.key }) { line, _ ->
+                    PaidLineRow(line.key, line.title, line.caption, DisplayFormatters.rupees(line.amount), line.restore)
                 }
             }
         }

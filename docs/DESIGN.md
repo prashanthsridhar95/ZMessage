@@ -366,8 +366,10 @@ Open / Done / Snooze / Dismiss line uses the same buttons and opens with `Appear
 "Paid" and its check mark fades and scales in once (`AnimatedVisibility` with the tokens). After one `STANDARD_MS` beat (none
 when motion is reduced) the bill is recorded; the row leaves the Due list and a row opens in the Paid group
 (`AnimatedColumnItems` in both), the hero's figure counts to its new value and its bar eases forward. Undo in the snackbar
-reverses all of it with the same motion. The Paid group is a collapsible header (the chevron turns half a circle once,
-`QUICK_MS`) whose open state is remembered; each of its rows can be restored.
+reverses all of it with the same motion. The Paid group starts folded into one row with a bill's own anatomy (`PaidSummaryRow`:
+a check tile where the logo sits, "Paid" with the names under it, the total in green, a chevron that turns half a circle,
+`QUICK_MS`); open, it lists one quiet line per bill (`PaidLineRow`) lined up under "Paid", with no tile or chip of its own,
+and the bill's actions button offers "Move back to Due". The open state is remembered.
 
 **Groups** under "Repeats monthly" (`GroupHeaderRow`, `GroupMembers`): the header dips on press, the chevron turns once, the
 members open through `AppearVisibility`; the open state is remembered per group.

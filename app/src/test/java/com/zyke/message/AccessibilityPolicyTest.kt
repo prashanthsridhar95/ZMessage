@@ -45,12 +45,13 @@ class AccessibilityPolicyTest {
         // TriageScreen: 2 the archive and check glyphs of the swipe hint, which is cleared from semantics (the card offers Sweep it and Got it as actions)
         // HomeDeck: 2 the chevrons of the review row and of the review body, which each say "N things to review" as one button
         // BillsPage: 1 the chevron of a Plan ahead row, whose title and caption are read
+        // BillsKit: 2 the turning chevron of a folding group and the check tile of the Paid row; the row says "Show paid bills" and its words are read
         // HomeActions: 1 the plus inside the Add entry button, which carries the spoken label "Add entry" itself
         // HomeToday: 1 the check beside "You're all clear", whose words are read
         // HomePolish: 1 the chevron of the balance hero, which is one button ("Open accounts") that speaks the figure
         // GoalsAndReminders: 1 icon of a ShortcutTile, whose text is the label
         // AccountsUi: 1 leading icon of a menu item, whose text is the label
-        "home" to 10,
+        "home" to 12,
         // SwipeActions: 1 the icon beside its label behind a swiped row; the row offers the same actions to a screen reader
         // PaymentInstrumentCaption: 1 the instrument glyph before the masked number; the row's spoken summary names the instrument ("from credit card ending 8065")
         // MessageDetailSheet: 1 the same glyph before the card or account number; its row label already says "Credit card", "Bank account"...

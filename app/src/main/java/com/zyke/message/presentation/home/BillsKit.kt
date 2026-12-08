@@ -1,6 +1,14 @@
 package com.zyke.message.presentation.home
 
 import androidx.compose.animation.AnimatedVisibility
+import com.zyke.message.presentation.motion.AppearVisibility
+import com.zyke.message.presentation.messages.components.RowTitle
+import com.zyke.message.R
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
@@ -122,25 +130,73 @@ internal fun ChevronTurn(expanded: Boolean, modifier: Modifier = Modifier) {
     val motion = rememberMotion()
     val turn = animateFloatAsState(if (expanded) 180f else 0f, motion.tween(Motion.QUICK_MS), label = "chevron")
     Box(modifier.size(Spacing.xxxl), contentAlignment = Alignment.Center) {
-        Text(
-            "▾",
-            Modifier.clearAndSetSemantics { }.graphicsLayer { rotationZ = turn.value },
-            style = MaterialTheme.typography.labelLarge,
-            color = mutedColor()
+        // The suite's chevron, turned to point down; it turns half a circle to point up while the group is open.
+        Icon(
+            painterResource(R.drawable.baseline_chevron_right_24), contentDescription = null,
+            modifier = Modifier.size(24.dp).graphicsLayer { rotationZ = 90f + turn.value }, tint = mutedColor()
         )
     }
 }
 
-/** A header that folds the rows under it: the title and a count, the chevron turning. The state is the caller's to remember. */
+/**
+ * The folded Paid group under the bills still to pay: one row with the same anatomy as a bill (a check tile where the logo
+ * sits, "Paid" with what was paid under it, the total where the amount sits) and a chevron. Tapping it opens the lines.
+ */
 @Composable
-internal fun CollapsibleHeader(title: String, count: Int, expanded: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+internal fun PaidSummaryRow(count: Int, names: String, total: String, expanded: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+    val good = Good
     Row(
-        modifier.fillMaxWidth().heightIn(min = 48.dp).rowTap(if (expanded) "Collapse $title" else "Expand $title", onToggle),
+        modifier.fillMaxWidth().clip(AppShapes.chip)
+            .rowTap(if (expanded) "Hide paid bills" else "Show paid bills", onToggle)
+            .padding(vertical = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary, maxLines = 1)
-        Caption(count.toString())
+        Box(Modifier.size(RowTile).background(good.copy(alpha = 0.14f), AppShapes.chip), contentAlignment = Alignment.Center) {
+            Icon(painterResource(R.drawable.baseline_check_24), contentDescription = null, modifier = Modifier.size(24.dp), tint = good)
+        }
+        Spacer(Modifier.width(Spacing.md))
+        Column(Modifier.weight(1f)) {
+            RowTitle("Paid")
+            Caption(if (expanded) DisplayFormatters.count(count, "bill", "bills") else names, maxLines = 1)
+        }
+        Spacer(Modifier.width(Spacing.sm))
+        RowAmount(total, good)
         ChevronTurn(expanded)
+    }
+}
+
+/**
+ * One paid bill inside the open Paid group: no tile and no chip (the group already says paid), the words lined up under
+ * "Paid", the amount quiet. A bill marked paid by hand keeps the same actions button as a bill to pay; it offers
+ * "Move back to Due".
+ */
+@Composable
+internal fun PaidLineRow(key: String, title: String, caption: String, amountText: String, onRestore: (() -> Unit)?) {
+    var open by rememberSaveable(key) { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(start = RowTile + Spacing.md)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(vertical = Spacing.xs)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                Caption(caption, maxLines = 2)
+            }
+            Spacer(Modifier.width(Spacing.sm))
+            RowAmount(amountText, mutedColor())
+            if (onRestore != null) {
+                IconButton(onClick = { open = !open }, Modifier.size(Spacing.xxxl)) {
+                    Icon(painterResource(R.drawable.baseline_more_horiz_24), contentDescription = "Actions for $title", tint = mutedColor())
+                }
+            } else {
+                Spacer(Modifier.width(Spacing.xxxl))
+            }
+        }
+        if (onRestore != null) {
+            AppearVisibility(open) {
+                ActionButtons(
+                    listOf(RowAction("Move back to Due", ButtonStyle.TEXT, "Move $title back to Due") { open = false; onRestore() }),
+                    Modifier.padding(bottom = Spacing.sm)
+                )
+            }
+        }
     }
 }
 
@@ -310,7 +366,6 @@ internal fun PaidBillRow(title: String, caption: String, amountText: String, onR
         },
         caption = { Caption(caption, maxLines = 2) },
         amount = { RowAmount(amountText, good) },
-        below = { Column(Modifier.padding(start = RowTile + Spacing.md)) { BillStatusSlot(BillStatus.PAID) } },
         actions = if (onRestore != null) listOf(RowAction("Restore", ButtonStyle.TEXT, "Restore $title to the list", onRestore)) else emptyList()
     )
 }
