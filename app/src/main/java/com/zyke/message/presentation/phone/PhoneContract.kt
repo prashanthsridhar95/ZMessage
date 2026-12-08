@@ -77,6 +77,8 @@ object PhoneContract {
     data class State(
         val tab: Tab = Tab.DIALER,
         val demo: Boolean = false,
+        /** The first read of the call log (and its names) and of the favourites is in: the screen is drawn from then on, never empty first. */
+        val loaded: Boolean = false,
         val access: PhoneAccess = PhoneAccess(),
         val pad: DialerContract.State,
         /** The country of the SIM's carrier: a number typed without a code is in it (WhatsApp included). Null without a SIM. */

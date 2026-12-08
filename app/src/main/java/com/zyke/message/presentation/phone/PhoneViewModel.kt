@@ -51,7 +51,8 @@ class PhoneViewModel(
     simIso: String?,
     localeIso: String?,
     private val clock: () -> Long = System::currentTimeMillis,
-    private val zone: () -> ZoneId = { ZoneId.systemDefault() }
+    private val zone: () -> ZoneId = { ZoneId.systemDefault() },
+    private val warmStart: PhoneWarmStart? = null
 ) : MviViewModel<State, Intent, Effect>(
     initialState(deps, initialLink, simIso, localeIso)
 ) {
@@ -67,9 +68,19 @@ class PhoneViewModel(
     private var suggestJob: Job? = null
     private var searchJob: Job? = null
     private var deleteToken = 0
+    private var logRead = false
+    private var favouritesRead = false
 
     init {
         actions.refresh()
+        // Opened again while the app is still in memory: start from what the screen showed last, then bring it up to date.
+        warmStart?.last?.takeIf { !deps.demo }?.let { warm ->
+            entries = warm.entries
+            allContacts = warm.contacts
+            resolved.putAll(warm.names)
+            reduce { copy(favourites = warm.favourites, loaded = true) }
+            rebuild()
+        }
         startLog()
         collect(contacts.observeContacts()) { list ->
             allContacts = list
@@ -79,7 +90,11 @@ class PhoneViewModel(
             resolveNames(entries, fresh = true)
             rebuild()
         }
-        collect(contacts.observeFavourites()) { list -> reduce { copy(favourites = list) }; rebuild() }
+        collect(contacts.observeFavourites()) { list ->
+            reduce { copy(favourites = list) }
+            favouritesRead = true
+            rebuild()
+        }
         viewModelScope.launch {
             deps.dismissals.dismissed.collect { dismissed -> reduce { copy(dismissedCallBacks = dismissed) }; rebuild() }
         }
@@ -204,6 +219,7 @@ class PhoneViewModel(
         logJob?.cancel()
         if (!currentState().access.canReadLog) {
             entries = emptyList()
+            logRead = true
             rebuild()
             return
         }
@@ -211,6 +227,7 @@ class PhoneViewModel(
             callLog.observeRecents().catch { emit(emptyList()) }.collect { list ->
                 entries = list
                 resolveNames(list)
+                logRead = true
                 rebuild()
                 if (currentState().tab == Tab.HISTORY && list.any { it.newMissed }) seen()
             }
@@ -249,7 +266,9 @@ class PhoneViewModel(
         val names: Map<String, ContactSummary> = HashMap(resolved)
         val now = clock()
         val where = zone()
-        reduce { PhoneState.withLog(this, entries, names, now, where) }
+        val ready = logRead && favouritesRead
+        reduce { PhoneState.withLog(this, entries, names, now, where).let { if (ready) it.copy(loaded = true) else it } }
+        if (ready && !deps.demo) warmStart?.last = PhoneWarmStart.Warm(entries, names, currentState().favourites, allContacts)
     }
 
     private fun refreshAccess() {
@@ -341,7 +360,7 @@ class PhoneViewModel(
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T =
-            PhoneViewModel(callLog, contacts, deps, link, simIso, localeIso) as T
+            PhoneViewModel(callLog, contacts, deps, link, simIso, localeIso, warmStart = PhoneWarmStart.app) as T
     }
 
     private companion object {

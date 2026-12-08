@@ -53,7 +53,9 @@ private class FakeLog(entries: List<CallLogEntry>) : CallLogRepository {
     var deleted: List<Long> = emptyList()
     var cleared = false
     var seen = false
-    override fun observeRecents(limit: Int): Flow<List<CallLogEntry>> = all
+    /** The phone's call log has not answered yet (a first read still on its way). */
+    var hold = false
+    override fun observeRecents(limit: Int): Flow<List<CallLogEntry>> = if (hold) kotlinx.coroutines.flow.MutableSharedFlow() else all
     override fun observeHistory(number: String): Flow<List<CallLogEntry>> = all.map { it }
     override suspend fun clear(): Boolean { cleared = true; all.value = emptyList(); return true }
     override suspend fun delete(ids: List<Long>): Boolean { deleted = ids; all.value = all.value.filter { it.id !in ids }; return true }
@@ -102,9 +104,11 @@ class PhoneViewModelTest {
     private class Rig(
         entries: List<CallLogEntry>, grants: Set<SuitePermission>, capability: CallCapability,
         val dismissals: CallBackDismissals = InMemoryCallBackDismissals(),
-        contacts: ContactsReader = NoContactsRepository
+        contacts: ContactsReader = NoContactsRepository,
+        warm: PhoneWarmStart? = null,
+        holdLog: Boolean = false
     ) {
-        val log = FakeLog(entries)
+        val log = FakeLog(entries).also { it.hold = holdLog }
         val placer = FakePlacer(capability)
         val navigator = FakeNavigator()
         val system = InMemoryPhoneSystem(grants.toMutableSet())
@@ -113,7 +117,7 @@ class PhoneViewModelTest {
             log, contacts,
             PhoneDependencies(placer, navigator, prefs, system, demo = false, installedApps = { listOf(WhatsAppApp.WHATSAPP) }, showRationale = { false },
                 dismissals = dismissals),
-            null, "in", "IN", clock = { 1_800_000_000_000L }
+            null, "in", "IN", clock = { 1_800_000_000_000L }, warmStart = warm
         )
         fun type(text: String) = text.forEach { vm.onIntent(Intent.Digit(it)) }
     }
@@ -208,6 +212,21 @@ class PhoneViewModelTest {
         assertEquals(ravi, owner("1112223334"))
         rig.vm.onIntent(Intent.Refresh)
         assertEquals(asha, owner("9876543210"))
+    }
+
+    @Test fun openingAgainDrawsWhatWasShownLastAtOnce_andAFirstOpenWaitsForTheFirstRead() {
+        val warm = PhoneWarmStart()
+        val grants = setOf(SuitePermission.READ_CALL_LOG)
+        val first = Rig(listOf(entry(1, "9876543210", CallType.INCOMING)), grants, CallCapability.DIRECT, warm = warm)
+        assertTrue(first.vm.state.value.loaded)
+        assertEquals(1, warm.last?.entries?.size)
+        // Opened again while the app is in memory: the log has not answered yet, and the calls are already on the screen.
+        val again = Rig(emptyList(), grants, CallCapability.DIRECT, warm = warm, holdLog = true)
+        assertTrue(again.vm.state.value.loaded)
+        assertEquals(1, again.vm.state.value.recents.days.single().groups.size)
+        // A first open (nothing in memory) is not ready until the log is read: the first frame waits for it.
+        val cold = Rig(listOf(entry(1, "9876543210", CallType.INCOMING)), grants, CallCapability.DIRECT, holdLog = true)
+        assertFalse(cold.vm.state.value.loaded)
     }
 
     @Test fun anUnreadableLogShowsNothingUntilTheCallLogIsAllowed() {

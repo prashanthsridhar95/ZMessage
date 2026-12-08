@@ -6,8 +6,11 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.Settings
 import android.telephony.TelephonyManager
+import android.view.View
+import android.view.ViewTreeObserver
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -84,12 +87,29 @@ class PhoneActivity : SuiteAppActivity(SuiteApps.PHONE) {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        holdFirstFrameUntilLoaded()
         if (savedInstanceState == null && intent.getBooleanExtra(EXTRA_OPEN_HISTORY, false)) {
             viewModel.onIntent(PhoneIntent.SelectTab(PhoneContract.Tab.HISTORY))
         }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.effects.collect { handle(it) } }
         }
+    }
+
+    /**
+     * The first frame waits for the call log and favourites ([PhoneContract.State.loaded]), at most [FIRST_FRAME_WAIT_MS], so the app opens
+     * with its data and never shows an empty screen that fills a moment later. Opened again while in memory, it is loaded at once.
+     */
+    private fun holdFirstFrameUntilLoaded() {
+        val started = SystemClock.uptimeMillis()
+        val content = findViewById<View>(android.R.id.content) ?: return
+        content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                val ready = viewModel.state.value.loaded || SystemClock.uptimeMillis() - started > FIRST_FRAME_WAIT_MS
+                if (ready) content.viewTreeObserver.removeOnPreDrawListener(this)
+                return ready
+            }
+        })
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -182,5 +202,7 @@ class PhoneActivity : SuiteAppActivity(SuiteApps.PHONE) {
         internal const val EXTRA_OPEN_HISTORY = "com.zyke.message.phone.OPEN_HISTORY"
         private const val PREFS = "zyke_phone_alerts"
         private const val KEY_ASKED_ALERTS = "asked_call_alerts"
+        /** The longest the first frame waits for the data: a slow phone shows the screen filling rather than nothing. */
+        private const val FIRST_FRAME_WAIT_MS = 700L
     }
 }
