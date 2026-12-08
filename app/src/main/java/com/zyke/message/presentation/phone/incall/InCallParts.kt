@@ -38,8 +38,8 @@ import com.zyke.message.presentation.suite.SuiteType
 import com.zyke.message.presentation.theme.Spacing
 
 /**
- * The controls of a ringing call: Message, Silence and Decline as one row of round buttons, and under them the slide to answer across the
- * full width. Only the slide answers, so nothing in a pocket answers by accident.
+ * The controls of a ringing call, quiet to loud: Message and Silence as two equal pill buttons, then the one two-way slide that answers
+ * (right) or declines (left). Only a deliberate slide answers or declines, so nothing in a pocket does either by accident.
  */
 @Composable
 internal fun IncomingControls(state: State, call: CallInfo, onIntent: (Intent) -> Unit) {
@@ -48,23 +48,22 @@ internal fun IncomingControls(state: State, call: CallInfo, onIntent: (Intent) -
     Column(
         Modifier.fillMaxWidth().padding(top = Spacing.lg, bottom = Spacing.md),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.xxl)
+        verticalArrangement = Arrangement.spacedBy(Spacing.xl)
     ) {
-        ControlRow {
-            CallControl(
+        Row(Modifier.fillMaxWidth().popIn(0), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            CallPillButton(
                 "Message", R.drawable.baseline_message_24, { onIntent(Intent.OpenPanel(Panel.REPLIES)) }, Modifier.weight(1f),
-                enabled = actions.declineWithMessage, description = "Decline $who with a message", enterIndex = 0
+                enabled = actions.declineWithMessage, description = "Decline $who with a message"
             )
-            CallControl(
+            CallPillButton(
                 "Silence", R.drawable.ic_incall_silence_24, { onIntent(Intent.Silence) }, Modifier.weight(1f),
-                enabled = actions.silence, description = "Silence the ringer", enterIndex = 1
-            )
-            CallControl(
-                "Decline", R.drawable.ic_incall_end_24, { onIntent(Intent.Decline(call.id)) }, Modifier.weight(1f),
-                on = true, alert = true, description = "Decline the call from $who", enterIndex = 2
+                enabled = actions.silence, description = "Silence the ringer"
             )
         }
-        SlideToAnswer("Slide to answer", "Answer the call from $who", { onIntent(Intent.Answer(call.id)) })
+        AnswerOrDecline(
+            who, onAnswer = { onIntent(Intent.Answer(call.id)) }, onDecline = { onIntent(Intent.Decline(call.id)) },
+            modifier = Modifier.popIn(1)
+        )
     }
 }
 
@@ -79,7 +78,8 @@ internal fun OngoingControls(state: State, call: CallInfo, onIntent: (Intent) ->
         if (call.selectingAccount) {
             AccountChoices(call, onIntent)
         } else {
-            CallControlGrid(state, call, onIntent)
+            // One panel holds every control, so the six read as one instrument and the screen above stays calm.
+            CallControlDeck { CallControlGrid(state, call, onIntent) }
         }
         if (actions.end) {
             CallEndButton(

@@ -25,7 +25,23 @@ object SlideRules {
 
     /** How much of the label is still there: it fades as the thumb comes over it, gone at the middle. */
     fun labelAlpha(progress: Float): Float = (1f - progress / (QUARTER * 2)).coerceIn(0f, 1f)
+
+    /**
+     * The two-way slide of a ringing call: the thumb rests in the middle, right answers and left declines. The share of the half track
+     * the thumb has moved, from -1 (all the way left) to 1 (all the way right); a half track with no length gives 0.
+     */
+    fun twoWay(offset: Float, halfReach: Float): Float = if (halfReach <= 0f) 0f else (offset / halfReach).coerceIn(-1f, 1f)
+
+    /** What letting go at [signed] (see [twoWay]) does: three quarters of the way to either end, and nothing before. */
+    fun outcome(signed: Float): SlideOutcome = when {
+        signed >= ANSWER_AT -> SlideOutcome.ANSWER
+        signed <= -ANSWER_AT -> SlideOutcome.DECLINE
+        else -> SlideOutcome.NONE
+    }
 }
+
+/** The result of letting go of the two-way slide. */
+enum class SlideOutcome { NONE, ANSWER, DECLINE }
 
 /** A call placed from the dial pad that the phone has not reported yet: the screen opens at once on "Calling…" with this stand-in. */
 object PendingDial {

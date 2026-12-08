@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,8 +47,10 @@ import com.zyke.message.presentation.suite.SuiteType
 import com.zyke.message.presentation.theme.Spacing
 
 private val BigButton = 72.dp
-private val ControlButton = 72.dp
-private val EndButton = 76.dp
+private val ControlButton = 64.dp
+private val EndHeight = 64.dp
+private val EndWidth = 168.dp
+private val PillHeight = 52.dp
 private const val DISABLED_ALPHA = 0.4f
 
 /**
@@ -124,7 +127,7 @@ internal fun CallControl(
             contentAlignment = Alignment.Center
         ) {
             // The glyph answers a toggle with a short bounce, so a tap on Mute or Speaker is seen as well as felt.
-            SuiteIcon(icon, Modifier.popOnChange(on), tint = ink, size = 28.dp)
+            SuiteIcon(icon, Modifier.popOnChange(on), tint = ink, size = 26.dp)
         }
         Text(
             label, style = SuiteType.label, color = colors.ink, textAlign = TextAlign.Center, maxLines = 2,
@@ -134,13 +137,55 @@ internal fun CallControl(
     }
 }
 
-/** The big red End call button, centred under the controls: a 76 dp circle with the hang-up glyph, felt as a firm buzz. */
+/**
+ * The panel the controls of a call sit on: one tonal surface with large corners, so the grid reads as a single instrument rather than six
+ * loose circles on the background.
+ */
+@Composable
+internal fun CallControlDeck(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Box(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(DeckCorner)).background(MaterialTheme.colorScheme.surfaceContainer)
+            .padding(vertical = Spacing.xl, horizontal = Spacing.sm)
+    ) { content() }
+}
+
+/**
+ * A quiet action of a ringing call (Message, Silence): a pill with a glyph and a word, equal in width to its neighbour. A disabled one is
+ * dimmed and ignores taps.
+ */
+@Composable
+internal fun CallPillButton(
+    label: String,
+    icon: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    description: String = label
+) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier.alpha(if (enabled) 1f else DISABLED_ALPHA).heightIn(min = PillHeight).clip(CircleShape)
+            .background(scheme.surfaceContainerHighest)
+            .tappable(onClick, enabled = enabled, onClickLabel = description, tick = true)
+            .clearAndSetSemantics { contentDescription = description }
+            .padding(horizontal = Spacing.lg),
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
+    ) {
+        SuiteIcon(icon, tint = scheme.onSurface, size = 20.dp)
+        Text(
+            label, Modifier.padding(start = Spacing.sm), style = SuiteType.label, fontWeight = FontWeight.SemiBold,
+            color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+/** The red End call bar, centred under the controls: a wide pill with the hang-up glyph, felt as a firm buzz. */
 @Composable
 internal fun CallEndButton(label: String, icon: Int, onClick: () -> Unit, modifier: Modifier = Modifier, description: String = label) {
     val haptics = rememberHaptics()
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Box(
-            Modifier.popIn(END_ENTER_INDEX).size(EndButton).clip(CircleShape).background(MaterialTheme.colorScheme.error)
+            Modifier.popIn(END_ENTER_INDEX).size(EndWidth, EndHeight).clip(CircleShape).background(MaterialTheme.colorScheme.error)
                 .tappable({ haptics.reject(); onClick() }, onClickLabel = description)
                 .clearAndSetSemantics { contentDescription = "$label. $description" },
             contentAlignment = Alignment.Center
@@ -159,6 +204,7 @@ internal fun ControlRow(modifier: Modifier = Modifier, content: @Composable RowS
     )
 }
 
+private val DeckCorner = 32.dp
 private const val ROUND_PERCENT = 50
 private const val ON_CORNER_PERCENT = 30
 
