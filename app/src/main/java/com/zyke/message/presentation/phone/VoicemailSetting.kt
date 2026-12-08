@@ -1,9 +1,5 @@
 package com.zyke.message.presentation.phone
 
-import android.Manifest
-import android.content.Context
-import android.content.pm.PackageManager
-import android.telephony.TelephonyManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -24,8 +20,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
+import com.zyke.message.domain.phone.AppVoicemailNumbers
 import com.zyke.message.domain.phone.VoicemailForwarding
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.common.tappable
@@ -41,47 +37,14 @@ import com.zyke.message.presentation.suite.SuiteType
 import com.zyke.message.presentation.theme.Spacing
 
 /**
- * Where the voicemail number comes from: the one typed in Zyke Phone's settings, else the one the SIM gives the phone (needs Phone access,
- * which the default phone app holds). Kept in this app's private storage; nothing else is stored.
- */
-internal object VoicemailNumbers {
-    private const val PREFS = "zyke_voicemail"
-    private const val KEY = "number"
-
-    fun typed(context: Context): String? =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)?.takeIf { it.isNotBlank() }
-
-    fun save(context: Context, number: String?) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().apply {
-            if (number.isNullOrBlank()) remove(KEY) else putString(KEY, number.trim())
-        }.apply()
-    }
-
-    fun fromSim(context: Context): String? {
-        if (context.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) return null
-        val telephony = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager ?: return null
-        return try {
-            telephony.voiceMailNumber?.takeIf { it.isNotBlank() }
-        } catch (_: SecurityException) {
-            null
-        } catch (_: UnsupportedOperationException) {
-            null
-        }
-    }
-
-    fun current(context: Context): String? = typed(context) ?: fromSim(context)
-}
-
-/**
  * The Voicemail tray of Zyke Phone's settings. The carrier keeps the voicemail: these rows set its number, ask the carrier (with the standard
  * forwarding codes, placed like any call from Zyke Phone) to send unanswered, busy and unreachable calls there or to stop, and call it.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun VoicemailTray(onIntent: (Intent) -> Unit) {
-    val context = LocalContext.current
     val colors = SuiteTheme.colors
-    var number by remember { mutableStateOf(VoicemailNumbers.current(context)) }
+    var number by remember { mutableStateOf(AppVoicemailNumbers.current()) }
     var editing by rememberSaveable { mutableStateOf(false) }
     val usable = VoicemailForwarding.clean(number)
     SuiteTray(title = "Voicemail") {
@@ -113,10 +76,10 @@ internal fun VoicemailTray(onIntent: (Intent) -> Unit) {
     }
     if (editing) {
         VoicemailNumberDialog(
-            start = VoicemailNumbers.typed(context) ?: number.orEmpty(),
+            start = AppVoicemailNumbers.typed() ?: number.orEmpty(),
             onSave = { typed ->
-                VoicemailNumbers.save(context, typed)
-                number = VoicemailNumbers.current(context)
+                AppVoicemailNumbers.save(typed)
+                number = AppVoicemailNumbers.current()
                 editing = false
             },
             onDismiss = { editing = false }

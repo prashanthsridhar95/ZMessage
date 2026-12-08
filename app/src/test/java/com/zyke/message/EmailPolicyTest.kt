@@ -49,7 +49,8 @@ class EmailPolicyTest {
             val text = code(file.text)
             assertFalse(file.name, Regex("AlarmManager|JobScheduler|WorkManager|startService|startForegroundService|BroadcastReceiver|Handler\\(|Timer\\(").containsMatchIn(text))
         }
-        assertFalse(Sources.appText("src/main/AndroidManifest.xml").contains("email", ignoreCase = true))
+        // "Voicemail" (Zyke Phone's voicemail notification) is the only word in the manifest that contains "email".
+        assertFalse(Sources.appText("src/main/AndroidManifest.xml").replace("voicemail", "", ignoreCase = true).contains("email", ignoreCase = true))
     }
 
     @Test

@@ -85,9 +85,10 @@ fun ThreadSheet(
 
     // Reply ideas answer the newest text only while it is still unanswered and the box is empty.
     val answered = remember(rows, newest.date) { rows.any { it is ThreadRow.Sent && it.text.date > newest.date } }
+    val showIdeas = !answered && composer.body.isEmpty() && composer.canSendHere
     val footer: (@Composable ColumnScope.() -> Unit)? = if (canReply && composer.mode == ComposerContract.Mode.THREAD) {
         {
-            if (!answered && composer.body.isEmpty() && composer.isDefault && !composer.demo) {
+            if (showIdeas) {
                 com.zyke.message.presentation.ai.AiReplyIdeas(replyAddress, newest.body) {
                     onComposer(ComposerContract.Intent.UseReply(it))
                 }

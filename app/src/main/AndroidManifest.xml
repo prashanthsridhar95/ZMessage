@@ -90,12 +90,9 @@
         <package android:name="com.zyke.phone" />
         <package android:name="com.zyke.contacts" />
         <package android:name="com.zyke.calendar" />
-        <!-- The phone's own text-to-speech voice ("Read aloud") and speech-to-text screen ("Type by voice"). -->
+        <!-- The phone's own text-to-speech voice, for "Read aloud" (binding to it needs this from Android 11). -->
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
-        </intent>
-        <intent>
-            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
         </intent>
     </queries>
 

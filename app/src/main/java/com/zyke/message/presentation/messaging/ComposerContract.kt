@@ -27,6 +27,8 @@ object ComposerContract {
         val counter: String get() = SmsComposer.counterLabel(body)
         val canSend: Boolean get() = isDefault && !demo && !sending && body.isNotBlank() && target.isNotBlank()
         val newMessageOpen: Boolean get() = mode == Mode.NEW
+        /** Zyke may write here: it is the default messaging app and not in Demo mode. */
+        val canSendHere: Boolean get() = isDefault && !demo
     }
 
     sealed interface Intent {

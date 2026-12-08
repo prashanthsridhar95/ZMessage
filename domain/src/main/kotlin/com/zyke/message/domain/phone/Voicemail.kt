@@ -25,6 +25,31 @@ object VoicemailForwarding {
     fun turnOn(number: String?): String? = clean(number)?.let { "**004*$it#" }
 }
 
+/** Where the voicemail number comes from: one typed in Zyke Phone's settings, else the one the SIM gives. */
+interface VoicemailNumbers {
+    fun typed(): String?
+    fun save(number: String?)
+    fun fromSim(): String?
+    fun current(): String? = typed() ?: fromSim()
+}
+
+object NoVoicemailNumbers : VoicemailNumbers {
+    override fun typed(): String? = null
+    override fun save(number: String?) = Unit
+    override fun fromSim(): String? = null
+}
+
+/** The process's voicemail numbers, installed by the Application; [NoVoicemailNumbers] until then. */
+object AppVoicemailNumbers : VoicemailNumbers {
+    @Volatile private var installed: VoicemailNumbers = NoVoicemailNumbers
+
+    fun install(numbers: VoicemailNumbers) { installed = numbers }
+
+    override fun typed(): String? = installed.typed()
+    override fun save(number: String?) = installed.save(number)
+    override fun fromSim(): String? = installed.fromSim()
+}
+
 /** The words of the voicemail notification, from the count the phone gives (0 or less: none waiting, or a count it does not know). */
 object VoicemailText {
     const val TEXT = "Your carrier has a message for you"

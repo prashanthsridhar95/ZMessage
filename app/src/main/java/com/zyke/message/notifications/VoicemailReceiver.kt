@@ -11,9 +11,9 @@ import android.telephony.TelephonyManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.zyke.message.R
+import com.zyke.message.domain.phone.AppVoicemailNumbers
 import com.zyke.message.domain.phone.VoicemailForwarding
 import com.zyke.message.domain.phone.VoicemailText
-import com.zyke.message.presentation.phone.VoicemailNumbers
 
 /**
  * Android's hand-over of the voicemail notification to the default phone app (`ACTION_SHOW_VOICEMAIL_NOTIFICATION`, sent when the carrier
@@ -38,7 +38,7 @@ internal object VoicemailNotifier {
 
     fun show(app: Context, count: Int) {
         channel(app)
-        val number = VoicemailForwarding.clean(VoicemailNumbers.current(app))
+        val number = VoicemailForwarding.clean(AppVoicemailNumbers.current())
         val builder = NotificationCompat.Builder(app, CHANNEL)
             .setSmallIcon(R.drawable.ic_phone_call_24)
             .setContentTitle(VoicemailText.title(count))
