@@ -160,4 +160,10 @@ class LocationPolicyTest {
         assertTrue(domain.contains("demo || blocked || answered(settings) -> PlacesPromptKind.NONE"))
         assertTrue("the answered flag lives in the never-backed-up settings file", text("class SpendPlaceRepositoryImpl").contains(".putBoolean(\"prompted\", c.prompted)"))
     }
+
+    @Test fun theMapIsClippedToItsOwnArea() {
+        // Tiles moved or zoomed past the map's edge drew over the title bar and the status bar.
+        assertTrue(text("fun SlippyMap").contains("BoxWithConstraints(modifier.fillMaxSize().clipToBounds())"))
+        assertTrue(text("fun SpendMapPage").contains("Box(Modifier.weight(1f).fillMaxWidth().clipToBounds())"))
+    }
 }

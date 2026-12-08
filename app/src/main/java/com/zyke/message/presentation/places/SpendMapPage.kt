@@ -34,6 +34,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -175,7 +176,8 @@ internal fun SpendMapPage(request: MapRequest, onDismiss: () -> Unit) {
                 )
             }
         } else {
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+            // Clipped: tiles that are moved or zoomed past the map's edge must never draw over the title bar or the status bar.
+            Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
                 SlippyMap(points, controller, tiles, layer, lite, onCluster = { selected = it }, modifier = Modifier.fillMaxSize())
 
                 Column(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(top = Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {

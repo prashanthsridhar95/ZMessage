@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -128,7 +129,7 @@ internal fun SlippyMap(
     val dimTiles = scheme.surface.luminance() < 0.5f
     val hits = remember { ArrayList<PinHit>() }
 
-    BoxWithConstraints(modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier.fillMaxSize().clipToBounds()) {
         val widthPx = with(density) { maxWidth.toPx() }.toDouble()
         val heightPx = with(density) { maxHeight.toPx() }.toDouble()
         LaunchedEffect(widthPx, heightPx) { controller.width = widthPx; controller.height = heightPx }
