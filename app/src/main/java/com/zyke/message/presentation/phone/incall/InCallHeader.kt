@@ -55,7 +55,8 @@ private val RecDot = 10.dp
 private const val RING_ALPHA = 0.55f
 
 /**
- * Who and what, in Google Phone's order: the emergency label when it applies, the name, the number and the state line (with the running timer).
+ * Who and what, in Google Phone's order: the emergency label when it applies, how the call is carried (Wi-Fi Calling, VoLTE...) above the
+ * name, the name and the number, and under them the state line ("Calling…", then the running timer).
  * The picture, the recording badge and what is known about the person are [CallPortrait]; a short screen stacks both through [CallHeader].
  */
 @Composable
@@ -70,13 +71,14 @@ internal fun CallTitle(call: CallInfo, now: Long, modifier: Modifier = Modifier,
                 style = SuiteType.overline, color = colors.accentInk, maxLines = 1
             )
         }
-        CallStatusLine(call, now)
-        // How the call is carried: Wi-Fi Calling, VoLTE, VoNR, 3G or 2G, and HD voice when the phone marks it.
+        // How the call is carried, above the name as on Google's Phone app: Wi-Fi Calling, VoLTE, VoNR, 3G or 2G, and HD voice.
         CallNetworks.line(call)?.let {
             Text(it, style = SuiteType.caption, color = colors.muted, textAlign = TextAlign.Center, maxLines = 1)
         }
         Text(CallText.title(call), Modifier.fillMaxWidth(), style = SuiteType.display, textAlign = TextAlign.Center, maxLines = 2)
         CallText.subtitle(call)?.let { Text(it, style = SuiteType.body, color = colors.muted, textAlign = TextAlign.Center, maxLines = 1) }
+        // Under the name: "Calling…" or "Incoming call", then the timer once the call is answered.
+        CallStatusLine(call, now)
         // CNAP: a name the network sent says where it came from; for a saved contact it is the registered name, under theirs.
         CallText.networkNote(call, saved)?.let {
             Text(it, style = SuiteType.caption, color = colors.muted, textAlign = TextAlign.Center, maxLines = 1)

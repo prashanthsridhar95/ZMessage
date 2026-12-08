@@ -30,10 +30,10 @@ object CallNetworks {
         else -> null
     }
 
-    /** The line under the call's status, "VoLTE · 4G · HD voice"; null while it is not known or the call is not connected yet. */
+    /** The line above the caller's name, "VoLTE · 4G · HD voice", from ringing or dialling on; null while it is not known or once ended. */
     fun line(call: CallInfo): String? {
         val network = call.network ?: return null
-        if (call.state != CallState.Active && call.state != CallState.Holding && call.state != CallState.Dialing) return null
+        if (!call.isLive || call.state == CallState.Disconnecting) return null
         return if (call.hdVoice && network != CallNetwork.LEGACY_2G) "${network.label} · $HD" else network.label
     }
 

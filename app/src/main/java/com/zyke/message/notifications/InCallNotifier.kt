@@ -116,10 +116,12 @@ internal class InCallNotifier(context: Context, private val foreground: (Int, an
         val open = screen(REQ_OPEN_ONGOING, call, answer = false)
         val hangUp = action(REQ_HANG_UP, InCallIntents.ACTION_HANG_UP, call)
         val builder = base(CHANNEL_ONGOING, text.title, text.text, open).setPriority(NotificationCompat.PRIORITY_LOW)
+        // The timer runs only once the call is answered. Before that the notification's time is 0: the status bar's call chip times from
+        // that time, and with none (the default is the moment it is posted, the tap on Call) it shows the call without a timer.
         if (call.state == CallState.Active && call.connectedAt > 0L) {
             builder.setUsesChronometer(true).setWhen(call.connectedAt).setShowWhen(true)
         } else {
-            builder.setShowWhen(false)
+            builder.setUsesChronometer(false).setWhen(0L).setShowWhen(false)
         }
         // Speaker first, then Mute, as on Google's Phone app. Some Android versions show only one button beside Hang up in the call style:
         // that one is Speaker; where there is room, Mute follows. The plain notification lists all three.

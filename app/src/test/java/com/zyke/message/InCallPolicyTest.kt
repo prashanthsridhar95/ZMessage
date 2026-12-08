@@ -82,6 +82,8 @@ class InCallPolicyTest {
         // Android 12+ refuses a call-style notification from notify() unless it is a foreground service's or full-screen: never post it bare.
         assertTrue("the ongoing call goes to the foreground first", "foreground(ID_ONGOING, ongoing(live, plan.audio, styled = true))" in notifier)
         assertTrue("the ongoing call has Mute and Speaker", "InCallIntents.ACTION_MUTE" in notifier && "InCallIntents.ACTION_SPEAKER" in notifier)
+        // The status bar's call chip times from the notification's time: none until the call is answered, then the moment it was.
+        assertTrue("no timer before the call is answered", "setWhen(0L)" in notifier && "setWhen(call.connectedAt)" in notifier)
         assertTrue("a refused call style falls back to the plain notification", "catch (refused: IllegalArgumentException)" in notifier && "build(false)" in notifier)
         val activity = Sources.declaring("class PhoneActivity").code
         assertTrue("as the default phone app, Android 13's notification permission is asked once", "Manifest.permission.POST_NOTIFICATIONS" in activity && "KEY_ASKED_ALERTS" in activity)
