@@ -135,7 +135,9 @@ private fun TranscriptLines(transcript: CallTranscript, modifier: Modifier) {
         state = list, verticalArrangement = Arrangement.spacedBy(Spacing.sm)
     ) {
         // A line keeps its place once heard (the oldest only drop off a very long call), so its position is its key.
-        items(transcript.lines.size, key = { it }) { at -> Text(transcript.lines[at], style = SuiteType.title, color = colors.ink) }
+        items(transcript.lines.size, key = { it }) { at ->
+            Text(transcript.lines[at], style = SuiteType.title, color = colors.ink)
+        }
         if (transcript.partial.isNotBlank()) {
             item(key = PARTIAL_KEY) { Text(transcript.partial, style = SuiteType.title.copy(fontStyle = FontStyle.Italic), color = colors.muted) }
         }
