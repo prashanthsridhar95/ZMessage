@@ -29,9 +29,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -69,9 +66,6 @@ private val TrackHeight = 84.dp
 private val ThumbSize = 68.dp
 private val ThumbInset = 8.dp
 private val EndIcon = 24.dp
-private const val TRACK_ALPHA = 0.12f
-/** The track is fully shown once the button is this share of the way to either end. */
-private const val TRACK_FULL_AT = 0.3f
 /** The arrows are gone by the time the button is this far (1 / this) along. */
 private const val ARROW_FADE = 4f
 private const val ARROW_DIM = 0.55f
@@ -80,14 +74,13 @@ private val ArrowGap = 2.dp
 private val ArrowSize = 22.dp
 private const val DISC_ALPHA = 0.16f
 private const val HALO_ALPHA = 0.5f
-private const val FILL_ALPHA = 0.18f
 private const val RESET_AFTER_MS = 1500L
 
 /**
  * Answer or decline a ringing call with one deliberate gesture. At rest there is no track: the round accent button sits in the middle
- * with arrows either side, sways left and right a few times while the call rings, and one line under it says what to do. Dragging
- * brings the track up and, at the end the button heads for, a tinted disc with that side's glyph (red hang-up left, phone right); the
- * button blends to the decline colour going left. A tick is felt at a quarter and the middle of either half, and letting go three
+ * with arrows either side, sways left and right a few times while the call rings, and one line under it says what to do. No track is
+ * ever drawn: dragging brings up, at the end the button heads for, a tinted disc with that side's glyph (red hang-up left, phone right),
+ * and the button blends to the decline colour going left. A tick is felt at a quarter and the middle of either half, and letting go three
  * quarters of the way ([SlideRules.outcome]) does it (a firmer buzz); earlier, the button springs back. Neither a pocket nor a stray tap
  * can answer or decline. For TalkBack the button is one button: a double tap answers, and Decline is its other action.
  */
@@ -113,33 +106,8 @@ internal fun AnswerOrDecline(who: String, onAnswer: () -> Unit, onDecline: () ->
             val nudge = with(LocalDensity.current) { NudgeReach.toPx() }
             reach = half
             val signed = SlideRules.twoWay(offset.value, half)
-            // No track at rest: it rises with the drag, so what each way does is seen only while sliding.
-            Box(
-                Modifier.matchParentSize().drawBehind {
-                    val s = abs(SlideRules.twoWay(offset.value, half))
-                    if (s > 0f) {
-                        drawRoundRect(
-                            scheme.onSurface.copy(alpha = TRACK_ALPHA * s.coerceAtMost(TRACK_FULL_AT) / TRACK_FULL_AT),
-                            cornerRadius = CornerRadius(size.height / 2f)
-                        )
-                    }
-                }
-            )
-            // The colour of the side the thumb is heading to fills the track from the middle to the thumb.
-            Box(
-                Modifier.matchParentSize().drawBehind {
-                    val s = SlideRules.twoWay(offset.value, half)
-                    if (s == 0f) return@drawBehind
-                    val centre = size.width / 2f
-                    val edge = centre + offset.value + (if (s > 0f) 1 else -1) * (ThumbSize / 2 + ThumbInset).toPx()
-                    val left = minOf(centre, edge)
-                    drawRoundRect(
-                        (if (s > 0f) answerColor else declineColor).copy(alpha = FILL_ALPHA * abs(s) + FILL_ALPHA / 2),
-                        topLeft = Offset(left, 0f), size = Size(abs(edge - centre), size.height),
-                        cornerRadius = CornerRadius(size.height / 2f)
-                    )
-                }
-            )
+            // There is no track, at rest or while sliding: nothing with an edge is drawn behind the button. The way it is heading is
+            // told by the disc at that end, which appears as it goes, and by the button's own colour.
             // Each end is a tinted disc with its glyph, where the thumb goes to do it; each fades as the thumb heads the other way.
             Row(
                 Modifier.matchParentSize().padding(ThumbInset).clearAndSetSemantics { },
