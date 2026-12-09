@@ -111,7 +111,7 @@ internal class InCallNotifier(context: Context, private val foreground: (Int, an
         if (canUseFullScreen()) builder.setFullScreenIntent(open, true)
         // Transcribe also when the call arrives as a banner (the phone in use): it opens the call screen, which answers on the speaker
         // and shows the words. Never for an emergency number, and only on a phone with an on-device recogniser.
-        if (AppTranscriber.transcriber.available() && TranscriptRules.offered(call.number)) {
+        if (AppTranscriber.transcriber.supported() && TranscriptRules.offered(call.number)) {
             val transcribe = screen(REQ_TRANSCRIBE, call, answer = false, transcribe = true)
             builder.addAction(R.drawable.ic_incall_transcribe_24, TRANSCRIBE, transcribe)
         }

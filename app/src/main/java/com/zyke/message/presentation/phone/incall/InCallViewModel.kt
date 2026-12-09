@@ -88,7 +88,7 @@ class InCallViewModel(
         viewModelScope.launch { repository.snapshot.collect { apply(it) } }
         viewModelScope.launch { recording.recorder.status.collect { onRecorder(it) } }
         viewModelScope.launch { recording.settings.settings.collect { value -> reduce { copy(recordSettings = value) } } }
-        reduce { copy(canTranscribe = transcriber.available()) }
+        reduce { copy(canTranscribe = transcriber.supported()) }
         viewModelScope.launch { transcriber.transcript.collect { value -> reduce { copy(transcript = value) } } }
     }
 
@@ -200,6 +200,7 @@ class InCallViewModel(
             Intent.AcceptRecording -> acceptRecording()
             is Intent.MicrophoneAnswered -> microphoneAnswered(intent.granted)
             is Intent.AnswerAndTranscribe -> answerAndTranscribe(intent.callId)
+            is Intent.StartTranscribing -> startTranscribing(intent.callId)
             Intent.StopTranscribing -> {
                 screening = null
                 transcriber.stop()
@@ -242,7 +243,7 @@ class InCallViewModel(
         val waiting = screenAfterMic
         screenAfterMic = null
         when {
-            waiting != null && granted -> answerAndTranscribe(waiting)
+            waiting != null && granted -> resumeTranscribing(waiting)
             waiting != null -> reduce { copy(transcribeNotice = TranscribeStatus.NO_PERMISSION.message) }
             granted -> startRecording()
             else -> reduce { copy(panel = Panel.NONE, recordNotice = RecordFailure.NO_PERMISSION.message) }
@@ -255,20 +256,49 @@ class InCallViewModel(
      */
     private fun answerAndTranscribe(callId: String) {
         val call = live.calls.firstOrNull { it.id == callId && it.isRinging } ?: return
+        if (!readyToTranscribe(call)) return
+        screening = callId
+        transcriber.clear()
+        answerIfRinging(callId)
+        controller.setAudioRoute(CallAudioRoute.Speaker)
+    }
+
+    /** The microphone was allowed: carry on with the Transcribe that asked for it, answering first if the call still rings. */
+    private fun resumeTranscribing(callId: String) {
+        if (live.calls.any { it.id == callId && it.isRinging }) answerAndTranscribe(callId) else startTranscribing(callId)
+    }
+
+    /** "Transcribe" on a call already going (placed or answered): the sound moves to the speaker and the words are written down. */
+    private fun startTranscribing(callId: String) {
+        val call = live.calls.firstOrNull { it.id == callId && it.isLive && !it.isRinging } ?: return
+        if (!readyToTranscribe(call)) return
+        screening = callId
+        transcriber.clear()
+        if (live.audio.route != CallAudioRoute.Speaker) controller.setAudioRoute(CallAudioRoute.Speaker)
+        followScreening(live)
+    }
+
+    /**
+     * Whether [call] can be transcribed now; when not, says why (an emergency number, no recogniser on the phone) or asks for the
+     * microphone and remembers the call, so the answer continues where it left off.
+     */
+    private fun readyToTranscribe(call: CallInfo): Boolean {
         reduce { copy(transcribeNotice = null) }
-        when {
-            !TranscriptRules.offered(call.number) -> reduce { copy(transcribeNotice = TranscribeStatus.EMERGENCY.message) }
-            !demo && !recording.access.micGranted() -> {
-                screenAfterMic = callId
-                emitEffect(Effect.RequestMicrophone)
-            }
-            else -> {
-                screening = callId
-                transcriber.clear()
-                answerIfRinging(callId)
-                controller.setAudioRoute(CallAudioRoute.Speaker)
-            }
+        val refusal = when {
+            !TranscriptRules.offered(call.number) -> TranscribeStatus.EMERGENCY
+            !demo && !transcriber.available() -> TranscribeStatus.UNSUPPORTED
+            else -> null
         }
+        if (refusal != null) {
+            reduce { copy(transcribeNotice = refusal.message) }
+            return false
+        }
+        if (!demo && !recording.access.micGranted()) {
+            screenAfterMic = call.id
+            emitEffect(Effect.RequestMicrophone)
+            return false
+        }
+        return true
     }
 
     /** Starts the recogniser once the screened call talks (on the speaker again: answering can move the sound back), stops it when it ends. */

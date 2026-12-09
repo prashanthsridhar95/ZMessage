@@ -119,6 +119,18 @@ internal fun CallAvatar(state: State, call: CallInfo, avatar: Dp) {
 internal fun CallExtras(state: State, call: CallInfo, onIntent: (Intent) -> Unit, showContext: Boolean = true) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
         if (state.recording) RecordingBadge(state)
+        // Any call going on, one you placed too: write down what the other person says.
+        if (state.offersTranscribe(call)) {
+            SuiteActionChip(
+                TranscriptCopy.TRANSCRIBE, R.drawable.ic_incall_transcribe_24, { onIntent(Intent.StartTranscribing(call.id)) },
+                description = "Transcribe what ${CallText.title(call)} says, on the speaker"
+            )
+        }
+        if (call.isLive && !call.isRinging) {
+            state.transcribeNotice?.let {
+                Text(it, style = SuiteType.caption, color = SuiteTheme.colors.muted, textAlign = TextAlign.Center, maxLines = 3)
+            }
+        }
         if (showContext) CallContextLines(state, call, onIntent)
     }
 }

@@ -50,6 +50,7 @@ internal object TranscriptCopy {
     const val STARTING = "Getting ready to listen…"
     const val WAITING = "Listening for the caller…"
     const val STOP = "Stop"
+    const val AGAIN = "Start again"
     const val STOPPED = "Transcript"
     const val PRIVACY = "They can hear you. Written on this phone, gone after the call."
 }
@@ -89,10 +90,16 @@ private fun TranscriptHead(transcript: CallTranscript, onIntent: (Intent) -> Uni
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         ListeningDot(transcript.active)
         Text(title, Modifier.weight(1f), style = SuiteType.label, color = colors.ink, maxLines = 1)
-        if (transcript.active) {
+        val callId = transcript.callId
+        val (word, action) = if (transcript.active) {
+            TranscriptCopy.STOP to Intent.StopTranscribing
+        } else {
+            TranscriptCopy.AGAIN to callId?.let { Intent.StartTranscribing(it) }
+        }
+        if (action != null) {
             Text(
-                TranscriptCopy.STOP,
-                Modifier.clip(CircleShape).tappable({ onIntent(Intent.StopTranscribing) }, onClickLabel = "Stop transcribing")
+                word,
+                Modifier.clip(CircleShape).tappable({ onIntent(action) }, onClickLabel = "$word transcribing")
                     .padding(horizontal = Spacing.md, vertical = Spacing.xs),
                 style = SuiteType.label, color = colors.accent, maxLines = 1
             )

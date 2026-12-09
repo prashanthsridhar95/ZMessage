@@ -40,6 +40,8 @@ class SpeechCallTranscriber(context: Context, private val access: RecordingAcces
 
     override val transcript: StateFlow<CallTranscript> get() = state
 
+    override fun supported(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
     override fun available(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
         runCatching { SpeechRecognizer.isOnDeviceRecognitionAvailable(app) }.getOrDefault(false)
 

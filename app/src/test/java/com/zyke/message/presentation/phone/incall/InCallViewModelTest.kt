@@ -341,4 +341,32 @@ class InCallViewModelTest {
         vm.onIntent(Intent.Answer(vm.state.value.primary!!.id))
         assertNull(vm.state.value.transcriptOf(vm.state.value.primary!!))
     }
+
+    @Test fun aCallYouPlacedCanBeTranscribedToo() {
+        demo.start(DemoScenario.ONGOING)
+        val vm = transcribing(isDemo = true)
+        val call = vm.state.value.primary!!
+        assertTrue(vm.state.value.offersTranscribe(call))
+        vm.onIntent(Intent.StartTranscribing(call.id))
+        assertEquals(CallAudioRoute.Speaker, vm.state.value.snapshot.audio.route)
+        val heard = vm.state.value.transcriptOf(vm.state.value.primary!!)
+        assertTrue(heard != null && heard.active)
+        assertFalse("no second Transcribe while it is writing", vm.state.value.offersTranscribe(vm.state.value.primary!!))
+        vm.onIntent(Intent.StopTranscribing)
+        vm.onIntent(Intent.StartTranscribing(call.id))
+        assertTrue("Start again works", vm.state.value.transcript.active)
+    }
+
+    @Test fun aPhoneWithoutARecogniserSaysWhatToInstallInsteadOfAnswering() {
+        demo.start(DemoScenario.INCOMING)
+        val none = object : com.zyke.message.domain.phone.screening.CallTranscriber by DemoCallTranscriber() {
+            override fun available() = false
+            override fun supported() = true
+        }
+        val vm = InCallViewModel(demo, recording, NoContactsRepository, navigator, false, { clock }, transcriber = none)
+        assertTrue("the button shows on a phone that could", vm.state.value.canTranscribe)
+        vm.onIntent(Intent.AnswerAndTranscribe(vm.state.value.primary!!.id))
+        assertTrue("the call is not answered", recording.log.isEmpty())
+        assertEquals(TranscribeStatus.UNSUPPORTED.message, vm.state.value.transcribeNotice)
+    }
 }

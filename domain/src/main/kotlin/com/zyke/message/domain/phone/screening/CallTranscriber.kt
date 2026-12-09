@@ -28,7 +28,8 @@ enum class TranscribeStatus {
 
     val message: String?
         get() = when (this) {
-            UNSUPPORTED -> "This phone can't transcribe on the device."
+            UNSUPPORTED -> "This phone has no on-device speech recogniser ready. Install Speech Recognition & Synthesis from Google " +
+                "(or Speech Services by Google) and download your language for offline use, then try again."
             NO_MODEL -> "No on-device speech model for your language yet. Add one in the phone's speech settings."
             NO_PERMISSION -> "Transcribing needs the microphone."
             EMERGENCY -> "Emergency calls are never transcribed."
@@ -76,6 +77,12 @@ interface CallTranscriber {
 
     /** The phone has an on-device recogniser to try (it may still lack a model for the language: [TranscribeStatus.NO_MODEL]). */
     fun available(): Boolean
+
+    /**
+     * Transcribe is offered at all: the Android version can do it (12 and later). The button shows then even when [available] is false,
+     * so a phone without a recogniser says what to install instead of hiding the button.
+     */
+    fun supported(): Boolean = available()
 
     /** Starts listening for [callId]; refuses an emergency number and a missing microphone permission whatever the caller says. */
     fun start(callId: String, number: String)

@@ -7,11 +7,13 @@ import com.zyke.message.domain.phone.incall.CallInfo
 import com.zyke.message.domain.phone.incall.CallPhase
 import com.zyke.message.domain.phone.incall.InCallRules
 import com.zyke.message.domain.phone.incall.InCallSnapshot
+import com.zyke.message.domain.phone.incall.PendingDial
 import com.zyke.message.domain.phone.recording.RecorderStatus
 import com.zyke.message.domain.phone.recording.RecordingSettings
 import com.zyke.message.domain.phone.screening.CallRisk
 import com.zyke.message.domain.phone.screening.CallRiskRules
 import com.zyke.message.domain.phone.screening.CallTranscript
+import com.zyke.message.domain.phone.screening.TranscriptRules
 
 /** The in-call screen (docs/SUITE.md, phase 2): incoming, dialling, ongoing and ended calls, the controls and the panels over them. */
 object InCallContract {
@@ -48,6 +50,11 @@ object InCallContract {
         /** Why "Transcribe" could not start, in words, until the next tap. */
         val transcribeNotice: String? = null
     ) {
+        /** A call going on (placed or answered) offers "Transcribe" while nothing is being written down for it. */
+        fun offersTranscribe(call: CallInfo): Boolean =
+            canTranscribe && call.isLive && !call.isRinging && !call.isConference && call.id != PendingDial.ID &&
+                TranscriptRules.offered(call.number) && transcriptOf(call) == null
+
         /** Spam and scam signs for [call]: the network's label or failed verification, and (while transcribed) what the caller says. */
         fun riskOf(call: CallInfo): CallRisk {
             val heard = transcriptOf(call)
@@ -132,6 +139,9 @@ object InCallContract {
 
         /** Stop writing down; the call goes on. */
         data object StopTranscribing : Intent
+
+        /** "Transcribe" on a call already going (one you placed, or answered): write down what the other person says. */
+        data class StartTranscribing(val callId: String) : Intent
     }
 
     sealed interface Effect {
