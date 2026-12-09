@@ -1,7 +1,7 @@
 name: Build Android APK
 
 # Builds a debug APK on every push to the main branch, or on demand from the Actions tab.
-# CI (ci.yml) covers pull requests, lint and static analysis; this one is for getting an installable APK.
+# CI (ci.yml) runs every test, lint and static analysis on the same pushes; this one is only for getting installable APKs.
 on:
   push:
     branches: [ "main", "master" ]
@@ -21,7 +21,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Two builds of the four apps (debug, then shrunk release) take about 20 minutes; the rest is headroom for a slow runner.
+    timeout-minutes: 60
 
     steps:
       - name: Checkout Code
@@ -47,13 +48,7 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null
 
-      # Fail fast: the business rules are pure Kotlin and run in seconds.
-      - name: Domain tests
-        run: ./gradlew :domain:test --stacktrace
-
-      # The app's unit tests include the architecture ratchet (ArchitectureTest) and the privacy and accessibility policy tests.
-      - name: App unit tests
-        run: ./gradlew :app:testMessagesDebugUnitTest --stacktrace
+      # The tests (domain, app unit and policy tests, lint, detekt) run in CI (ci.yml) on the same push; this workflow only builds.
 
       - name: Build Debug APK
         run: ./gradlew :app:assembleDebug --max-workers=2 --stacktrace
