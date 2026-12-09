@@ -20,6 +20,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -59,25 +61,35 @@ import com.zyke.message.presentation.theme.Spacing
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.sin
+import kotlin.math.PI
 import kotlin.math.roundToInt
 
 private val TrackHeight = 84.dp
 private val ThumbSize = 68.dp
 private val ThumbInset = 8.dp
 private val EndIcon = 24.dp
-private const val TRACK_ALPHA = 0.09f
+private const val TRACK_ALPHA = 0.12f
+/** The track is fully shown once the button is this share of the way to either end. */
+private const val TRACK_FULL_AT = 0.3f
+/** The arrows are gone by the time the button is this far (1 / this) along. */
+private const val ARROW_FADE = 4f
+private const val ARROW_DIM = 0.55f
+private val NudgeReach = 10.dp
+private val ArrowGap = 2.dp
+private val ArrowSize = 22.dp
 private const val DISC_ALPHA = 0.16f
 private const val HALO_ALPHA = 0.5f
 private const val FILL_ALPHA = 0.18f
 private const val RESET_AFTER_MS = 1500L
 
 /**
- * Answer or decline a ringing call with one deliberate gesture: a frosted pill track with the round thumb resting in its middle (its halo
- * grows a few times while the call rings), a red-tinted disc with the hang-up glyph at the left end and an accent one with the phone glyph
- * at the right, and "Decline" and "Answer" written under them. Drag right to answer, left to decline; a tick is felt at a quarter and the middle of either
- * half, and letting go three quarters of the way ([SlideRules.outcome]) does it (a firmer buzz); earlier, the thumb springs back. The
- * thumb turns to the decline colour and glyph as it goes left, and the track fills behind it in that side's colour. Neither a pocket nor
- * a stray tap can answer or decline. For TalkBack the thumb is one button: a double tap answers, and Decline is its other action.
+ * Answer or decline a ringing call with one deliberate gesture. At rest there is no track: the round accent button sits in the middle
+ * with arrows either side, sways left and right a few times while the call rings, and one line under it says what to do. Dragging
+ * brings the track up and, at the end the button heads for, a tinted disc with that side's glyph (red hang-up left, phone right); the
+ * button blends to the decline colour going left. A tick is felt at a quarter and the middle of either half, and letting go three
+ * quarters of the way ([SlideRules.outcome]) does it (a firmer buzz); earlier, the button springs back. Neither a pocket nor a stray tap
+ * can answer or decline. For TalkBack the button is one button: a double tap answers, and Decline is its other action.
  */
 @Composable
 internal fun AnswerOrDecline(who: String, onAnswer: () -> Unit, onDecline: () -> Unit, modifier: Modifier = Modifier) {
@@ -93,12 +105,26 @@ internal fun AnswerOrDecline(who: String, onAnswer: () -> Unit, onDecline: () ->
     val answerText = "Answer the call from $who"
     val declineText = "Decline the call from $who"
     val pulse = rememberBoundedPulse(true)
+    // How far either way the slide goes, as last laid out: the hint under it reads it to fade as the slide starts.
+    var reach by remember { mutableFloatStateOf(1f) }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-        BoxWithConstraints(
-            Modifier.fillMaxWidth().height(TrackHeight).clip(CircleShape).background(scheme.onSurface.copy(alpha = TRACK_ALPHA))
-        ) {
+        BoxWithConstraints(Modifier.fillMaxWidth().height(TrackHeight)) {
             val half = with(LocalDensity.current) { ((maxWidth - ThumbSize - ThumbInset * 2) / 2).toPx() }.coerceAtLeast(1f)
+            val nudge = with(LocalDensity.current) { NudgeReach.toPx() }
+            reach = half
             val signed = SlideRules.twoWay(offset.value, half)
+            // No track at rest: it rises with the drag, so what each way does is seen only while sliding.
+            Box(
+                Modifier.matchParentSize().drawBehind {
+                    val s = abs(SlideRules.twoWay(offset.value, half))
+                    if (s > 0f) {
+                        drawRoundRect(
+                            scheme.onSurface.copy(alpha = TRACK_ALPHA * s.coerceAtMost(TRACK_FULL_AT) / TRACK_FULL_AT),
+                            cornerRadius = CornerRadius(size.height / 2f)
+                        )
+                    }
+                }
+            )
             // The colour of the side the thumb is heading to fills the track from the middle to the thumb.
             Box(
                 Modifier.matchParentSize().drawBehind {
@@ -119,12 +145,28 @@ internal fun AnswerOrDecline(who: String, onAnswer: () -> Unit, onDecline: () ->
                 Modifier.matchParentSize().padding(ThumbInset).clearAndSetSemantics { },
                 horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
             ) {
-                EndDisc(R.drawable.ic_incall_end_24, declineColor) { 1f - SlideRules.twoWay(offset.value, half).coerceAtLeast(0f) }
-                EndDisc(R.drawable.ic_phone_call_24, answerColor) { 1f + SlideRules.twoWay(offset.value, half).coerceAtMost(0f) }
+                EndDisc(R.drawable.ic_incall_end_24, declineColor) { (-SlideRules.twoWay(offset.value, half)).coerceIn(0f, 1f) }
+                EndDisc(R.drawable.ic_phone_call_24, answerColor) { SlideRules.twoWay(offset.value, half).coerceIn(0f, 1f) }
+            }
+            // At rest, arrows on both sides of the button say it slides either way; they fade as soon as it moves.
+            Row(
+                Modifier.align(Alignment.Center).clearAndSetSemantics { }
+                    .graphicsLayer { alpha = (1f - abs(SlideRules.twoWay(offset.value, half)) * ARROW_FADE).coerceIn(0f, 1f) },
+                horizontalArrangement = Arrangement.spacedBy(ArrowGap), verticalAlignment = Alignment.CenterVertically
+            ) {
+                Arrows(declineColor, pointsLeft = true)
+                Box(Modifier.size(ThumbSize + ThumbInset * 2))
+                Arrows(answerColor, pointsLeft = false)
             }
             val declining = signed < 0f
             Box(
-                Modifier.align(Alignment.Center).offset { IntOffset(offset.value.roundToInt(), 0) }.padding(ThumbInset).size(ThumbSize)
+                Modifier.align(Alignment.Center)
+                    .offset {
+                        // While it rings and nobody touches it, the button sways left and right a few times: it can be slid both ways.
+                        val sway = if (offset.value == 0f) sin(pulse.value * 2f * PI.toFloat()) * nudge else 0f
+                        IntOffset((offset.value + sway).roundToInt(), 0)
+                    }
+                    .padding(ThumbInset).size(ThumbSize)
                     .drawBehind {
                         val p = pulse.value
                         val reach = size.minDimension / 2f + ThumbInset.toPx() * p
@@ -176,15 +218,12 @@ internal fun AnswerOrDecline(who: String, onAnswer: () -> Unit, onDecline: () ->
                 )
             }
         }
-        // Under the track, what each way does, and the gesture itself in the middle.
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = Spacing.md).clearAndSetSemantics { },
-            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("Decline", style = SuiteType.caption, fontWeight = FontWeight.SemiBold, color = colors.muted, maxLines = 1)
-            Text("Slide to answer or decline", style = SuiteType.caption, color = colors.muted, maxLines = 1)
-            Text("Answer", style = SuiteType.caption, fontWeight = FontWeight.SemiBold, color = colors.muted, maxLines = 1)
-        }
+        // Under it, the gesture in words; gone once the slide starts, when the ends say it instead.
+        Text(
+            "Slide right to answer, left to decline",
+            Modifier.fillMaxWidth().clearAndSetSemantics { }.graphicsLayer { alpha = 1f - abs(SlideRules.twoWay(offset.value, reach)) },
+            style = SuiteType.caption, color = colors.muted, maxLines = 1, textAlign = TextAlign.Center
+        )
     }
 }
 
@@ -198,3 +237,14 @@ private fun EndDisc(icon: Int, tint: Color, visibility: () -> Float) {
         SuiteIcon(icon, tint = tint, size = EndIcon)
     }
 }
+
+/** Two chevrons pointing the way the button slides on this side, the second fainter, in that side's colour. */
+@Composable
+private fun Arrows(tint: Color, pointsLeft: Boolean) {
+    Row(Modifier.graphicsLayer { rotationZ = if (pointsLeft) HALF_TURN else 0f }, verticalAlignment = Alignment.CenterVertically) {
+        SuiteIcon(R.drawable.baseline_chevron_right_24, Modifier.graphicsLayer { alpha = 1f }, tint = tint, size = ArrowSize)
+        SuiteIcon(R.drawable.baseline_chevron_right_24, Modifier.graphicsLayer { alpha = ARROW_DIM }, tint = tint, size = ArrowSize)
+    }
+}
+
+private const val HALF_TURN = 180f

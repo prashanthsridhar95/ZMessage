@@ -55,9 +55,11 @@ internal fun IncomingControls(state: State, call: CallInfo, onIntent: (Intent) -
                 "Message", R.drawable.baseline_message_24, { onIntent(Intent.OpenPanel(Panel.REPLIES)) },
                 enabled = actions.declineWithMessage, description = "Decline $who with a message"
             )
+            // Once quiet (here, by a volume key, a watch or silent mode) it says so and rests, dimmed.
+            val quiet = state.snapshot.ringerSilenced
             CallQuietButton(
-                "Silence", R.drawable.ic_incall_silence_24, { onIntent(Intent.Silence) },
-                enabled = actions.silence, description = "Silence the ringer"
+                if (quiet) "Silenced" else "Silence", R.drawable.ic_incall_silence_24, { onIntent(Intent.Silence) },
+                enabled = actions.silence, description = if (quiet) "The ringer is silenced" else "Silence the ringer"
             )
         }
         AnswerOrDecline(

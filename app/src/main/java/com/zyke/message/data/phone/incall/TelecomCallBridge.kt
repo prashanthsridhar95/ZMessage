@@ -17,6 +17,7 @@ import com.zyke.message.domain.phone.incall.CallAudioRoute
 import com.zyke.message.domain.phone.incall.CallAudioState
 import com.zyke.message.domain.phone.incall.CallController
 import com.zyke.message.domain.phone.incall.CallDirection
+import com.zyke.message.domain.phone.incall.CallState
 import com.zyke.message.domain.phone.incall.InCallRepository
 import com.zyke.message.domain.phone.incall.InCallSnapshot
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,6 +44,8 @@ class TelecomCallBridge private constructor(context: Context) : InCallRepository
     private var endpoints: List<Any> = emptyList()
     private var activeEndpoint: Any? = null
     private var counter = 0
+    /** The ringer is quiet for the call ringing now; cleared once nothing rings. */
+    private var silenced = false
     private val networks = CallNetworkReader(app)
 
     override val snapshot: StateFlow<InCallSnapshot> get() = state
@@ -88,9 +91,22 @@ class TelecomCallBridge private constructor(context: Context) : InCallRepository
         counter += 1
         val direction = if (TelecomCallMapper.isIncoming(call)) CallDirection.INCOMING else CallDirection.OUTGOING
         calls[call] = TrackedCall("call-$counter", direction, System.currentTimeMillis())
+        // A phone already on silent never rings: Silence has nothing to do from the start.
+        if (direction == CallDirection.INCOMING && ringerOff()) silenced = true
         call.registerCallback(callback)
         refresh()
     }
+
+    /** Telecom silenced the ringer: a volume key, a watch, or Zyke's own Silence. */
+    fun ringerSilenced() {
+        silenced = true
+        refresh()
+    }
+
+    private fun ringerOff(): Boolean = runCatching {
+        val sound = app.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager
+        sound?.ringerMode == android.media.AudioManager.RINGER_MODE_SILENT
+    }.getOrDefault(false)
 
     fun removed(call: Call) {
         call.unregisterCallback(callback)
@@ -140,7 +156,8 @@ class TelecomCallBridge private constructor(context: Context) : InCallRepository
             val name = info.networkName
             if (name != null && info.number.isNotBlank()) runCatching { AppNetworkCallerNames.remember(info.number, name) }
         }
-        state.value = InCallSnapshot(infos, shownAudio())
+        if (infos.none { it.state == CallState.Ringing }) silenced = false
+        state.value = InCallSnapshot(infos, shownAudio(), ringerSilenced = silenced)
         CallGuard.counts(infos.size, infos.count { it.isLive })
     }
 
@@ -212,6 +229,7 @@ class TelecomCallBridge private constructor(context: Context) : InCallRepository
 
     override fun silenceRinger() = CallGuard.run("silence") {
         (app.getSystemService(Context.TELECOM_SERVICE) as? TelecomManager)?.silenceRinger()
+        ringerSilenced()
     }
 
     /** Opens Zyke Phone's keypad so the person can call a second number; the phone puts the first call on hold when it starts. */

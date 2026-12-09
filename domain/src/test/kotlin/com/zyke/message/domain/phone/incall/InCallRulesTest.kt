@@ -93,6 +93,13 @@ class InCallRulesTest {
         assertEquals(CallActions(answer = true, decline = true, declineWithMessage = true, silence = true), actions)
     }
 
+    @Test fun aSilencedRingerOffersNoSilence() {
+        val ringing = call("a", CallState.Ringing, direction = CallDirection.INCOMING)
+        val actions = InCallRules.actions(ringing, snap(ringing).copy(ringerSilenced = true))
+        assertEquals(false, actions.silence)
+        assertEquals(true, actions.answer)
+    }
+
     @Test fun aWithheldNumberCannotBeAnsweredWithAMessage() {
         val ringing = call("a", CallState.Ringing, direction = CallDirection.INCOMING, number = "")
         assertFalse(InCallRules.actions(ringing, snap(ringing)).declineWithMessage)

@@ -75,6 +75,12 @@ class ZykeInCallService : InCallService() {
         CallGuard.run("added") { TelecomCallBridge.of(this).added(call) }
     }
 
+    /** Telecom silenced the ringer (a volume key, a watch): the Silence button says Silenced. */
+    override fun onSilenceRinger() {
+        super.onSilenceRinger()
+        CallGuard.run("silenced") { TelecomCallBridge.of(this).ringerSilenced() }
+    }
+
     override fun onCallRemoved(call: Call) {
         super.onCallRemoved(call)
         CallGuard.run("removed") { TelecomCallBridge.of(this).removed(call) }

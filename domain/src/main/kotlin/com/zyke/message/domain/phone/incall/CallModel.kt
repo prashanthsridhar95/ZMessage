@@ -147,7 +147,9 @@ data class CallAudioState(
 /** Every call there is and the sound, in one value: what the in-call screen draws. */
 data class InCallSnapshot(
     val calls: List<CallInfo> = emptyList(),
-    val audio: CallAudioState = CallAudioState()
+    val audio: CallAudioState = CallAudioState(),
+    /** The ringing call makes no sound: silenced here, by a volume key, a watch or the phone's own silent mode. */
+    val ringerSilenced: Boolean = false
 ) {
     /** The calls that are not part of a conference (a conference is one call with children). */
     val topLevel: List<CallInfo> get() = calls.filter { it.parentId == null }

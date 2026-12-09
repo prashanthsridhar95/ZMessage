@@ -78,7 +78,7 @@ object InCallRules {
     fun actions(call: CallInfo, snapshot: InCallSnapshot): CallActions = when (call.state) {
         CallState.Ringing -> CallActions(
             answer = true, decline = true, declineWithMessage = call.number.isNotBlank(),
-            silence = call.direction == CallDirection.INCOMING
+            silence = call.direction == CallDirection.INCOMING && !snapshot.ringerSilenced
         )
         CallState.Dialing -> CallActions(
             end = true, mute = call.canMute && !call.selectingAccount, audio = !call.selectingAccount,
