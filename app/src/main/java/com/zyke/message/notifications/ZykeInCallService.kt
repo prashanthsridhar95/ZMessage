@@ -124,11 +124,27 @@ class ZykeInCallService : InCallService() {
             lastPlan = plan
             CallGuard.run("notify") { notifier?.update(plan) }
         }
+        photosFor(plan)
         startsInTheEarpiece(before, snapshot)
         CallCueRules.cue(before, snapshot)?.let { cue -> CallGuard.run("cue") { vibrator?.play(cue) } }
         if (!snapshot.hasLive) CallGuard.run("proximity-off") { proximity?.set(false) }
         if (InCallLaunchRules.opensForOutgoing(before, snapshot)) openScreen()
         CallGuard.run("recording") { recordingFollows(snapshot) }
+    }
+
+    /**
+     * The caller's contact photo for the call notification: read once per number, off the main thread, and the notification posted again
+     * with it. Until it is read (or when there is none) the notification shows the name alone.
+     */
+    private fun photosFor(plan: InCallNotificationPlan) {
+        val numbers = listOfNotNull(plan.incoming?.number, plan.ongoing?.number).filter { it.isNotBlank() && !NotificationPhotos.known(it) }
+        if (numbers.isEmpty()) return
+        scope.launch(Dispatchers.IO) {
+            CallGuard.run("photos") {
+                val found = numbers.map { NotificationPhotos.load(it) }.any { it != null }
+                if (found) launch(Dispatchers.Main) { CallGuard.run("notify-photo") { notifier?.update(lastPlan) } }
+            }
+        }
     }
 
     /**

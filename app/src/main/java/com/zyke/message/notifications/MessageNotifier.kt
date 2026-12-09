@@ -44,7 +44,10 @@ internal object MessageNotifier {
     fun idFor(address: String): Int = SenderKey.of(address).hashCode() and 0x3FFFFFFF
 
     /** Posts (or adds to) the notification for [address]. [classified] is null when reading is paused: the name then comes from the sender alone. */
-    fun postIncoming(context: Context, container: AppContainer, address: String, body: String, whenMillis: Long, classified: ClassifiedMessage?) {
+    fun postIncoming(
+        context: Context, container: AppContainer, address: String, body: String, whenMillis: Long, classified: ClassifiedMessage?,
+        photo: android.graphics.Bitmap? = null
+    ) {
         if (!LiveAlerts.canNotify(context)) return
         runCatching {
             ensureChannel(context)
@@ -52,7 +55,10 @@ internal object MessageNotifier {
             val name = if (classified != null) DisplayNames.sender(classified) else SenderDisplay.of(address, null, null, body).name
             val shown = NotificationPrivacy.text(context, body)
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            val sender = Person.Builder().setName(name).setKey(SenderKey.of(address)).build()
+            // The sender's contact photo beside their text, as Android shows it in a conversation notification.
+            val sender = Person.Builder().setName(name).setKey(SenderKey.of(address))
+                .apply { photo?.let { setIcon(androidx.core.graphics.drawable.IconCompat.createWithBitmap(it)) } }
+                .build()
             val me = Person.Builder().setName("You").build()
             val kept = existingStyle(context, manager, id)?.messages.orEmpty().takeLast(KEPT_LINES)
             val style = NotificationCompat.MessagingStyle(me)

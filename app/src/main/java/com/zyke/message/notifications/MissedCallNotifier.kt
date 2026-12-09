@@ -5,18 +5,11 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffXfermode
 import android.net.Uri
 import android.telecom.TelecomManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.zyke.message.R
-import com.zyke.message.domain.contacts.AppContactPhotos
 import com.zyke.message.domain.contacts.AppContacts
 import com.zyke.message.domain.contacts.ContactSummary
 import com.zyke.message.domain.phone.CallLogRepository
@@ -35,7 +28,6 @@ internal object MissedCallNotifier {
     private const val REQ_OPEN = 21
     private const val REQ_CALL = 22
     private const val REQ_TEXT = 23
-    private const val PHOTO_PX = 256
     private const val PHONE_ACTIVITY = "com.zyke.message.presentation.phone.PhoneActivity"
     const val EXTRA_OPEN_HISTORY = "com.zyke.message.phone.OPEN_HISTORY"
     private const val FLAGS = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -52,7 +44,7 @@ internal object MissedCallNotifier {
         val people: Map<String, ContactSummary> = runCatching { AppContacts.findByNumbers(numbers) }.getOrDefault(emptyMap())
         val copy = MissedCallText.of(calls) { people[it]?.displayName } ?: return
         val person = copy.number?.let { people[it] }
-        val photo = person?.takeIf { it.hasPhoto }?.let { photoOf(it.id) }
+        val photo = person?.takeIf { it.hasPhoto }?.let { NotificationPhotos.ofContact(it.id) }
         channel(app)
         val builder = NotificationCompat.Builder(app, CHANNEL)
             .setSmallIcon(R.drawable.ic_phone_call_24)
@@ -120,30 +112,5 @@ internal object MissedCallNotifier {
         val intent = Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)).setPackage(app.packageName)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return PendingIntent.getActivity(app, REQ_CALL, intent, FLAGS)
-    }
-
-    /** The contact's photo as a round picture for the notification, or null when it cannot be read. */
-    private suspend fun photoOf(contactId: Long): Bitmap? {
-        val bytes = runCatching {
-            AppContactPhotos.photo(contactId, thumbnail = false) ?: AppContactPhotos.photo(contactId, thumbnail = true)
-        }.getOrNull() ?: return null
-        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
-        var sample = 1
-        while (minOf(options.outWidth, options.outHeight) / (sample * 2) >= PHOTO_PX) sample *= 2
-        val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
-            ?: return null
-        return round(decoded)
-    }
-
-    private fun round(source: Bitmap): Bitmap {
-        val size = minOf(source.width, source.height)
-        val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(out)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint)
-        paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
-        canvas.drawBitmap(source, (size - source.width) / 2f, (size - source.height) / 2f, paint)
-        return out
     }
 }

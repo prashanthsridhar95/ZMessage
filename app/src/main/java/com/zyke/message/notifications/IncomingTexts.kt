@@ -97,7 +97,8 @@ internal object IncomingTexts {
 
         // A muted sender is stored silently, without a notification.
         if (delivered && SenderKey.of(sender) !in container.mutedSenders.muted.value) {
-            runCatching { MessageNotifier.postIncoming(context, container, sender, body, now, classified) }
+            val photo = runCatching { NotificationPhotos.load(sender) }.getOrNull()
+            runCatching { MessageNotifier.postIncoming(context, container, sender, body, now, classified, photo) }
                 .onFailure { DevLog.d("receiver") { "notification not posted: ${it.javaClass.simpleName}" } }
         }
         if (!features || classified == null) return

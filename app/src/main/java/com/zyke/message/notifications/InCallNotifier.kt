@@ -8,6 +8,7 @@ import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.Person
+import androidx.core.graphics.drawable.IconCompat
 import com.zyke.message.R
 import com.zyke.message.domain.phone.incall.CallAudioRoute
 import com.zyke.message.domain.phone.incall.CallAudioState
@@ -100,6 +101,7 @@ internal class InCallNotifier(context: Context, private val foreground: (Int, an
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setOnlyAlertOnce(true)
             .setLocalOnly(false)
+        NotificationPhotos.cached(call.number)?.let { builder.setLargeIcon(it) }
         if (canUseFullScreen()) builder.setFullScreenIntent(open, true)
         val style = if (styled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             NotificationCompat.CallStyle.forIncomingCall(person(call), decline, answer)
@@ -116,6 +118,7 @@ internal class InCallNotifier(context: Context, private val foreground: (Int, an
         val open = screen(REQ_OPEN_ONGOING, call, answer = false)
         val hangUp = action(REQ_HANG_UP, InCallIntents.ACTION_HANG_UP, call)
         val builder = base(CHANNEL_ONGOING, text.title, text.text, open).setPriority(NotificationCompat.PRIORITY_LOW)
+        NotificationPhotos.cached(call.number)?.let { builder.setLargeIcon(it) }
         // The timer runs only once the call is answered. Before that the notification's time is 0: the status bar's call chip times from
         // that time, and with none (the default is the moment it is posted, the tap on Call) it shows the call without a timer.
         if (call.state == CallState.Active && call.connectedAt > 0L) {
@@ -168,7 +171,12 @@ internal class InCallNotifier(context: Context, private val foreground: (Int, an
         return builder.build()
     }
 
-    private fun person(call: CallInfo): Person = Person.Builder().setName(CallText.title(call)).setImportant(true).build()
+    /** The caller, with their contact photo when it has been read ([NotificationPhotos]); the call style shows it beside the name. */
+    private fun person(call: CallInfo): Person {
+        val builder = Person.Builder().setName(CallText.title(call)).setImportant(true)
+        NotificationPhotos.cached(call.number)?.let { builder.setIcon(IconCompat.createWithBitmap(it)) }
+        return builder.build()
+    }
 
     private fun canUseFullScreen(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE || manager.canUseFullScreenIntent()
