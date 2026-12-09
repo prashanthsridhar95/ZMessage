@@ -25,9 +25,9 @@ class SmsProviderWriterImpl(context: Context) : SmsProviderWriter {
     override fun isDefault(): Boolean =
         runCatching { Telephony.Sms.getDefaultSmsPackage(appContext) == appContext.packageName }.getOrDefault(false) || holdsRole()
 
-    private fun holdsRole(): Boolean = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q && runCatching {
-        appContext.getSystemService(android.app.role.RoleManager::class.java)?.isRoleHeld(android.app.role.RoleManager.ROLE_SMS) == true
-    }.getOrDefault(false)
+    private val role = DefaultSmsRole(appContext)
+
+    private fun holdsRole(): Boolean = role.isDefault()
 
     override fun insertIncoming(sms: IncomingSms): Long {
         if (!isDefault()) return -1L
