@@ -28,8 +28,8 @@ enum class TranscribeStatus {
 
     val message: String?
         get() = when (this) {
-            UNSUPPORTED -> "This phone has no on-device speech recogniser ready. Install Speech Recognition & Synthesis from Google " +
-                "(or Speech Services by Google) and download your language for offline use, then try again."
+            UNSUPPORTED -> "No on-device speech recogniser on this phone. Install Speech Services by Google, with your language " +
+                "downloaded for offline use."
             NO_MODEL -> "No on-device speech model for your language yet. Add one in the phone's speech settings."
             NO_PERMISSION -> "Transcribing needs the microphone."
             EMERGENCY -> "Emergency calls are never transcribed."

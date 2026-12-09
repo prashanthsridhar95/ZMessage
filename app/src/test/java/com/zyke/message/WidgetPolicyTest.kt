@@ -85,13 +85,14 @@ class WidgetPolicyTest {
         val queries = manifest.getElementsByTagName("queries")
         assertEquals(1, queries.length)
         val children = (queries.item(0) as Element).childNodes.let { nodes -> (0 until nodes.length).map { nodes.item(it) }.filterIsInstance<Element>() }
-        // Besides packages, one intent: the phone's text-to-speech service, which "Read aloud" must see to bind to it (Android 11 and later).
+        // Besides packages, two intents: the phone's text-to-speech service ("Read aloud") and its speech recogniser (Transcribe), which the
+        // app must see to bind to them (Android 11 and later).
         val intents = children.filter { it.tagName == "intent" }
         assertEquals(
-            listOf("android.intent.action.TTS_SERVICE"),
+            listOf("android.intent.action.TTS_SERVICE", "android.speech.RecognitionService"),
             intents.flatMap { i -> (i.getElementsByTagName("action").let { a -> (0 until a.length).map { (a.item(it) as Element).getAttributeNS(android, "name") } }) }
         )
-        assertEquals("only <package> entries and that one intent, no provider queries", setOf("package", "intent"), children.map { it.tagName }.toSet())
+        assertEquals("only <package> entries and those two intents, no provider queries", setOf("package", "intent"), children.map { it.tagName }.toSet())
         // Besides WhatsApp, only the four Zyke apps (SuitePackages), so one can open another's link door.
         val zyke = com.zyke.message.domain.suite.SuitePackages.all
         assertEquals(

@@ -198,8 +198,10 @@ private fun TallCallBody(state: State, call: CallInfo, onIntent: (Intent) -> Uni
             // Answered with Transcribe: the words take the middle of the screen, between the caller and the controls.
             TranscriptPanel(transcript, onIntent, Modifier.weight(1f).padding(vertical = Spacing.md))
         } else {
-            CallExtras(state, call, onIntent)
-            Spacer(Modifier.weight(1f))
+            // The extras take what is left and scroll inside it, so a long notice never squeezes the controls (or the end-call button).
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+                CallExtras(state, call, onIntent)
+            }
         }
         PhaseControls(state, call, onIntent)
     }

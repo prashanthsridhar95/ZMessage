@@ -94,6 +94,11 @@
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
+        <!-- The phone's own speech recogniser, for Transcribe on a call: without this Android 11 and later hide it, and the phone looks as
+             if it had none. Only its on-device mode is ever used (SpeechCallTranscriber). -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
     </queries>
 
 
