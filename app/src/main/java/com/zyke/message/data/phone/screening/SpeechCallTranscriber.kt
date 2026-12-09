@@ -144,7 +144,13 @@ class SpeechCallTranscriber(context: Context, private val access: RecordingAcces
             when (error) {
                 SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> again(0L)
                 SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> end(TranscribeStatus.NO_PERMISSION)
-                ERROR_LANGUAGE_NOT_SUPPORTED, ERROR_LANGUAGE_UNAVAILABLE -> end(TranscribeStatus.NO_MODEL)
+                ERROR_LANGUAGE_NOT_SUPPORTED, ERROR_LANGUAGE_UNAVAILABLE -> {
+                    // Android 13 and later can fetch the language for offline use; the phone shows its own download prompt.
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        recognizer?.let { r -> runCatching { r.triggerModelDownload(request()) } }
+                    }
+                    end(TranscribeStatus.NO_MODEL)
+                }
                 else -> {
                     AppLog.d("transcribe") { "recogniser error $error" }
                     // A busy or broken recogniser is made afresh on the next round.

@@ -30,7 +30,7 @@ enum class TranscribeStatus {
         get() = when (this) {
             UNSUPPORTED -> "No on-device speech recogniser on this phone. Install Speech Services by Google, with your language " +
                 "downloaded for offline use."
-            NO_MODEL -> "No on-device speech model for your language yet. Add one in the phone's speech settings."
+            NO_MODEL -> "Your language isn't on this phone for offline speech yet. Let it download, then tap Transcribe again."
             NO_PERMISSION -> "Transcribing needs the microphone."
             EMERGENCY -> "Emergency calls are never transcribed."
             FAILED -> "Transcribing stopped. The call goes on."
