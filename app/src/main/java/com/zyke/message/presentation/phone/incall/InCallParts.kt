@@ -239,7 +239,7 @@ private fun HeldRow(held: CallInfo, canSwap: Boolean, onIntent: (Intent) -> Unit
 
 /** A second call is ringing while one is going on: who, and Answer (the first call is put on hold) or Decline. */
 @Composable
-internal fun WaitingBanner(waiting: CallInfo, onIntent: (Intent) -> Unit) {
+internal fun WaitingBanner(waiting: CallInfo, onIntent: (Intent) -> Unit, canTranscribe: Boolean = false) {
     val who = CallText.title(waiting)
     SuiteTray(title = CallText.WAITING) {
         Column(Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
@@ -250,6 +250,14 @@ internal fun WaitingBanner(waiting: CallInfo, onIntent: (Intent) -> Unit) {
                 ),
                 SuiteAction("Decline", { onIntent(Intent.Decline(waiting.id)) }, description = "Decline the waiting call from $who")
             )
+            // Hold the first call, answer this one on the speaker and read what they say.
+            if (canTranscribe && TranscriptRules.offered(waiting.number)) {
+                SuiteActionButton(
+                    TranscriptCopy.TRANSCRIBE, { onIntent(Intent.AnswerAndTranscribe(waiting.id)) }, Modifier.fillMaxWidth(),
+                    icon = R.drawable.ic_incall_transcribe_24, style = SuiteActionStyle.Quiet,
+                    description = "${TranscriptCopy.TRANSCRIBE_HINT}: $who, holding the first call"
+                )
+            }
         }
     }
 }

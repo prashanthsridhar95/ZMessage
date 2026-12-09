@@ -88,6 +88,9 @@ object InCallIntents {
     /** On the screen's intent: answer this call as soon as the screen is up (the notification's Answer button). */
     const val EXTRA_ANSWER = PREFIX + "ANSWER"
 
+    /** The notification's Transcribe: answer on the speaker and write down what the caller says (the screen opens to show it). */
+    const val EXTRA_TRANSCRIBE = PREFIX + "TRANSCRIBE"
+
     /** On the screen's intent: a call was just placed to this number; show "Calling..." at once, before the phone reports the call. */
     const val EXTRA_DIALING = PREFIX + "DIALING"
 

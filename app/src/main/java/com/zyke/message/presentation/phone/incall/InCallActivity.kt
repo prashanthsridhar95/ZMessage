@@ -116,8 +116,10 @@ class InCallActivity : SuiteAppActivity(SuiteApps.PHONE) {
 
     private fun answerIfAsked(from: Intent) {
         val callId = from.getStringExtra(InCallIntents.EXTRA_CALL_ID)
-        if (!demoMode && callId != null && from.getBooleanExtra(InCallIntents.EXTRA_ANSWER, false)) {
-            viewModel.onIntent(CallIntent.AnswerFromNotification(callId))
+        if (demoMode || callId == null) return
+        when {
+            from.getBooleanExtra(InCallIntents.EXTRA_TRANSCRIBE, false) -> viewModel.onIntent(CallIntent.AnswerAndTranscribe(callId))
+            from.getBooleanExtra(InCallIntents.EXTRA_ANSWER, false) -> viewModel.onIntent(CallIntent.AnswerFromNotification(callId))
         }
     }
 

@@ -127,7 +127,7 @@ class InCallIntentsTest {
         val words = listOf(
             InCallIntents.ACTION_DECLINE, InCallIntents.ACTION_HANG_UP, InCallIntents.ACTION_MUTE, InCallIntents.ACTION_SPEAKER,
             InCallIntents.EXTRA_CALL_ID,
-            InCallIntents.EXTRA_ANSWER, InCallIntents.EXTRA_DEMO
+            InCallIntents.EXTRA_ANSWER, InCallIntents.EXTRA_DEMO, InCallIntents.EXTRA_TRANSCRIBE
         )
         assertEquals(words.size, words.toSet().size)
         assertTrue(words.all { it.startsWith("com.zyke.message.incall.") })

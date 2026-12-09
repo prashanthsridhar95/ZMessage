@@ -178,7 +178,7 @@ private fun TallCallBody(state: State, call: CallInfo, onIntent: (Intent) -> Uni
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         if (state.demo) CallDemoBadge()
-        SuiteExpand(state.waiting != null) { state.waiting?.let { WaitingBanner(it, onIntent) } }
+        SuiteExpand(state.waiting != null) { state.waiting?.let { WaitingBanner(it, onIntent, state.canTranscribe) } }
         if (photoBottom != null) {
             // Over the caller's picture the state, name and number start in its melting lower part, together, below the face.
             Spacer(Modifier.height((photoBottom - statusBar - Spacing.lg - NAME_OVER_PHOTO).coerceAtLeast(0.dp)))
@@ -219,7 +219,7 @@ private fun ShortCallBody(state: State, call: CallInfo, onIntent: (Intent) -> Un
             verticalArrangement = Arrangement.spacedBy(Spacing.md)
         ) {
             if (state.demo) CallDemoBadge()
-            SuiteExpand(state.waiting != null) { state.waiting?.let { WaitingBanner(it, onIntent) } }
+            SuiteExpand(state.waiting != null) { state.waiting?.let { WaitingBanner(it, onIntent, state.canTranscribe) } }
             CallHeader(state, call, TinyAvatar, onIntent, showContext = false)
             val risk = state.riskOf(call)
             SuiteExpand(risk.title != null) { RiskBanner(risk) }

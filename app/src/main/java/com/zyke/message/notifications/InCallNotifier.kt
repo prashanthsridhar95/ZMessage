@@ -18,7 +18,9 @@ import com.zyke.message.domain.phone.incall.CallText
 import com.zyke.message.domain.phone.incall.InCallIntents
 import com.zyke.message.domain.phone.incall.InCallNotificationPlan
 import com.zyke.message.domain.phone.incall.InCallNotificationText
+import com.zyke.message.domain.phone.screening.AppTranscriber
 import com.zyke.message.domain.phone.screening.CallRiskRules
+import com.zyke.message.domain.phone.screening.TranscriptRules
 
 /**
  * The two call notifications, thin: the words come from [InCallNotificationText] and which ones exist from the domain's plan. An incoming call
@@ -107,6 +109,11 @@ internal class InCallNotifier(context: Context, private val foreground: (Int, an
             .setLocalOnly(false)
         NotificationPhotos.cached(call.number)?.let { builder.setLargeIcon(it) }
         if (canUseFullScreen()) builder.setFullScreenIntent(open, true)
+        // Transcribe also when the call arrives as a banner (the phone in use): it opens the call screen, which answers on the speaker
+        // and shows the words. Never for an emergency number, and only on a phone with an on-device recogniser.
+        if (AppTranscriber.transcriber.available() && TranscriptRules.offered(call.number)) {
+            builder.addAction(R.drawable.ic_incall_transcribe_24, TRANSCRIBE, screen(REQ_TRANSCRIBE, call, answer = false, transcribe = true))
+        }
         val style = if (styled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             NotificationCompat.CallStyle.forIncomingCall(person(call), decline, answer)
         } else {
@@ -186,11 +193,12 @@ internal class InCallNotifier(context: Context, private val foreground: (Int, an
         Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE || manager.canUseFullScreenIntent()
 
     /** The in-call screen, by name (an entry point here does not import a screen); [answer] answers the call once it is up. */
-    private fun screen(request: Int, call: CallInfo, answer: Boolean): PendingIntent {
+    private fun screen(request: Int, call: CallInfo, answer: Boolean, transcribe: Boolean = false): PendingIntent {
         val intent = Intent().setClassName(app, IN_CALL_ACTIVITY)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             .putExtra(InCallIntents.EXTRA_CALL_ID, call.id)
             .putExtra(InCallIntents.EXTRA_ANSWER, answer)
+            .putExtra(InCallIntents.EXTRA_TRANSCRIBE, transcribe)
         return PendingIntent.getActivity(app, request, intent, PENDING_FLAGS)
     }
 
@@ -211,6 +219,8 @@ internal class InCallNotifier(context: Context, private val foreground: (Int, an
         const val REQ_HANG_UP = 5
         const val REQ_MUTE = 6
         const val REQ_SPEAKER = 7
+        const val REQ_TRANSCRIBE = 8
+        const val TRANSCRIBE = "Transcribe"
         const val PENDING_FLAGS = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         const val IN_CALL_ACTIVITY = "com.zyke.message.presentation.phone.incall.InCallActivity"
     }
