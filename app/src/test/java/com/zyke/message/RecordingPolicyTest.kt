@@ -125,8 +125,10 @@ class RecordingPolicyTest {
             Regex("""SharedPreferences|filesDir|File\(|openFileOutput|Room|java\.net|HttpURLConnection|OkHttp""").containsMatchIn(transcriber)
         )
         assertFalse("no word heard is logged", Regex("""AppLog\.[a-z]\([^)]*\)\s*\{[^}]*(heard|lines|partial|number)""").containsMatchIn(transcriber))
-        val screen = Sources.declaring("class InCallViewModel").code.substringAfter("private fun answerAndTranscribe(")
-        assertTrue("Transcribe refuses an emergency call on the screen too", "TranscriptRules.offered" in screen.substringBefore("private fun "))
+        val model = Sources.declaring("class InCallViewModel").code
+        fun body(name: String) = model.substringAfter("private fun $name(").substringBefore("private fun ")
+        assertTrue("Transcribe refuses an emergency call on the screen too", "TranscriptRules.offered" in body("readyToTranscribe"))
+        listOf("answerAndTranscribe", "startTranscribing").forEach { assertTrue("$it checks first", "readyToTranscribe(" in body(it)) }
         assertTrue("EmergencyNumbers.isEmergency" in Sources.declaring("object TranscriptRules").code)
     }
 }
