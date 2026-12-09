@@ -71,7 +71,7 @@ private const val HALO_ALPHA = 0.45f
 private const val GLASS_ALPHA = 0.09f
 
 @Composable
-private fun glass(): Color = MaterialTheme.colorScheme.onSurface.copy(alpha = GLASS_ALPHA)
+internal fun glass(): Color = MaterialTheme.colorScheme.onSurface.copy(alpha = GLASS_ALPHA)
 
 /**
  * One of the two big round buttons that decide a call (Decline in red, Answer in the accent): a word under it, a firm buzz when pressed,

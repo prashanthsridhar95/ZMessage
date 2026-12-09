@@ -9,6 +9,7 @@ import com.zyke.message.domain.phone.incall.InCallRules
 import com.zyke.message.domain.phone.incall.InCallSnapshot
 import com.zyke.message.domain.phone.recording.RecorderStatus
 import com.zyke.message.domain.phone.recording.RecordingSettings
+import com.zyke.message.domain.phone.screening.CallTranscript
 
 /** The in-call screen (docs/SUITE.md, phase 2): incoming, dialling, ongoing and ended calls, the controls and the panels over them. */
 object InCallContract {
@@ -37,8 +38,18 @@ object InCallContract {
         /** A recording was made during the call now shown (for the line "Recording saved" once it has ended). */
         val recordedThisCall: Boolean = false,
         /** Why a recording could not start, in words, until the next tap. */
-        val recordNotice: String? = null
+        val recordNotice: String? = null,
+        /** The phone has an on-device recogniser, so a ringing call offers "Transcribe". */
+        val canTranscribe: Boolean = false,
+        /** What has been heard on the call answered with "Transcribe" (in memory, for this call only). */
+        val transcript: CallTranscript = CallTranscript(),
+        /** Why "Transcribe" could not start, in words, until the next tap. */
+        val transcribeNotice: String? = null
     ) {
+        /** The words to show for [call]: it was answered with "Transcribe" and something is being heard or was said. */
+        fun transcriptOf(call: CallInfo): CallTranscript? =
+            transcript.takeIf { it.callId == call.id && (it.active || !it.isEmpty || it.status.message != null) }
+
         fun contextOf(call: CallInfo): CallContext = contexts[call.id] ?: CallContext()
 
         /** True while the microphone is open or about to be. */
@@ -106,6 +117,12 @@ object InCallContract {
         data class MessageNumber(val number: String) : Intent
         data class SaveContact(val number: String) : Intent
         data class OpenThread(val address: String) : Intent
+
+        /** "Transcribe" on a ringing call: answer on the speaker and write down what the caller says, to decide whether to talk. */
+        data class AnswerAndTranscribe(val callId: String) : Intent
+
+        /** Stop writing down; the call goes on. */
+        data object StopTranscribing : Intent
     }
 
     sealed interface Effect {

@@ -20,6 +20,8 @@ import com.zyke.message.domain.phone.incall.AppInCall
 import com.zyke.message.domain.phone.incall.DemoInCall
 import com.zyke.message.domain.phone.incall.DemoScenario
 import com.zyke.message.domain.phone.incall.InCallIntents
+import com.zyke.message.domain.phone.screening.AppTranscriber
+import com.zyke.message.domain.phone.screening.DemoCallTranscriber
 import com.zyke.message.domain.suite.AppSuiteNavigator
 import com.zyke.message.domain.suite.NoSuiteNavigator
 import com.zyke.message.domain.suite.SuiteApps
@@ -52,13 +54,13 @@ class InCallActivity : SuiteAppActivity(SuiteApps.PHONE) {
             val demo = DemoInCall(System::currentTimeMillis).also { it.start(DemoScenario.INCOMING) }
             InCallViewModel.Factory(
                 demo, demo, NoContactsRepository, NoSuiteNavigator, true, System::currentTimeMillis,
-                recording = RecordingParts.demo(System::currentTimeMillis)
+                recording = RecordingParts.demo(System::currentTimeMillis), transcriber = DemoCallTranscriber()
             )
         } else {
             InCallViewModel.Factory(
                 AppInCall.repository, AppInCall.controller, AppContacts, AppSuiteNavigator, false, System::currentTimeMillis,
                 recording = RecordingParts.real(), sources = AppCallContextSources,
-                dialing = intent.getStringExtra(InCallIntents.EXTRA_DIALING)
+                dialing = intent.getStringExtra(InCallIntents.EXTRA_DIALING), transcriber = AppTranscriber.transcriber
             )
         }
     }

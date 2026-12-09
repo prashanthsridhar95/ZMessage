@@ -110,4 +110,22 @@ class RecordingPolicyTest {
         assertTrue("not uploaded" in RecordingCopy.PRIVACY)
         assertTrue("Both sides" in com.zyke.message.domain.phone.recording.RecordingSource.BOTH_SIDES.label)
     }
+
+    @Test
+    fun aCallIsTranscribedOnTheDeviceOnlyAndNothingIsKept() {
+        val users = Sources.allMain().files.filter { "SpeechRecognizer" in it.code }.map { it.name }
+        assertEquals("one place listens for a call's words", listOf("SpeechCallTranscriber.kt"), users)
+        val transcriber = Sources.declaring("class SpeechCallTranscriber").code
+        assertTrue("createOnDeviceSpeechRecognizer" in transcriber)
+        assertFalse("never a recogniser that may send sound to a server", Regex("""\bcreateSpeechRecognizer\(""").containsMatchIn(transcriber))
+        assertTrue("EmergencyNumbers.isEmergency" in transcriber)
+        assertTrue("access.micGranted()" in transcriber)
+        assertFalse(
+            "the words are never written anywhere",
+            Regex("""SharedPreferences|filesDir|File\(|openFileOutput|Room|java\.net|HttpURLConnection|OkHttp""").containsMatchIn(transcriber)
+        )
+        assertFalse("no word heard is logged", Regex("""AppLog\.[a-z]\([^)]*\)\s*\{[^}]*(heard|lines|partial|number)""").containsMatchIn(transcriber))
+        val screen = Sources.declaring("class InCallViewModel").code.substringAfter("private fun answerAndTranscribe(")
+        assertTrue("Transcribe refuses an emergency call on the screen too", "EmergencyNumbers.isEmergency" in screen.substringBefore("private fun "))
+    }
 }

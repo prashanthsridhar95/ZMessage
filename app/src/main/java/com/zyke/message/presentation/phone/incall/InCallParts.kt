@@ -19,6 +19,7 @@ import com.zyke.message.domain.phone.incall.CallAudioRoute
 import com.zyke.message.domain.phone.incall.CallInfo
 import com.zyke.message.domain.phone.incall.CallState
 import com.zyke.message.domain.phone.incall.CallText
+import com.zyke.message.domain.phone.incall.EmergencyNumbers
 import com.zyke.message.domain.phone.recording.RecordingCopy
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.common.tappable
@@ -38,7 +39,7 @@ import com.zyke.message.presentation.suite.SuiteType
 import com.zyke.message.presentation.theme.Spacing
 
 /**
- * The controls of a ringing call, quiet to loud: Message and Silence as two frosted round buttons, then the one two-way slide that answers
+ * The controls of a ringing call, quiet to loud: Message, Silence and (on a phone that can) Transcribe as frosted round buttons, then the one two-way slide that answers
  * (right) or declines (left). Only a deliberate slide answers or declines, so nothing in a pocket does either by accident.
  */
 @Composable
@@ -60,6 +61,19 @@ internal fun IncomingControls(state: State, call: CallInfo, onIntent: (Intent) -
             CallQuietButton(
                 if (quiet) "Silenced" else "Silence", R.drawable.ic_incall_silence_24, { onIntent(Intent.Silence) },
                 enabled = actions.silence, description = if (quiet) "The ringer is silenced" else "Silence the ringer"
+            )
+            // Answer on the speaker and read what they say before deciding to talk or hang up; never for an emergency number.
+            if (state.canTranscribe && !EmergencyNumbers.isEmergency(call.number)) {
+                CallQuietButton(
+                    TranscriptCopy.TRANSCRIBE, R.drawable.ic_incall_transcribe_24, { onIntent(Intent.AnswerAndTranscribe(call.id)) },
+                    description = "${TranscriptCopy.TRANSCRIBE_HINT}: $who"
+                )
+            }
+        }
+        state.transcribeNotice?.let {
+            Text(
+                it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = SuiteType.caption, color = SuiteTheme.colors.muted,
+                textAlign = TextAlign.Center
             )
         }
         AnswerOrDecline(

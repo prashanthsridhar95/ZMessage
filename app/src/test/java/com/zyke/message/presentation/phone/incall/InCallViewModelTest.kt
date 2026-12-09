@@ -13,6 +13,8 @@ import com.zyke.message.domain.phone.incall.InCallRules
 import com.zyke.message.domain.phone.incall.NoCallController
 import com.zyke.message.domain.phone.incall.NoInCallRepository
 import com.zyke.message.domain.phone.incall.PendingDial
+import com.zyke.message.domain.phone.screening.DemoCallTranscriber
+import com.zyke.message.domain.phone.screening.TranscribeStatus
 import com.zyke.message.domain.suite.NoSuiteNavigator
 import com.zyke.message.domain.suite.SuiteApps
 import com.zyke.message.domain.suite.SuiteLink
@@ -300,5 +302,43 @@ class InCallViewModelTest {
         val vm = viewModel()
         vm.onIntent(Intent.OpenContacts)
         assertEquals(Effect.Unlock, vm.effects.first())
+    }
+
+    private fun transcribing(isDemo: Boolean, transcriber: DemoCallTranscriber = DemoCallTranscriber()) =
+        InCallViewModel(demo, recording, NoContactsRepository, navigator, isDemo, { clock }, transcriber = transcriber)
+
+    @Test fun transcribeAnswersOnTheSpeakerAndWritesDownWhatIsSaid() {
+        demo.start(DemoScenario.INCOMING)
+        val vm = transcribing(isDemo = true)
+        assertTrue(vm.state.value.canTranscribe)
+        val id = vm.state.value.primary!!.id
+        vm.onIntent(Intent.AnswerAndTranscribe(id))
+        assertEquals(listOf("answer"), recording.log)
+        assertEquals(CallState.Active, vm.state.value.primary?.state)
+        assertEquals(CallAudioRoute.Speaker, vm.state.value.snapshot.audio.route)
+        val heard = vm.state.value.transcriptOf(vm.state.value.primary!!)
+        assertTrue(heard != null && heard.active && heard.lines.isNotEmpty())
+        vm.onIntent(Intent.StopTranscribing)
+        assertFalse(vm.state.value.transcript.active)
+        assertEquals("the call goes on", CallState.Active, vm.state.value.primary?.state)
+    }
+
+    @Test fun transcribeAsksForTheMicrophoneFirstAndLeavesTheCallRinging() = runTest(scheduler) {
+        demo.start(DemoScenario.INCOMING)
+        val vm = transcribing(isDemo = false)
+        val id = vm.state.value.primary!!.id
+        vm.onIntent(Intent.AnswerAndTranscribe(id))
+        assertEquals(Effect.RequestMicrophone, vm.effects.first())
+        assertTrue("nothing is answered before the microphone", recording.log.isEmpty())
+        vm.onIntent(Intent.MicrophoneAnswered(false))
+        assertEquals(CallState.Ringing, vm.state.value.primary?.state)
+        assertEquals(TranscribeStatus.NO_PERMISSION.message, vm.state.value.transcribeNotice)
+    }
+
+    @Test fun anAnsweredCallWithoutTranscribeShowsNoTranscript() {
+        demo.start(DemoScenario.INCOMING)
+        val vm = transcribing(isDemo = true)
+        vm.onIntent(Intent.Answer(vm.state.value.primary!!.id))
+        assertNull(vm.state.value.transcriptOf(vm.state.value.primary!!))
     }
 }

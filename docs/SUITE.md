@@ -184,6 +184,16 @@ Feedback: "not the same UX as Google Phone while calling and dialling; I need sw
   text from a person; `AiReplyGuard` drops any line with a link, a code word or a number the text does not have. A tap only
   fills the box.
 
+### Transcribe a call (part of Zyke Phone as the default phone app)
+
+**What it is.** A ringing call shows a third quiet button, **Transcribe**, next to Message and Silence, on phones with Android's on-device speech recogniser (Android 12 and later) and never for an emergency number. It answers the call on the speaker; the recogniser listens on the microphone, so it hears the caller the same way a recording does. The middle of the call screen becomes a frosted transcript: finished sentences, newest at the bottom, and the words still being heard dimmed under them, with **Stop** at the top. Read, then just talk (or Mute), or hang up with End call. The foot of the panel says plainly: "They can hear you. Written on this phone, gone after the call."
+
+**Rules, pinned by `RecordingPolicyTest`.** Only `SpeechRecognizer.createOnDeviceSpeechRecognizer` is used, never a recogniser that may send sound to a server; a phone without one is told so. The microphone permission is asked first (the call keeps ringing meanwhile; a "no" leaves it ringing with a line saying why). Nothing is written anywhere: the words live in memory and are cleared when the call screen closes. Logs name only the kind of failure. An emergency number is refused on the screen and in the transcriber.
+
+**Pieces.** `:domain` `phone/screening`: `CallTranscript`, `TranscribeStatus` (with the words for each refusal), `TranscriptRules`, port `CallTranscriber`, `NoCallTranscriber`, `DemoCallTranscriber`, the `AppTranscriber` holder. `data/phone/screening/SpeechCallTranscriber` restarts the recogniser after every pause until stopped. On the screen: `InCallViewModel` (`AnswerAndTranscribe` answers through the same answer path, puts the sound on the speaker and starts listening once the call talks), `TranscriptParts.kt`.
+
+**Unverified on most phones.** Which phones let the recogniser hear the microphone during a call, and how well it hears the speaker. On many phones Mute also silences the microphone for the recogniser, so the transcript may pause while muted.
+
 ### Call recording (opt-in, part of Zyke Phone as the default phone app)
 
 **What it is, honestly.** A "Record" control on the call screen, an automatic mode, and a Recordings screen. Android does not let an ordinary app capture the other person's voice from the call itself, so Zyke records with the **microphone**: it hears you, and the other person only as far as the speaker lets their voice into the microphone (turn the speaker on). The recorder tries the call's own audio source first (`AudioSource.VOICE_CALL`; it needs a privilege almost no ordinary app has, and a phone that does allow it makes the recording "Both sides") and falls back to `AudioSource.MIC` on any failure; the source that worked is stored with the recording and shown as a badge, "Both sides" or "Your side". `VOICE_COMMUNICATION` is deliberately not used: its echo cancellation would remove the speaker's sound from the recording.

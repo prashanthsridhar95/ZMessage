@@ -16,11 +16,16 @@ import com.zyke.message.domain.phone.recording.RecordFailure
 import com.zyke.message.domain.phone.recording.RecorderStatus
 import com.zyke.message.domain.phone.recording.RecordingCopy
 import com.zyke.message.domain.phone.recording.RecordingRules
+import com.zyke.message.domain.phone.screening.CallTranscriber
+import com.zyke.message.domain.phone.screening.NoCallTranscriber
+import com.zyke.message.domain.phone.screening.TranscribeStatus
 import com.zyke.message.domain.suite.SuiteLink
 import com.zyke.message.domain.suite.SuiteLinks
 import com.zyke.message.domain.phone.incall.AudioRoutes
 import com.zyke.message.domain.phone.incall.CallController
+import com.zyke.message.domain.phone.incall.CallAudioRoute
 import com.zyke.message.domain.phone.incall.CallInfo
+import com.zyke.message.domain.phone.incall.EmergencyNumbers
 import com.zyke.message.domain.phone.incall.CallState
 import com.zyke.message.domain.phone.incall.Dtmf
 import com.zyke.message.domain.phone.incall.InCallLinger
@@ -61,13 +66,20 @@ class InCallViewModel(
     private val recording: RecordingParts = RecordingParts.none(),
     private val sources: CallContextSources = NoCallContextSources,
     private val summaryMs: Long = lingerMs,
-    dialing: String? = null
+    dialing: String? = null,
+    private val transcriber: CallTranscriber = NoCallTranscriber
 ) : MviViewModel<State, Intent, Effect>(State(demo = demo)) {
     private var live = InCallSnapshot()
     private var closing: Job? = null
     private val asked = HashSet<String>()
     private var pendingNumber: String? = dialing?.takeIf { it.isNotBlank() }
     private var pendingAt = if (pendingNumber != null) clock() else 0L
+
+    /** The call answered with "Transcribe": the recogniser starts once it is talking and stops when it ends. */
+    private var screening: String? = null
+
+    /** The ringing call that waits for the microphone permission before "Transcribe" answers it. */
+    private var screenAfterMic: String? = null
 
     init {
         if (!demo) viewModelScope.launch { state.collect { InCallOverlays.set(it.panel != Panel.NONE) } }
@@ -76,10 +88,14 @@ class InCallViewModel(
         viewModelScope.launch { repository.snapshot.collect { apply(it) } }
         viewModelScope.launch { recording.recorder.status.collect { onRecorder(it) } }
         viewModelScope.launch { recording.settings.settings.collect { value -> reduce { copy(recordSettings = value) } } }
+        reduce { copy(canTranscribe = transcriber.available()) }
+        viewModelScope.launch { transcriber.transcript.collect { value -> reduce { copy(transcript = value) } } }
     }
 
     override fun onCleared() {
         if (!demo) InCallOverlays.set(false)
+        // The words heard are for this call only: gone with the screen.
+        transcriber.clear()
         super.onCleared()
     }
 
@@ -124,6 +140,7 @@ class InCallViewModel(
         val shown = withStandIn(InCallLinger.merge(real, next, at), at)
         reduce { copy(snapshot = shown, now = at, loaded = true).settled() }
         resolvePeople(shown)
+        followScreening(shown)
         // The call service follows the calls for a real recording; the demo has no service, so the screen does it.
         if (demo) viewModelScope.launch { recording.coordinator.onSnapshot(shown) }
         when {
@@ -181,8 +198,11 @@ class InCallViewModel(
         when (intent) {
             Intent.ToggleRecord -> toggleRecord()
             Intent.AcceptRecording -> acceptRecording()
-            is Intent.MicrophoneAnswered -> if (intent.granted) startRecording() else reduce {
-                copy(panel = Panel.NONE, recordNotice = RecordFailure.NO_PERMISSION.message)
+            is Intent.MicrophoneAnswered -> microphoneAnswered(intent.granted)
+            is Intent.AnswerAndTranscribe -> answerAndTranscribe(intent.callId)
+            Intent.StopTranscribing -> {
+                screening = null
+                transcriber.stop()
             }
             is Intent.AlwaysRecord -> alwaysRecord(intent.number)
             is Intent.CallBack -> SuiteLinks.dial(intent.number)?.let { leaving { navigator.open(it) } }
@@ -216,6 +236,56 @@ class InCallViewModel(
     private fun startRecording() {
         reduce { copy(panel = Panel.NONE) }
         currentState().snapshot.primary?.let { recording.coordinator.start(it) }
+    }
+
+    private fun microphoneAnswered(granted: Boolean) {
+        val waiting = screenAfterMic
+        screenAfterMic = null
+        when {
+            waiting != null && granted -> answerAndTranscribe(waiting)
+            waiting != null -> reduce { copy(transcribeNotice = TranscribeStatus.NO_PERMISSION.message) }
+            granted -> startRecording()
+            else -> reduce { copy(panel = Panel.NONE, recordNotice = RecordFailure.NO_PERMISSION.message) }
+        }
+    }
+
+    /**
+     * "Transcribe": answers a call that is still ringing on the speaker (the microphone hears the caller from it, as a recording does). Asks
+     * for the microphone first when it is missing, and leaves the call ringing meanwhile. Never for an emergency number.
+     */
+    private fun answerAndTranscribe(callId: String) {
+        val call = live.calls.firstOrNull { it.id == callId && it.isRinging } ?: return
+        reduce { copy(transcribeNotice = null) }
+        when {
+            EmergencyNumbers.isEmergency(call.number) -> reduce { copy(transcribeNotice = TranscribeStatus.EMERGENCY.message) }
+            !demo && !recording.access.micGranted() -> {
+                screenAfterMic = callId
+                emitEffect(Effect.RequestMicrophone)
+            }
+            else -> {
+                screening = callId
+                transcriber.clear()
+                answerIfRinging(callId)
+                controller.setAudioRoute(CallAudioRoute.Speaker)
+            }
+        }
+    }
+
+    /** Starts the recogniser once the screened call talks (on the speaker again: answering can move the sound back), stops it when it ends. */
+    private fun followScreening(shown: InCallSnapshot) {
+        val id = screening ?: return
+        val call = shown.calls.firstOrNull { it.id == id }
+        val heard = transcriber.transcript.value
+        when {
+            call == null || !call.isLive -> {
+                screening = null
+                transcriber.stop()
+            }
+            call.isTalking && heard.callId != id -> {
+                if (shown.audio.route != CallAudioRoute.Speaker) controller.setAudioRoute(CallAudioRoute.Speaker)
+                transcriber.start(id, call.number)
+            }
+        }
     }
 
     private fun alwaysRecord(number: String) {
@@ -297,12 +367,13 @@ class InCallViewModel(
         private val clock: () -> Long,
         private val recording: RecordingParts = RecordingParts.none(),
         private val sources: CallContextSources = NoCallContextSources,
-        private val dialing: String? = null
+        private val dialing: String? = null,
+        private val transcriber: CallTranscriber = NoCallTranscriber
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T = InCallViewModel(
             repository, controller, contacts, navigator, demo, clock, recording = recording, sources = sources,
-            summaryMs = SUMMARY_MS, dialing = dialing
+            summaryMs = SUMMARY_MS, dialing = dialing, transcriber = transcriber
         ) as T
     }
 

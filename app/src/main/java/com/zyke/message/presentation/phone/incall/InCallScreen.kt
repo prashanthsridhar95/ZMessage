@@ -157,6 +157,9 @@ private fun CallBody(state: State, call: CallInfo, onIntent: (Intent) -> Unit, p
  * A phone of ordinary height: the name and state at the top, the round picture centred in the space between them and the controls (so the
  * middle of the screen is never empty), and the controls in the thumb's reach at the bottom.
  */
+/** The transcript on a short screen, which scrolls: a few lines, the rest scroll inside it. */
+private val ShortTranscript = 240.dp
+
 /** How much of the free height sits above the caller, against 1 below: the face, name and number read as one group in the upper third. */
 private const val IDENTITY_ABOVE = 0.35f
 
@@ -188,8 +191,14 @@ private fun TallCallBody(state: State, call: CallInfo, onIntent: (Intent) -> Uni
             Box(Modifier.graphicsLayer { scaleX = scale; scaleY = scale }) { CallAvatar(state, call, avatar) }
         }
         CallTitle(call, state.now, Modifier.padding(top = Spacing.sm, bottom = Spacing.md), saved = state.saved(call))
-        CallExtras(state, call, onIntent)
-        Spacer(Modifier.weight(1f))
+        val transcript = state.transcriptOf(call)
+        if (transcript != null) {
+            // Answered with Transcribe: the words take the middle of the screen, between the caller and the controls.
+            TranscriptPanel(transcript, onIntent, Modifier.weight(1f).padding(vertical = Spacing.md))
+        } else {
+            CallExtras(state, call, onIntent)
+            Spacer(Modifier.weight(1f))
+        }
         PhaseControls(state, call, onIntent)
     }
 }
@@ -210,6 +219,7 @@ private fun ShortCallBody(state: State, call: CallInfo, onIntent: (Intent) -> Un
             if (state.demo) CallDemoBadge()
             SuiteExpand(state.waiting != null) { state.waiting?.let { WaitingBanner(it, onIntent) } }
             CallHeader(state, call, TinyAvatar, onIntent, showContext = false)
+            state.transcriptOf(call)?.let { TranscriptPanel(it, onIntent, Modifier.height(ShortTranscript)) }
         }
         PhaseControls(state, call, onIntent)
     }
