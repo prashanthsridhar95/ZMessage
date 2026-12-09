@@ -53,7 +53,8 @@ jobs:
       - name: Lint
         run: ./gradlew :app:lintMessagesDebug
       - name: Build debug APK
-        run: ./gradlew :app:assembleDebug
+        # Four flavours compile at once otherwise, and together they outgrow the Kotlin daemon on a standard runner.
+        run: ./gradlew :app:assembleDebug --max-workers=2
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
