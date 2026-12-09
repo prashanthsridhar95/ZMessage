@@ -18,8 +18,16 @@ class SmsProviderWriterImpl(context: Context) : SmsProviderWriter {
     private val appContext: Context = context.applicationContext ?: context
     private val resolver get() = appContext.contentResolver
 
+    /**
+     * The platform's own answer, asked both ways: some phones (dual apps, a second user, a vendor's messaging layer) answer the package
+     * question wrongly for the SMS role's holder, and a wrong "no" here would drop every text the system hands to Zyke.
+     */
     override fun isDefault(): Boolean =
-        runCatching { Telephony.Sms.getDefaultSmsPackage(appContext) == appContext.packageName }.getOrDefault(false)
+        runCatching { Telephony.Sms.getDefaultSmsPackage(appContext) == appContext.packageName }.getOrDefault(false) || holdsRole()
+
+    private fun holdsRole(): Boolean = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q && runCatching {
+        appContext.getSystemService(android.app.role.RoleManager::class.java)?.isRoleHeld(android.app.role.RoleManager.ROLE_SMS) == true
+    }.getOrDefault(false)
 
     override fun insertIncoming(sms: IncomingSms): Long {
         if (!isDefault()) return -1L

@@ -67,6 +67,15 @@ internal object IncomingTexts {
         val now = System.currentTimeMillis()
         DevLog.d("receiver") { "SMS ${if (delivered) "delivered" else "received"} from ${DiagLog.key(sender)} (${body.length} characters)" }
 
+        if (delivered) {
+            // The system gave this text to Zyke alone (SMS_DELIVER goes to the default app only), so storing it comes first, before any
+            // setting is read or the text classified: nothing that fails or takes time later may lose it. A failure is logged, never thrown.
+            val sms = IncomingSms(sender, body, now, sentAt.takeIf { it > 0L } ?: now, subscription)
+            val row = runCatching { container.storeIncomingSms(sms) }
+                .onFailure { DevLog.d("receiver") { "text not stored: ${it.javaClass.simpleName}" } }.getOrDefault(-1L)
+            DevLog.d("receiver") { if (row > 0L) "text stored" else "text not stored (role ${container.smsWriter.isDefault()})" }
+        }
+
         val settings = container.settings.settings.value
         val alerts = settings.liveAlerts
         val sharing = container.codeSharing.rules.value.enabled
@@ -75,23 +84,21 @@ internal object IncomingTexts {
         val places = container.spendPlaces.state.value.settings.enabled
         val features = LiveReceiverPolicy.wanted(liveAlerts = alerts, codeSharing = sharing, spendPlaces = places) && !settings.readingPaused
 
-        if (delivered && !container.smsWriter.isDefault()) return
-        // A live text has not been through the inbox pipeline: give it the person's nicknames, so every alert names its sender as the app does.
+        // A live text has not been through the inbox pipeline: give it the person's nicknames, so every alert names its sender as the app
+        // does. A failure leaves it unclassified: the message notification below still goes out with the plain sender.
         val classified = if (features || delivered && !settings.readingPaused) {
-            com.zyke.message.domain.nickname.NicknameStage.apply(
-                container.messageClassifier.classify(SmsMessage(0L, sender, body, now, isRead = false)), container.nicknames.nicknames.value
-            )
+            runCatching {
+                com.zyke.message.domain.nickname.NicknameStage.apply(
+                    container.messageClassifier.classify(SmsMessage(0L, sender, body, now, isRead = false)),
+                    container.nicknames.nicknames.value
+                )
+            }.onFailure { DevLog.d("receiver") { "text not classified: ${it.javaClass.simpleName}" } }.getOrNull()
         } else null
 
-        if (delivered) {
-            // Only the default app stores the text; nobody else will. A muted sender is stored silently, without a notification.
-            // A failure here is logged and must not stop the code from being passed on below.
-            runCatching { container.storeIncomingSms(IncomingSms(sender, body, now, sentAt.takeIf { it > 0L } ?: now, subscription)) }
-                .onFailure { DevLog.d("receiver") { "text not stored: ${it.javaClass.simpleName}" } }
-            if (SenderKey.of(sender) !in container.mutedSenders.muted.value) {
-                runCatching { MessageNotifier.postIncoming(context, container, sender, body, now, classified) }
-                    .onFailure { DevLog.d("receiver") { "notification not posted: ${it.javaClass.simpleName}" } }
-            }
+        // A muted sender is stored silently, without a notification.
+        if (delivered && SenderKey.of(sender) !in container.mutedSenders.muted.value) {
+            runCatching { MessageNotifier.postIncoming(context, container, sender, body, now, classified) }
+                .onFailure { DevLog.d("receiver") { "notification not posted: ${it.javaClass.simpleName}" } }
         }
         if (!features || classified == null) return
         // First: a code is time-critical, and nothing after it (alerts, the widget, heads-up, place capture) may delay or stop it.
