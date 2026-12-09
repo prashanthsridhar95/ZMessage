@@ -66,3 +66,66 @@ class AiReplier(private val gateway: AiGateway, private val cache: AiCache) {
         val CODE = Regex("(?i)\\b(otp|one.time|verification code|passcode)\\b")
     }
 }
+
+/**
+ * Checks what the model makes of a text the person spoke: each line must stay a version of what they said (no link, no number they did
+ * not say, nothing about codes, not much longer than what they said), differ from it, and there are at most [MAX_VERSIONS], no repeats.
+ */
+object AiTidyGuard {
+    const val MAX_VERSIONS = 2
+    private const val GROWTH = 1.5
+    private const val SLACK = 12
+    private val SECRET = Regex("(?i)\\b(otp|pin|password|passcode|cvv)\\b")
+    private val LABEL = Regex("^\\s*(?:[-*•]|\\d+[.)]|(?i:tidied|tidy|shorter|short|version \\d)\\s*:)\\s*")
+    private val LOOSE = Regex("[^\\p{L}\\p{N}]+")
+
+    fun parse(reply: String, spoken: String): List<String> =
+        reply.lineSequence()
+            .map { it.replace(LABEL, "").trim().trim('"', '“', '”').trim() }
+            .filter { it.isNotEmpty() }
+            .mapNotNull { accept(it, spoken) }
+            .distinctBy { loose(it) }
+            .take(MAX_VERSIONS)
+            .toList()
+
+    fun accept(line: String, spoken: String): String? {
+        if (line.length > spoken.length * GROWTH + SLACK) return null
+        if (line.contains("http", ignoreCase = true) || line.contains("www.", ignoreCase = true)) return null
+        if (SECRET.containsMatchIn(line) && !SECRET.containsMatchIn(spoken)) return null
+        if (!NumberGuard.onlyAllowed(line, listOf(spoken))) return null
+        if (loose(line) == loose(spoken) && line == spoken) return null
+        return line
+    }
+
+    private fun loose(text: String) = text.lowercase().replace(LOOSE, " ").trim()
+}
+
+/**
+ * "Tidy what you say": a text the person dictated, written out on this phone the way they would have typed it (punctuation, capitals, the
+ * filler words and false starts of speech gone) and a shorter version, as chips over the reply box. A chip only replaces the box; the
+ * person still reads it and presses Send.
+ */
+class AiTidier(private val gateway: AiGateway, private val cache: AiCache) {
+    private fun keyOf(spoken: String) = AiKeys.of("tidy", spoken)
+
+    fun eligible(spoken: String): Boolean = spoken.trim().length >= MIN_CHARS
+
+    fun known(spoken: String): List<String>? =
+        cache.get(keyOf(spoken))?.let { AiTidyGuard.parse(it, spoken) }?.takeIf { it.isNotEmpty() }
+
+    suspend fun suggest(spoken: String): List<String> {
+        if (!eligible(spoken)) return emptyList()
+        known(spoken)?.let { return it }
+        return when (val r = gateway.run(AiPrompts.tidy(spoken), maxTokens = TOKENS)) {
+            is AiResult.Failure -> emptyList()
+            is AiResult.Text -> AiTidyGuard.parse(r.text, spoken).also { ok ->
+                if (ok.isNotEmpty()) cache.put(keyOf(spoken), ok.joinToString("\n"))
+            }
+        }
+    }
+
+    private companion object {
+        const val MIN_CHARS = 4
+        const val TOKENS = 160
+    }
+}

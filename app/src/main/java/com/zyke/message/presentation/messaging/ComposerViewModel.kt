@@ -42,9 +42,10 @@ class ComposerViewModel(
             is Intent.BodyChanged -> reduce { withBody(intent.text) }
             is Intent.Dictated -> reduce {
                 val said = intent.text
-                if (said == null) copy(notice = "This phone has no speech-to-text") else withDictation(said)
+                if (said == null) copy(notice = "This phone has no speech-to-text") else withDictation(said).copy(spoken = said.trim())
             }
-            is Intent.UseReply -> reduce { withBody(intent.text) }
+            is Intent.UseReply -> reduce { withBody(intent.text).copy(spoken = null) }
+            is Intent.UseTidy -> reduce { withBody(body.replace(intent.spoken, intent.text)).copy(spoken = null) }
             Intent.Send -> sendDraft()
             is Intent.PermissionResult ->
                 if (intent.granted) sendDraft() else reduce { copy(sending = false, notice = "Zyke needs permission to send texts") }

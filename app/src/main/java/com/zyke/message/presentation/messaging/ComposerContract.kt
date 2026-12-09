@@ -20,7 +20,9 @@ object ComposerContract {
         val demo: Boolean = false,
         val sending: Boolean = false,
         val problem: SendProblem? = null,
-        val notice: String? = null
+        val notice: String? = null,
+        /** The words last dictated into the draft, while they are still in it: the AI can offer them tidied. */
+        val spoken: String? = null
     ) {
         /** Who the draft goes to. */
         val target: String get() = if (mode == Mode.THREAD) address else recipient
@@ -42,6 +44,8 @@ object ComposerContract {
         data class Dictated(val text: String?) : Intent
         /** A reply idea was tapped: it becomes the draft, to edit and send. */
         data class UseReply(val text: String) : Intent
+        /** A tidied version of the dictated words was tapped: it takes their place in the draft. */
+        data class UseTidy(val spoken: String, val text: String) : Intent
         data object Send : Intent
         /** The SEND_SMS permission answer, after [Effect.AskSendPermission]. */
         data class PermissionResult(val granted: Boolean) : Intent
@@ -87,3 +91,6 @@ internal fun ComposerContract.State.opened(mode: ComposerContract.Mode, address:
 internal fun ComposerContract.State.closed(): ComposerContract.State = copy(mode = ComposerContract.Mode.CLOSED, address = "", recipient = "", body = "", sending = false, problem = null, notice = null)
 
 private const val MAX_RECIPIENT_FIELD = 200
+
+/** What the AI can offer to tidy: the dictated words, only while the draft still holds them as spoken. */
+internal val ComposerContract.State.tidyable: String? get() = spoken?.takeIf { it.isNotBlank() && it in body }

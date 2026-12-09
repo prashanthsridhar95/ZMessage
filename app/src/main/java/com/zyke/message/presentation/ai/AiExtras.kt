@@ -33,6 +33,7 @@ import com.zyke.message.presentation.ai.AiContract.Intent
 import com.zyke.message.presentation.ai.AiContract.Phrase
 import com.zyke.message.presentation.common.PrivateAmount
 import com.zyke.message.presentation.common.Text
+import com.zyke.message.presentation.common.tappable
 import com.zyke.message.presentation.dashboard.components.InsightCard
 import com.zyke.message.presentation.theme.Spacing
 import java.time.ZoneId
@@ -109,6 +110,79 @@ fun AiReplyIdeas(sender: String, body: String, onUse: (String) -> Unit) {
         }
     }
 }
+
+/**
+ * Over the reply box after the person dictated: the words written out as typed and a shorter version, by the AI on this phone, as chips
+ * that replace what was said (to read and send). While it works, a quiet "Tidying…". When the feature cannot run, one line says why
+ * instead of nothing: this phone cannot run on-device AI, or it is switched off (with a link to its settings).
+ */
+@Composable
+fun AiTidyIdeas(spoken: String, onUse: (String) -> Unit) {
+    val state = rememberAiState()
+    if (state.demo) return
+    if (!state.visible(AiFeature.TIDY)) {
+        AiSpeechHint(unsupported = state.availability == com.zyke.message.domain.ai.AiAvailability.Unsupported)
+        return
+    }
+    val viewModel = LocalAi.current
+    var versions by remember(spoken) { mutableStateOf(viewModel.knownTidy(spoken).orEmpty()) }
+    var working by remember(spoken) { mutableStateOf(false) }
+    LaunchedEffect(spoken, state.ready) {
+        if (versions.isEmpty() && state.ready) {
+            working = true
+            versions = viewModel.tidy(spoken)
+            working = false
+        }
+    }
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    if (versions.isEmpty()) {
+        if (working) {
+            Text(
+                "Tidying what you said…", Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.xs),
+                style = MaterialTheme.typography.labelMedium, color = muted, maxLines = 1
+            )
+        }
+        return
+    }
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.lg),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.CenterVertically
+    ) {
+        versions.forEachIndexed { index, version ->
+            val kind = if (index == 0) "Tidied" else "Shorter"
+            SuggestionChip(
+                onClick = { onUse(version) },
+                label = { Text("$kind: $version", maxLines = 1) },
+                modifier = Modifier.semantics { contentDescription = "$kind version of what you said: $version. Puts it in the reply box" }
+            )
+        }
+    }
+}
+
+/** Why spoken text is not tidied, in one line: the phone cannot run the model, or the feature is off (tap to open its settings). */
+@Composable
+private fun AiSpeechHint(unsupported: Boolean) {
+    val openSettings = com.zyke.message.presentation.common.LocalOpenSettings.current
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val line = if (unsupported) {
+        "This phone can't run on-device AI, so spoken text isn't tidied"
+    } else {
+        "Tidy what you say with the AI on this phone · Set up"
+    }
+    Text(
+        line,
+        Modifier.fillMaxWidth().then(
+            if (unsupported) Modifier else Modifier.tappable({
+                com.zyke.message.presentation.settings.SettingsDeepLink.pending = AI_SETTINGS_PAGE
+                openSettings()
+            }, onClickLabel = "Open On-device AI settings")
+        ).padding(horizontal = Spacing.lg, vertical = Spacing.xs),
+        style = MaterialTheme.typography.labelMedium, color = if (unsupported) muted else MaterialTheme.colorScheme.primary, maxLines = 2
+    )
+}
+
+/** The On-device AI page of Settings, as SettingsDeepLink names it. */
+private const val AI_SETTINGS_PAGE = "AI"
 
 /** On Insights, when spending is above last month at this point: the biggest reasons, worked out by the app, and one sentence to say them. */
 @Composable

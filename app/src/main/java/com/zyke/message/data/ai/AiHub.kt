@@ -6,6 +6,7 @@ import android.content.IntentFilter
 import android.os.BatteryManager
 import com.zyke.message.data.perf.LiteRuntime
 import com.zyke.message.domain.ai.AiAsker
+import com.zyke.message.domain.ai.AiTidier
 import com.zyke.message.domain.ai.AiAvailability
 import com.zyke.message.domain.ai.AiBatch
 import com.zyke.message.domain.ai.AiCache
@@ -87,6 +88,7 @@ class AiHub(
     private val digestWriter = AiDigestWriter(gateway, cache)
     private val unusualWriter = AiUnusualWriter(gateway, cache)
     private val replier = AiReplier(gateway, cache)
+    private val tidier = AiTidier(gateway, cache)
     private val batch = AiBatch(understander)
 
     override val settings: StateFlow<AiSettings> get() = settingsStore.settings
@@ -220,6 +222,11 @@ class AiHub(
 
     override suspend fun replies(sender: String, body: String): List<String> =
         if (allowed(AiFeature.REPLIES)) replier.suggest(sender, body).also { _kept.value = cache.size } else emptyList()
+
+    override fun knownTidy(spoken: String): List<String>? = if (allowed(AiFeature.TIDY)) tidier.known(spoken) else null
+
+    override suspend fun tidy(spoken: String): List<String> =
+        if (allowed(AiFeature.TIDY)) tidier.suggest(spoken).also { _kept.value = cache.size } else emptyList()
 
     override fun knownWhy(facts: WhyFacts): String? = if (allowed(AiFeature.WHY_UP)) whyWriter.known(facts) else null
 

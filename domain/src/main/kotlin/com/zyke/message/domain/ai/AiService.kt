@@ -107,6 +107,12 @@ interface AiPhrasing {
 
     /** Up to three checked reply ideas for a text from a person; empty when off, not eligible or nothing usable came back. */
     suspend fun replies(sender: String, body: String): List<String> = emptyList()
+
+    /** Tidied versions of a text the person spoke, already worked out; null when there are none. */
+    fun knownTidy(spoken: String): List<String>? = null
+
+    /** Up to two checked versions of a spoken text (as typed, then shorter); empty when off or nothing usable came back. */
+    suspend fun tidy(spoken: String): List<String> = emptyList()
 }
 
 /** All of it, for the one view model that fronts the AI. Small consumers depend on the port they use. */

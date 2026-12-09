@@ -33,6 +33,7 @@ import com.zyke.message.domain.messaging.ThreadTimeline
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.messaging.ComposerBar
 import com.zyke.message.presentation.messaging.ComposerContract
+import com.zyke.message.presentation.messaging.tidyable
 import com.zyke.message.presentation.messaging.SentBubble
 import com.zyke.message.domain.feed.SectionId
 import com.zyke.message.presentation.format.DateFormatters
@@ -88,7 +89,11 @@ fun ThreadSheet(
     val showIdeas = !answered && composer.body.isEmpty() && composer.canSendHere
     val footer: (@Composable ColumnScope.() -> Unit)? = if (canReply && composer.mode == ComposerContract.Mode.THREAD) {
         {
-            if (showIdeas) {
+            // Just dictated: the AI's tidied versions of what was said come first; otherwise, reply ideas for the newest text.
+            val spoken = composer.tidyable
+            if (spoken != null && composer.canSendHere) {
+                com.zyke.message.presentation.ai.AiTidyIdeas(spoken) { onComposer(ComposerContract.Intent.UseTidy(spoken, it)) }
+            } else if (showIdeas) {
                 com.zyke.message.presentation.ai.AiReplyIdeas(replyAddress, newest.body) {
                     onComposer(ComposerContract.Intent.UseReply(it))
                 }
