@@ -194,6 +194,16 @@ Feedback: "not the same UX as Google Phone while calling and dialling; I need sw
 
 **Unverified on most phones.** Which phones let the recogniser hear the microphone during a call, and how well it hears the speaker. On many phones Mute also silences the microphone for the recogniser, so the transcript may pause while muted.
 
+### Spam and scam signs on a call
+
+**What it does.** Under the caller's name a banner says "Likely scam", "Likely spam" or "Be careful", with the reason. It updates live as the call is transcribed. The incoming call notification starts with the network's label too, so a watch or the lock screen shows it.
+
+**Where the signs come from, all on the phone** (`CallRiskRules`, `:domain` `phone/screening/CallRisk.kt`):
+- *The network.* The name it sends (CNAP) when the operator labels the caller ("Suspected Spam", "Scam Likely", "Spam Risk", "Telemarketer") gives spam or scam. A failed caller-ID verification (`Call.Details.callerNumberVerificationStatus`, Android 11 and later, on networks that verify) gives "Be careful". A saved contact is never flagged by the network's label.
+- *The words.* While a call is transcribed, what the caller says is scored against the patterns of the common phone scams: a one-time code, a PIN or card details, a remote-access app asked for; a "digital arrest", police, customs or a court; an account about to be blocked; a seized parcel; a prize; money to send; a refund to process. Sales pitches are scored too: loans, credit cards, insurance, investments, recorded calls. A bank's own warning ("never share your OTP") is not counted. The strongest sign is the reason shown. A saved contact can be flagged by their words, since a known number can be faked.
+
+The louder of the two wins. Tests: `CallRiskTest`.
+
 ### Call recording (opt-in, part of Zyke Phone as the default phone app)
 
 **What it is, honestly.** A "Record" control on the call screen, an automatic mode, and a Recordings screen. Android does not let an ordinary app capture the other person's voice from the call itself, so Zyke records with the **microphone**: it hears you, and the other person only as far as the speaker lets their voice into the microphone (turn the speaker on). The recorder tries the call's own audio source first (`AudioSource.VOICE_CALL`; it needs a privilege almost no ordinary app has, and a phone that does allow it makes the recording "Both sides") and falls back to `AudioSource.MIC` on any failure; the source that worked is stored with the recording and shown as a badge, "Both sides" or "Your side". `VOICE_COMMUNICATION` is deliberately not used: its echo cancellation would remove the speaker's sound from the recording.

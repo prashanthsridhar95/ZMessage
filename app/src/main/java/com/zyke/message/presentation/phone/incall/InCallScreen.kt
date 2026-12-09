@@ -191,6 +191,8 @@ private fun TallCallBody(state: State, call: CallInfo, onIntent: (Intent) -> Uni
             Box(Modifier.graphicsLayer { scaleX = scale; scaleY = scale }) { CallAvatar(state, call, avatar) }
         }
         CallTitle(call, state.now, Modifier.padding(top = Spacing.sm, bottom = Spacing.md), saved = state.saved(call))
+        val risk = state.riskOf(call)
+        SuiteExpand(risk.title != null) { RiskBanner(risk, Modifier.padding(bottom = Spacing.md)) }
         val transcript = state.transcriptOf(call)
         if (transcript != null) {
             // Answered with Transcribe: the words take the middle of the screen, between the caller and the controls.
@@ -219,6 +221,8 @@ private fun ShortCallBody(state: State, call: CallInfo, onIntent: (Intent) -> Un
             if (state.demo) CallDemoBadge()
             SuiteExpand(state.waiting != null) { state.waiting?.let { WaitingBanner(it, onIntent) } }
             CallHeader(state, call, TinyAvatar, onIntent, showContext = false)
+            val risk = state.riskOf(call)
+            SuiteExpand(risk.title != null) { RiskBanner(risk) }
             state.transcriptOf(call)?.let { TranscriptPanel(it, onIntent, Modifier.height(ShortTranscript)) }
         }
         PhaseControls(state, call, onIntent)

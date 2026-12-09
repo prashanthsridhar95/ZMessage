@@ -4,6 +4,7 @@ import android.net.Uri
 import android.os.Build
 import android.telecom.Call
 import android.telecom.CallAudioState as TelecomAudio
+import android.telecom.Connection
 import android.telecom.DisconnectCause
 import android.telecom.PhoneAccountHandle
 import android.telecom.TelecomManager
@@ -14,6 +15,7 @@ import com.zyke.message.domain.phone.incall.CallDirection
 import com.zyke.message.domain.phone.incall.CallInfo
 import com.zyke.message.domain.phone.incall.CallState
 import com.zyke.message.domain.phone.incall.DisconnectReason
+import com.zyke.message.domain.phone.incall.NumberVerification
 
 /** What the bridge remembers about one `android.telecom.Call` that the call itself does not tell. Touched on the main thread only. */
 internal class TrackedCall(val id: String, val direction: CallDirection, val startedAt: Long) {
@@ -72,7 +74,8 @@ internal object TelecomCallMapper {
             accountChoices = if (selecting) tracked.choices else emptyList(),
             network = networks?.of(details),
             hdVoice = networks?.hdVoice(details) == true,
-            remotelyHeld = tracked.remotelyHeld
+            remotelyHeld = tracked.remotelyHeld,
+            numberVerification = verificationOf(details)
         )
     }
 
@@ -112,6 +115,16 @@ internal object TelecomCallMapper {
     private fun networkNameOf(details: Call.Details): String? {
         if (details.callerDisplayNamePresentation != TelecomManager.PRESENTATION_ALLOWED) return null
         return com.zyke.message.domain.phone.NetworkNames.clean(numberOf(details), details.callerDisplayName)
+    }
+
+    /** The network's caller-ID verification of the number (Android 11 and later); unknown before, or when the network does not verify. */
+    private fun verificationOf(details: Call.Details): NumberVerification {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return NumberVerification.UNKNOWN
+        return when (details.callerNumberVerificationStatus) {
+            Connection.VERIFICATION_STATUS_PASSED -> NumberVerification.PASSED
+            Connection.VERIFICATION_STATUS_FAILED -> NumberVerification.FAILED
+            else -> NumberVerification.UNKNOWN
+        }
     }
 
     /** The phone's own contact match for the number (Android 10 and later), or null. */

@@ -9,6 +9,8 @@ import com.zyke.message.domain.phone.incall.InCallRules
 import com.zyke.message.domain.phone.incall.InCallSnapshot
 import com.zyke.message.domain.phone.recording.RecorderStatus
 import com.zyke.message.domain.phone.recording.RecordingSettings
+import com.zyke.message.domain.phone.screening.CallRisk
+import com.zyke.message.domain.phone.screening.CallRiskRules
 import com.zyke.message.domain.phone.screening.CallTranscript
 
 /** The in-call screen (docs/SUITE.md, phase 2): incoming, dialling, ongoing and ended calls, the controls and the panels over them. */
@@ -46,6 +48,13 @@ object InCallContract {
         /** Why "Transcribe" could not start, in words, until the next tap. */
         val transcribeNotice: String? = null
     ) {
+        /** Spam and scam signs for [call]: the network's label or failed verification, and (while transcribed) what the caller says. */
+        fun riskOf(call: CallInfo): CallRisk {
+            val heard = transcriptOf(call)
+            val words = if (heard == null) emptyList() else heard.lines + heard.partial
+            return CallRiskRules.of(call, saved(call), words)
+        }
+
         /** The words to show for [call]: it was answered with "Transcribe" and something is being heard or was said. */
         fun transcriptOf(call: CallInfo): CallTranscript? =
             transcript.takeIf { it.callId == call.id && (it.active || !it.isEmpty || it.status.message != null) }

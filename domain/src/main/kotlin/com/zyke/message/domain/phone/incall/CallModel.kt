@@ -71,7 +71,9 @@ data class CallInfo(
     /** The phone marks the call as high-definition audio (a wideband codec, as VoLTE and Wi-Fi calls usually are). */
     val hdVoice: Boolean = false,
     /** The other person put this call on hold (the network says so, on carriers that send it); cleared when they come back. */
-    val remotelyHeld: Boolean = false
+    val remotelyHeld: Boolean = false,
+    /** Whether the network verified the caller's number (STIR/SHAKEN, Android 11 and later, on networks that verify). */
+    val numberVerification: NumberVerification = NumberVerification.UNKNOWN
 ) {
     /** The call has not ended. */
     val isLive: Boolean get() = state !is CallState.Disconnected
@@ -167,3 +169,6 @@ data class InCallSnapshot(
     fun membersOf(conference: CallInfo): List<CallInfo> =
         conference.childIds.mapNotNull { id -> calls.firstOrNull { it.id == id } }
 }
+
+/** The network's caller-ID check of an incoming number: not done (or not told), passed, or failed (the number may be faked). */
+enum class NumberVerification { UNKNOWN, PASSED, FAILED }

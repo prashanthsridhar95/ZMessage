@@ -13,19 +13,25 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.zyke.message.R
+import com.zyke.message.domain.phone.screening.CallRisk
 import com.zyke.message.domain.phone.screening.CallTranscript
+import com.zyke.message.domain.phone.screening.RiskLevel
 import com.zyke.message.domain.phone.screening.TranscribeStatus
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.common.tappable
@@ -138,3 +144,27 @@ private fun TranscriptLines(transcript: CallTranscript, modifier: Modifier) {
 private val PanelShape = RoundedCornerShape(24.dp)
 private val Dot = 8.dp
 private const val DOT_GROW = 0.6f
+
+/**
+ * The spam or scam warning under the caller's name: "Likely scam" in the error colours with the reason beside it ("Asks for a one-time
+ * code"), or a quieter "Be careful". It appears as soon as the network's label is known and updates as the transcript adds signs.
+ */
+@Composable
+internal fun RiskBanner(risk: CallRisk, modifier: Modifier = Modifier) {
+    val title = risk.title ?: return
+    val loud = risk.level == RiskLevel.SCAM || risk.level == RiskLevel.SPAM
+    val fill = if (loud) MaterialTheme.colorScheme.errorContainer else SuiteTheme.colors.washStrong
+    val ink = if (loud) MaterialTheme.colorScheme.onErrorContainer else SuiteTheme.colors.ink
+    Row(
+        modifier.clip(RiskShape).background(fill).padding(horizontal = Spacing.lg, vertical = Spacing.sm)
+            .semantics(mergeDescendants = true) { liveRegion = if (loud) LiveRegionMode.Assertive else LiveRegionMode.Polite },
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(painterResource(R.drawable.ic_incall_warning_24), null, Modifier.size(RiskIcon), tint = ink)
+        Text(title, style = SuiteType.label, color = ink, maxLines = 1)
+        risk.reason?.let { Text(it, Modifier.weight(1f, fill = false), style = SuiteType.caption, color = ink, maxLines = 2) }
+    }
+}
+
+private val RiskIcon = 18.dp
+private val RiskShape = RoundedCornerShape(16.dp)

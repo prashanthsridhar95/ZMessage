@@ -18,6 +18,7 @@ import com.zyke.message.domain.phone.incall.CallText
 import com.zyke.message.domain.phone.incall.InCallIntents
 import com.zyke.message.domain.phone.incall.InCallNotificationPlan
 import com.zyke.message.domain.phone.incall.InCallNotificationText
+import com.zyke.message.domain.phone.screening.CallRiskRules
 
 /**
  * The two call notifications, thin: the words come from [InCallNotificationText] and which ones exist from the domain's plan. An incoming call
@@ -97,7 +98,10 @@ internal class InCallNotifier(context: Context, private val foreground: (Int, an
         val decline = action(REQ_DECLINE, InCallIntents.ACTION_DECLINE, call)
         // Not "ongoing": a paired watch does not get ongoing notifications from the phone, and the ringing call must reach it (Answer and
         // Decline included). It still cannot be lost: it is replaced on every change and removed only when the call stops ringing.
-        val builder = base(CHANNEL_INCOMING, text.title, text.text, open, ongoing = false)
+        // The network's spam or scam label leads the line ("Likely spam · Incoming call"), so a watch or the lock screen says it too.
+        val risk = CallRiskRules.ofNetwork(call, saved = call.contactName != null).title
+        val line = if (risk == null) text.text else "$risk · ${text.text}"
+        val builder = base(CHANNEL_INCOMING, text.title, line, open, ongoing = false)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setOnlyAlertOnce(true)
             .setLocalOnly(false)
