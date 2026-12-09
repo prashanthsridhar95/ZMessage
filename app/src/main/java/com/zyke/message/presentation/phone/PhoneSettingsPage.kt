@@ -65,6 +65,7 @@ internal fun PhoneSettingsOverlay(state: PhoneContract.State, onIntent: (Intent)
             SimTray(state, onIntent)
             if (!state.demo) VoicemailTray(onIntent)
             com.zyke.message.presentation.suite.SuiteColourTray()
+            TranscribeSettingTray()
             RecordingSettingsContent()
             SuiteTray(title = "Call history") {
                 SettingsRow("Clear call history", "Removes every call from this phone's log") { onIntent(Intent.AskClear) }
