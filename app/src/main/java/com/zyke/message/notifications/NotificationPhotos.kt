@@ -24,7 +24,7 @@ internal object NotificationPhotos {
     private class Slot(val photo: Bitmap?)
 
     /** Whether [number] was looked up already (with or without a photo). */
-    fun known(number: String): Boolean = key(number)?.let { it in kept } ?: true
+    fun known(number: String): Boolean = key(number)?.let { kept.containsKey(it) } ?: true
 
     /** The photo already read for [number]; null when there is none or it has not been read yet. */
     fun cached(number: String): Bitmap? = key(number)?.let { kept[it]?.photo }
