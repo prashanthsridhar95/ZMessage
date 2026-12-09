@@ -100,9 +100,7 @@ class AiViewModel(
     /** Up to three checked reply ideas; the caller's scope owns the request, so leaving the conversation cancels it. */
     suspend fun replies(sender: String, body: String): List<String> = ai.replies(sender, body)
 
-    fun knownTidy(spoken: String): List<String>? = ai.knownTidy(spoken)
-
-    /** Up to two checked versions of what the person said; the caller's scope owns the request. */
+    /** Up to two checked versions of what the person said (from the cache when already worked out); the caller's scope owns the request. */
     suspend fun tidy(spoken: String): List<String> = ai.tidy(spoken)
 
     override fun handleIntent(intent: Intent) {

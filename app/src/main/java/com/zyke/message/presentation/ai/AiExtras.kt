@@ -125,7 +125,7 @@ fun AiTidyIdeas(spoken: String, onUse: (String) -> Unit) {
         return
     }
     val viewModel = LocalAi.current
-    var versions by remember(spoken) { mutableStateOf(viewModel.knownTidy(spoken).orEmpty()) }
+    var versions by remember(spoken) { mutableStateOf(emptyList<String>()) }
     var working by remember(spoken) { mutableStateOf(false) }
     LaunchedEffect(spoken, state.ready) {
         if (versions.isEmpty() && state.ready) {
