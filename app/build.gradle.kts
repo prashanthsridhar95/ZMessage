@@ -76,7 +76,9 @@ android {
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.findByName("release")
+            // The release key when CI has it; otherwise the shared debug key, so the shrunk builds (R8 drops the code and resources
+            // an app never reaches, which is what makes each app carry only its own screens) install and update over a debug build.
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

@@ -90,7 +90,12 @@ class FlavorPolicyTest {
             assertTrue("$flavor never adds a permission", manifest.all("uses-permission").all { it.getAttributeNS(tools, "node") == "remove" })
             assertTrue("$flavor never adds queries or permissions", manifest.all("queries").isEmpty() && manifest.all("permission").isEmpty())
             assertTrue("$flavor keeps the link door", ".presentation.suite.SuiteLinkActivity" !in removed(flavor))
-            if (flavor != "messages") assertEquals("android:label", app.getAttributeNS(tools, "replace"))
+            if (flavor != "messages") {
+                // Its own name and its own icon, on the launcher, the installer, App info and the notification header.
+                assertEquals("android:label,android:icon,android:roundIcon", app.getAttributeNS(tools, "replace"))
+                assertEquals("@mipmap/ic_launcher_$flavor", app.getAttributeNS(android, "icon"))
+                assertTrue("$flavor has its own notification glyph", Sources.appFile("src/$flavor/res/drawable/zyke_icon.xml").exists())
+            }
         }
     }
 

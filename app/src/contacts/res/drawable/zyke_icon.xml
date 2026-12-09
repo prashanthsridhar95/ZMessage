@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Zyke Contacts's own glyph for its notifications (the status bar and the notification's header), in place of the Messages one: the
+     launcher glyph, enlarged to the same share of the icon as the Messages glyph. Overrides src/main's zyke_icon in this app only. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="1.25" android:scaleY="1.25">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M 64,43.56 C 64,49.08 59.52,53.56 54,53.56 C 48.48,53.56 43.99,49.08 43.99,43.56 C 43.99,38.04 48.48,33.55 54,33.55 C 59.52,33.55 64,38.04 64,43.56 Z M 33.99,72.27 C 33.99,60.96 42.69,55.3 54,55.3 C 65.31,55.3 74.01,60.96 74.01,72.27 C 74.01,73.23 73.23,74.01 72.27,74.01 L 35.73,74.01 C 34.77,74.01 33.99,73.23 33.99,72.27 Z" />
+    </group>
+</vector>

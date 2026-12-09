@@ -55,6 +55,23 @@ jobs:
       - name: Build debug APK
         # Four flavours compile at once otherwise, and together they outgrow the Kotlin daemon on a standard runner.
         run: ./gradlew :app:assembleDebug --max-workers=2
+      - name: Build the four apps, shrunk
+        # R8 and resource shrinking keep only what each app reaches from its own manifest, so each app carries its own screens only.
+        run: ./gradlew :app:assembleRelease --max-workers=2
+      - name: App sizes
+        run: |
+          {
+            echo "| App | Size |"
+            echo "|---|---|"
+            for f in app/build/outputs/apk/*/release/*.apk; do
+              echo "| $(basename "$f") | $(du -h "$f" | cut -f1) |"
+            done
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Upload the four apps
+        uses: actions/upload-artifact@v4
+        with:
+          name: zyke-apps
+          path: app/build/outputs/apk/*/release/*.apk
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:

@@ -33,7 +33,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" tools:node="remove" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" tools:node="remove" />
 
-    <application android:label="@string/suite_calendar_label" tools:replace="android:label">
+    <application android:label="@string/suite_calendar_label" android:icon="@mipmap/ic_launcher_calendar" android:roundIcon="@mipmap/ic_launcher_calendar_round" tools:replace="android:label,android:icon,android:roundIcon">
         <activity android:name=".presentation.MainActivity" tools:node="remove" />
         <activity-alias android:name=".IconDefault" tools:node="remove" />
         <activity-alias android:name=".IconBlue" tools:node="remove" />

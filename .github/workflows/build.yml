@@ -56,7 +56,25 @@ jobs:
         run: ./gradlew :app:testMessagesDebugUnitTest --stacktrace
 
       - name: Build Debug APK
-        run: ./gradlew :app:assembleDebug --stacktrace
+        run: ./gradlew :app:assembleDebug --max-workers=2 --stacktrace
+
+      - name: Build the four apps, shrunk
+        # R8 and resource shrinking keep only what each app reaches from its own manifest, so each app carries its own screens only.
+        run: ./gradlew :app:assembleRelease --max-workers=2 --stacktrace
+      - name: App sizes
+        run: |
+          {
+            echo "| App | Size |"
+            echo "|---|---|"
+            for f in app/build/outputs/apk/*/release/*.apk; do
+              echo "| $(basename "$f") | $(du -h "$f" | cut -f1) |"
+            done
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Upload the four apps (shrunk, install these)
+        uses: actions/upload-artifact@v4
+        with:
+          name: zyke-apps-${{ github.sha }}
+          path: app/build/outputs/apk/*/release/*.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
