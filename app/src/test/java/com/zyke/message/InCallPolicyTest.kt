@@ -125,9 +125,10 @@ class InCallPolicyTest {
         // The label is the only use of the list: the domain's call text and the call model, and nothing that places or answers a call.
         val users = (Sources.allMain() + Sources.allDomain()).files.filter { Regex("""EmergencyNumbers|isEmergency""").containsMatchIn(it.code) }.map { it.name }.toSet()
         // Recording reads it too, to REFUSE to record an emergency call; that is a gate on recording, never on a call (RecordingPolicyTest).
+        // Transcribing does the same: Transcribe is not offered and the transcriber refuses; the slide answers the call as always.
         assertEquals(
             setOf("EmergencyNumbers.kt", "CallModel.kt", "CallText.kt", "RecordingRules.kt", "RecordingCoordinator.kt", "DemoRecording.kt",
-                "MediaCallRecorder.kt"), users
+                "MediaCallRecorder.kt", "CallTranscriber.kt", "SpeechCallTranscriber.kt"), users
         )
         listOf("class CallPlacerAdapter", "object CallPlacerRules", "object CallPrompt", "class PhoneActions", "class TelecomCallBridge", "class ZykeInCallService").forEach {
             assertFalse("$it must not look at emergency numbers", Regex("""(?i)emergency""").containsMatchIn(Sources.declaring(it).code))

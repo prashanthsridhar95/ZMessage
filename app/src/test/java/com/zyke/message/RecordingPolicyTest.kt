@@ -126,6 +126,7 @@ class RecordingPolicyTest {
         )
         assertFalse("no word heard is logged", Regex("""AppLog\.[a-z]\([^)]*\)\s*\{[^}]*(heard|lines|partial|number)""").containsMatchIn(transcriber))
         val screen = Sources.declaring("class InCallViewModel").code.substringAfter("private fun answerAndTranscribe(")
-        assertTrue("Transcribe refuses an emergency call on the screen too", "EmergencyNumbers.isEmergency" in screen.substringBefore("private fun "))
+        assertTrue("Transcribe refuses an emergency call on the screen too", "TranscriptRules.offered" in screen.substringBefore("private fun "))
+        assertTrue("EmergencyNumbers.isEmergency" in Sources.declaring("object TranscriptRules").code)
     }
 }

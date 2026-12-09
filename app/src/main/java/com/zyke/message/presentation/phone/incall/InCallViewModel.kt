@@ -19,13 +19,13 @@ import com.zyke.message.domain.phone.recording.RecordingRules
 import com.zyke.message.domain.phone.screening.CallTranscriber
 import com.zyke.message.domain.phone.screening.NoCallTranscriber
 import com.zyke.message.domain.phone.screening.TranscribeStatus
+import com.zyke.message.domain.phone.screening.TranscriptRules
 import com.zyke.message.domain.suite.SuiteLink
 import com.zyke.message.domain.suite.SuiteLinks
 import com.zyke.message.domain.phone.incall.AudioRoutes
 import com.zyke.message.domain.phone.incall.CallController
 import com.zyke.message.domain.phone.incall.CallAudioRoute
 import com.zyke.message.domain.phone.incall.CallInfo
-import com.zyke.message.domain.phone.incall.EmergencyNumbers
 import com.zyke.message.domain.phone.incall.CallState
 import com.zyke.message.domain.phone.incall.Dtmf
 import com.zyke.message.domain.phone.incall.InCallLinger
@@ -257,7 +257,7 @@ class InCallViewModel(
         val call = live.calls.firstOrNull { it.id == callId && it.isRinging } ?: return
         reduce { copy(transcribeNotice = null) }
         when {
-            EmergencyNumbers.isEmergency(call.number) -> reduce { copy(transcribeNotice = TranscribeStatus.EMERGENCY.message) }
+            !TranscriptRules.offered(call.number) -> reduce { copy(transcribeNotice = TranscribeStatus.EMERGENCY.message) }
             !demo && !recording.access.micGranted() -> {
                 screenAfterMic = callId
                 emitEffect(Effect.RequestMicrophone)

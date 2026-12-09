@@ -19,8 +19,8 @@ import com.zyke.message.domain.phone.incall.CallAudioRoute
 import com.zyke.message.domain.phone.incall.CallInfo
 import com.zyke.message.domain.phone.incall.CallState
 import com.zyke.message.domain.phone.incall.CallText
-import com.zyke.message.domain.phone.incall.EmergencyNumbers
 import com.zyke.message.domain.phone.recording.RecordingCopy
+import com.zyke.message.domain.phone.screening.TranscriptRules
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.common.tappable
 import com.zyke.message.presentation.motion.popIn
@@ -63,7 +63,7 @@ internal fun IncomingControls(state: State, call: CallInfo, onIntent: (Intent) -
                 enabled = actions.silence, description = if (quiet) "The ringer is silenced" else "Silence the ringer"
             )
             // Answer on the speaker and read what they say before deciding to talk or hang up; never for an emergency number.
-            if (state.canTranscribe && !EmergencyNumbers.isEmergency(call.number)) {
+            if (state.canTranscribe && TranscriptRules.offered(call.number)) {
                 CallQuietButton(
                     TranscriptCopy.TRANSCRIBE, R.drawable.ic_incall_transcribe_24, { onIntent(Intent.AnswerAndTranscribe(call.id)) },
                     description = "${TranscriptCopy.TRANSCRIBE_HINT}: $who"

@@ -1,6 +1,7 @@
 package com.zyke.message.domain.phone.screening
 
 import com.zyke.message.domain.demo.AppDemo
+import com.zyke.message.domain.phone.incall.EmergencyNumbers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -48,6 +49,9 @@ data class CallTranscript(
 }
 
 object TranscriptRules {
+    /** Transcribe is offered for [number]: never an emergency number (it is answered as any call, by the slide). */
+    fun offered(number: String): Boolean = !EmergencyNumbers.isEmergency(number)
+
     /** A long call keeps its latest lines; the oldest go first. */
     const val MAX_LINES = 120
     private const val MAX_LINE = 600

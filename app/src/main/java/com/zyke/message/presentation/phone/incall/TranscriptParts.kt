@@ -134,9 +134,10 @@ private fun TranscriptLines(transcript: CallTranscript, modifier: Modifier) {
         modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
         state = list, verticalArrangement = Arrangement.spacedBy(Spacing.sm)
     ) {
-        items(transcript.lines) { line -> Text(line, style = SuiteType.title, color = colors.ink) }
+        // A line keeps its place once heard (the oldest only drop off a very long call), so its position is its key.
+        items(transcript.lines.size, key = { it }) { at -> Text(transcript.lines[at], style = SuiteType.title, color = colors.ink) }
         if (transcript.partial.isNotBlank()) {
-            item { Text(transcript.partial, style = SuiteType.title.copy(fontStyle = FontStyle.Italic), color = colors.muted) }
+            item(key = PARTIAL_KEY) { Text(transcript.partial, style = SuiteType.title.copy(fontStyle = FontStyle.Italic), color = colors.muted) }
         }
     }
 }
@@ -144,6 +145,7 @@ private fun TranscriptLines(transcript: CallTranscript, modifier: Modifier) {
 private val PanelShape = RoundedCornerShape(24.dp)
 private val Dot = 8.dp
 private const val DOT_GROW = 0.6f
+private const val PARTIAL_KEY = "partial"
 
 /**
  * The spam or scam warning under the caller's name: "Likely scam" in the error colours with the reason beside it ("Asks for a one-time
