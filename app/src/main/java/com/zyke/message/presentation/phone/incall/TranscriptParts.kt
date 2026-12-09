@@ -139,7 +139,9 @@ private fun TranscriptLines(transcript: CallTranscript, modifier: Modifier) {
             Text(transcript.lines[at], style = SuiteType.title, color = colors.ink)
         }
         if (transcript.partial.isNotBlank()) {
-            item(key = PARTIAL_KEY) { Text(transcript.partial, style = SuiteType.title.copy(fontStyle = FontStyle.Italic), color = colors.muted) }
+            item(key = PARTIAL_KEY) {
+                Text(transcript.partial, style = SuiteType.title.copy(fontStyle = FontStyle.Italic), color = colors.muted)
+            }
         }
     }
 }
