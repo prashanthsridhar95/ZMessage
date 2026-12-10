@@ -208,6 +208,8 @@ internal object LiveAlerts {
             )
             .setTimeoutAfter(TIMEOUT_MS)
         customView?.let { builder.setCustomContentView(it).setCustomBigContentView(it) }
+        // A code alert has its own Copy code: no second, identical copy chip from Android's smart actions.
+        if (channel == CODE_CHANNEL) builder.setAllowSystemGeneratedContextualActions(false)
         action?.let { (label, intent) -> builder.addAction(0, label, intent) }
         secondary?.let { (label, intent) -> builder.addAction(0, label, intent) }
         manager.notify(id, builder.build())

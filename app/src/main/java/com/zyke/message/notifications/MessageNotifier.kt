@@ -25,7 +25,7 @@ import com.zyke.message.domain.model.MessageContent
  * The notification for a new text, posted only while Zyke is the default messaging app (the phone's old messaging app no longer posts one
  * then). One notification per conversation, drawn as a messaging notification and grouped under a quiet summary. It has the buttons Reply
  * (an inline reply, sent only to the number the notification is about and only when the person sends it), Mark as read and, for a
- * one-time code, Copy code (the clipboard only: a code is never passed on from here). The lock screen shows no text unless "Show message
+ * one-time code, a "Copy <code>" chip (the clipboard only: a code is never passed on from here). The lock screen shows no text unless "Show message
  * text on lock screen" is on, and amounts are masked when Hide amounts is on. Nothing here logs an address or a text.
  */
 internal object MessageNotifier {
@@ -94,7 +94,20 @@ internal object MessageNotifier {
             .addAction(replyAction(context, id, address))
             .addAction(0, "Mark as read", broadcast(context, id, Intent(context, MessageActionReceiver::class.java).setAction(ACTION_MARK_READ).putExtra(EXTRA_ADDRESS, address).putExtra(EXTRA_NOTIFICATION_ID, id)))
         if (code != null) {
-            builder.addAction(0, "Copy code", broadcast(context, id, Intent(context, CopyCodeReceiver::class.java).setAction(LiveAlerts.ACTION_COPY).putExtra(LiveAlerts.EXTRA_CODE, code).putExtra(LiveAlerts.EXTRA_NOTIFICATION_ID, id)))
+            // One way to copy the code: Zyke's own chip with the code on it. Android would add a second, identical "copy" chip of its own
+            // (smart actions), so the system's suggestions are turned off for a code.
+            val copy = broadcast(
+                context, id,
+                Intent(context, CopyCodeReceiver::class.java).setAction(LiveAlerts.ACTION_COPY)
+                    .putExtra(LiveAlerts.EXTRA_CODE, code).putExtra(LiveAlerts.EXTRA_NOTIFICATION_ID, id)
+            )
+            builder.addAction(
+                NotificationCompat.Action.Builder(R.drawable.baseline_content_copy_24, "Copy $code", copy)
+                    .setContextual(android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q)
+                    .setShowsUserInterface(false)
+                    .build()
+            )
+            builder.setAllowSystemGeneratedContextualActions(false)
         }
         if (showText) {
             builder.setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
