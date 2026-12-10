@@ -145,6 +145,13 @@ class SpeechFileTranscriber(context: Context) : RecordingTranscriber {
         source = null
     }
 
+    /** Android 13 and later can fetch the missing language for offline use; the phone shows its own download prompt. */
+    private fun askForLanguage() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val audio = source ?: return
+        recognizer?.let { r -> runCatching { r.triggerModelDownload(request(audio)) } }
+    }
+
     private fun heard(results: Bundle?): String? = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
 
     private fun add(heard: String?) = state.update { now ->
@@ -178,10 +185,7 @@ class SpeechFileTranscriber(context: Context) : RecordingTranscriber {
             when (error) {
                 SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> finish()
                 ERROR_LANGUAGE_NOT_SUPPORTED, ERROR_LANGUAGE_UNAVAILABLE -> {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        val audio = source
-                        recognizer?.let { r -> if (audio != null) runCatching { r.triggerModelDownload(request(audio)) } }
-                    }
+                    askForLanguage()
                     end(FileTranscribeStatus.NO_MODEL)
                 }
                 else -> {
