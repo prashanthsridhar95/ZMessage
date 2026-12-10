@@ -92,6 +92,14 @@ class FileRecordingsRepository(
         gone.size
     }
 
+    override suspend fun transcript(id: String): String? = withContext(io) {
+        runCatching { storage.transcript(id).takeIf { it.exists() }?.readText() }.getOrNull()?.takeIf { it.isNotBlank() }
+    }
+
+    override suspend fun saveTranscript(id: String, text: String): Boolean = withContext(io) {
+        storage.audio(id).exists() && runCatching { storage.transcript(id).writeText(text.take(MAX_TRANSCRIPT)) }.isSuccess
+    }
+
     override suspend fun applyRetention(retention: RecordingRetention, now: Long): Int {
         load()
         val old = items.value.filter { RecordingRules.expired(it, retention, now) }.map { it.id }
@@ -137,6 +145,7 @@ class FileRecordingsRepository(
         const val K_NOTE = "note"
         const val MAX_TEXT = 80
         const val MAX_NOTE = 1000
+        const val MAX_TRANSCRIPT = 200_000
         const val SHARED_DIR = "shared_recordings"
         const val AUTHORITY_SUFFIX = ".fileprovider"
         const val MIME_AUDIO = "audio/mp4"

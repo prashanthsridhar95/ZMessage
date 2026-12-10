@@ -58,6 +58,9 @@ class ZykeMessagesApplication : Application() {
         com.zyke.message.domain.phone.screening.AppTranscriber.install(
             com.zyke.message.data.phone.screening.SpeechCallTranscriber(this, microphone)
         )
+        com.zyke.message.domain.phone.recording.AppRecordingTranscriber.install(
+            com.zyke.message.data.phone.screening.SpeechFileTranscriber(this)
+        )
         com.zyke.message.domain.phone.recording.AppRecordingPlayers.install {
             com.zyke.message.data.phone.recording.MediaPlayerRecordingPlayer(this)
         }

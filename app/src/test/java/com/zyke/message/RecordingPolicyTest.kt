@@ -113,18 +113,23 @@ class RecordingPolicyTest {
 
     @Test
     fun aCallIsTranscribedOnTheDeviceOnlyAndNothingIsKept() {
-        val users = Sources.allMain().files.filter { "SpeechRecognizer" in it.code }.map { it.name }
-        assertEquals("one place listens for a call's words", listOf("SpeechCallTranscriber.kt"), users)
+        val users = Sources.allMain().files.filter { "SpeechRecognizer" in it.code }.map { it.name }.toSet()
+        assertEquals("a call's words, and a recording's", setOf("SpeechCallTranscriber.kt", "SpeechFileTranscriber.kt"), users)
         val transcriber = Sources.declaring("class SpeechCallTranscriber").code
-        assertTrue("createOnDeviceSpeechRecognizer" in transcriber)
-        assertFalse("never a recogniser that may send sound to a server", Regex("""\bcreateSpeechRecognizer\(""").containsMatchIn(transcriber))
         assertTrue("EmergencyNumbers.isEmergency" in transcriber)
         assertTrue("access.micGranted()" in transcriber)
-        assertFalse(
-            "the words are never written anywhere",
-            Regex("""SharedPreferences|filesDir|File\(|openFileOutput|Room|java\.net|HttpURLConnection|OkHttp""").containsMatchIn(transcriber)
-        )
-        assertFalse("no word heard is logged", Regex("""AppLog\.[a-z]\([^)]*\)\s*\{[^}]*(heard|lines|partial|number)""").containsMatchIn(transcriber))
+        for (code in listOf(transcriber, Sources.declaring("class SpeechFileTranscriber").code)) {
+            assertTrue("createOnDeviceSpeechRecognizer" in code)
+            assertFalse("never a recogniser that may send sound to a server", Regex("""\bcreateSpeechRecognizer\(""").containsMatchIn(code))
+            assertFalse(
+                "the transcriber itself writes nothing anywhere",
+                Regex("""SharedPreferences|filesDir|File\(|openFileOutput|Room|java\.net|HttpURLConnection|OkHttp""").containsMatchIn(code)
+            )
+            assertFalse("no word heard is logged", Regex("""AppLog\.[a-z]\([^)]*\)\s*\{[^}]*(heard|lines|partial|number|text)""").containsMatchIn(code))
+        }
+        val file = Sources.declaring("class SpeechFileTranscriber").code
+        assertTrue("a recording is read from its file, never the microphone", "EXTRA_AUDIO_SOURCE" in file && "readBy()" in file)
+        assertTrue("its words go with the recording", "transcript(id).delete()" in Sources.declaring("class RecordingStorage").code)
         val model = Sources.declaring("class InCallViewModel").code
         fun body(name: String) = model.substringAfter("private fun $name(").substringBefore("private fun ")
         assertTrue("Transcribe refuses an emergency call on the screen too", "TranscriptRules.offered" in body("readyToTranscribe"))

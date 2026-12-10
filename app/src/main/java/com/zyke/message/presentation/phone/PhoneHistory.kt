@@ -1,5 +1,13 @@
 package com.zyke.message.presentation.phone
 
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.zyke.message.domain.phone.recording.RecordingLinks
+import com.zyke.message.presentation.phone.recording.HistoryRecordingContract
+import com.zyke.message.presentation.phone.recording.HistoryRecordingStrip
+import com.zyke.message.presentation.phone.recording.RecordingsActivity
+import com.zyke.message.presentation.phone.recording.rememberHistoryRecordings
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -121,6 +129,8 @@ private fun HistoryList(state: State, list: LazyListState, searching: Boolean, o
     val recents = state.recents
     val gate = rememberSuiteEntrance()
     var expanded by rememberSaveable { mutableStateOf<Long?>(null) }
+    val recordings = rememberHistoryRecordings()
+    val recorded = recordings?.state?.collectAsStateWithLifecycle()?.value
     LazyColumn(
         Modifier.fillMaxSize(), list,
         contentPadding = PaddingValues(top = phoneListTop(), bottom = suiteBottomInset()),
@@ -141,7 +151,9 @@ private fun HistoryList(state: State, list: LazyListState, searching: Boolean, o
         if (state.demo) item(key = "demo") { DemoNote(Modifier.padding(horizontal = SuiteMetrics.gutter)) }
         if (recents.days.isEmpty()) item(key = "none") { NothingHere(recents.query, recents.filter) }
         recents.days.forEachIndexed { index, day ->
-            item(key = "day-${day.date}") { HistoryDay(state, day, index, gate, expanded, onIntent) { expanded = it } }
+            item(key = "day-${day.date}") {
+                HistoryDay(state, day, index, gate, expanded, recorded, recordings?.let { it::onIntent }, onIntent) { expanded = it }
+            }
         }
     }
 }
@@ -167,15 +179,33 @@ private fun HistoryDay(
     index: Int,
     gate: EnterGate,
     expanded: Long?,
+    recorded: HistoryRecordingContract.State?,
+    onRecording: ((HistoryRecordingContract.Intent) -> Unit)?,
     onIntent: (Intent) -> Unit,
     onExpand: (Long?) -> Unit
 ) {
     val recents = state.recents
+    val context = LocalContext.current
     DayTray(dayTitle(day), day.groups, Modifier.suiteEnter(gate, index)) { group ->
         val contact = SuiteLinks.numberKey(group.number)?.let { recents.contacts[it] }
+        val all = recorded?.recordings.orEmpty()
+        val recording = remember(group, all) { RecordingLinks.of(group, all) }
+        val strip: (@Composable () -> Unit)? = if (recording != null && recorded != null && onRecording != null) {
+            {
+                HistoryRecordingStrip(recording, recorded, onRecording) {
+                    runCatching {
+                        context.startActivity(
+                            RecordingsActivity.intent(context, group.number).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    }
+                }
+            }
+        } else {
+            null
+        }
         HistoryRow(
             group, group.entries.any { it.id in recents.highlighted }, contact, expanded == group.key, state.canCall,
-            { onExpand(if (expanded == group.key) null else group.key) }, onIntent
+            { onExpand(if (expanded == group.key) null else group.key) }, onIntent, strip
         )
     }
 }

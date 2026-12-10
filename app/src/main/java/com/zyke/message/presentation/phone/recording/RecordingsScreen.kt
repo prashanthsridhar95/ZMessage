@@ -291,7 +291,7 @@ private fun PlayerBar(state: State, recording: CallRecording, onIntent: (Intent)
  * the wash after it. A tap or a drag seeks; a screen reader gets a slider with the position in words.
  */
 @Composable
-private fun SeekBar(id: String, fraction: Float, durationMs: Long, onSeek: (Float) -> Unit) {
+internal fun SeekBar(id: String, fraction: Float, durationMs: Long, onSeek: (Float) -> Unit) {
     val colors = SuiteTheme.colors
     val spoken = "Position ${RecordingRules.length((durationMs * fraction).toLong())} of ${RecordingRules.length(durationMs)}"
     Canvas(

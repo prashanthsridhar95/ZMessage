@@ -34,6 +34,12 @@ interface RecordingsRepository {
     /** Copies the recording to [destination] (a document address the person chose in the system's file picker). */
     suspend fun exportTo(id: String, destination: String): Boolean
 
+    /** The saved words of recording [id] (written by "Transcribe" in History), or null when it has none. */
+    suspend fun transcript(id: String): String? = null
+
+    /** Saves [text] as the words of recording [id], beside its audio; deleted with it. */
+    suspend fun saveTranscript(id: String, text: String): Boolean = false
+
     suspend fun add(recording: CallRecording)
 }
 

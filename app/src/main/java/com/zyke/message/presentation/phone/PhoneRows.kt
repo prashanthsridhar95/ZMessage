@@ -165,18 +165,24 @@ internal fun DayTray(title: String, groups: List<RecentGroup>, modifier: Modifie
  * What a row says about a run of calls. Missed calls are in the danger tone, with their own glyph and the word, so colour is never the only
  * signal. [clickLabel] is what a tap does, spoken.
  */
-internal fun callRowSpec(group: RecentGroup, highlighted: Boolean, contact: ContactSummary?, clickLabel: String): RowSpec {
+internal fun callRowSpec(
+    group: RecentGroup,
+    highlighted: Boolean,
+    contact: ContactSummary?,
+    clickLabel: String,
+    recorded: Boolean = false
+): RowSpec {
     val latest = group.latest
     val time = timeText(latest.dateMillis)
     // A caller named only by the network (CNAP) shows the number too, so the name is never taken for a saved contact's.
     val network = contact == null && RecentCalls.namedByNetwork(group)
     val parts = listOfNotNull(
         latest.viaApp, CallFormat.typeLabel(latest.type), time, CallFormat.duration(latest.durationSeconds).takeIf { latest.connected },
-        latest.numberLabel.takeIf { latest.viaApp == null }, group.number.takeIf { network }
+        RECORDED.takeIf { recorded }, latest.numberLabel.takeIf { latest.viaApp == null }, group.number.takeIf { network }
     )
     return RowSpec(
         title = RecentCalls.title(group), subtitle = parts.joinToString(" · "),
-        spoken = (if (highlighted) "New. " else "") + CallFormat.spoken(group, time),
+        spoken = (if (highlighted) "New. " else "") + CallFormat.spoken(group, time) + if (recorded) ". Recorded" else "",
         avatarName = group.name, contact = contact, clickLabel = clickLabel, longClickLabel = "More actions",
         missed = latest.type == CallType.MISSED, subtitleIcon = callGlyph(latest.type), emphasised = highlighted, count = group.count
     )
@@ -197,6 +203,9 @@ internal fun CallRecentRow(group: RecentGroup, highlighted: Boolean, contact: Co
         }
     )
 }
+
+/** Said on a History row whose call has a recording; open the row to play it. */
+internal const val RECORDED = "Recorded"
 
 internal fun callGlyph(type: CallType): Int = when (type) {
     CallType.OUTGOING -> R.drawable.ic_phone_made_24

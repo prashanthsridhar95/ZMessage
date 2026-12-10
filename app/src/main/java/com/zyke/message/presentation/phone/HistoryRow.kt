@@ -33,7 +33,8 @@ import com.zyke.message.presentation.suite.SuiteType
 import com.zyke.message.presentation.theme.Spacing
 
 /**
- * One row of History. A tap opens it in place ([expanded]) to its actions; long press still opens the menu; the glyph at the end calls. A
+ * One row of History. A tap opens it in place ([expanded]) to its actions (and, for a recorded call, its [recording]: play and words);
+ * long press still opens the menu; the glyph at the end calls. A
  * number the phone can call also swipes: right to call, left to message, with a tick at the line and the action's name behind the row.
  */
 @Composable
@@ -44,18 +45,28 @@ internal fun HistoryRow(
     expanded: Boolean,
     canCall: Boolean,
     onToggle: () -> Unit,
-    onIntent: (Intent) -> Unit
+    onIntent: (Intent) -> Unit,
+    recording: (@Composable () -> Unit)? = null
 ) {
     val name = RecentCalls.title(group)
     val target = Target(group.number, group.name, contact, group.entries)
     val row = @Composable {
         Column {
             PhonePersonRow(
-                callRowSpec(group, highlighted, contact, if (expanded) "Hide actions for $name" else "Show actions for $name"),
+                callRowSpec(
+                    group, highlighted, contact, if (expanded) "Hide actions for $name" else "Show actions for $name",
+                    recorded = recording != null
+                ),
                 onClick = onToggle, onLongClick = { onIntent(Intent.Menu(target)) },
                 trailing = if (group.callable) ({ PhoneCallButton(name) { onIntent(Intent.Call(group.number)) } }) else null
             )
-            SuiteExpand(expanded) { RowActions(group, name, contact, target, onIntent) }
+            SuiteExpand(expanded) {
+                Column {
+                    RowActions(group, name, contact, target, onIntent)
+                    // A recorded call plays and shows its words right here, without leaving History.
+                    recording?.invoke()
+                }
+            }
         }
     }
     if (group.callable && canCall) {
