@@ -134,8 +134,12 @@ private fun TestResult(test: CallTranscript?) {
     val status = when (test?.status) {
         null -> "Tap the test, then say a sentence. It listens for ${TEST_MS / MS_PER_S} seconds."
         TranscribeStatus.STARTING -> "Getting ready to listen…"
-        TranscribeStatus.LISTENING -> "Listening. Say a sentence."
-        TranscribeStatus.IDLE -> if (test.lines.isEmpty()) "Heard nothing. Try again a little closer to the phone." else "It works."
+        TranscribeStatus.LISTENING -> if (test.silent) SILENT_TEST else "Listening. Say a sentence."
+        TranscribeStatus.IDLE -> when {
+            test.lines.isNotEmpty() -> "It works."
+            test.silent -> SILENT_TEST
+            else -> "Sound reached it, but no words were made out. Try again a little closer to the phone."
+        }
         else -> test.status.message ?: "Stopped."
     }
     Text(status, style = SuiteType.body, maxLines = 4)
@@ -153,6 +157,8 @@ private fun openSpeechSettings(context: Context) {
 }
 
 private const val TEST_ID = "settings-test"
+private const val SILENT_TEST =
+    "No sound is reaching the transcriber. Close other apps using the microphone (or a recording) and test again."
 private const val TEST_MS = 20_000L
 private const val MS_PER_S = 1_000L
 private const val SHOWN_LINES = 4

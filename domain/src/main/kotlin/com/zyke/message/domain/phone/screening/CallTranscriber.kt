@@ -38,18 +38,26 @@ enum class TranscribeStatus {
         }
 }
 
-/** What has been heard on [callId]: the finished [lines], oldest first, and the words still being heard ([partial]). */
+/**
+ * What has been heard on [callId]: the finished [lines], oldest first, and the words still being heard ([partial]). [silent] says the
+ * recogniser has been listening for a while and no sound at all has reached it (the microphone is silenced or taken by something else),
+ * which is not the same as hearing sound it cannot make words of.
+ */
 data class CallTranscript(
     val callId: String? = null,
     val lines: List<String> = emptyList(),
     val partial: String = "",
-    val status: TranscribeStatus = TranscribeStatus.IDLE
+    val status: TranscribeStatus = TranscribeStatus.IDLE,
+    val silent: Boolean = false
 ) {
     val active: Boolean get() = status == TranscribeStatus.STARTING || status == TranscribeStatus.LISTENING
     val isEmpty: Boolean get() = lines.isEmpty() && partial.isBlank()
 }
 
 object TranscriptRules {
+    /** Shown while listening when no sound has reached the recogniser at all. */
+    const val SILENT = "No sound is reaching the transcriber. If this call is being recorded, stop recording, then Stop and Start again."
+
     /** Transcribe is offered for [number]: never an emergency number (it is answered as any call, by the slide). */
     fun offered(number: String): Boolean = !EmergencyNumbers.isEmergency(number)
 

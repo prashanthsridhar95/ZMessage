@@ -33,6 +33,7 @@ import com.zyke.message.domain.phone.screening.CallRisk
 import com.zyke.message.domain.phone.screening.CallTranscript
 import com.zyke.message.domain.phone.screening.RiskLevel
 import com.zyke.message.domain.phone.screening.TranscribeStatus
+import com.zyke.message.domain.phone.screening.TranscriptRules
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.common.tappable
 import com.zyke.message.presentation.motion.rememberBoundedPulse
@@ -132,7 +133,8 @@ private fun TranscriptLines(transcript: CallTranscript, modifier: Modifier) {
     if (count == 0) {
         Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             if (transcript.active) {
-                Text(TranscriptCopy.WAITING, style = SuiteType.body, color = colors.muted, textAlign = TextAlign.Center)
+                val waiting = if (transcript.silent) TranscriptRules.SILENT else TranscriptCopy.WAITING
+                Text(waiting, style = SuiteType.body, color = colors.muted, textAlign = TextAlign.Center)
             }
         }
         return

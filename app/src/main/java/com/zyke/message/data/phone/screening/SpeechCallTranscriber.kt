@@ -37,6 +37,7 @@ class SpeechCallTranscriber(context: Context, private val access: RecordingAcces
     private var recognizer: SpeechRecognizer? = null
     private var listening = false
     private var failures = 0
+    private var soundReached = false
 
     override val transcript: StateFlow<CallTranscript> get() = state
 
@@ -62,10 +63,17 @@ class SpeechCallTranscriber(context: Context, private val access: RecordingAcces
         state.value = CallTranscript(callId, status = TranscribeStatus.STARTING)
         listening = true
         failures = 0
+        soundReached = false
+        // No sound at all after a while: say so, rather than "listening" forever over a silenced microphone.
+        main.postDelayed({ if (listening && !soundReached) state.update { it.copy(silent = true) } }, SILENCE_MS)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) listen()
     }
 
     override fun stop() = onMain {
+        if (listening) {
+            val count = state.value.lines.size
+            AppLog.d("transcribe") { "stopped, sound ${if (soundReached) "reached" else "never reached"}, $count sentences" }
+        }
         stopNow()
         state.update { it.copy(status = if (it.active) TranscribeStatus.IDLE else it.status, partial = "") }
     }
@@ -162,7 +170,11 @@ class SpeechCallTranscriber(context: Context, private val access: RecordingAcces
         }
 
         override fun onBeginningOfSpeech() = Unit
-        override fun onRmsChanged(rmsdB: Float) = Unit
+        override fun onRmsChanged(rmsdB: Float) {
+            if (!listening || soundReached || rmsdB < SOUND_DB) return
+            soundReached = true
+            state.update { it.copy(silent = false) }
+        }
         override fun onBufferReceived(buffer: ByteArray?) = Unit
         override fun onEndOfSpeech() = Unit
         override fun onEvent(eventType: Int, params: Bundle?) = Unit
@@ -176,6 +188,12 @@ class SpeechCallTranscriber(context: Context, private val access: RecordingAcces
         const val PAUSE_MS = 1_500L
         const val RETRY_MS = 400L
         const val MAX_FAILURES = 5
+
+        /** How long the recogniser may hear nothing at all before the screen says so. */
+        const val SILENCE_MS = 6_000L
+
+        /** A level above the recogniser's floor for silence: some sound is reaching it. */
+        const val SOUND_DB = 1f
 
         /** SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED and ERROR_LANGUAGE_UNAVAILABLE (Android 12), by value. */
         const val ERROR_LANGUAGE_NOT_SUPPORTED = 12
