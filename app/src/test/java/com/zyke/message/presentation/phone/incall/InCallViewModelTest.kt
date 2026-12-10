@@ -4,6 +4,8 @@ import com.zyke.message.domain.contacts.ContactSummary
 import com.zyke.message.domain.contacts.NoContactsRepository
 import com.zyke.message.domain.contacts.ContactsReader
 import com.zyke.message.domain.phone.incall.CallAudioRoute
+import com.zyke.message.domain.phone.recording.RecordingSource
+import com.zyke.message.domain.phone.recording.RecorderStatus
 import com.zyke.message.domain.phone.incall.CallController
 import com.zyke.message.domain.phone.incall.CallState
 import com.zyke.message.domain.phone.incall.DemoInCall
@@ -368,5 +370,44 @@ class InCallViewModelTest {
         vm.onIntent(Intent.AnswerAndTranscribe(vm.state.value.primary!!.id))
         assertTrue("the call is not answered", recording.log.isEmpty())
         assertEquals(TranscribeStatus.UNSUPPORTED.message, vm.state.value.transcribeNotice)
+    }
+
+    private class FakeRecorder : com.zyke.message.domain.phone.recording.CallRecorder {
+        override val status = kotlinx.coroutines.flow.MutableStateFlow<RecorderStatus>(RecorderStatus.Idle)
+        override fun start(request: com.zyke.message.domain.phone.recording.RecordRequest) = Unit
+        override suspend fun stop(): com.zyke.message.domain.phone.recording.CallRecording? = null
+    }
+
+    private fun recordingWith(recorder: FakeRecorder, bothSides: Boolean): RecordingParts {
+        val settings = com.zyke.message.domain.phone.recording.InMemoryRecordingSettings(
+            com.zyke.message.domain.phone.recording.RecordingSettings(bothSides = bothSides)
+        )
+        return RecordingParts(RecordingParts.none().coordinator, recorder, settings, RecordingParts.none().access)
+    }
+
+    @Test fun aRecordingOfOnlyYourSideMovesTheCallToTheSpeakerOnce() {
+        demo.start(DemoScenario.ONGOING)
+        val recorder = FakeRecorder()
+        val vm = InCallViewModel(demo, recording, NoContactsRepository, navigator, true, { clock }, recording = recordingWith(recorder, true))
+        val id = vm.state.value.primary!!.id
+        assertEquals(CallAudioRoute.Earpiece, vm.state.value.snapshot.audio.route)
+        recorder.status.value = RecorderStatus.Recording(id, clock, RecordingSource.YOUR_SIDE)
+        assertEquals("both sides: the speaker lets the microphone hear them", CallAudioRoute.Speaker, vm.state.value.snapshot.audio.route)
+        vm.onIntent(Intent.PickRoute(CallAudioRoute.Earpiece))
+        recorder.status.value = RecorderStatus.Recording(id, clock + 1, RecordingSource.YOUR_SIDE)
+        assertEquals("going back to the earpiece is respected", CallAudioRoute.Earpiece, vm.state.value.snapshot.audio.route)
+    }
+
+    @Test fun withBothSidesOffOrTheCallAudioAvailableTheRouteStays() {
+        demo.start(DemoScenario.ONGOING)
+        val off = FakeRecorder()
+        val vm = InCallViewModel(demo, recording, NoContactsRepository, navigator, true, { clock }, recording = recordingWith(off, false))
+        val id = vm.state.value.primary!!.id
+        off.status.value = RecorderStatus.Recording(id, clock, RecordingSource.YOUR_SIDE)
+        assertEquals(CallAudioRoute.Earpiece, vm.state.value.snapshot.audio.route)
+        val whole = FakeRecorder()
+        val vm2 = InCallViewModel(demo, recording, NoContactsRepository, navigator, true, { clock }, recording = recordingWith(whole, true))
+        whole.status.value = RecorderStatus.Recording(vm2.state.value.primary!!.id, clock, RecordingSource.BOTH_SIDES)
+        assertEquals(CallAudioRoute.Earpiece, vm2.state.value.snapshot.audio.route)
     }
 }

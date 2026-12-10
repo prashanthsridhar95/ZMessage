@@ -35,7 +35,12 @@ data class RecordingSettings(
     val consentVersion: Int = 0,
     val autoMode: AutoRecordMode = AutoRecordMode.OFF,
     val retention: RecordingRetention = RecordingRetention.NEVER,
-    val selected: Set<String> = emptySet()
+    val selected: Set<String> = emptySet(),
+    /**
+     * Put the call on the speaker when a recording starts, so the microphone hears the other person too ("Both sides"). Android keeps the
+     * call's own audio from apps on most phones, so this is the only way to record both voices; on by default.
+     */
+    val bothSides: Boolean = true
 )
 
 /** One saved recording. Times are epoch milliseconds, [durationMs] and [sizeBytes] are read from the file when it is closed. */

@@ -23,6 +23,7 @@ object RecordingSettingsContract {
         data object Withdraw : Intent
         data class SetAuto(val mode: AutoRecordMode) : Intent
         data class SetRetention(val retention: RecordingRetention) : Intent
+        data class SetBothSides(val on: Boolean) : Intent
         data class RemoveSelected(val key: String) : Intent
         data object AskDeleteAll : Intent
         data object CancelDeleteAll : Intent

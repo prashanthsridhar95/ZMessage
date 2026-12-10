@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,6 +34,8 @@ import com.zyke.message.domain.phone.recording.RecordingRetention
 import com.zyke.message.domain.phone.recording.RecordingRules
 import com.zyke.message.presentation.common.Text
 import com.zyke.message.presentation.common.tappable
+import com.zyke.message.presentation.common.toggleRow
+import com.zyke.message.presentation.motion.rememberHaptics
 import com.zyke.message.presentation.phone.recording.RecordingSettingsContract.Intent
 import com.zyke.message.presentation.phone.recording.RecordingSettingsContract.State
 import com.zyke.message.presentation.suite.SuiteAction
@@ -122,6 +125,9 @@ fun RecordingSettingsPage(state: State, onIntent: (Intent) -> Unit, onAllowMicro
                 }
             }
         }
+        SuiteTray(title = "Both sides") {
+            BothSidesRow(state.settings.bothSides) { onIntent(Intent.SetBothSides(it)) }
+        }
         SuiteTray(title = "Microphone") {
             Column(Modifier.padding(horizontal = Spacing.xl, vertical = Spacing.md), Arrangement.spacedBy(Spacing.md)) {
                 Text(
@@ -166,6 +172,23 @@ fun RecordingSettingsPage(state: State, onIntent: (Intent) -> Unit, onAllowMicro
 }
 
 private const val MASK_DIGITS = 5
+
+/** "Record both sides (uses the speaker)": the one way the other person's voice reaches a recording on most phones. */
+@Composable
+private fun BothSidesRow(on: Boolean, onChange: (Boolean) -> Unit) {
+    val haptics = rememberHaptics()
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = SuiteMetrics.tallRow).toggleRow(on, Role.Switch) { haptics.tick(); onChange(it) }
+            .padding(horizontal = Spacing.xl, vertical = Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.md)
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(RecordingCopy.BOTH_SIDES_TITLE, style = SuiteType.title)
+            Text(RecordingCopy.BOTH_SIDES_HINT, style = SuiteType.caption, color = SuiteTheme.colors.muted)
+        }
+        Switch(checked = on, onCheckedChange = null)
+    }
+}
 
 private fun openRecordings(context: Context) {
     runCatching { context.startActivity(RecordingsActivity.intent(context).addFlags(AndroidIntent.FLAG_ACTIVITY_NEW_TASK)) }

@@ -47,6 +47,7 @@ class RecordingSettingsViewModel(
                 viewModelScope.launch { coordinator.sweep() }
             }
             is Intent.RemoveSelected -> settings.update { it.copy(selected = it.selected - intent.key) }
+            is Intent.SetBothSides -> settings.update { it.copy(bothSides = intent.on) }
             Intent.AskDeleteAll -> reduce { copy(confirmDeleteAll = true) }
             Intent.CancelDeleteAll -> reduce { copy(confirmDeleteAll = false) }
             Intent.ConfirmDeleteAll -> deleteAll()

@@ -5,6 +5,9 @@ object RecordingCopy {
     const val UNKNOWN = "Unknown"
     const val TITLE = "Call recording"
     const val TITLE_SCREEN = "Recordings"
+    const val BOTH_SIDES_TITLE = "Record both sides (uses the speaker)"
+    const val BOTH_SIDES_HINT = "When recording starts, the call moves to the speaker so the other person is recorded too. " +
+        "Most phones keep their voice from apps on the earpiece."
     const val RECORD = "Record"
     const val STOP = "Stop"
     const val RECORDING = "Recording"

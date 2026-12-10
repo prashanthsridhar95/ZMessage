@@ -28,7 +28,7 @@ class RecordingPrefs(context: Context) : RecordingSettingsStore {
         prefs.edit()
             .putBoolean(K_CONSENTED, next.consented).putInt(K_VERSION, next.consentVersion)
             .putString(K_MODE, next.autoMode.name).putString(K_RETENTION, next.retention.name)
-            .putStringSet(K_SELECTED, next.selected).apply()
+            .putStringSet(K_SELECTED, next.selected).putBoolean(K_BOTH_SIDES, next.bothSides).apply()
     }
 
     private fun read(): RecordingSettings = runCatching {
@@ -37,7 +37,8 @@ class RecordingPrefs(context: Context) : RecordingSettingsStore {
             consentVersion = prefs.getInt(K_VERSION, 0),
             autoMode = enumOf(prefs.getString(K_MODE, null), AutoRecordMode.OFF),
             retention = enumOf(prefs.getString(K_RETENTION, null), RecordingRetention.NEVER),
-            selected = prefs.getStringSet(K_SELECTED, emptySet()).orEmpty().toSet()
+            selected = prefs.getStringSet(K_SELECTED, emptySet()).orEmpty().toSet(),
+            bothSides = prefs.getBoolean(K_BOTH_SIDES, true)
         )
     }.getOrDefault(RecordingSettings())
 
@@ -51,6 +52,7 @@ class RecordingPrefs(context: Context) : RecordingSettingsStore {
         const val K_MODE = "auto_mode"
         const val K_RETENTION = "retention"
         const val K_SELECTED = "selected"
+        const val K_BOTH_SIDES = "both_sides"
     }
 }
 

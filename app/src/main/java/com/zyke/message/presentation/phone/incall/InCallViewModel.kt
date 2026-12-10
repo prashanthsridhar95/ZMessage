@@ -15,6 +15,7 @@ import com.zyke.message.domain.phone.recording.RecordDecision
 import com.zyke.message.domain.phone.recording.RecordFailure
 import com.zyke.message.domain.phone.recording.RecorderStatus
 import com.zyke.message.domain.phone.recording.RecordingCopy
+import com.zyke.message.domain.phone.recording.RecordingSource
 import com.zyke.message.domain.phone.recording.RecordingRules
 import com.zyke.message.domain.phone.screening.CallTranscriber
 import com.zyke.message.domain.phone.screening.NoCallTranscriber
@@ -78,6 +79,9 @@ class InCallViewModel(
     /** The call answered with "Transcribe": the recogniser starts once it is talking and stops when it ends. */
     private var screening: String? = null
 
+    /** The call whose recording already moved it to the speaker for "Record both sides". */
+    private var speakerFor: String? = null
+
     /** The ringing call that waits for the microphone permission before "Transcribe" answers it. */
     private var screenAfterMic: String? = null
 
@@ -125,11 +129,23 @@ class InCallViewModel(
     }
 
     private fun onRecorder(status: RecorderStatus) {
+        bothSides(status)
         val failed = (status as? RecorderStatus.Failed)?.reason?.message
         reduce {
             copy(recorder = status,
                 recordedThisCall = recordedThisCall || status is RecorderStatus.Recording, recordNotice = failed ?: recordNotice)
         }
+    }
+
+    /**
+     * "Record both sides": a recording that only has the microphone moves the call from the earpiece to the speaker, once per call, so the
+     * other person is recorded too. Headphones, Bluetooth and a person who goes back to the earpiece afterwards are left alone.
+     */
+    private fun bothSides(status: RecorderStatus) {
+        if (status !is RecorderStatus.Recording || status.source != RecordingSource.YOUR_SIDE || speakerFor == status.callId) return
+        if (!recording.settings.settings.value.bothSides) return
+        speakerFor = status.callId
+        if (live.audio.route == CallAudioRoute.Earpiece) controller.setAudioRoute(CallAudioRoute.Speaker)
     }
 
     private fun apply(next: InCallSnapshot) {
