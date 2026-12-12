@@ -157,8 +157,17 @@ internal fun MessageDetailSheet(
     }
 
     val namingLedger = com.zyke.message.presentation.common.rememberLedgerActions()
-    categoryScope?.let { forTransaction -> CategorySheet(item, actions, forTransaction, namingLedger, payeeTitle.takeIf { payeeCase }, shownName = title) { categoryScope = null } }
-    nameScope?.let { forTransaction -> NicknameSheet(item, title, forTransaction, namingLedger, payeeTitle.takeIf { payeeCase }) { nameScope = null } }
+    // A payment with no payee read is filed and named by its sender, so the sender-wide sheets say the sender's name, not the merchant's.
+    fun scopeName(forTransaction: Boolean) =
+        if (!forTransaction && !payeeCase && content is MessageContent.Transaction) senderName else title
+    categoryScope?.let { forTransaction ->
+        CategorySheet(item, actions, forTransaction, namingLedger, payeeTitle.takeIf { payeeCase }, shownName = scopeName(forTransaction)) {
+            categoryScope = null
+        }
+    }
+    nameScope?.let { forTransaction ->
+        NicknameSheet(item, scopeName(forTransaction), forTransaction, namingLedger, payeeTitle.takeIf { payeeCase }) { nameScope = null }
+    }
     pictureScope?.let { onlyThis ->
         PictureScopeSheet(
             item = item, payeeTitle = payeeTitle, startOnlyThis = onlyThis, canPayee = pickPicture != null, canThis = pickThisPicture != null,

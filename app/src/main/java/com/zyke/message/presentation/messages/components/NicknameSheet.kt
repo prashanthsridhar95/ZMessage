@@ -12,6 +12,7 @@ import com.zyke.message.domain.categories.CategoryKey
 import com.zyke.message.domain.categories.CustomCategories
 import com.zyke.message.domain.categories.TransactionRules
 import com.zyke.message.domain.model.ClassifiedMessage
+import com.zyke.message.domain.model.MessageContent
 import com.zyke.message.domain.nickname.label
 import com.zyke.message.presentation.common.ChipOption
 import com.zyke.message.presentation.common.Chips
@@ -104,7 +105,14 @@ internal fun NicknameSheet(
         if (scopePayee != null) ScopeChoice(scopePayee, forTransaction, TransactionRules.othersWithSamePayee(item, messages).size) { forTransaction = it }
         FormField(
             "Name", name, { name = it }, placeholder = CategoryKey.label(item),
-            supporting = if (forTransaction) "Only this payment is shown with this name" else "Shown wherever ${CategoryKey.label(item)} appears",
+            supporting = when {
+                forTransaction -> "Only this payment is shown with this name"
+                // No payee was read, so the key is the sender itself: say so before a merchant's name lands on the bank.
+                CategoryKey.payeeOf(item).isBlank() && item.content is MessageContent.Transaction ->
+                    "Renames ${CategoryKey.label(item)} itself: every text, alert and card bill from it. To name only this payment, " +
+                        "use This transaction."
+                else -> "Shown wherever ${CategoryKey.label(item)} appears"
+            },
             capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences
         )
         // A tidy name for a messy payee, from the on-device AI when that is switched on; it only fills the box, the person saves.

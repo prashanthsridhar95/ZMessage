@@ -1,5 +1,6 @@
 package com.zyke.message.domain.conversation
 
+import com.zyke.message.domain.categories.CategoryKey
 import com.zyke.message.domain.model.ClassifiedMessage
 
 /**
@@ -20,10 +21,19 @@ object DisplayNames {
         return if (merchant.renamed && name.isNotEmpty()) name else null
     }
 
+    /**
+     * The name the person gave the sender itself, or null. A name given to a payee ("Anthropic" for a card spend) or to one payment
+     * names who was paid, not the bank that sent the text, so it never becomes the sender's title or a card bill's bank.
+     */
+    fun senderNickname(message: ClassifiedMessage): String? {
+        if (message.nicknameOwn || CategoryKey.payeeOf(message).isNotBlank()) return null
+        return nickname(message)
+    }
+
     /** The name of the message's sender, as the app's lists show it. */
     fun sender(message: ClassifiedMessage, fallbackName: String? = null): String {
         val sms = message.message
-        return SenderDisplay.of(sms.sender, nickname(message), fallbackName, sms.body).name
+        return SenderDisplay.of(sms.sender, senderNickname(message), fallbackName, sms.body).name
     }
 
     /** [parsed], a name read from the message, unless the person named it, or it is only the raw sender id (then the sender's display name). */
@@ -35,7 +45,7 @@ object DisplayNames {
 
     /** A card bill's label "Axis Card •• 8065" with the person's name for the bank in place of the bank's own, keeping the card's digits. */
     fun cardLabel(message: ClassifiedMessage, label: String): String {
-        val nick = nickname(message) ?: return label
+        val nick = senderNickname(message) ?: return label
         val tail = label.substringAfter(CARD_SEPARATOR, "")
         return if (tail.isEmpty()) nick else nick + CARD_SEPARATOR + tail
     }

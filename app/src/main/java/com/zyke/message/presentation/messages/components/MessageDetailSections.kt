@@ -269,7 +269,14 @@ internal fun DetailRules(
             }
         }
         if (content is MessageContent.Transaction) PaymentNotesGroup(item)
-        SettingsGroup(if (payeeCase) "Sender: $senderName" else if (content is MessageContent.Transaction) "Every payment to $title" else "About $title") {
+        // Without a payee read from the text, these rows are keyed by the sender: they rename and file everything it sends, statements
+        // and alerts too, so the heading names the sender rather than whoever this one payment went to.
+        val groupTitle = when {
+            payeeCase -> "Sender: $senderName"
+            content is MessageContent.Transaction -> "Everything from $senderName"
+            else -> "About $title"
+        }
+        SettingsGroup(groupTitle) {
             if (canTag && !payeeCase) {
                 DetailRow(
                     "Category",

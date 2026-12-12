@@ -157,7 +157,7 @@ internal object LiveAlerts {
             )
         }
         // The person's name for the bank, when they gave one, in place of the bank's own.
-        val bank = com.zyke.message.domain.conversation.DisplayNames.nickname(message) ?: content.bankName.displayString
+        val bank = com.zyke.message.domain.conversation.DisplayNames.senderNickname(message) ?: content.bankName.displayString
         val said = LiveAlertText.bill(content.amount, content.dueDate, content.minimumDue, bank, LocalDate.now())
         notify(
             context, id, CHANNEL,
